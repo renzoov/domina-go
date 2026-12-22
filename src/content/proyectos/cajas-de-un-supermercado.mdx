@@ -1,0 +1,115 @@
+---
+n: 5
+horas: "2 horas"
+pregunta: "Doce clientes esperan. ¿Cuánto se ahorra al abrir otra caja? Mídelo con goroutines de verdad."
+resumen: "Construye en tu navegador un supermercado con Go: goroutines que comparten una cola, canales que se cierran y select, en seis pasos con pruebas."
+pasos:
+  - archivo: caja.go
+    enunciado: "Escribe `Caja`: por cada cliente de la cola, espera lo que tarda y envía su ticket."
+    funciones: [Caja]
+    pista: "Recorre la cola con `for c := range cola`. La espera es `time.Duration(c.Productos) * porProducto`."
+    bien: "Una caja que trabaja sola y se va cuando la cola se cierra."
+  - archivo: tienda.go
+    enunciado: "Escribe `Cola`: devuelve un canal por el que salen los clientes en orden, y ciérralo al final."
+    funciones: [Cola]
+    pista: "Crea el canal, envía desde una goroutine que acabe con `close(cola)` y devuelve el canal sin esperarla."
+    bien: "La función vuelve al momento y la goroutine sigue enviando."
+  - archivo: tienda.go
+    enunciado: "Escribe `Abrir`: lanza `cajas` goroutines con la misma cola. Cierra los tickets cuando acaben **todas**."
+    funciones: [Abrir]
+    importa: [sync]
+    pista: "Lanza cada caja con `wg.Go`. En otra goroutine, haz `wg.Wait()` y después `close(tickets)`."
+    bien: "Varias cajas y una sola cola, sin ponerse de acuerdo entre ellas."
+  - archivo: resumen.go
+    enunciado: "Escribe `Resumir`: recorre los tickets y cuenta los clientes, los productos y los clientes por caja."
+    funciones: [Resumir]
+    pista: "Crea el mapa de `PorCaja` antes de empezar. El ticket lleva dentro al cliente: `t.Productos`."
+    bien: "Solo una goroutine toca el mapa, así que nadie se estorba."
+  - archivo: tienda.go
+    enunciado: "Escribe `HastaCerrar`: pasa clientes de un canal a otro hasta que se acaben o se cierre `cierre`."
+    funciones: [HastaCerrar]
+    pista: "Usa `select` con `<-cierre` y con `c, ok := <-cola`. Al pasar el cliente, usa **otro** `select` que también mire el cierre."
+    bien: "La tienda cierra a su hora, pase lo que pase."
+  - archivo: resumen.go
+    enunciado: "Escribe `Atender`: une `Cola`, `HastaCerrar`, `Abrir` y `Resumir`."
+    funciones: [Atender]
+    pista: "Cada función recibe el canal que devuelve la anterior. Cabe en dos líneas."
+    bien: "¡Tienda abierta! Pulsa «Ejecutar el programa» y compara 1, 2 y 4 cajas."
+---
+## Míralo
+
+Abre la tienda y deja una sola caja. Cuando la cola crezca, abre otra.
+
+<Cajas />
+
+## Cómo está hecho
+
+Cada caja es una goroutine. Entre una pieza y otra solo viajan datos por canales.
+
+<Flujo etapas={[["Cola","envía clientes"],["HastaCerrar","mira la hora"],["Cajas","cobran a la vez"],["Resumir","hace cuentas"]]} />
+
+A la derecha tienes tu código. Escribe donde dice `// Paso 1: escribe aquí` y pulsa **Comprobar**.
+
+<Paso n={1} t="Una caja" />
+
+Una caja hace siempre lo mismo: recibe, trabaja y envía.
+
+<Charla entre={["cola","caja","tickets"]} pasos={[
+  {t:"La caja pide a alguien. Si no hay nadie, **espera**."},
+  {t:"Llega ana con 3 productos.",m:"0>1 ana, 3"},
+  {t:"Pasa los productos, a 2 ms cada uno.",m:"1: 6 ms"},
+  {t:"Envía el ticket y vuelve a pedir.",m:"1>2 caja 1, ana"},
+  {t:"La cola se cierra: el `for` termina y la caja se va.",m:"0>1 cerrada"}
+]} />
+
+Las flechas del tipo dicen para qué es cada canal: de `<-chan` solo se recibe y a `chan<-` solo se envía.
+
+<Paso n={2} t="La cola" />
+
+Un canal sin espacio no deja enviar hasta que alguien recibe. Si envías antes de devolverlo, te bloqueas tú.
+
+<Compara lados={[{n:"Se bloquea",c:"cola := make(chan Cliente)\ncola <- c\nreturn cola",t:"Nadie tiene el canal todavía: nunca llega al `return`."},{n:"Funciona",c:"go func() {\n    // envía y cierra\n}()\nreturn cola",t:"Devuelve el canal y la goroutine envía a su ritmo."}]} />
+
+<Paso n={3} t="Varias cajas a la vez" />
+
+Todas reciben de la **misma** cola. Go entrega cada cliente a una sola.
+
+El problema es quién cierra los tickets. Si lo hace la primera caja que acaba, las demás envían a un canal cerrado y el programa se cae.
+
+<Flujo etapas={[["wg.Go","lanza cada caja"],["wg.Wait","espera a todas"],["close","cierra los tickets"]]} />
+
+<Ojo>
+`wg.Wait()` va en su propia goroutine. Si esperas antes de devolver el canal, nadie recoge los tickets y las cajas no pueden terminar.
+</Ojo>
+
+<Paso n={4} t="Las cuentas" />
+
+Podrías dar un mapa a todas las cajas, pero dos que escriben a la vez lo rompen. Mejor que envíen y que sume **uno solo**.
+
+<Tarjetas datos={[["Las cajas","envían","no tocan el mapa"],["El canal","junta","un ticket cada vez"],["Resumir","suma","es el único que escribe"]]} />
+
+<Paso n={5} t="Cerrar a su hora" />
+
+`select` espera a varias cosas y sigue con la primera que ocurra.
+
+<Tarjetas datos={[["<-cierre","Es la hora","termina"],["<-cola","Llega alguien","pásalo"],["ok es false","No queda nadie","termina"]]} />
+
+<Ojo>
+Con un cliente en la mano también puedes quedarte esperando a que una caja lo recoja. Ese envío necesita su propio `select` con `<-cierre`.
+</Ojo>
+
+Si `cierre` es `nil`, ese caso no ocurre nunca: la tienda no cierra. No hace falta ningún `if`.
+
+<Paso n={6} t="Abrir la tienda" />
+
+Une las piezas. Cada función recibe el canal de la anterior, y todas trabajan a la vez.
+
+<Compara lados={[{n:"Un ejemplo con dos piezas",c:"tickets := Abrir(3, Cola(clientes))",t:"La cola alimenta a tres cajas. Te falta el cierre y el resumen."}]} />
+
+## Y ahora, hazlo tuyo
+
+Cuando pases los seis pasos, pulsa **Ejecutar el programa** y mira los tiempos. ¿Cuatro cajas tardan la cuarta parte? Para seguir:
+
+- Averigua cuántas cajas hacen falta para que abrir otra ya no ayude.
+- Haz una caja rápida, solo para quien lleva 10 productos o menos.
+- Tras el cierre, la goroutine de `Cola` se queda esperando. Pásale `cierre` para que también se vaya.

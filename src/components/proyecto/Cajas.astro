@@ -1,0 +1,39 @@
+---
+// Un supermercado en marcha: llega gente sin parar y una sola cola alimenta las cajas abiertas. Al cerrar una caja, acaba con quien tiene.
+---
+<div class="panel sm" data-super>
+  <header>Una sola cola, hasta 4 cajas<span data-n></span></header>
+  <div class="sm-c">{[1, 2, 3, 4].map((n) => (
+    <div data-caja><p><b>Caja {n}</b><span data-q>Cerrada</span></p><div class="sm-b"><i></i></div><button type="button" class="bt d" aria-pressed="false">Abrir</button></div>))}</div>
+  <div class="sm-f"><p><span>La cola</span><b data-l></b></p><div data-cola aria-hidden="true"></div></div>
+  <div class="sm-p"><button type="button" class="bt" data-ir>Abrir la tienda</button><span role="status" data-s>Ábrela y mira qué pasa con una sola caja.</span></div>
+</div>
+<style>
+  .sm header span{font:700 1rem var(--fm);color:var(--a2);text-align:right}.sm-c{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:18px}.sm-c>div{--c:#7a8bff70;padding:12px;border:1px solid var(--c);border-radius:13px;background:#0b0e1f;transition:border-color .3s,background .3s}.sm-c>div:nth-child(2){--k:var(--a2)}.sm-c>div:nth-child(3){--k:var(--a3)}.sm-c>div:global(.ab){--c:var(--k,var(--a1));background:color-mix(in srgb,var(--c) 13%,#0b0e1f)}
+  .sm-c p{margin:0;display:grid;gap:2px}.sm-c b{font:700 1.08rem var(--fh);color:#fff}.sm-c :global(.ab) b{color:var(--c)}.sm-c span{font-size:.93rem;color:var(--texto2);white-space:nowrap}.sm-b{height:12px;margin:10px 0 12px;border-radius:6px;background:#ffffff1c;overflow:hidden}.sm-b i{display:block;height:100%;width:0;background:var(--c)}.sm-c .bt{width:100%;justify-content:center;min-height:42px;padding:5px 6px;font-size:.95rem}
+  .sm-f{padding:0 18px 18px}.sm-f p{display:flex;justify-content:space-between;margin:0 0 8px;color:var(--texto2)}.sm-f p b{color:var(--a2)}.sm-f p b:global(.no){color:#ff9cc6}.sm-f div{display:flex;flex-wrap:wrap;align-content:flex-start;gap:6px;height:76px;overflow:hidden;padding:9px;border:1px dashed #7a8bff66;border-radius:12px}.sm-f :global(i){width:25px;height:25px;border-radius:50%;background:var(--c);animation:sm .3s cubic-bezier(.2,1.8,.4,1)}@keyframes sm{from{scale:0}}
+  .sm-p{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:14px 18px;border-top:1px solid var(--borde);background:#030409}.sm-p span{flex:1 1 230px;color:var(--texto2)}
+  @media(max-width:560px){.sm-c{grid-template-columns:repeat(2,minmax(0,1fr))}.sm-f div{height:108px}}@media(prefers-reduced-motion:reduce){.sm-f :global(i){animation:none}}
+</style>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-super]').forEach((c) => {
+    const LLEGA = 650, POR = 95, q = <T extends HTMLElement>(s: string) => c.querySelector<T>(s)!, cola = q('[data-cola]'), ir = q<HTMLButtonElement>('[data-ir]'), s = q('[data-s]'), largo = q('[data-l]');
+    const cajas = [...c.querySelectorAll<HTMLElement>('[data-caja]')].map((e, i) => ({ e, abierta: i === 0, queda: 0, total: 1, b: e.querySelector('button')!, d: e.querySelector('[data-q]')!, i: e.querySelector<HTMLElement>('.sm-b i')! }));
+    let fila: number[] = [], reloj = 0, antes = 0, falta = 0, hechos = 0, n = 0;
+    const pinta = () => {
+      cajas.forEach((k) => { k.e.classList.toggle('ab', k.abierta); k.b.textContent = k.abierta ? 'Cerrar' : 'Abrir'; k.b.setAttribute('aria-pressed', String(k.abierta)); k.d.textContent = k.queda > 0 ? (k.abierta ? 'Cobrando' : 'Acaba y cierra') : k.abierta ? 'Libre' : 'Cerrada'; k.i.style.width = k.queda > 0 ? (1 - k.queda / k.total) * 100 + '%' : '0'; });
+      while (cola.children.length > Math.min(fila.length, 60)) cola.firstElementChild!.remove(); while (cola.children.length < Math.min(fila.length, 60)) { const p = document.createElement('i'); p.style.setProperty('--c', `var(--a${(n++ % 3) + 1})`); cola.append(p); }
+      largo.textContent = `${fila.length} ${fila.length === 1 ? 'persona' : 'personas'}`; largo.className = fila.length > 9 ? 'no' : ''; q('[data-n]').textContent = hechos ? `${hechos} atendidos` : '';
+    };
+    const dice = () => { const a = cajas.filter((k) => k.abierta).length; s.textContent = !a ? 'Sin cajas abiertas, nadie recibe: la cola solo puede crecer.' : fila.length > 9 ? 'Entra más gente de la que sale. Abre otra caja.' : fila.length < 2 && a > 2 ? 'Hay cajas esperando a que llegue alguien. Sobra alguna.' : 'La cola se mantiene. Prueba a cerrar o abrir una caja.'; };
+    const paso = () => {
+      const ya = performance.now(), dt = Math.min(200, ya - antes); antes = ya; falta -= dt; if (falta <= 0) { falta = LLEGA; if (fila.length < 99) fila.push(8 + Math.floor(Math.random() * 14)); }
+      cajas.forEach((k) => { if (k.queda > 0) { k.queda -= dt; if (k.queda <= 0) hechos++; } if (k.queda <= 0 && k.abierta && fila.length) k.total = k.queda = fila.shift()! * POR; }); pinta(); dice();
+    };
+    const para = () => { clearInterval(reloj); reloj = 0; ir.textContent = 'Seguir'; };
+    ir.onclick = () => { if (reloj) { para(); s.textContent = 'En pausa.'; return; } antes = performance.now(); reloj = window.setInterval(paso, 80); ir.textContent = 'Pausar'; };
+    cajas.forEach((k) => { k.b.onclick = () => { k.abierta = !k.abierta; pinta(); if (reloj) dice(); }; });
+    // Fuera de la vista no gasta
+    new IntersectionObserver(([x]) => { if (!x.isIntersecting && reloj) { para(); s.textContent = 'En pausa.'; } }).observe(c); pinta();
+  });
+</script>

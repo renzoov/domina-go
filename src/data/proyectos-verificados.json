@@ -153,5 +153,40 @@
    ]
   ],
   "salida": "Cobrado: 15.40 €\nFallos: pedido 2, leche: ese producto no existe\npedido 4, pan: no quedan tantas unidades\nQuedan pocos: [té]\ncafé: 3 = 13.50 €\npan: 4 = 4.40 €\nté: 1 = 3.20 €\nTotal: 21.10 €"
+ },
+ "cajas-de-un-supermercado": {
+  "huella": "1ecd0e8c3a78f823",
+  "pasos": [
+   [
+    "Cobra a todos, en orden",
+    "El ticket lleva la caja y el cliente",
+    "50 productos tardan 100 ms o más"
+   ],
+   [
+    "Salen todos, en orden, y se cierra",
+    "Vuelve enseguida, aunque nadie recoja",
+    "Sin clientes, se cierra igual"
+   ],
+   [
+    "Sale un ticket por cliente y se cierra",
+    "Con 3 cajas, atienden a 3 a la vez",
+    "Las cajas se numeran desde 1"
+   ],
+   [
+    "Cuenta 3 clientes y 10 productos",
+    "La caja 1 atendió a 2 y la 2, a 1"
+   ],
+   [
+    "Si no se cierra, pasan todos en orden",
+    "Tras el cierre, deja de pasar gente",
+    "Cierra aunque la cola esté parada",
+    "Cierra aunque nadie recoja al siguiente"
+   ],
+   [
+    "8 clientes con 3 cajas: nadie se pierde",
+    "Si se cierra pronto, no atiende a los 200"
+   ]
+  ],
+  "salida": "Con 1: 12 clientes y 240 productos en 645 ms\nCon 2: 12 clientes y 240 productos en 361 ms\nCon 4: 12 clientes y 240 productos en 237 ms\nSi se cierra antes, algunos se quedan sin atender: true"
  }
 }

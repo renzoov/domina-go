@@ -32,7 +32,9 @@ async function correr(mod, argv) {
   const fin = go.run(await WebAssembly.instantiate(mod, go.importObject));
   // Sin temporizadores pendientes y sin terminar: todas las goroutines están dormidas. Go imprime su propio mensaje.
   const vigia = setInterval(() => { if (!go.exited && go._scheduledTimeouts.size === 0) { go._pendingEvent = { id: 0 }; go._resume(); } }, 50);
-  await fin; clearInterval(vigia); return code;
+  await fin; clearInterval(vigia);
+  // Las goroutines que seguían dormidas mueren con el programa: si su reloj sonara después, tumbaría el motor
+  for (const t of go._scheduledTimeouts.values()) clearTimeout(t); go._scheduledTimeouts.clear(); return code;
 }
 let version, piezas, comp, link, cfg = ''; const lotes = new Set();
 // Descarga una pieza (o la toma de la caché) y la entrega descomprimida.
