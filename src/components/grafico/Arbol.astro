@@ -1,0 +1,30 @@
+---
+// Un árbol por pasos. Nodos separados por «;»: «nombre|detalle<padre» y, al final, * encendido, ! fallo, ~ apagado o + terminado.
+import { enLinea } from '../../lib/resaltar';
+import Mandos from './Mandos.astro';
+interface Props { titulo?: string; pasos: { t: string; n: string }[] }
+interface Nodo { n: string; d?: string; p?: string; e: string; x: number; y: number; hijos: Nodo[] }
+const { titulo, pasos } = Astro.props, ESTADO: Record<string, string> = { '*': 'on', '!': 'roto', '~': 'off', '+': 'hecho' };
+const lee = (t: string) => {
+  const ns: Nodo[] = t.split(';').map((s) => { const m = s.trim().match(/^([^|<]+?)(?:\|([^<]+?))?(?:<(.+?))?([*!~+])?$/); if (!m) throw new Error(`Árbol: no entiendo «${s.trim()}»`); return { n: m[1], d: m[2], p: m[3], e: ESTADO[m[4]] ?? '', x: 0, y: 0, hijos: [] }; });
+  for (const a of ns) if (a.p) { const p = ns.find((b) => b.n === a.p); if (!p) throw new Error(`Árbol: «${a.n}» no encuentra a su padre «${a.p}»`); p.hijos.push(a); }
+  let hoja = 0; const pon = (a: Nodo, y: number) => { a.y = y; a.hijos.forEach((h) => pon(h, y + 1)); a.x = a.hijos.length ? (a.hijos[0].x + a.hijos.at(-1)!.x) / 2 : hoja++ + 0.5; }; ns.filter((a) => !a.p).forEach((a) => pon(a, 0));
+  return { ns, w: hoja, alto: Math.max(...ns.map((a) => a.y)) + 1 };
+};
+const cs = pasos.map((p) => lee(p.n)), W = Math.max(...cs.map((c) => c.w)), H = Math.max(...cs.map((c) => c.alto));
+---
+<div class="panel ab-p" data-pasos={JSON.stringify(pasos.map((p) => enLinea(p.t)))}>
+  {titulo && <header>{titulo}</header>}
+  <div class="ab-e">{cs.map((c, k) => <div data-cuadro hidden={k > 0} style={`--h:${H};--w:${W}`}>
+    <svg viewBox={`0 0 ${c.w} ${H}`} preserveAspectRatio="none" aria-hidden="true">{c.ns.filter((a) => a.p).map((a) => { const p = c.ns.find((b) => b.n === a.p)!, m = (p.y + a.y) / 2 + 0.5, z = a.x < p.x ? -0.06 : 0.06; return <path class={a.e} d={`M${p.x} ${p.y + 0.5}L${p.x} ${m - 0.06}L${(p.x + a.x) / 2 + z} ${m - 0.06}L${(p.x + a.x) / 2 - z} ${m + 0.06}L${a.x} ${m + 0.06}L${a.x} ${a.y + 0.5}`} />; })}</svg>
+    {c.ns.map((a) => <span class={a.e} style={`left:${(a.x / c.w) * 100}%;top:${((a.y + 0.5) / H) * 100}%`}><b>{a.n}</b>{a.d && <small>{a.d}</small>}</span>)}
+  </div>)}</div>
+  <p class="fr" aria-live="polite" set:html={enLinea(pasos[0].t)} />
+  <Mandos n={pasos.length} />
+</div>
+<style is:global>
+  .ab-e{padding:14px 12px}.ab-e>div{position:relative;height:calc(var(--h)*78px)}.ab-e svg{position:absolute;inset:0;width:100%;height:100%}.ab-e path{fill:none;stroke:var(--a1);stroke-width:2.2;vector-effect:non-scaling-stroke}.ab-e path.on{stroke:var(--a2);stroke-dasharray:9 5;animation:anda .8s linear infinite}.ab-e path.roto{stroke:var(--a3);stroke-dasharray:4 5}.ab-e path.off{stroke:#ffffff3d;stroke-dasharray:3 6}
+  .ab-e span{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;max-width:calc(100%/var(--w) - 6px);width:max-content;padding:7px 12px;border:2px solid var(--a1);border-radius:10px;background:#141a3d;line-height:1.25;text-align:center;overflow-wrap:anywhere}.ab-e b{font:700 .98rem/1.25 var(--fm)}.ab-e small{font-size:.88rem;color:#dbe0ea}.ab-e span.on{border-color:var(--a2);background:#3a3512;box-shadow:0 0 18px #ffe14d55}.ab-e span.roto{border-color:var(--a3);background:#4a1a33}.ab-e span.hecho{background:#6f7cff;border-color:#b3bcff}.ab-e span.hecho b,.ab-e span.hecho small{color:#080a1c}.ab-e span.off{border-style:dashed;border-color:#ffffff66;background:#0b0e20}.ab-e span.off b{color:#dbe0ea;text-decoration:line-through}
+  @media(max-width:520px){.ab-e{padding:12px 6px}.ab-e span{padding:6px 5px}.ab-e b{font-size:.82rem}.ab-e small{font-size:.78rem}}@media(prefers-reduced-motion:reduce){.ab-e path{animation:none!important}}
+</style>
+<script>import '../../scripts/pasos';</script>

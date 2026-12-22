@@ -1,0 +1,30 @@
+---
+minutos: 5
+pregunta: "La petición llegó a las 24 horas de publicarse Go. ¿Por qué tardó más de doce años?"
+resumen: "Los genéricos se pidieron desde 2009. Tras varios diseños descartados, llegaron en Go 1.18, en marzo de 2022."
+ejercicios:
+  - {"tipo":"opciones","id":"pedido","opciones":["Menos de un día después de publicarse Go","En 2018","Cuando salió Go 1"],"enunciado":"¿Cuándo llegó el primer comentario pidiendo genéricos?","correcta":0,"bien":"Desde entonces estuvo entre lo más pedido en las encuestas.","mal":"Mira la primera fecha."}
+  - {"tipo":"opciones","id":"version","opciones":["Go 1.18","Go 1.0","Go 1.27"],"enunciado":"¿Qué versión trajo los genéricos?","correcta":0,"bien":"Salió el 15 de marzo de 2022.","mal":"Es la última parada de la línea de tiempo."}
+  - {"tipo":"ordena","id":"orden","enunciado":"Ordena el camino de los genéricos.","lineas":["Un primer diseño que no convence","Un borrador con una pieza nueva: los contratos","Los contratos desaparecen y se usan interfaces","La propuesta formal","Go 1.18"],"titulo":"Ordena los hechos","bien":"Quitar los contratos dejó un diseño más simple.","mal":"Los contratos llegaron antes de que se decidiera usar interfaces."}
+---
+## Míralo
+
+<Linea hitos={[["Nov 2009","El primer comentario","A las 24 horas de publicarse Go, alguien ya pregunta por los genéricos."],["2010","Primer intento","Ian Lance Taylor escribe un diseño. Él mismo lo describe después como fallido."],["Ago 2018","Los contratos","Se presenta un borrador con una pieza nueva para describir los tipos."],["Jun 2020","Adiós a los contratos","Se confundían con las interfaces, así que se usan interfaces."],["Ene 2021","La propuesta","El diseño ya es lo bastante simple para proponerlo."],["15 mar 2022","Go 1.18","Los genéricos llegan al lenguaje."]]} />
+
+## Qué problema resolvían
+
+Sin genéricos, la misma función se copiaba para cada tipo:
+
+<Compara lados={[{n:"Antes",c:"func MayorInt(a, b int) int\nfunc MayorFloat(a, b float64) float64\nfunc MayorString(a, b string) string",t:"Tres copias con el mismo cuerpo."},{n:"Desde Go 1.18",c:"func Mayor[T cmp.Ordered](a, b T) T",t:"Una sola. La aprenderás en la sección 12."}]} />
+
+## La idea
+
+Nadie dudaba de que fueran útiles. Lo difícil era encajarlos **sin complicar el lenguaje**. El equipo prefirió esperar un buen diseño.
+
+<Fuentes de={[["«Why Generics?»","https://go.dev/blog/why-generics"],["Propuesta de 2021","https://go.dev/blog/generics-proposal"],["El cambio de 2020","https://go.dev/blog/generics-next-step"],["Go 1.18","https://go.dev/blog/go1.18"]]} />
+
+## En resumen
+
+- Se pidieron desde el **primer día**.
+- Hubo varios diseños antes del bueno.
+- Llegaron en **Go 1.18**, en marzo de 2022.

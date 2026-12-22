@@ -1,0 +1,45 @@
+---
+minutos: 6
+pregunta: "Tu programa falla dentro de un script y el script sigue como si nada. ¿Cómo le avisas?"
+resumen: "Con el código de salida: 0 si fue bien y otro número si falló. Los errores se escriben en stderr."
+ejercicios:
+  - {"tipo":"opciones","id":"donde","opciones":["En `os.Stderr`","En `os.Stdout`","En un archivo oculto"],"enunciado":"¿Dónde se escriben los mensajes de error?","correcta":0,"bien":"Así no ensucian el resultado que otro programa va a leer.","mal":"Si alguien guarda tu salida en un archivo, ¿quiere ver ahí los errores?"}
+  - {"tipo":"predice","id":"defer","ejemplo":"programas-de-terminal/entrada-salida-y-codigos-de-salida/defer","bien":"El `defer` vive en `ejecutar`, así que se cumple antes de salir.","mal":"`os.Exit` no ejecuta los `defer` de **su** función. ¿Dónde está este?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"cero","opciones":["Que falló","Que fue bien tres veces","Nada"],"enunciado":"Un programa termina con código 3. ¿Qué entiende el sistema?","correcta":0,"bien":"Solo el 0 es «bien».","mal":"¿Qué número significa que todo fue bien?"}
+  - {"tipo":"laboratorio","id":"mayusculas","enunciado":"Completa `ejecutar`: pasa a mayúsculas cada línea de `entrada`. Si no hay ninguna, avisa por `errores` y devuelve 1.","inicio":"programas-de-terminal/entrada-salida-y-codigos-de-salida/mayusculas_inicio","solucion":"programas-de-terminal/entrada-salida-y-codigos-de-salida/mayusculas_solucion","exige":[{"patron":"Fprintln\\(\\s*errores","mensaje":"Escribe el aviso en `errores`."}],"bien":"Tres tuberías y un número: así hablan los programas de terminal.","mal":"El aviso exacto es «error: no hay nada que leer»."}
+---
+## Míralo
+
+Los programas se encadenan: la **salida** de uno es la **entrada** del siguiente.
+
+<Flujo etapas={[["cat ventas.txt","Escribe en stdout"],["filtrar","Lee stdin, escribe stdout"],["sort","Lee stdin"]]} />
+
+## La idea
+
+Todo programa nace con tres canales:
+
+<Tarjetas datos={[["Entrada","os.Stdin","El teclado u otro programa"],["Salida","os.Stdout","El resultado"],["Errores","os.Stderr","Los avisos"]]} />
+
+<Archivo nombre={"main.go"} texto={"func main() {\n\tif err := ejecutar(os.Args[1:], os.Stdin, os.Stdout); err != nil {\n\t\tfmt.Fprintln(os.Stderr, \"error:\", err)\n\t\tos.Exit(1)\n\t}\n}"} />
+
+`main` queda pequeña: llama, muestra el error y pone el **código de salida**. Lo demás está en una función normal, que se puede probar.
+
+<Archivo texto={"$ go run . datos.txt > resultado.txt\nerror: open datos.txt: no such file or directory\n$ echo $?\n1"} />
+
+El error se ve en pantalla aunque la salida vaya a un archivo.
+
+## Qué códigos usar
+
+<Compara lados={[{n:"0",c:"os.Exit(0)",t:"Todo bien. Es lo que pasa si `main` termina."},{n:"1",c:"os.Exit(1)",t:"Algo falló."},{n:"2",c:"os.Exit(2)",t:"Se usó mal: opciones equivocadas."}]} />
+
+<Ojo>
+`os.Exit` corta **en seco**: no ejecuta los `defer` pendientes. Úsalo solo en `main`, al final.
+</Ojo>
+
+<Ejemplo archivo="programas-de-terminal/entrada-salida-y-codigos-de-salida/corte.falla" />
+
+## En resumen
+
+- Resultado a `Stdout`, avisos a `Stderr`.
+- 0 es «bien»; cualquier otro, «mal».
+- `os.Exit` solo en `main`.

@@ -1,0 +1,38 @@
+---
+minutos: 5
+pregunta: "Una librería que usas tiene un fallo de seguridad conocido. ¿Te afecta?"
+resumen: "govulncheck compara tus dependencias con la lista oficial de fallos y dice cuáles alcanza tu código."
+ejercicios:
+  - {"tipo":"opciones","id":"llama","opciones":["Lo cuenta aparte: tu código no parece llegar a él","Que estás en peligro","No lo mira"],"enunciado":"Una dependencia tiene un fallo en una función que tu programa **nunca** llama. ¿Qué dice `govulncheck`?","correcta":0,"bien":"Por eso da pocos avisos y casi todos importan.","mal":"Sigue las llamadas desde tu código."}
+  - {"tipo":"opciones","id":"arregla","opciones":["`go get` de esa librería a v0.3.8 o más, y repites","Borras `go.sum`","Esperas a que se arregle solo"],"enunciado":"Sale: *Found in v0.3.5, Fixed in v0.3.8*. ¿Qué haces?","correcta":0,"bien":"Ya hay versión corregida.","mal":"¿En qué versión está arreglado?"}
+  - {"tipo":"ordena","id":"pasos","enunciado":"Ordena la respuesta a un aviso.","lineas":["Leer qué función falla y desde dónde la llamas","Subir a la versión corregida","Ejecutar las pruebas","Repetir `govulncheck`","Publicar la versión nueva"],"titulo":"Ordena los hechos","bien":"Comprobar dos veces: que sigue funcionando y que ya no avisa.","mal":"Entender, arreglar, probar, repetir y publicar."}
+---
+## Míralo
+
+<Arbol titulo="Solo importa lo que tu código alcanza" pasos={[{t:"Tu programa usa la librería `text`, que tiene dos fallos conocidos.",n:"main; text|v0.3.5<main; Parse|con fallo<text!; Otra|con fallo<text!"},{t:"`govulncheck` sigue las llamadas: `main` **llega** a `Parse`.",n:"main*; text|v0.3.5<main*; Parse|con fallo<text*; Otra|con fallo<text!"},{t:"A `Otra` no llega nadie. La menciona, pero no te alarma.",n:"main; text|v0.3.5<main; Parse|te afecta<text!; Otra|no la llamas<text~"}]} />
+
+## La idea
+
+<Archivo texto={"$ go install golang.org/x/vuln/cmd/govulncheck@latest\n$ govulncheck ./...\nVulnerability #1: GO-2022-1059\n    Denial of service via crafted Accept-Language header in\n    golang.org/x/text/language\n  More info: https://pkg.go.dev/vuln/GO-2022-1059\n  Module: golang.org/x/text\n    Found in: golang.org/x/text@v0.3.5\n    Fixed in: golang.org/x/text@v0.3.8\n    Example traces found:\n      #1: main.go:10:41: vul.main calls language.ParseAcceptLanguage\n\nYour code is affected by 2 vulnerabilities from 1 module."} />
+
+Cuatro datos que buscar: **qué** es, **dónde** está, **en qué versión** se arregló y **desde qué línea tuya** se llega.
+
+<Flujo etapas={[["Found in","La que tienes"],["Fixed in","La que necesitas"],["Traces","Por dónde te toca"]]} />
+
+## También la biblioteca estándar
+
+Go mismo recibe arreglos de seguridad. Si el aviso habla de `net/http` o `crypto`, la solución es **actualizar Go** y volver a compilar.
+
+<Ojo>
+Un programa ya compilado lleva las librerías dentro. Actualizar tu equipo no lo arregla: hay que **compilarlo y publicarlo otra vez**. Puedes revisarlo con `govulncheck -mode=binary ./programa`.
+</Ojo>
+
+Ejecútalo también cada semana, aunque no cambies nada: los fallos se descubren después.
+
+<Fuentes de={[["Base de datos de fallos de Go","https://pkg.go.dev/vuln/"],["Go y la seguridad","https://go.dev/doc/security/"]]} />
+
+## En resumen
+
+- Avisa de lo que tu código **alcanza**.
+- Se arregla subiendo la librería, o Go.
+- Lo ya compilado hay que publicarlo de nuevo.

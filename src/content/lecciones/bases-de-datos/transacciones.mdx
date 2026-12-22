@@ -1,0 +1,33 @@
+---
+minutos: 6
+pregunta: "Restas 100 de una cuenta, se va la luz y no llegas a sumarlos en la otra. ¿Dónde está el dinero?"
+resumen: "Una transacción agrupa varios cambios: se guardan todos o ninguno."
+ejercicios:
+  - {"tipo":"ordena","id":"transfiere","enunciado":"Ordena una transferencia segura.","lineas":["`tx, err := db.BeginTx(ctx, nil)`","`defer tx.Rollback()`","Restar de una cuenta","Sumar en la otra","`return tx.Commit()`"],"titulo":"Ordena los hechos","bien":"Tras `Commit`, el `Rollback` pendiente ya no hace nada.","mal":"El `defer` protege todo lo que viene después."}
+  - {"tipo":"detective","id":"fuera","enunciado":"Uno de los cambios no se deshace al cancelar. Toca la línea.","ejemplo":"bases-de-datos/transacciones/fuera","bien":"Usa `db`, no `tx`: va por otra conexión, fuera de la transacción.","mal":"Dentro de una transacción, todo va con `tx`.","linea":18}
+  - {"tipo":"opciones","id":"error","opciones":["Nada: el `defer tx.Rollback()` deshace todo","El primer cambio","Los dos"],"enunciado":"Falla el segundo cambio y haces `return err` sin `Commit`. ¿Qué queda guardado?","correcta":0,"bien":"Todo o nada.","mal":"¿Qué hace el `defer`?"}
+  - {"tipo":"laboratorio","id":"enTx","enunciado":"Escribe `enTx`: empieza, ejecuta `f` y confirma; si `f` falla, deshace y devuelve su error.","inicio":"bases-de-datos/transacciones/enTx_inicio","solucion":"bases-de-datos/transacciones/enTx_solucion","exige":[{"patron":"Rollback\\(\\)","mensaje":"Si `f` falla, llama a `tx.Rollback()`."}],"bien":"Con esta función, olvidarse del `Commit` ya no es posible.","mal":"`errors.Join` ignora los `nil`, así que puedes unir los dos errores."}
+---
+## Míralo
+
+<Memoria titulo="Todo o nada" pasos={[{t:"Ana quiere pasar 100 a Beto.",f:[{n:"guardado",c:["Ana 100","Beto 0"]}]},{t:"Empieza la transacción: los cambios van **aparte**.",f:[{n:"guardado",c:["Ana 100","Beto 0"]},{n:"en la tx",c:["Ana 0","Beto 0"],on:[0]}]},{t:"Si algo falla aquí, se tira la copia. Nadie notó nada.",f:[{n:"guardado",c:["Ana 100","Beto 0"]},{n:"en la tx",c:["Ana 0","Beto 100"],on:[1]}]},{t:"`Commit`: los dos cambios se guardan **a la vez**.",f:[{n:"guardado",c:["Ana 0","Beto 100"],on:[0,1]}]}]} />
+
+## La idea
+
+<Ejemplo archivo="bases-de-datos/transacciones/banco" />
+
+El saldo se comprueba **dentro** del `UPDATE`. Leerlo antes y restar después dejaría sitio para una carrera.
+
+<Ojo>
+Dentro de la transacción usa siempre `tx`. Un solo `db` por despiste va por otra conexión.
+</Ojo>
+
+<Ojo>
+Hazlas cortas. Mientras dura, otras pueden estar esperando: nada de llamar a otra API a mitad.
+</Ojo>
+
+## En resumen
+
+- `BeginTx`, `defer Rollback` y `Commit`.
+- Todo o nada.
+- Dentro, **solo** `tx`.

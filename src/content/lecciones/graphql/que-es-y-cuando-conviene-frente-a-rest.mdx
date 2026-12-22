@@ -1,0 +1,33 @@
+---
+minutos: 5
+pregunta: "Tu pantalla necesita el título del libro y el nombre de quien lo escribió. ¿Por qué hacer dos peticiones y recibir cuarenta campos?"
+resumen: "En GraphQL quien pregunta dice qué campos quiere, y recibe justo esos en una sola petición. A cambio, el servidor trabaja más."
+ejercicios:
+  - {"tipo":"opciones","id":"cuantas","opciones":["Una, normalmente `/graphql`","Una por tabla","Una por pantalla"],"enunciado":"¿Cuántas direcciones tiene un servidor GraphQL?","correcta":0,"bien":"Lo que cambia es la consulta que envías.","mal":"¿Dónde se dice qué quieres: en la dirección o en el cuerpo?"}
+  - {"tipo":"opciones","id":"cuando","opciones":["REST","GraphQL","Las dos"],"enunciado":"Una API pública sencilla, con cuatro rutas y mucha caché. ¿Qué eliges?","correcta":0,"bien":"Más simple, y cualquier caché la entiende.","mal":"¿Qué ganarías con GraphQL aquí?"}
+  - {"tipo":"opciones","id":"clientes","opciones":["GraphQL","Una ruta nueva por pantalla","Un solo JSON enorme"],"enunciado":"Web, móvil y reloj piden cosas distintas de los mismos datos, y cambian cada semana. ¿Qué encaja?","correcta":0,"bien":"Cada pantalla pide lo suyo sin tocar el servidor.","mal":"¿Quién debería decidir los campos?"}
+  - {"tipo":"laboratorio","id":"elige","enunciado":"Es la idea de GraphQL en pequeño: `Elegir` devuelve solo los campos pedidos, y un error si alguno no existe.","inicio":"graphql/que-es-y-cuando-conviene-frente-a-rest/elige_inicio","solucion":"graphql/que-es-y-cuando-conviene-frente-a-rest/elige_solucion","bien":"Justo lo pedido, y lo que no existe se dice.","mal":"Recorre `campos`; si no está en `datos`, `fmt.Errorf(\"no existe el campo %q\", c)`."}
+---
+## Míralo
+
+<Compara lados={[{n:"REST: dos viajes",c:"GET /libros/1\n{ id, titulo, precio, paginas,\n  editorial, autorId, … }\n\nGET /autores/7\n{ id, nombre, pais, … }",t:"Te sobran campos y te falta un viaje."},{n:"GraphQL: uno",c:"{\n  libro(id: 1) {\n    titulo\n    autor { nombre }\n  }\n}",t:"La respuesta tiene **la misma forma** que la pregunta."}]} />
+
+## La idea
+
+<Archivo texto={"POST /graphql\n{ libro(id: 1) { titulo autor { nombre } } }\n\n{ \"data\": { \"libro\": { \"titulo\": \"Rayuela\", \"autor\": { \"nombre\": \"Julio\" } } } }"} />
+
+<Tarjetas datos={[["Leer","query","No cambia nada"],["Cambiar","mutation","Crear, editar, borrar"],["Avisar","subscription","Por WebSocket o eventos"]]} />
+
+## Lo que ganas y lo que pagas
+
+<Tarjetas datos={[["Ganas","cada pantalla pide lo suyo","Sin rutas nuevas"],["Ganas","un esquema con tipos","Documenta y comprueba"],["Pagas","la caché HTTP no ayuda","Casi todo es `POST`"],["Pagas","consultas imprevistas","Hay que ponerles límite"]]} />
+
+<Ojo>
+Un error en GraphQL suele llegar con código **200** y una lista `errors` en el cuerpo. No te fíes solo del código.
+</Ojo>
+
+## En resumen
+
+- Quien pregunta elige los **campos**.
+- Una dirección, un esquema con tipos.
+- Conviene con muchas pantallas distintas; si no, REST.

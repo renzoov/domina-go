@@ -1,0 +1,37 @@
+---
+minutos: 5
+pregunta: "Tu prueba crea un archivo. ¿Quién lo borra si la prueba falla a la mitad?"
+resumen: "t.TempDir da una carpeta que se borra sola, t.Cleanup deshace lo que hiciste y t.Helper señala la línea correcta."
+ejercicios:
+  - {"tipo":"opciones","id":"orden","opciones":["`borrarArchivo`","`cerrarBase`","Las dos a la vez"],"enunciado":"Registras `t.Cleanup(cerrarBase)` y después `t.Cleanup(borrarArchivo)`. ¿Qué se ejecuta primero al acabar?","correcta":0,"bien":"Como `defer`: lo último que se apunta es lo primero que se deshace.","mal":"Piensa en una pila de platos."}
+  - {"tipo":"opciones","id":"helper","opciones":["La del ayudante","La de la prueba","Ninguna"],"enunciado":"Sin `t.Helper()`, ¿qué línea aparece en el fallo?","correcta":0,"bien":"Con `Helper`, se ve quién lo llamó.","mal":"¿Dónde está escrito el `t.Fatal`?"}
+  - {"tipo":"opciones","id":"setenv","opciones":["`t.Setenv(\"PUERTO\", \"9000\")`","`os.Setenv(\"PUERTO\", \"9000\")`","Editando el código"],"enunciado":"Tu prueba cambia una variable de entorno. ¿Cómo?","correcta":0,"bien":"La deja como estaba al terminar.","mal":"¿Quién la devuelve a su valor?"}
+  - {"tipo":"laboratorio","id":"ayudante","enunciado":"Escribe `crear`: guarda un texto en una carpeta temporal y devuelve la ruta. Si falla, corta la prueba.","inicio":"pruebas-con-testing/ayudantes-limpieza-y-carpetas-temporales/ayudante_inicio.prueba","solucion":"pruebas-con-testing/ayudantes-limpieza-y-carpetas-temporales/ayudante_solucion.prueba","exige":[{"patron":"t\\.TempDir\\(\\)","mensaje":"Usa `t.TempDir()`."},{"patron":"t\\.Helper\\(\\)","mensaje":"Marca el ayudante con `t.Helper()`."}],"bien":"Una línea por prueba, y nada que borrar.","mal":"`filepath.Join(t.TempDir(), \"datos.txt\")` y `os.WriteFile`."}
+---
+## Míralo
+
+<Flujo etapas={[["Preparar","t.TempDir()"],["Probar","Leer y comparar"],["¿Falla?","Da igual"],["Limpiar","Siempre, y solo"]]} />
+
+## Carpetas que se borran solas
+
+<Ejemplo archivo="pruebas-con-testing/ayudantes-limpieza-y-carpetas-temporales/carpeta.prueba" />
+
+## Ayudantes
+
+Si tres pruebas empiezan igual, saca esas líneas a una función que reciba `t`:
+
+<Archivo nombre={"tienda_test.go"} texto={"func abrirDePrueba(t *testing.T) *sql.DB {\n\tt.Helper() // los fallos señalan a quien me llama\n\tdb, err := sql.Open(\"sqlite\", filepath.Join(t.TempDir(), \"p.db\"))\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\tt.Cleanup(func() { db.Close() })\n\treturn db\n}"} />
+
+No devuelve error ni función de cerrar: quien la usa escribe **una** línea.
+
+<Tarjetas datos={[["Archivos","t.TempDir","Se borra sola"],["Deshacer","t.Cleanup","También si falla"],["Entorno","t.Setenv","Vuelve a su valor"],["Plazo","t.Context","Se cancela al acabar"]]} />
+
+<Ojo>
+Datos fijos para tus pruebas, en una carpeta llamada `testdata`: Go la ignora al compilar.
+</Ojo>
+
+## En resumen
+
+- `t.TempDir`, `t.Setenv`: se deshacen solos.
+- `t.Cleanup` para lo demás.
+- `t.Helper` en cada ayudante.

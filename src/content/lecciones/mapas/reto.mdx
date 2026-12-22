@@ -1,0 +1,18 @@
+---
+minutos: 14
+pregunta: "Un inventario, muchos pedidos y nada de repetidos. ¿Lo ordenas con mapas?"
+resumen: "Reto de la sección: contar, agrupar y ordenar con mapas para resumir las ventas de una tienda."
+autoevaluacion:
+  - {"repasa":"crear-leer-y-escribir","opciones":["El programa se detiene","Se crea solo","No pasa nada"],"enunciado":"¿Qué pasa al escribir en un mapa `nil`?","correcta":0,"bien":"Créalo antes con llaves o `make`."}
+  - {"repasa":"existe-la-clave-el-segundo-valor","opciones":["Si la clave existe","Si el valor no es cero","Si el mapa no está vacío"],"enunciado":"¿Qué dice `ok` en `v, ok := m[k]`?","correcta":0,"bien":"Un valor 0 puede existir."}
+  - {"repasa":"el-orden-cambia-a-proposito","opciones":["Ordenando sus claves","Con `range`, sin más","Con `len`"],"enunciado":"¿Cómo recorres un mapa siempre en el mismo orden?","correcta":0,"bien":"`slices.Sorted(maps.Keys(m))`."}
+  - {"repasa":"que-puede-ser-clave","opciones":["Un *struct* con los dos campos","Un `[]int` con los dos números","Un mapa"],"enunciado":"¿Qué usarías como clave para fila y columna?","correcta":0,"bien":"Un *slice* no puede ser clave."}
+ejercicios:
+  - {"tipo":"predice","id":"cambia","ejemplo":"mapas/reto/cambia","bien":"El mapa se comparte: la función escribe en el tuyo.","mal":"Un mapa no se copia entero al pasarlo.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"predice","id":"agrupa","ejemplo":"mapas/reto/agrupa","bien":"`append` sobre un valor que no existía funciona: era `nil`.","mal":"La clave es el largo de cada palabra.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"detective","id":"nulo","enunciado":"El programa se detiene. Toca la línea que falla.","ejemplo":"mapas/reto/nulo.falla","bien":"`ciudades` nunca se creó.","mal":"Uno de los dos mapas se declaró sin crearlo.","linea":10}
+  - {"tipo":"laboratorio","id":"ventas","enunciado":"Suma las unidades vendidas de cada producto e imprímelas de mayor a menor: «pan 7». Si empatan, en orden alfabético.","inicio":"mapas/reto/ventas_inicio","solucion":"mapas/reto/ventas_solucion","exige":[{"patron":"map|total\\[","mensaje":"Suma en el mapa `total`."}],"bien":"`SortStableFunc` respeta el orden alfabético en los empates.","mal":"Primero las claves en orden alfabético y luego `slices.SortStableFunc` por unidades."}
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["total[p] += n","Suma por clave"],["maps.Keys","Los nombres"],["slices.Sorted","Orden alfabético"],["SortStableFunc","Por unidades"]]} />

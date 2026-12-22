@@ -1,0 +1,39 @@
+---
+minutos: 6
+pregunta: "Añades un campo. ¿Tienen que actualizarse los veinte servicios a la vez?"
+resumen: "Añadir es gratis: lo viejo ignora lo que no conoce. Nunca reutilices un número. Y se prueba en memoria."
+ejercicios:
+  - {"tipo":"opciones","id":"rompe","opciones":["Cambiar el tipo del campo 3 de `int64` a `string`","Añadir el campo 5","Cambiar el nombre de un campo"],"enunciado":"¿Qué cambio rompe a los demás?","correcta":0,"bien":"Mismo número, otra forma: leerían basura o un error.","mal":"¿Qué viaja: el número, el nombre, el tipo?"}
+  - {"tipo":"opciones","id":"quitar","opciones":["`reserved 4;`","Nada","Otro campo con el 4"],"enunciado":"Quitas el campo 4. ¿Qué escribes en su lugar?","correcta":0,"bien":"Así nadie podrá reutilizarlo por error.","mal":"Un servicio viejo sigue enviando el 4."}
+  - {"tipo":"ordena","id":"renombra","enunciado":"Ordena cómo cambiar `precio` por `precio_centimos` sin parar nada.","lineas":["Añadir el campo nuevo con otro número","El servidor rellena los dos","Los clientes pasan a leer el nuevo","Se quita el viejo y se reserva su número"],"titulo":"Ordena los hechos","bien":"Nadie tiene que actualizarse el mismo día.","mal":"Primero se añade; lo último, quitar."}
+  - {"tipo":"laboratorio","id":"compatible","enunciado":"Escribe `Rompe`: dice si pasar de un contrato a otro es peligroso. Lo es si un número cambia de tipo, o si desaparece sin quedar reservado.","inicio":"grpc/cambiar-el-contrato-sin-romper-a-nadie-y-probarlo/compatible_inicio","solucion":"grpc/cambiar-el-contrato-sin-romper-a-nadie-y-probarlo/compatible_solucion","bien":"Es, en pequeño, lo que hace `buf breaking`.","mal":"Recorre los campos de antes: ¿cambió el tipo?, ¿desapareció sin estar en `Reservados`?"}
+---
+## Míralo
+
+<Memoria titulo="Un servicio viejo lee un mensaje nuevo" pasos={[{t:"El nuevo envía cuatro campos.",f:[{n:"viaja",c:["1: 7","2: té","3: 250","5: hoja"]},{n:"el viejo ve",c:["","","",""]}]},{t:"El viejo conoce el 1, el 2 y el 3.",f:[{n:"viaja",c:["1: 7","2: té","3: 250","5: hoja"],on:[0,1,2]},{n:"el viejo ve",c:["id 7","nombre té","precio 250",""],on:[0,1,2]}]},{t:"El 5 no le suena. Lo guarda sin entenderlo y **no falla**.",f:[{n:"viaja",c:["1: 7","2: té","3: 250","5: hoja"],on:[3]},{n:"el viejo ve",c:["id 7","nombre té","precio 250","¿5?"],on:[3]}]}]} />
+
+## Las reglas
+
+<Tarjetas datos={[["Añadir","campo o función","Siempre se puede"],["Cambiar el nombre","con cuidado","En gRPC sí; si usas JSON, no"],["Quitar","y reservar","`reserved 4;`"],["Cambiar el tipo o el número","nunca","Campo nuevo"]]} />
+
+<Archivo nombre={"inventario.proto"} texto={"message Producto {\n  reserved 4;            // era etiquetas\n  reserved \"etiquetas\";\n\n  int64 id = 1;\n  string nombre = 2;\n  int64 precio = 3;\n  string categoria = 5;  // nuevo: los viejos lo ignoran\n}"} />
+
+<Archivo texto={"$ buf breaking --against '.git#branch=main'"} />
+
+En la integración continua, para cualquier cambio peligroso antes de unirlo.
+
+## Probar en memoria
+
+`bufconn` es una red de mentira: el gRPC es real, sin puertos.
+
+<Ejemplo archivo="grpc/cambiar-el-contrato-sin-romper-a-nadie-y-probarlo/prueba.prueba" />
+
+<Ojo>
+¿Un cambio que rompe de verdad? Crea `inventario.v2` y mantén los dos servicios hasta que nadie llame al primero.
+</Ojo>
+
+## En resumen
+
+- **Añade**; no cambies tipos ni reutilices números.
+- `reserved` para lo que quitas; `buf breaking` lo vigila.
+- `bufconn` prueba el gRPC entero, en memoria.

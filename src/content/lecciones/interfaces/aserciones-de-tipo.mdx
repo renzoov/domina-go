@@ -1,0 +1,40 @@
+---
+minutos: 5
+pregunta: "Dentro de la caja hay un texto. ¿Cómo lo sacas para usarlo como texto?"
+resumen: "x.(string) recupera el valor concreto. Con dos variables, ok dice si acertaste; con una, el programa se detiene si fallas."
+ejercicios:
+  - {"tipo":"predice","id":"ok","ejemplo":"interfaces/aserciones-de-tipo/ok","bien":"No era un `int`: valor cero y `false`.","mal":"Con dos variables nunca se detiene.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"detective","id":"cae","enunciado":"El programa se detiene. Toca la línea que falla.","ejemplo":"interfaces/aserciones-de-tipo/cae.falla","bien":"Dentro hay un `int`, y nadie comprobó.","mal":"¿Qué tipo hay dentro de `x`?","linea":9}
+  - {"tipo":"laboratorio","id":"largo","enunciado":"`largo` debe devolver los bytes si recibe un texto y -1 si recibe otra cosa.","inicio":"interfaces/aserciones-de-tipo/largo_inicio","solucion":"interfaces/aserciones-de-tipo/largo_solucion","exige":[{"patron":"\\.\\(string\\)","mensaje":"Usa la aserción `x.(string)`."}],"bien":"Comprobar y usar en la misma línea.","mal":"`if s, ok := x.(string); ok { … }`."}
+---
+## Míralo
+
+Preguntas «¿es un `string`?». Elige qué hay en la caja.
+
+<Camino variable="x" valores={["\"hola\"","42","nil"]} ramas={[["Es un string","`s` es el texto y `ok` es `true`",[0]],["No lo es","`s` es `\"\"` y `ok` es `false`",[1,2]]]} />
+
+## La idea
+
+`x.(T)` dice: **«sé que ahí dentro hay un T, dámelo»**.
+
+<Compara lados={[{n:"Con red",c:"s, ok := x.(string)",t:"Si no es, `ok` es `false`. **La recomendada.**"},{n:"Sin red",c:"s := x.(string)",t:"Si no es, el programa se detiene."}]} />
+
+<Ejemplo archivo="interfaces/aserciones-de-tipo/segura" />
+
+## También pregunta por métodos
+
+Con una interfaz entre los paréntesis, la pregunta es **«¿sabe hacer esto?»**:
+
+<Ejemplo archivo="interfaces/aserciones-de-tipo/sabe" />
+
+`fmt.Println` hace justo esto para saber si tu tipo tiene `String`.
+
+<Ojo>
+Solo sirve con interfaces. Si `n` es un `int`, `n.(string)` no compila: el compilador ya sabe qué es. Para convertir números usa `float64(n)`.
+</Ojo>
+
+## En resumen
+
+- `v, ok := x.(T)` recupera el valor **con red**.
+- Sin `ok`, fallar **detiene** el programa.
+- También sirve para preguntar por una interfaz.

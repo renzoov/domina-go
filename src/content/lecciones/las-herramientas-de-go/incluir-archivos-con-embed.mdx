@@ -1,0 +1,42 @@
+---
+minutos: 5
+pregunta: "Tu programa necesita una plantilla. Se la pasas a alguien y falla: «archivo no encontrado». ¿Y si fuera dentro?"
+resumen: "//go:embed mete archivos dentro del ejecutable al compilar. Se leen como texto, bytes o una carpeta."
+ejercicios:
+  - {"tipo":"opciones","id":"cuando","opciones":["Al compilar","Al arrancar el programa","Cada vez que se usa"],"enunciado":"¿Cuándo se lee el archivo del disco?","correcta":0,"bien":"Después ya no hace falta: está dentro.","mal":"Quien recibe el programa no tiene ese archivo."}
+  - {"tipo":"opciones","id":"varios","opciones":["`embed.FS`","`string`","`[]string`"],"enunciado":"Quieres incluir toda la carpeta `web/`. ¿Qué tipo usas?","correcta":0,"bien":"Una pequeña carpeta de solo lectura.","mal":"`string` sirve para un solo archivo."}
+  - {"tipo":"laboratorio","id":"carpeta","enunciado":"`leerTodo` debe funcionar con cualquier carpeta, real o incluida. Devuelve los nombres de los `.txt`, con `fs.Glob`.","inicio":"las-herramientas-de-go/incluir-archivos-con-embed/carpeta_inicio","solucion":"las-herramientas-de-go/incluir-archivos-con-embed/carpeta_solucion","exige":[{"patron":"fs\\.Glob\\(","mensaje":"Búscalos con `fs.Glob`."}],"bien":"`embed.FS`, una carpeta real y una de prueba cumplen la misma interfaz: `fs.FS`.","mal":"`fs.Glob(carpeta, \"*.txt\")`."}
+---
+## Míralo
+
+<Compara lados={[{n:"Sin embed",c:"programa.exe\nplantillas/\n  correo.txt",t:"Hay que repartir la carpeta entera."},{n:"Con embed",c:"programa.exe",t:"Todo va dentro."}]} />
+
+## La idea
+
+El comentario va **pegado** a la variable. Este programa se incluye a sí mismo:
+
+<Ejemplo archivo="las-herramientas-de-go/incluir-archivos-con-embed/propio" />
+
+Como `embed` no se nombra, se importa con `_`.
+
+<Tarjetas datos={[["Un texto","var s string","Un solo archivo"],["Bytes","var b []byte","Una imagen"],["Varios","var f embed.FS","Una carpeta"]]} />
+
+## Una carpeta entera
+
+<Archivo nombre={"main.go"} texto={"//go:embed web\nvar web embed.FS\n\nfunc main() {\n\tb, err := web.ReadFile(\"web/index.html\")\n\t…\n\thttp.Handle(\"/\", http.FileServerFS(web))\n}"} />
+
+Así se reparte un servidor completo, con su página, en **un solo archivo**.
+
+<Ojo>
+Los archivos que empiezan por `.` o `_` no se incluyen, salvo que escribas `all:web`. Y no se puede salir de la carpeta: `../otro` no vale.
+</Ojo>
+
+<Ojo>
+No incluyas contraseñas ni claves: cualquiera puede sacarlas del ejecutable.
+</Ojo>
+
+## En resumen
+
+- `//go:embed archivo`, pegado a la variable.
+- `string` o `[]byte` para uno; `embed.FS` para varios.
+- El ejecutable ya no necesita nada al lado.

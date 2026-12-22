@@ -1,0 +1,50 @@
+name: Error en una lección o un ejercicio
+description: Algo está mal explicado, un dato no es correcto, un ejemplo no hace lo que dice, una animación muestra algo raro o un ejercicio no se puede resolver.
+title: "[Lección] "
+labels: ["contenido"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ¡Gracias por avisar! Cada reporte ayuda a que el curso sea mejor para todos.
+        Si llegaste desde el enlace al final de una lección, la página ya viene completada.
+  - type: input
+    id: pagina
+    attributes:
+      label: Página
+      description: La dirección de la lección donde viste el problema.
+      placeholder: https://domina-go.pages.dev/el-lenguaje/variables-y-tipos/el-valor-cero
+    validations:
+      required: true
+  - type: dropdown
+    id: donde
+    attributes:
+      label: ¿Dónde está el problema?
+      options:
+        - En el texto de la lección
+        - En un ejemplo de código o en su salida
+        - En el editor o en el compilador de Go del navegador
+        - En un gráfico o una animación
+        - En un ejercicio o en el laboratorio
+        - Otro
+    validations:
+      required: true
+  - type: textarea
+    id: que-paso
+    attributes:
+      label: ¿Qué está mal?
+      description: Si es un ejemplo, di cuál y qué esperabas que imprimiera. Si es un ejercicio, di cuál y qué respondiste o qué código escribiste.
+      placeholder: En el laboratorio, mi programa imprime lo que se pide y aun así no me lo da por resuelto.
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: ¿Qué esperabas?
+      description: Opcional. Si sabes cuál sería lo correcto (por ejemplo, lo que imprime el mismo código con `go run`), cuéntalo, y si puedes, con la fuente.
+  - type: input
+    id: version
+    attributes:
+      label: Versión de Go
+      description: Opcional. Si probaste el código en tu computadora, la salida de `go version`.
+      placeholder: go1.27.3

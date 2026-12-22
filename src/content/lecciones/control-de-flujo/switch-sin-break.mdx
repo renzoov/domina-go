@@ -1,0 +1,44 @@
+---
+minutos: 6
+pregunta: "Cinco if seguidos cansan. ¿Hay una forma más clara de elegir?"
+resumen: "switch compara un valor con varios casos y ejecuta solo uno. En Go no hace falta break."
+ejercicios:
+  - {"tipo":"predice","id":"dia","ejemplo":"control-de-flujo/switch-sin-break/dia","bien":"Un caso puede tener varios valores, y al terminar sale solo.","mal":"Entra en un caso y no sigue con los demás.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"predice","id":"primero","ejemplo":"control-de-flujo/switch-sin-break/primero","bien":"Los dos se cumplen, pero gana el primero.","mal":"Se revisan de arriba abajo.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"laboratorio","id":"semaforo","enunciado":"Completa la función: verde es «avanza», amarillo es «frena», rojo es «para» y cualquier otro, «cuidado».","inicio":"control-de-flujo/switch-sin-break/semaforo_inicio","solucion":"control-de-flujo/switch-sin-break/semaforo_solucion","exige":[{"patron":"switch","mensaje":"Resuélvelo con `switch`."}],"bien":"Un caso por color y `default` para el resto.","mal":"Cada `case` devuelve su texto con `return`."}
+---
+## Míralo
+
+Elige un día. Solo se enciende un camino.
+
+<Camino variable="dia" valores={["lunes","miércoles","sábado","domingo"]} ramas={[['case "lunes"',"Reunión",[0]],['case "sábado", "domingo"',"Descanso",[2,3]],["default","Trabajo normal",[1]]]} />
+
+## La idea
+
+`switch` toma un valor y busca **el primer caso** que coincide. Ejecuta ese y sale. `default` recoge lo demás.
+
+<Ejemplo archivo="control-de-flujo/switch-sin-break/mes" />
+
+## Sin valor: condiciones
+
+Si no escribes nada después de `switch`, cada caso es una condición. Sustituye a una fila de `else if`:
+
+<Ejemplo archivo="control-de-flujo/switch-sin-break/propina" />
+
+<OtroLenguaje>
+**C#, Java y JavaScript:** allí olvidar `break` hace que se siga con el caso de abajo, o que no compile. En Go **sale solo**.
+</OtroLenguaje>
+
+<Ojo>
+Un `case` vacío no comparte el código del siguiente: simplemente no hace nada. Para juntar valores, ponlos con comas.
+
+Si de verdad quieres seguir con el caso de abajo, existe `fallthrough`. Se usa muy poco:
+
+<Ejemplo archivo="control-de-flujo/switch-sin-break/cae" />
+</Ojo>
+
+## En resumen
+
+- Ejecuta **un solo caso** y sale sin `break`.
+- Varios valores en un caso, separados por comas.
+- Sin valor, sustituye a una fila de `else if`.

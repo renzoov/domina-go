@@ -1,0 +1,40 @@
+---
+minutos: 5
+pregunta: "Println acepta uno, tres o diez valores. ¿Cómo lo hace?"
+resumen: "Un parámetro con ... recibe cualquier cantidad de valores y dentro es un slice. Al llamar, ... reparte un slice."
+ejercicios:
+  - {"tipo":"predice","id":"cuantos","ejemplo":"funciones/cantidad-variable-de-argumentos/cuantos","bien":"También puede llamarse sin nada: entonces la lista está vacía.","mal":"La segunda llamada no lleva ningún valor.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"detective","id":"lista","enunciado":"Toca la línea que no compila.","ejemplo":"funciones/cantidad-variable-de-argumentos/lista.falla","bien":"Falta repartirla: `sumar(notas...)`.","mal":"Se esperan números sueltos y llega una lista.","linea":16}
+  - {"tipo":"laboratorio","id":"mayor","enunciado":"Escribe el cuerpo de `mayor`, que devuelve el número más grande de los que reciba. Siempre recibirá al menos uno.","inicio":"funciones/cantidad-variable-de-argumentos/mayor_inicio","solucion":"funciones/cantidad-variable-de-argumentos/mayor_solucion","bien":"Empezar por el primero hace que funcione también con negativos.","mal":"Si empiezas en 0, los negativos nunca ganan."}
+---
+## Míralo
+
+Los valores sueltos se juntan en una lista.
+
+<Memoria titulo="sumar(7, 9, 10)" pasos={[{t:"Llamas con tres números sueltos.",f:[{n:"llamada",c:[7,9,10]}]},{t:"Go los junta en un *slice* llamado `numeros`.",f:[{n:"llamada",c:[7,9,10]},{n:"numeros",c:[7,9,10]}],l:[["0.0","1.0"],["0.1","1.1"],["0.2","1.2"]]},{t:"Dentro de la función lo recorres como cualquier lista.",f:[{n:"numeros",c:[7,9,10],on:[0,1,2],d:"`len(numeros)` es 3"}]}]} />
+
+## La idea
+
+`...int` significa **cero o más enteros**. Solo puede ser el último parámetro.
+
+<Ejemplo archivo="funciones/cantidad-variable-de-argumentos/sumar" />
+
+## Al revés: repartir una lista
+
+Si ya tienes un *slice*, pon `...` **después** al llamar:
+
+<Compara lados={[{n:"Al recibir",c:"func sumar(numeros ...int)",t:"Junta."},{n:"Al llamar",c:"sumar(notas...)",t:"Reparte."}]} />
+
+<Ejemplo archivo="funciones/cantidad-variable-de-argumentos/reparte" />
+
+<Ojo>
+Con `notas...` no se copia la lista. Si la función cambia un elemento, **cambia el tuyo**.
+
+<Ejemplo archivo="funciones/cantidad-variable-de-argumentos/sin_copia" />
+</Ojo>
+
+## En resumen
+
+- `...int` recibe **cualquier cantidad** de enteros.
+- Dentro es un *slice*.
+- `lista...` reparte un *slice* al llamar.

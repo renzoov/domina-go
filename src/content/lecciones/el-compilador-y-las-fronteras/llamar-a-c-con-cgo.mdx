@@ -1,0 +1,41 @@
+---
+minutos: 6
+pregunta: "Hay una librería estupenda, pero está en C. ¿Puedes usarla desde Go?"
+resumen: "Sí, con cgo: escribes el C en un comentario y lo llamas con `C.funcion`. A cambio, pierdes parte de lo bueno de Go."
+ejercicios:
+  - {"tipo":"opciones","id":"pierdes","opciones":["Compilar para otro sistema con solo dos variables","El recolector","Las goroutines"],"enunciado":"¿Qué pierdes al usar cgo?","correcta":0,"bien":"Ahora hace falta un compilador de C para cada destino.","mal":"¿Qué necesitas instalado para compilar C?"}
+  - {"tipo":"opciones","id":"memoria","opciones":["Tú, con `C.free`","El recolector de Go","Nadie, no hace falta"],"enunciado":"`c := C.CString(\"hola\")`. ¿Quién libera esa memoria?","correcta":0,"bien":"La pidió C con `malloc`: Go ni la ve.","mal":"¿De qué lado se pidió?"}
+  - {"tipo":"opciones","id":"coste","opciones":["Pocas llamadas con mucho trabajo cada una","Muchas llamadas pequeñas","Nada, da igual"],"enunciado":"Una llamada a una función C vacía cuesta unos 50 ns; una de Go, 2 ns. ¿Qué haces?","correcta":0,"bien":"Lo caro es cruzar la frontera, no lo que hay al otro lado.","mal":"Si el peaje es fijo, ¿cómo viajas?"}
+  - {"tipo":"laboratorio","id":"cadena","enunciado":"Un texto de C termina en un byte 0 y no guarda su longitud. Escribe las dos conversiones.","inicio":"el-compilador-y-las-fronteras/llamar-a-c-con-cgo/cadena_inicio","solucion":"el-compilador-y-las-fronteras/llamar-a-c-con-cgo/cadena_solucion","bien":"Es lo que hacen `C.CString` y `C.GoString`. ¿Y si el texto lleva un 0 en medio? Se corta: un fallo clásico.","mal":"Añade un 0 al final. Al leer, busca el primer 0 con `bytes.IndexByte` y corta ahí."}
+---
+## Míralo
+
+<Charla entre={["Go","cgo","C"]} pasos={[{t:"Llamas a `C.sumar(2, 3)`.",m:"0>1 sumar(2, 3)"},{t:"cgo guarda el estado y cambia a una pila grande, como la que C espera.",m:"1: cambia de pila"},{t:"Ahora sí, C.",m:"1>2 sumar(2, 3)"},{t:"C no conoce goroutines: el hilo entero se queda esperando.",m:"2: calcula"},{t:"Y de vuelta, deshaciendo el camino.",m:"2>0 5"}]} />
+
+## La idea
+
+<Archivo nombre={"main.go"} texto={"package main\n\n/*\n#include <stdlib.h>\n#include <string.h>\n\nstatic int sumar(int a, int b) { return a + b; }\n*/\nimport \"C\"\n\nimport (\n\t\"fmt\"\n\t\"unsafe\"\n)\n\nfunc main() {\n\tfmt.Println(C.sumar(2, 3))\n\n\tc := C.CString(\"hola\") // memoria de C: Go no la limpia\n\tdefer C.free(unsafe.Pointer(c))\n\tfmt.Println(C.strlen(c))\n}"} />
+
+<Archivo texto={"$ go run .\n5\n4"} />
+
+El comentario tiene que ir **pegado** a `import "C"`, sin una línea en blanco en medio.
+
+## Lo que cuesta
+
+<Archivo texto={"BenchmarkGo-2   644321586    1.862 ns/op\nBenchmarkC-2     24067436    52.11 ns/op"} />
+
+<Tarjetas datos={[["Necesitas","un compilador de C","gcc o clang"],["Compilar para otros","ya no es gratis","Uno por destino"],["La imagen Docker","ya no puede estar vacía","Hacen falta librerías"],["Un fallo en C","tumba todo","recover no lo atrapa"]]} />
+
+## Antes de usarlo
+
+<Camino variable="lo que necesitas" valores={["existe en Go","es un programa","solo está en C"]} ramas={[["Usa la versión en Go","SQLite, por ejemplo, tiene una",[0]],["Ejecútalo","os/exec y su salida",[1]],["cgo","En un paquete pequeño y aparte",[2]]]} />
+
+<Ojo>
+`CGO_ENABLED=0 go build` asegura que no se cuela C sin querer. Algunos paquetes, como `net`, lo usan si está disponible.
+</Ojo>
+
+## En resumen
+
+- `import "C"`, con el código C en el comentario de encima.
+- La memoria de C la liberas **tú**.
+- Cruzar cuesta: pocas veces y con mucho trabajo.

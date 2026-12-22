@@ -1,0 +1,34 @@
+---
+minutos: 5
+pregunta: "Esta función lee la hora, consulta la base de datos y envía un correo. ¿Por dónde la coges?"
+resumen: "Si cuesta probarlo, el diseño avisa. Separa la decisión, que es pura, de los efectos que la rodean."
+ejercicios:
+  - {"tipo":"opciones","id":"senal","opciones":["Que ella misma consiga lo que necesita: hora, archivos, red","Que tenga muchos `if`","Que sea corta"],"enunciado":"¿Qué hace difícil de probar a una función?","correcta":0,"bien":"Lo que se pide por argumento se puede cambiar.","mal":"¿Puedes cambiarle la hora desde fuera?"}
+  - {"tipo":"ordena","id":"separa","enunciado":"Ordena cómo rescatar una función enredada.","lineas":["Una prueba de lo que hace ahora, aunque sea lenta","Sacar la decisión a una función pura","Probar bien la función pura","Dejar los efectos en una capa fina"],"titulo":"Ordena los hechos","bien":"Primero una red de seguridad; después, los cambios.","mal":"No cambies nada sin algo que te avise."}
+  - {"tipo":"laboratorio","id":"pura","enunciado":"Saca la decisión: `toca` dice si hay que avisar. Avisa si vence en 3 días o menos y no se avisó ya.","inicio":"probar-software-de-verdad/codigo-dificil-de-probar/pura_inicio","solucion":"probar-software-de-verdad/codigo-dificil-de-probar/pura_solucion","bien":"Sin base de datos, sin correo y sin esperar tres días.","mal":"`!f.Avisada` y que `Vence` no sea posterior a `hoy.AddDate(0, 0, 3)`."}
+---
+## Míralo
+
+<Compara lados={[{n:"Todo junto",c:"func Avisar() {\n\tfs := leerFacturas()\n\tfor _, f := range fs {\n\t\tif f.Vence.Sub(time.Now()) < … {\n\t\t\tenviar(f)\n\t\t}\n\t}\n}",t:"Para probar el `if` hacen falta base de datos, correo y reloj."},{n:"Separado",c:"func toca(f Factura, hoy time.Time) bool\n\nfunc Avisar() {\n\t// leer, filtrar con toca, enviar\n}",t:"La decisión se prueba con una tabla."}]} />
+
+## La idea
+
+**Núcleo puro, orilla fina.** Lo que decide no toca nada; lo que toca no decide.
+
+<Flujo etapas={[["Leer","Efecto"],["Decidir","Puro: aquí van las pruebas"],["Guardar o enviar","Efecto"]]} />
+
+<Ejemplo archivo="probar-software-de-verdad/codigo-dificil-de-probar/nucleo" />
+
+## Qué cambiar en cada caso
+
+<Tarjetas datos={[["time.Now()","recibe la hora","`hoy time.Time`"],["Variable global","un campo","Del struct que la usa"],["os.Open(nombre)","io.Reader","O un `fs.FS`"],["rand.IntN","recibe el generador","Con semilla fija"]]} />
+
+<Ojo>
+No hagas público algo privado **solo** para probarlo. Pruébalo a través de quien lo usa, o ponlo en su propio paquete.
+</Ojo>
+
+## En resumen
+
+- Cuesta probarlo: es una pista sobre el diseño.
+- Decisiones **puras** en el centro; efectos en la orilla.
+- Hora, azar y archivos, por argumento.

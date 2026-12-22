@@ -1,0 +1,38 @@
+---
+minutos: 6
+pregunta: "Alguien pide el libro sin su autor. ¿Buscas el autor igualmente?"
+resumen: "Un resolver es la función que consigue un campo. El del autor solo se ejecuta si alguien pide el autor."
+ejercicios:
+  - {"tipo":"opciones","id":"cuando","opciones":["No","Sí, una vez","Sí, por cada libro"],"enunciado":"Consulta: `{ libros { titulo } }`. ¿Se llama al resolver `Autor`?","correcta":0,"bien":"Nadie lo ha pedido.","mal":"¿Aparece `autor` en la consulta?"}
+  - {"tipo":"opciones","id":"nil","opciones":["`nil, nil`: la respuesta será `null`","Un `panic`","Un libro vacío"],"enunciado":"El libro 99 no existe, y el esquema dice `libro(id: ID!): Libro`. ¿Qué devuelves?","correcta":0,"bien":"Sin `!`, que no haya es una respuesta normal.","mal":"El campo admite nulo. ¿Es un error que no exista?"}
+  - {"tipo":"laboratorio","id":"resolver","enunciado":"Completa `Libros`: si `max` es `nil`, todos; si no, los que cuesten como mucho eso.","inicio":"graphql/escribir-los-resolvers/resolver_inicio","solucion":"graphql/escribir-los-resolvers/resolver_solucion","bien":"`new(250)` da un puntero a 250, desde Go 1.26.","mal":"`if max == nil || l.Precio <= *max`."}
+---
+## Míralo
+
+<Arbol titulo="{ libro(id: 1) { titulo autor { nombre } } }" pasos={[{t:"La consulta es un árbol. Se empieza por arriba.",n:"consulta*; libro<consulta; titulo<libro; autor<libro; nombre<autor"},{t:"Resolver `Libro`: busca el libro 1 y sabe que su autor es el 7.",n:"consulta; libro|Rayuela<consulta*; titulo<libro; autor<libro; nombre<autor"},{t:"`titulo` ya está en el struct: no hace falta función.",n:"consulta; libro<consulta; titulo|«Rayuela»<libro*; autor<libro; nombre<autor"},{t:"Resolver `Autor`: ahora sí, porque lo han pedido.",n:"consulta; libro<consulta; titulo<libro; autor|7<libro*; nombre<autor"},{t:"Y su nombre.",n:"consulta; libro<consulta; titulo<libro; autor<libro; nombre|«Julio»<autor*"}]} />
+
+## La idea
+
+El struct guarda el **número** del autor, no el autor:
+
+<Archivo nombre={"libro.go"} texto={"type Libro struct {\n\tID      string\n\tTitulo  string\n\tPrecio  int\n\tAutorID string\n}"} />
+
+Se lo dices a gqlgen, y que `autor` va aparte:
+
+<Archivo nombre={"gqlgen.yml"} texto={"models:\n  Libro:\n    model: ejemplos/grafo.Libro\n    fields:\n      autor: { resolver: true }"} />
+
+`titulo` y `precio` salen solos del struct. Para `autor` escribes una función:
+
+<Ejemplo archivo="graphql/escribir-los-resolvers/servidor" />
+
+Mira la salida: el autor solo se busca en la segunda consulta.
+
+<Ojo>
+Los resolvers del mismo nivel pueden ejecutarse **a la vez**. Lo que compartan necesita protección, como en cualquier servidor.
+</Ojo>
+
+## En resumen
+
+- Un resolver consigue **un** campo.
+- Lo que está en el struct sale solo.
+- Lo costoso, en su propio resolver: solo si lo piden.

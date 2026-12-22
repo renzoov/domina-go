@@ -1,0 +1,805 @@
+@@@ crear-leer-y-escribir | 6
+P: Tienes mil contactos. ¿Cómo encuentras el teléfono de Ana sin revisarlos todos?
+R: Un mapa guarda pares de clave y valor. Se crea con llaves o make, y se lee con mapa[clave].
+E predice cuenta
+~~~
+func main() {
+	m := map[string]int{"a": 1, "b": 2}
+	m["c"] = 3
+	m["a"] = 10
+	fmt.Println(len(m), m["a"])
+}
+~~~
++ `c` es nueva y `a` ya existía: solo cambia.
+! Una clave no se repite: escribir otra vez reemplaza.
+E detective nulo falla
+? El programa se detiene. Toca la línea que falla.
+~~~
+func main() {
+	var precios map[string]int
+	fmt.Println(len(precios))
+	fmt.Println(precios["pan"])
+	precios["pan"] = 120 //!
+}
+~~~
++ Un mapa `nil` se puede leer, pero no escribir.
+! Leer de un mapa `nil` está permitido.
+E laboratorio contar
+? Cuenta cuántas veces aparece cada fruta.
+~~~
+func main() {
+	frutas := []string{"uva", "pera", "uva", "kiwi", "uva"}
+	veces := map[string]int{}
+
+	// Recorre las frutas y cuenta
+
+	fmt.Println(veces)
+}
+~~~
+~~~
+func main() {
+	frutas := []string{"uva", "pera", "uva", "kiwi", "uva"}
+	veces := map[string]int{}
+
+	for _, f := range frutas {
+		veces[f]++
+	}
+
+	fmt.Println(veces)
+}
+~~~
++ La primera vez vale 0, así que `++` ya funciona.
+! Dentro del bucle basta `veces[f]++`.
+---
+## Míralo
+
+~~~ traza agenda
+edades := map[string]int{} //#a
+edades["ana"] = 31 //#b
+edades["beto"] = 27 //#c
+edades["ana"] = 32 //#d
+fmt.Println(edades["ana"]) //#e
+fmt.Println(edades["zoe"]) //#f
+fmt.Println(len(edades)) //#g
+::
+#a | Un mapa vacío: las claves son textos y los valores, enteros. | edades=map[]
+#b | Nace la clave `ana`. | edades=map[ana:31]
+#c | Y `beto`. | edades=map[ana:31 beto:27]
+#d | `ana` ya existe: se reemplaza su valor. | edades=map[ana:32 beto:27]
+#e | Se lee por su clave. |  | 32
+#f | `zoe` no está. No falla: da el valor cero. |  | 0
+#g | Dos pares. |  | 2
+~~~
+
+## La idea
+
+Un mapa une cada **clave** con un **valor**. Encontrar una clave cuesta casi lo mismo con diez que con un millón.
+
+<Flujo etapas={[["\"ana\"","La clave"],["Una cuenta rápida","Dice en qué grupo está"],["El grupo","Unas pocas claves juntas"],["32","El valor"]]} />
+
+~~~ go precios
+precios := map[string]int{
+	"pan":  120,
+	"café": 350,
+}
+precios["jugo"] = 275
+
+fmt.Println(precios["café"])
+fmt.Println(precios)
+~~~
+
+Al imprimir, `fmt` ordena las claves para que se lean bien.
+
+## Contar es su especialidad
+
+~~~ go letras
+veces := map[rune]int{}
+for _, letra := range "banana" {
+	veces[letra]++
+}
+fmt.Println(veces['a'], veces['n'], veces['b'])
+~~~
+
+<Ojo>
+`var m map[string]int` es `nil`. Escribir en él **detiene el programa**. Créalo con `map[string]int{}` o con `make(map[string]int)`.
+</Ojo>
+
+<OtroLenguaje>
+**JavaScript:** es como `Map`. **C#:** `Dictionary`. **Java:** `HashMap`. **Python:** `dict`.
+</OtroLenguaje>
+
+## En resumen
+
+- `map[clave]valor` une **pares**.
+- Leer una clave que no existe da el **valor cero**.
+- Créalo antes de escribir.
+
+@@@ existe-la-clave-el-segundo-valor | 5
+P: El mapa responde 0. ¿El precio es cero o el producto no existe?
+R: Al leer un mapa puedes pedir un segundo valor, ok, que dice si la clave estaba.
+E predice ok
+~~~
+func main() {
+	stock := map[string]int{"pan": 0}
+	_, a := stock["pan"]
+	_, b := stock["leche"]
+	fmt.Println(a, b)
+}
+~~~
++ `pan` está, aunque valga 0. `leche` no.
+! `ok` habla de la clave, no del valor.
+E opciones cuando
+? ¿Cuándo hace falta el `ok`?
+* Cuando el valor cero también es un dato válido
+- Siempre
+- Solo con claves de texto
++ Para contar, el valor cero basta.
+! Piensa en un producto con 0 unidades.
+E laboratorio precio
+? Completa `buscar`: si el producto existe, devuelve «pan cuesta 120»; si no, «no vendemos leche».
+~~~
+func buscar(precios map[string]int, nombre string) string {
+	return fmt.Sprint(nombre, " cuesta ", precios[nombre])
+}
+
+func main() {
+	precios := map[string]int{"pan": 120, "agua": 0}
+	fmt.Println(buscar(precios, "pan"))
+	fmt.Println(buscar(precios, "agua"))
+	fmt.Println(buscar(precios, "leche"))
+}
+~~~
+~~~
+func buscar(precios map[string]int, nombre string) string {
+	p, ok := precios[nombre]
+	if !ok {
+		return "no vendemos " + nombre
+	}
+	return fmt.Sprint(nombre, " cuesta ", p)
+}
+
+func main() {
+	precios := map[string]int{"pan": 120, "agua": 0}
+	fmt.Println(buscar(precios, "pan"))
+	fmt.Println(buscar(precios, "agua"))
+	fmt.Println(buscar(precios, "leche"))
+}
+~~~
++ El agua gratis existe; la leche no.
+! `p, ok := precios[nombre]` te da los dos datos.
+---
+## Míralo
+
+Elige un producto y mira qué responde el mapa.
+
+<Camino variable="stock[producto]" valores={["pan: 12","agua: 0","leche: no está"]} ramas={[["ok es true","La clave existe. El valor es de fiar, aunque sea 0",[0,1]],["ok es false","No existe. El 0 es solo el valor cero",[2]]]} />
+
+## La idea
+
+Una lectura normal no distingue «vale cero» de «no está». Pide **dos valores** y lo sabrás:
+
+~~~ go dos
+stock := map[string]int{"pan": 12, "agua": 0}
+
+cantidad, ok := stock["agua"]
+fmt.Println(cantidad, ok)
+
+cantidad, ok = stock["leche"]
+fmt.Println(cantidad, ok)
+~~~
+
+## En una línea
+
+Junto con el `if`, queda como lo verás en casi todo programa:
+
+~~~ go en_if
+edades := map[string]int{"ana": 31}
+
+if edad, ok := edades["ana"]; ok {
+	fmt.Println("Ana tiene", edad)
+}
+if _, ok := edades["zoe"]; !ok {
+	fmt.Println("No conozco a Zoe")
+}
+~~~
+
+<Tarjetas datos={[["Solo el valor","v := m[k]","Para contar o sumar"],["Valor y presencia","v, ok := m[k]","Si el cero es un dato"],["Solo presencia","_, ok := m[k]","Si el valor no importa"]]} />
+
+<Ojo>
+`ok` es un nombre por costumbre, no una palabra especial. El mismo patrón aparece con canales y aserciones de tipo.
+</Ojo>
+
+## En resumen
+
+- `v, ok := m[clave]` dice si la clave **estaba**.
+- Úsalo cuando el cero sea un dato válido.
+- Se combina muy bien con `if`.
+
+@@@ borrar-y-vaciar | 4
+P: Un cliente se va. ¿Cómo lo sacas del mapa?
+R: delete quita una clave y no falla si no existe. clear, desde Go 1.21, vacía el mapa entero.
+E predice borra
+~~~
+func main() {
+	m := map[string]int{"a": 1, "b": 2}
+	delete(m, "a")
+	delete(m, "z")
+	fmt.Println(len(m))
+}
+~~~
++ Borrar `z`, que no existe, no hace nada.
+! ¿Cuántas claves de las borradas existían?
+E predice vacia
+~~~
+func main() {
+	s := []int{1, 2, 3}
+	clear(s)
+	fmt.Println(s, len(s))
+}
+~~~
++ En un *slice*, `clear` pone ceros, pero no lo acorta.
+! `clear` se comporta distinto con un *slice*.
+E laboratorio agotados
+? Quita del mapa los productos con 0 unidades.
+~~~
+func main() {
+	stock := map[string]int{"pan": 3, "café": 0, "jugo": 5, "té": 0}
+
+	// Recorre el mapa y borra los agotados
+
+	fmt.Println(stock)
+}
+~~~
+~~~
+func main() {
+	stock := map[string]int{"pan": 3, "café": 0, "jugo": 5, "té": 0}
+
+	for nombre, n := range stock {
+		if n == 0 {
+			delete(stock, nombre)
+		}
+	}
+
+	fmt.Println(stock)
+}
+~~~
++ En Go se puede borrar mientras se recorre.
+! `for nombre, n := range stock` te da cada par.
+---
+## Míralo
+
+<Memoria pasos={[{t:"Tres pares.",f:[{n:"clave",c:["ana","beto","caro"]},{n:"valor",c:[31,27,45]}]},{t:"`delete(edades, \"beto\")` quita el par entero.",f:[{n:"clave",c:["ana","","caro"]},{n:"valor",c:[31,"",45]}]},{t:"`delete` con una clave que no existe: no pasa nada.",f:[{n:"clave",c:["ana","","caro"]},{n:"valor",c:[31,"",45]}]},{t:"`clear(edades)` lo deja vacío.",f:[{n:"clave",c:["","",""]},{n:"valor",c:["","",""]}]}]} />
+
+## La idea
+
+<Tarjetas datos={[["Quitar una","delete(m, k)","No falla si no está"],["Quitar todas","clear(m)","Desde Go 1.21"]]} />
+
+~~~ go quitar
+sala := map[string]bool{"ana": true, "beto": true, "caro": true}
+
+delete(sala, "beto")
+delete(sala, "zoe")
+fmt.Println(len(sala), sala)
+
+clear(sala)
+fmt.Println(len(sala), sala)
+~~~
+
+## Borrar mientras recorres
+
+En muchos lenguajes eso falla. En Go **está permitido**: cada clave borrada simplemente no aparece más.
+
+<Ojo>
+`clear` vacía **el mismo mapa**. Si otra variable lo comparte, también lo verá vacío. Para dejar el otro intacto, asigna un mapa nuevo:
+
+~~~ go compartido
+a := map[string]int{"x": 1}
+b := a
+clear(a)
+fmt.Println(len(b))
+
+a = map[string]int{"y": 2}
+fmt.Println(len(a), len(b))
+~~~
+</Ojo>
+
+## En resumen
+
+- `delete(m, clave)` quita un par, **exista o no**.
+- `clear(m)` vacía el mapa.
+- Puedes borrar mientras lo recorres.
+
+@@@ el-orden-cambia-a-proposito | 5
+P: Recorres el mismo mapa dos veces y sale distinto. ¿Está roto?
+R: Go cambia el orden de los mapas a propósito para que nadie dependa de él. Para un orden fijo, ordena las claves.
+E opciones porque
+? ¿Por qué Go cambia el orden en cada recorrido?
+* Para que nadie escriba código que dependa de él
+- Por un fallo que no se ha corregido
+- Para ordenar mejor los datos
++ Mejor notarlo hoy que en la próxima versión.
+! Lo hace a propósito.
+E opciones fijo
+? Quieres mostrar una tabla siempre igual. ¿Qué haces?
+* Ordenar las claves y recorrerlas
+- Crear el mapa en orden alfabético
+- Recorrer el mapa dos veces
++ El orden de creación no se guarda.
+! El mapa no recuerda en qué orden escribiste.
+E laboratorio tabla
+? Imprime los precios en orden alfabético, uno por línea: «café 350».
+~~~
+func main() {
+	precios := map[string]int{"pan": 120, "jugo": 275, "café": 350}
+
+	for nombre, p := range precios {
+		fmt.Println(nombre, p)
+	}
+}
+~~~
+~~~
+func main() {
+	precios := map[string]int{"pan": 120, "jugo": 275, "café": 350}
+
+	for _, nombre := range slices.Sorted(maps.Keys(precios)) {
+		fmt.Println(nombre, precios[nombre])
+	}
+}
+~~~
+= Sort => Ordena las claves: `slices.Sorted(maps.Keys(precios))`.
++ Una línea y siempre sale igual.
+! Importa `maps` y `slices`, y recorre `slices.Sorted(maps.Keys(precios))`.
+---
+## Míralo
+
+El mismo mapa, varias veces.
+
+<Juega modo="baraja" />
+
+## La idea
+
+Un mapa **no tiene orden**. Go lo hace evidente: empieza cada recorrido en un lugar al azar.
+
+<Flujo etapas={[["maps.Keys(m)","Todas las claves"],["slices.Sorted","En orden"],["for … range","Siempre igual"]]} />
+
+~~~ go en_orden
+edades := map[string]int{"caro": 45, "ana": 31, "beto": 27}
+
+for _, nombre := range slices.Sorted(maps.Keys(edades)) {
+	fmt.Println(nombre, edades[nombre])
+}
+~~~
+
+## Ordenar por valor
+
+Pasa las claves a una lista y compara por lo que valen:
+
+~~~ go por_valor
+puntos := map[string]int{"ana": 7, "beto": 9, "caro": 4}
+
+nombres := slices.Collect(maps.Keys(puntos))
+slices.SortFunc(nombres, func(a, b string) int {
+	return cmp.Compare(puntos[b], puntos[a])
+})
+fmt.Println(nombres)
+~~~
+
+Con `b` antes que `a`, sale de mayor a menor.
+
+<Ojo>
+`fmt.Println(m)` sí imprime las claves en orden. Es una ayuda de `fmt`; un `range` sobre el mapa no lo hace.
+</Ojo>
+
+## En resumen
+
+- El orden de un mapa **cambia** en cada recorrido.
+- Es a propósito, para que no dependas de él.
+- Para fijarlo: `slices.Sorted(maps.Keys(m))`.
+
+@@@ que-puede-ser-clave | 5
+P: ¿Puede una lista ser la clave de un mapa?
+R: Una clave tiene que poder compararse con ==. Valen números, textos, arreglos y structs; no slices, mapas ni funciones.
+E opciones valida
+? ¿Cuál **no** puede ser clave?
+* `[]int`
+- `[2]int`
+- `string`
++ Un *slice* no se puede comparar con `==`.
+! ¿Cuál no admite `==`?
+E predice coordenada
+~~~
+func main() {
+	mapa := map[[2]int]string{
+		{0, 0}: "casa",
+		{3, 1}: "pozo",
+	}
+	x, y := 3, 1
+	fmt.Println(mapa[[2]int{x, y}])
+}
+~~~
++ Dos arreglos con los mismos valores son la misma clave.
+! La clave son los dos números juntos.
+E detective lista falla
+? Toca la línea que no compila.
+~~~
+func main() {
+	rutas := map[string]int{"a": 1}
+	fmt.Println(rutas["a"])
+	grupos := map[[]string]int{} //!
+	fmt.Println(len(grupos))
+}
+~~~
++ `invalid map key type []string`.
+! Mira el tipo de la clave de cada mapa.
+---
+## Míralo
+
+Go necesita saber si dos claves son iguales. Elige un tipo.
+
+<Camino variable="clave" valores={["string","int","[2]int","struct","[]int","map"]} ramas={[["Admite ==","Sirve como clave",[0,1,2,3]],["No admite ==","No compila: `invalid map key type`",[4,5]]]} />
+
+## La idea
+
+Cualquier tipo que admita `==` vale. Un *struct* también, si todos sus campos lo admiten. Es la forma más limpia de usar **dos datos como clave**:
+
+~~~ go struct
+type Asiento struct {
+	Fila  int
+	Letra string
+}
+
+func main() {
+	ocupado := map[Asiento]string{
+		{12, "A"}: "Ana",
+		{12, "B"}: "Beto",
+	}
+	fmt.Println(ocupado[Asiento{12, "B"}])
+	fmt.Println(ocupado[Asiento{30, "F"}] == "")
+}
+~~~
+
+<Compara lados={[{n:"Frágil",c:"m[\"12-A\"] = \"Ana\"",t:"Juntar textos invita a equivocarse."},{n:"Claro",c:"m[Asiento{12, \"A\"}] = \"Ana\"",t:"Cada dato conserva su tipo."}]} />
+
+<Ojo>
+Con decimales hay una sorpresa: si `a` vale 0.1 y `b` vale 0.2, `a + b` y `0.3` son **claves distintas**. Evita `float64` como clave.
+</Ojo>
+
+<PorDentro>
+Un *slice* podría cambiar después de guardarlo, y el mapa ya no lo encontraría en su grupo. Por eso Go no lo permite.
+</PorDentro>
+
+## En resumen
+
+- La clave debe admitir **`==`**.
+- Un *struct* sirve para claves de varios datos.
+- *Slices*, mapas y funciones **no** valen.
+
+@@@ conjuntos-con-mapas | 5
+P: Quieres saber quién vino, sin repetir nombres. Go no trae conjuntos. ¿Qué haces?
+R: Un conjunto en Go es un mapa que solo usa sus claves: map[T]bool o map[T]struct{}.
+E predice distintos
+~~~
+func main() {
+	vistos := map[string]bool{}
+	for _, l := range []string{"a", "b", "a", "a"} {
+		vistos[l] = true
+	}
+	fmt.Println(len(vistos), vistos["z"])
+}
+~~~
++ Dos distintas, y una clave ausente da `false`.
+! Las claves no se repiten.
+E opciones vacio
+? ¿Qué ventaja tiene `map[string]struct{}`?
+* El valor no ocupa memoria
+- Se recorre en orden
+- Es más corto de escribir
++ `struct{}` mide 0 bytes. Con pocos datos, `bool` es más cómodo.
+! Piensa en cuánto ocupa el valor.
+E laboratorio unicos
+? Devuelve la lista sin repetidos, respetando el orden de llegada.
+~~~
+func unicos(lista []string) []string {
+	return lista
+}
+
+func main() {
+	fmt.Println(unicos([]string{"ana", "beto", "ana", "caro", "beto"}))
+}
+~~~
+~~~
+func unicos(lista []string) []string {
+	vistos := map[string]bool{}
+	var salida []string
+	for _, x := range lista {
+		if !vistos[x] {
+			vistos[x] = true
+			salida = append(salida, x)
+		}
+	}
+	return salida
+}
+
+func main() {
+	fmt.Println(unicos([]string{"ana", "beto", "ana", "caro", "beto"}))
+}
+~~~
+= map\[ => Usa un mapa para recordar los que ya viste.
++ El mapa recuerda y la lista conserva el orden.
+! Si `vistos[x]` es falso, márcalo y añádelo a la salida.
+---
+## Míralo
+
+~~~ traza invitados
+llegan := []string{"ana", "beto", "ana"}
+vistos := map[string]bool{} //#a
+for _, nombre := range llegan { //#b
+	if vistos[nombre] { //#c
+		fmt.Println(nombre, "ya estaba") //#d
+		continue
+	}
+	vistos[nombre] = true //#e
+}
+fmt.Println(len(vistos), "personas") //#f
+::
+#a | Nadie ha llegado. | vistos=map[]
+#b | Llega ana. | nombre="ana"; vistos=map[]
+#e | No estaba: se apunta. | nombre="ana"; vistos=map[ana:true]
+#b | Llega beto. | nombre="beto"; vistos=map[ana:true]
+#e | Se apunta. | nombre="beto"; vistos=map[ana:true beto:true]
+#b | Vuelve a llegar ana. | nombre="ana"; vistos=map[ana:true beto:true]
+#d | Esta vez `vistos["ana"]` es verdadero. |  | ana ya estaba
+#f | Tres llegadas, dos personas. | vistos=map[ana:true beto:true] | 2 personas
+~~~
+
+## La idea
+
+Un **conjunto** guarda elementos sin repetir. Con un mapa, los elementos son las claves:
+
+<Compara lados={[{n:"Cómodo",c:"s := map[string]bool{}\ns[\"ana\"] = true\nif s[\"ana\"] { }",t:"Una clave ausente ya da `false`."},{n:"Sin gastar memoria",c:"s := map[string]struct{}{}\ns[\"ana\"] = struct{}{}\nif _, ok := s[\"ana\"]; ok { }",t:"El valor ocupa 0 bytes."}]} />
+
+## Comunes y diferentes
+
+~~~ go comunes
+lunes := map[string]bool{"ana": true, "beto": true, "caro": true}
+martes := map[string]bool{"beto": true, "caro": true, "dani": true}
+
+var ambos []string
+for nombre := range lunes {
+	if martes[nombre] {
+		ambos = append(ambos, nombre)
+	}
+}
+slices.Sort(ambos)
+fmt.Println("Los dos días:", ambos)
+~~~
+
+<Ojo>
+Para una lista corta, `slices.Contains` es más simple. El mapa gana cuando hay muchos elementos o preguntas muchas veces.
+</Ojo>
+
+## En resumen
+
+- Un conjunto es un mapa del que solo importan **las claves**.
+- `map[T]bool` es lo más cómodo.
+- Sirve para quitar repetidos y buscar rápido.
+
+@@@ el-paquete-maps | 5
+P: Copiar un mapa, compararlo, unir dos… ¿Quién lo hace por ti?
+R: El paquete maps trae Clone, Copy, Equal, DeleteFunc, Keys y Values para trabajar con mapas.
+E predice copia
+~~~
+func main() {
+	a := map[string]int{"x": 1}
+	b := maps.Clone(a)
+	b["x"] = 9
+	fmt.Println(a["x"], b["x"])
+}
+~~~
++ `Clone` crea otro mapa.
+! Tras `Clone`, ¿comparten datos?
+E predice mezcla
+~~~
+func main() {
+	base := map[string]int{"a": 1, "b": 2}
+	maps.Copy(base, map[string]int{"b": 20, "c": 30})
+	fmt.Println(base)
+}
+~~~
++ La clave repetida se queda con el valor que llega.
+! `Copy` escribe sobre el primer mapa.
+E laboratorio ajustes
+? Une los ajustes por defecto con los del usuario, sin cambiar `porDefecto`. Ganan los del usuario.
+~~~
+func main() {
+	porDefecto := map[string]string{"tema": "oscuro", "idioma": "es"}
+	usuario := map[string]string{"tema": "claro"}
+
+	final := porDefecto
+
+	fmt.Println(final)
+	fmt.Println(porDefecto)
+	_ = usuario
+}
+~~~
+~~~
+func main() {
+	porDefecto := map[string]string{"tema": "oscuro", "idioma": "es"}
+	usuario := map[string]string{"tema": "claro"}
+
+	final := maps.Clone(porDefecto)
+	maps.Copy(final, usuario)
+
+	fmt.Println(final)
+	fmt.Println(porDefecto)
+}
+~~~
+= maps\. => Usa `maps.Clone` y `maps.Copy`.
++ Clonar primero protege el original.
+! Primero `maps.Clone(porDefecto)` y después `maps.Copy(final, usuario)`.
+---
+## Míralo
+
+Asignar un mapa **no lo copia**.
+
+<Memoria pasos={[{t:"`b := a` copia solo la flecha.",f:[{n:"a y b",c:["→ a","→ b"]},{n:"datos",c:["x: 1"]}],l:[["0.0","1.0"],["0.1","1.0"]]},{t:"`b[\"x\"] = 9` lo cambia para los dos.",f:[{n:"a y b",c:["→ a","→ b"]},{n:"datos",c:["x: 9"],on:[0]}],l:[["0.0","1.0"],["0.1","1.0"]]},{t:"Con `b = maps.Clone(a)`, cada uno tiene los suyos.",f:[{n:"a y b",c:["→ a","→ b"]},{n:"datos",c:["x: 9","x: 9"]}],l:[["0.0","1.0"],["0.1","1.1"]]}]} />
+
+## La idea
+
+Desde **Go 1.21**, el paquete `maps` hace estas tareas:
+
+<Tarjetas datos={[["Copiar","Clone","Otro mapa"],["Unir","Copy","Escribe sobre el primero"],["Comparar","Equal","Mismos pares"],["Filtrar","DeleteFunc","Borra los que digas"],["Claves","Keys","Para recorrer u ordenar"],["Valores","Values","Lo mismo, con los valores"]]} />
+
+~~~ go varias
+a := map[string]int{"pan": 3, "té": 0, "café": 8}
+b := maps.Clone(a)
+
+maps.DeleteFunc(b, func(nombre string, n int) bool {
+	return n == 0
+})
+fmt.Println(a)
+fmt.Println(b)
+fmt.Println(maps.Equal(a, b))
+~~~
+
+## Con `slices`, mejor
+
+`Keys` y `Values` se recorren con `range`. Para tener una lista, pásalas por `slices`:
+
+~~~ go listas
+stock := map[string]int{"pan": 3, "té": 5, "café": 8}
+
+fmt.Println(slices.Sorted(maps.Keys(stock)))
+fmt.Println(slices.Max(slices.Collect(maps.Values(stock))))
+~~~
+
+<Ojo>
+`Clone` copia un nivel. Si los valores son *slices* o mapas, los dos mapas **siguen compartiéndolos**.
+</Ojo>
+
+Dos mapas no se comparan con `==`: usa `maps.Equal`.
+
+## En resumen
+
+- Asignar un mapa **lo comparte**; `maps.Clone` lo copia.
+- `maps.Copy` une dos mapas.
+- `slices.Sorted(maps.Keys(m))` da las claves en orden.
+
+@@@ reto | 14
+P: Un inventario, muchos pedidos y nada de repetidos. ¿Lo ordenas con mapas?
+R: Reto de la sección: contar, agrupar y ordenar con mapas para resumir las ventas de una tienda.
+A crear-leer-y-escribir
+? ¿Qué pasa al escribir en un mapa `nil`?
+* El programa se detiene
+- Se crea solo
+- No pasa nada
++ Créalo antes con llaves o `make`.
+A existe-la-clave-el-segundo-valor
+? ¿Qué dice `ok` en `v, ok := m[k]`?
+* Si la clave existe
+- Si el valor no es cero
+- Si el mapa no está vacío
++ Un valor 0 puede existir.
+A el-orden-cambia-a-proposito
+? ¿Cómo recorres un mapa siempre en el mismo orden?
+* Ordenando sus claves
+- Con `range`, sin más
+- Con `len`
++ `slices.Sorted(maps.Keys(m))`.
+A que-puede-ser-clave
+? ¿Qué usarías como clave para fila y columna?
+* Un *struct* con los dos campos
+- Un `[]int` con los dos números
+- Un mapa
++ Un *slice* no puede ser clave.
+E predice cambia
+~~~
+func sumar(m map[string]int) {
+	m["total"] += 5
+}
+
+func main() {
+	m := map[string]int{}
+	sumar(m)
+	sumar(m)
+	fmt.Println(m)
+}
+~~~
++ El mapa se comparte: la función escribe en el tuyo.
+! Un mapa no se copia entero al pasarlo.
+E predice agrupa
+~~~
+func main() {
+	grupos := map[int][]string{}
+	for _, p := range []string{"sol", "mar", "luna"} {
+		grupos[len(p)] = append(grupos[len(p)], p)
+	}
+	fmt.Println(grupos)
+}
+~~~
++ `append` sobre un valor que no existía funciona: era `nil`.
+! La clave es el largo de cada palabra.
+E detective nulo falla
+? El programa se detiene. Toca la línea que falla.
+~~~
+func main() {
+	edades := map[string]int{}
+	var ciudades map[string]string
+	edades["ana"] = 31
+	fmt.Println(ciudades["ana"] == "")
+	ciudades["ana"] = "Lima" //!
+	fmt.Println(edades, ciudades)
+}
+~~~
++ `ciudades` nunca se creó.
+! Uno de los dos mapas se declaró sin crearlo.
+E laboratorio ventas
+? Suma las unidades vendidas de cada producto e imprímelas de mayor a menor: «pan 7». Si empatan, en orden alfabético.
+~~~
+type Venta struct {
+	Producto string
+	Unidades int
+}
+
+func main() {
+	ventas := []Venta{{"pan", 3}, {"café", 5}, {"pan", 4}, {"té", 5}}
+
+	total := map[string]int{}
+	// 1. Suma las unidades en total
+	// 2. Ordena los nombres por unidades, de mayor a menor
+	// 3. Imprime
+
+	fmt.Println(ventas, total)
+}
+~~~
+~~~
+type Venta struct {
+	Producto string
+	Unidades int
+}
+
+func main() {
+	ventas := []Venta{{"pan", 3}, {"café", 5}, {"pan", 4}, {"té", 5}}
+
+	total := map[string]int{}
+	for _, v := range ventas {
+		total[v.Producto] += v.Unidades
+	}
+
+	nombres := slices.Sorted(maps.Keys(total))
+	slices.SortStableFunc(nombres, func(a, b string) int {
+		return cmp.Compare(total[b], total[a])
+	})
+
+	for _, n := range nombres {
+		fmt.Println(n, total[n])
+	}
+}
+~~~
+= map|total\[ => Suma en el mapa `total`.
++ `SortStableFunc` respeta el orden alfabético en los empates.
+! Primero las claves en orden alfabético y luego `slices.SortStableFunc` por unidades.
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["total[p] += n","Suma por clave"],["maps.Keys","Los nombres"],["slices.Sorted","Orden alfabético"],["SortStableFunc","Por unidades"]]} />

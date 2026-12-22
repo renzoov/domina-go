@@ -1,0 +1,42 @@
+---
+minutos: 4
+pregunta: "Tus pruebas tardan un minuto porque esperan una detrás de otra. ¿Pueden ir a la vez?"
+resumen: "t.Parallel deja que una prueba corra junto a las demás. Solo si no comparten nada."
+ejercicios:
+  - {"tipo":"opciones","id":"comparte","opciones":["Unas veces pasan y otras no","Van más rápido y ya está","Go lo impide"],"enunciado":"Dos pruebas en paralelo escriben en `datos.txt`. ¿Qué pasa?","correcta":0,"bien":"Una carpeta por prueba, con `t.TempDir`, y arreglado.","mal":"¿Quién escribe primero?"}
+  - {"tipo":"opciones","id":"setenv","opciones":["No: Go hace `panic`","Sí","Solo en Linux"],"enunciado":"¿Se puede usar `t.Setenv` en una prueba con `t.Parallel`?","correcta":0,"bien":"El entorno es de todo el programa, no de una prueba.","mal":"¿A cuántas pruebas afecta una variable de entorno?"}
+  - {"tipo":"opciones","id":"cuando","opciones":["No hace falta","Sí, siempre","Solo en las lentas de CPU"],"enunciado":"Tus pruebas tardan 0,2 segundos en total. ¿Pones `t.Parallel` en todas?","correcta":0,"bien":"Compensa cuando hay **esperas**: red, disco o relojes.","mal":"¿Qué ganarías?"}
+---
+## Míralo
+
+<Carriles archivo="pruebas-con-testing/pruebas-en-paralelo/paralelo" nombres={["main","uno","dos"]} pasos={[
+  [[18,10,0],"Empieza la primera, que espera a la red.",["corre","espera","no"]],
+  [[19,10,10],"No hay que esperarla: empieza la segunda.",["corre","espera","espera"]],
+  [[20,11,10],"Termina una…",["espera","corre","espera"]],
+  [[20,0,11],"…y casi a la vez, la otra.",["espera","fin","corre"]],
+  [[21,0,0],"Tardan lo que la más lenta, no la suma.",["corre","fin","fin"]],
+]} />
+
+## La idea
+
+<Ejemplo archivo="pruebas-con-testing/pruebas-en-paralelo/tabla.prueba" />
+
+`PAUSE` y `CONT` son las que esperan y siguen. Su orden cambia de una vez a otra.
+
+<Tarjetas datos={[["Paquetes","siempre a la vez","Go ya lo hace solo"],["Pruebas","t.Parallel()","Lo pides tú"],["Cuántas","-parallel 8","Por defecto, tus núcleos"]]} />
+
+## Descubrir dependencias
+
+<Archivo texto={"$ go test -shuffle=on ./...\n$ go test -race ./..."} />
+
+`-shuffle` cambia el orden: si algo falla, una prueba dependía de otra.
+
+<Ojo>
+No compartas: ni variables globales, ni archivos, ni un puerto fijo, ni la misma fila de la base de datos.
+</Ojo>
+
+## En resumen
+
+- `t.Parallel()` en la primera línea.
+- Solo si no **comparten** nada.
+- `-shuffle=on` y `-race` destapan trampas.

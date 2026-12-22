@@ -1,0 +1,48 @@
+---
+minutos: 6
+pregunta: "Tienes mil contactos. ¿Cómo encuentras el teléfono de Ana sin revisarlos todos?"
+resumen: "Un mapa guarda pares de clave y valor. Se crea con llaves o make, y se lee con mapa[clave]."
+ejercicios:
+  - {"tipo":"predice","id":"cuenta","ejemplo":"mapas/crear-leer-y-escribir/cuenta","bien":"`c` es nueva y `a` ya existía: solo cambia.","mal":"Una clave no se repite: escribir otra vez reemplaza.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"detective","id":"nulo","enunciado":"El programa se detiene. Toca la línea que falla.","ejemplo":"mapas/crear-leer-y-escribir/nulo.falla","bien":"Un mapa `nil` se puede leer, pero no escribir.","mal":"Leer de un mapa `nil` está permitido.","linea":9}
+  - {"tipo":"laboratorio","id":"contar","enunciado":"Cuenta cuántas veces aparece cada fruta.","inicio":"mapas/crear-leer-y-escribir/contar_inicio","solucion":"mapas/crear-leer-y-escribir/contar_solucion","bien":"La primera vez vale 0, así que `++` ya funciona.","mal":"Dentro del bucle basta `veces[f]++`."}
+---
+## Míralo
+
+<Traza archivo="mapas/crear-leer-y-escribir/agenda" pasos={[
+  [6, "Un mapa vacío: las claves son textos y los valores, enteros.", {"edades":"map[]"}],
+  [7, "Nace la clave `ana`.", {"edades":"map[ana:31]"}],
+  [8, "Y `beto`.", {"edades":"map[ana:31 beto:27]"}],
+  [9, "`ana` ya existe: se reemplaza su valor.", {"edades":"map[ana:32 beto:27]"}],
+  [10, "Se lee por su clave.", undefined, "32"],
+  [11, "`zoe` no está. No falla: da el valor cero.", undefined, "0"],
+  [12, "Dos pares.", undefined, "2"],
+]} />
+
+## La idea
+
+Un mapa une cada **clave** con un **valor**. Encontrar una clave cuesta casi lo mismo con diez que con un millón.
+
+<Flujo etapas={[["\"ana\"","La clave"],["Una cuenta rápida","Dice en qué grupo está"],["El grupo","Unas pocas claves juntas"],["32","El valor"]]} />
+
+<Ejemplo archivo="mapas/crear-leer-y-escribir/precios" />
+
+Al imprimir, `fmt` ordena las claves para que se lean bien.
+
+## Contar es su especialidad
+
+<Ejemplo archivo="mapas/crear-leer-y-escribir/letras" />
+
+<Ojo>
+`var m map[string]int` es `nil`. Escribir en él **detiene el programa**. Créalo con `map[string]int{}` o con `make(map[string]int)`.
+</Ojo>
+
+<OtroLenguaje>
+**JavaScript:** es como `Map`. **C#:** `Dictionary`. **Java:** `HashMap`. **Python:** `dict`.
+</OtroLenguaje>
+
+## En resumen
+
+- `map[clave]valor` une **pares**.
+- Leer una clave que no existe da el **valor cero**.
+- Créalo antes de escribir.

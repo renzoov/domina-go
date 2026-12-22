@@ -1,0 +1,32 @@
+---
+minutos: 8
+pregunta: "¿Y si no hubiera librería? ¿Cuánto cuesta un servidor de WebSocket?"
+resumen: "Unas sesenta líneas: quedarse con la conexión, contestar al saludo y leer tramas de unos pocos bytes."
+ejercicios:
+  - {"tipo":"opciones","id":"hijack","opciones":["Te da la conexión: el servidor HTTP se aparta","Ataca al servidor","Cierra la conexión"],"enunciado":"¿Qué hace `Hijack`?","correcta":0,"bien":"Desde ahí, leer, escribir y **cerrar** es cosa tuya.","mal":"Significa «secuestrar»… la conexión."}
+  - {"tipo":"opciones","id":"mascara","opciones":["Siempre el navegador, nunca el servidor","Los dos","Nadie"],"enunciado":"¿Quién enmascara sus mensajes?","correcta":0,"bien":"Evita que servidores intermedios antiguos confundan los datos con HTTP.","mal":"Solo uno de los dos lados."}
+  - {"tipo":"laboratorio","id":"trama","enunciado":"Completa `leer`: quita la máscara. Cada byte se combina con `mascara[i%4]` usando `^`.","inicio":"websockets/construyelo-tu/trama_inicio","solucion":"websockets/construyelo-tu/trama_solucion","bien":"Son los bytes del ejemplo oficial. Acabas de leer un WebSocket a mano.","mal":"`for i := range datos { datos[i] ^= mascara[i%4] }`."}
+---
+## Míralo
+
+<Memoria titulo="Un mensaje «Hello», byte a byte" pasos={[{t:"Primer byte: mensaje completo y de **texto**.",f:[{n:"tipo",c:["81"],on:[0]},{n:"largo",c:["85"]},{n:"máscara",c:["37","fa","21","3d"]},{n:"datos",c:["7f","9f","4d","51","58"]}]},{t:"Segundo: va enmascarado (`80`) y mide **5**.",f:[{n:"tipo",c:["81"]},{n:"largo",c:["85"],on:[0]},{n:"máscara",c:["37","fa","21","3d"]},{n:"datos",c:["7f","9f","4d","51","58"]}]},{t:"Cuatro bytes de máscara, al azar.",f:[{n:"tipo",c:["81"]},{n:"largo",c:["85"]},{n:"máscara",c:["37","fa","21","3d"],on:[0,1,2,3]},{n:"datos",c:["7f","9f","4d","51","58"]}]},{t:"`7f ^ 37 = 48`, que es la «H». Y así con todos.",f:[{n:"tipo",c:["81"]},{n:"largo",c:["85"]},{n:"máscara",c:["37","fa","21","3d"],on:[0]},{n:"datos",c:["H","e","l","l","o"],on:[0]}]}]} />
+
+Solo **2 bytes** de más al contestar. Una petición HTTP lleva cientos.
+
+## El servidor entero
+
+<Ejemplo archivo="websockets/construyelo-tu/servidor" />
+
+## Lo que le falta
+
+<Tarjetas datos={[["Mensajes largos","126 y 127","Otra forma de decir el largo"],["En trozos","fragmentos","Un mensaje, varias tramas"],["De control","ping, pong, cierre","Saber si sigue ahí"],["Seguridad","origen y límites","Que no te llenen la memoria"]]} />
+
+<Ojo>
+Es para **entenderlo**. En un programa de verdad, usa una librería probada: la siguiente lección.
+</Ojo>
+
+## En resumen
+
+- `Hijack` te entrega la conexión.
+- Una trama: tipo, largo, máscara y datos.
+- Hazlo una vez para entenderlo; luego, librería.

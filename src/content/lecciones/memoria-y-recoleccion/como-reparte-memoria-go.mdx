@@ -1,0 +1,41 @@
+---
+minutos: 6
+pregunta: "Pides 33 bytes. ¿Cuántos te da Go?"
+resumen: "48. Go tiene 67 tamaños preparados y te da el primero en el que cabes, para repartir muy deprisa."
+ejercicios:
+  - {"tipo":"opciones","id":"porque","opciones":["Con pocos tamaños, los huecos se reutilizan sin buscar","Por error","Porque la memoria va de 48 en 48"],"enunciado":"¿Por qué no da justo los 33?","correcta":0,"bien":"Se pierde un poco a cambio de mucha velocidad.","mal":"¿Qué pasaría al liberar uno de 33 y pedir otro de 40?"}
+  - {"tipo":"opciones","id":"candado","opciones":["Que las goroutines esperen un candado para cada `make`","Que se gaste memoria","Que haya basura"],"enunciado":"Cada P tiene su propia reserva de huecos. ¿Qué evita?","correcta":0,"bien":"Es la misma idea que su cola de goroutines.","mal":"¿Qué harían cuatro hilos con un solo almacén?"}
+  - {"tipo":"predice","id":"talla","ejemplo":"memoria-y-recoleccion/como-reparte-memoria-go/talla","bien":"`append` aprovecha todo el hueco que le han dado.","mal":"El hueco es de una de las tallas: … 24, 32, 48, 64 …","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"laboratorio","id":"tallas","enunciado":"Escribe `Talla`: el primer tamaño en el que cabe `n`. Usa `slices.BinarySearch`. Si no cabe en ninguno, devuelve `n`.","inicio":"memoria-y-recoleccion/como-reparte-memoria-go/tallas_inicio","solucion":"memoria-y-recoleccion/como-reparte-memoria-go/tallas_solucion","bien":"Go usa una tabla ya calculada: ni siquiera busca.","mal":"`BinarySearch` devuelve dónde está o dónde iría: justo el que buscas."}
+---
+## Míralo
+
+<Memoria titulo="Una página para cada talla" pasos={[{t:"Go divide páginas de 8 KB en huecos iguales.",f:[{n:"huecos de 32",c:["","","","","",""]},{n:"huecos de 48",c:["","","",""]}]},{t:"Pides 30 bytes: hueco de 32.",f:[{n:"huecos de 32",c:["30","","","","",""],on:[0]},{n:"huecos de 48",c:["","","",""]}]},{t:"Pides 33: no cabe en 32, va a uno de **48**.",f:[{n:"huecos de 32",c:["30","","","","",""]},{n:"huecos de 48",c:["33","","",""],on:[0]}]},{t:"Se libera el de 30 y llega uno de 25: mismo hueco, sin buscar.",f:[{n:"huecos de 32",c:["25","","","","",""],on:[0]},{n:"huecos de 48",c:["33","","",""]}]}]} />
+
+## La idea
+
+Como una zapatería: no fabrica un zapato para cada pie, tiene tallas.
+
+<Ejemplo archivo="memoria-y-recoleccion/como-reparte-memoria-go/mide_pc" />
+
+## El camino de un `new`
+
+<Flujo etapas={[["Reserva de tu P","Sin candado"],["Almacén de esa talla","Con candado"],["Montón general","Páginas enteras"],["Sistema operativo","Lo más lento"]]} />
+
+Casi siempre basta el primer paso. Lo mayor de **32 KB** no usa tallas: va directo al montón general.
+
+<Tarjetas datos={[["Hasta 16 bytes, sin punteros","se juntan","Varios en un hueco"],["Hasta 32 KB","por tallas","67 tamaños"],["Más de 32 KB","páginas propias","Más caro"]]} />
+
+<PorDentro>
+Go 1.27 usa funciones especiales para objetos de menos de 80 bytes: algunas de esas reservas cuestan hasta un 30 % menos.
+</PorDentro>
+
+<Ojo>
+Lo caro no es solo reservar: cada objeto también da trabajo al recolector después. Mil objetos pequeños pesan más que uno grande.
+</Ojo>
+
+## En resumen
+
+- 67 **tallas**: te dan la primera en la que cabes.
+- Cada P reparte de lo suyo, sin esperar.
+- Más de 32 KB va aparte.

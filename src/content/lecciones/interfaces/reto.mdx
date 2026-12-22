@@ -1,0 +1,18 @@
+---
+minutos: 14
+pregunta: "Un mismo aviso por pantalla, por lista o por nada. ¿Diseñas las piezas para que encajen?"
+resumen: "Reto de la sección: interfaces, aserciones y piezas intercambiables en un sistema de avisos."
+autoevaluacion:
+  - {"repasa":"cumplir-sin-declararlo","opciones":["Tener todos sus métodos","Escribir `implements`","Estar en el mismo paquete"],"enunciado":"¿Qué hace falta para que un tipo cumpla una interfaz?","correcta":0,"bien":"Se cumple sin declararlo."}
+  - {"repasa":"la-trampa-del-nil-que-no-es-nil","opciones":["Cuando no tiene tipo ni valor","Cuando el valor de dentro es `nil`","Nunca"],"enunciado":"¿Cuándo es `nil` una interfaz?","correcta":0,"bien":"Un puntero `nil` dentro ya le pone tipo."}
+  - {"repasa":"aserciones-de-tipo","opciones":["Detiene el programa","Convierte el número a texto","Deja `s` vacío"],"enunciado":"¿Qué hace `s := x.(string)` si `x` guarda un entero?","correcta":0,"bien":"Con `s, ok :=` no se detendría."}
+  - {"repasa":"acepta-interfaces-devuelve-structs","opciones":["La interfaz más pequeña que sirva","El tipo concreto más grande","Siempre `any`"],"enunciado":"¿Qué se recomienda como parámetro?","correcta":0,"bien":"Así la función acepta más cosas."}
+ejercicios:
+  - {"tipo":"predice","id":"metodo","ejemplo":"interfaces/reto/metodo","bien":"Una función con tipo propio también puede cumplir una interfaz.","mal":"`F` tiene el método `Hacer`, que llama a la propia función.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"predice","id":"cuenta","ejemplo":"interfaces/reto/cuenta","bien":"`3.0` es un `float64`.","mal":"Cuenta solo los `int`.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"detective","id":"puntero","enunciado":"Toca la línea que no compila.","ejemplo":"interfaces/reto/puntero.falla","bien":"El método es de `*Marca`, no de `Marca`.","mal":"¿Quién tiene el método: el valor o el puntero?","linea":13}
+  - {"tipo":"laboratorio","id":"avisos","enunciado":"Completa `Varios`, un aviso que reparte a todos los demás.","inicio":"interfaces/reto/avisos_inicio","solucion":"interfaces/reto/avisos_solucion","bien":"Muchos avisos que se usan como uno solo.","mal":"Recorre `v`, llama a `Enviar` de cada uno y recuerda el último error en una variable `error`."}
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["Varios","Es un `Aviso`"],["for range","Recorre los de dentro"],["a.Enviar(t)","Cada uno a su manera"],["error","El último que falló"]]} />

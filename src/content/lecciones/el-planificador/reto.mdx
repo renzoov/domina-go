@@ -1,0 +1,17 @@
+---
+minutos: 14
+pregunta: "¿Puedes escribir un planificador en cuarenta líneas?"
+resumen: "Reto de la sección: colas, turnos y robo de trabajo, en pequeño."
+autoevaluacion:
+  - {"repasa":"g-m-y-p","opciones":["El permiso para ejecutar Go, con su cola","Un programa","Un puntero"],"enunciado":"¿Qué es P?","correcta":0,"bien":"Hay tantos como diga `GOMAXPROCS`."}
+  - {"repasa":"que-pasa-cuando-una-goroutine-espera","opciones":["Sigue con otra","Espera","Se cierra"],"enunciado":"¿Qué hace el hilo cuando su goroutine espera a un canal?","correcta":0,"bien":"Solo se aparta la goroutine."}
+  - {"repasa":"robar-trabajo","opciones":["La mitad de la cola de otro","Todo","Una"],"enunciado":"¿Cuánto roba un P libre?","correcta":0,"bien":"Para no volver enseguida."}
+  - {"repasa":"un-canal-por-dentro","opciones":["Un candado interno","Nada","El compilador"],"enunciado":"¿Qué protege los datos de un canal?","correcta":0,"bien":"Por eso no es más rápido que un `Mutex`."}
+ejercicios:
+  - {"tipo":"opciones","id":"cpu","opciones":["Nada: hay cuatro núcleos","16 veces más","El doble"],"enunciado":"Un servidor usa el 100 % de 4 núcleos calculando. Subes `GOMAXPROCS` a 64. ¿Qué ganas?","correcta":0,"bien":"Más hilos solo añaden cambios.","mal":"¿Cuántas cuentas puede hacer a la vez la máquina?"}
+  - {"tipo":"detective","id":"robo","enunciado":"Este robo pierde goroutines: desaparecen de las dos colas. Toca la línea.","ejemplo":"el-planificador/reto/robo","bien":"Machaca lo que ya tenía el ladrón. Y además comparte memoria con la otra cola. Falta un `append` a lo suyo.","mal":"Eran 5. ¿Dónde estaba el 9?","linea":9}
+  - {"tipo":"laboratorio","id":"planifica","enunciado":"Simula el reparto. En cada turno, cada P ejecuta **una unidad** de la primera tarea de su cola; si aún le queda, vuelve al final. Un P sin cola roba antes la mitad (hacia arriba) al que más tenga. Devuelve cuántos turnos hacen falta.","inicio":"el-planificador/reto/planifica_inicio","solucion":"el-planificador/reto/planifica_solucion","bien":"Con cuatro procesadores, cuatro veces menos. Y nadie lo dirigió.","mal":"Repite: si no quedan tareas, devuelve el turno; los vacíos roban a la cola más larga (si tiene al menos 2); y cada P gasta una unidad de su primera tarea."}
+---
+## Lo que vas a usar
+
+<Planificador titulo="Un turno" pasos={[{t:"P1 no tiene nada.",n:"P0 M1: - | T1 T2 T3 T4; P1 M2: -"},{t:"Roba la mitad.",n:"P0 M1: - | T3 T4; P1 M2: - | T1* T2*"},{t:"Cada uno ejecuta la primera.",n:"P0 M1: T3 | T4; P1 M2: T1 | T2"}]} />

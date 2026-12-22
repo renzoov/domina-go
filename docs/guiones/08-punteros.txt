@@ -1,0 +1,774 @@
+@@@ que-es-un-puntero | 5
+P: En vez de darte la casa, te doy su dirección. ¿Qué puedes hacer con ella?
+R: Un puntero guarda la dirección de otra variable. Con él puedes leerla y cambiarla desde otro sitio.
+E predice cambia
+~~~
+func main() {
+	edad := 30
+	p := &edad
+	*p = 31
+	fmt.Println(edad)
+}
+~~~
++ `p` lleva hasta `edad`, y ahí se escribe.
+! `*p` y `edad` son la misma caja.
+E opciones guarda
+? ¿Qué guarda un puntero?
+* La dirección de una variable
+- Una copia de su valor
+- El nombre de la variable
++ Con la dirección se llega al valor.
+! No es una copia.
+E predice dos
+~~~
+func main() {
+	n := 1
+	a, b := &n, &n
+	*a = 5
+	*b = *b + 1
+	fmt.Println(n)
+}
+~~~
++ Los dos apuntan a la misma `n`.
+! ¿Cuántas `n` hay?
+---
+## Míralo
+
+<Memoria titulo="p := &edad" pasos={[{t:"`edad` es una caja con un 30.",f:[{n:"edad",c:[30]}]},{t:"`p := &edad`: `p` guarda **dónde está** `edad`.",f:[{n:"p",c:["→"]},{n:"edad",c:[30]}],l:[["0.0","1.0"]]},{t:"`copia := edad` es otra caja, sin relación.",f:[{n:"p",c:["→"]},{n:"edad",c:[30]},{n:"copia",c:[30]}],l:[["0.0","1.0"]]},{t:"`*p = 31` sigue la flecha y escribe. `copia` no cambia.",f:[{n:"p",c:["→"]},{n:"edad",c:[31],on:[0]},{n:"copia",c:[30]}],l:[["0.0","1.0"]]}]} />
+
+~~~ go flecha
+edad := 30
+p := &edad
+copia := edad
+
+*p = 31
+fmt.Println(edad, copia)
+~~~
+
+## La idea
+
+Cada variable vive en un lugar de la memoria, y ese lugar tiene **dirección**. Un puntero es una variable que guarda una dirección.
+
+<Tarjetas datos={[["La dirección de","&edad","«¿Dónde vive?»"],["Lo que hay en","*p","«Ve y míralo»"],["El tipo","*int","Puntero a un entero"]]} />
+
+## Para qué sirve
+
+- Para que una función **cambie** tu variable.
+- Para **compartir** un dato grande sin copiarlo.
+- Para decir «aquí **no hay** nada», con `nil`.
+
+<Ojo>
+El tipo cuenta: un `*int` solo puede apuntar a un `int`. No se mezcla con un `*string`.
+</Ojo>
+
+<OtroLenguaje>
+**Java, C# y JavaScript:** sus objetos ya se manejan con direcciones, pero no lo ves. En Go lo decides tú, y se nota en el código.
+</OtroLenguaje>
+
+## En resumen
+
+- Un puntero guarda **una dirección**.
+- `&x` la obtiene y `*p` llega al valor.
+- Dos punteros pueden mirar a la misma variable.
+
+@@@ direccion-y-contenido | 5
+P: Un símbolo te da la dirección y el otro abre la puerta. ¿Cuál es cuál?
+R: & obtiene la dirección de una variable. * delante de un puntero lee o escribe lo que hay allí.
+E opciones amp
+? Tienes `n := 5`. ¿Cómo obtienes un puntero a `n`?
+* `&n`
+- `*n`
+- `n*`
++ `&` se lee «la dirección de».
+! Hace falta la dirección, no el contenido.
+E detective tipos falla
+? Toca la línea que no compila.
+~~~
+func main() {
+	n := 5
+	p := &n
+	fmt.Println(*p + 1)
+	fmt.Println(p + 1) //!
+}
+~~~
++ `p` es una dirección. No se le puede sumar un número.
+! ¿Dónde falta el `*`?
+E predice cadena
+~~~
+func main() {
+	a, b := 1, 2
+	p := &a
+	p = &b
+	*p = 20
+	fmt.Println(a, b)
+}
+~~~
++ `p` cambió de destino antes de escribir.
+! Cuando se escribe, ¿a quién apunta `p`?
+E laboratorio duplica
+? Duplica `precio` usando solo el puntero `p`.
+~~~
+func main() {
+	precio := 40
+	p := &precio
+
+	fmt.Println(*p, precio)
+}
+~~~
+~~~
+func main() {
+	precio := 40
+	p := &precio
+
+	*p = *p * 2
+	fmt.Println(*p, precio)
+}
+~~~
+= \*p\s*(\*=|=) => Escribe a través del puntero: `*p = …`.
++ `*p` funciona a los dos lados del igual.
+! `*p = *p * 2`. El asterisco del medio es una multiplicación.
+---
+## Míralo
+
+~~~ traza ida_y_vuelta
+a := 10 //#a
+b := 20 //#b
+p := &a //#c
+fmt.Println(*p) //#d
+*p = 11 //#e
+p = &b //#f
+*p = 21 //#g
+fmt.Println(a, b) //#h
+::
+#a | Una caja con 10. | a=10
+#b | Otra con 20. | a=10; b=20
+#c | `p` guarda la dirección de `a`. | a=10; b=20; p=→ a
+#d | `*p` va hasta allí y lee. |  | 10
+#e | `*p` a la izquierda: va hasta allí y **escribe**. | a=11; b=20; p=→ a
+#f | Sin `*`: cambia a dónde apunta. | a=11; b=20; p=→ b
+#g | Ahora escribe en `b`. | a=11; b=21; p=→ b
+#h | Las dos cambiaron sin nombrarlas. |  | 11 21
+~~~
+
+## La idea
+
+<Compara lados={[{n:"Cambiar el contenido",c:"*p = 11",t:"Escribe en la casa."},{n:"Cambiar de destino",c:"p = &b",t:"Apunta a otra casa."}]} />
+
+El asterisco tiene **dos usos** según dónde esté:
+
+<Tarjetas datos={[["En un tipo","var p *int","«Puntero a entero»"],["En una expresión","*p","«Lo que hay allí»"]]} />
+
+## Con structs, Go ayuda
+
+No hace falta escribir `(*p).Nombre`. Go sigue la flecha solo:
+
+~~~ go struct
+type Gato struct{ Nombre string }
+
+func main() {
+	g := &Gato{"Michi"}
+	g.Nombre = "Tom"
+	fmt.Println(g.Nombre, (*g).Nombre)
+}
+~~~
+
+<Ojo>
+`&` necesita una variable. `&5` no compila porque un número suelto no vive en ninguna caja. Desde Go 1.26 existe `new(5)`, que verás en la próxima lección.
+</Ojo>
+
+## En resumen
+
+- `&x`: **la dirección** de x.
+- `*p`: **lo que hay** en esa dirección.
+- `p = &b` cambia el destino; `*p = 1`, el contenido.
+
+@@@ new-con-valor-inicial | 4
+P: Necesitas un puntero al número 5, sin crear antes una variable. ¿Se puede?
+R: new crea una variable sin nombre y devuelve su puntero. Desde Go 1.26 acepta un valor inicial: new(5).
+E predice nuevo
+~~~
+func main() {
+	p := new(5)
+	*p++
+	fmt.Println(*p)
+}
+~~~
++ Apunta a una variable sin nombre que nació con 5.
+! `*p++` suma uno a lo que hay en esa dirección.
+E predice cero
+~~~
+func main() {
+	p := new(int)
+	q := new("hola")
+	fmt.Println(*p, *q)
+}
+~~~
++ Con un tipo, el valor cero; con un valor, ese valor.
+! `new(int)` recibe un tipo: ¿cuál es su valor cero?
+E laboratorio opcional
+? Crea una `Ficha` para Beto con edad 27 usando `new`, sin declarar otra variable.
+~~~
+type Ficha struct {
+	Nombre string
+	Edad   *int // nil si no se sabe
+}
+
+func main() {
+	ana := Ficha{Nombre: "Ana"}
+	beto := Ficha{Nombre: "Beto"}
+
+	fmt.Println(ana.Edad == nil, beto.Edad == nil)
+}
+~~~
+~~~
+type Ficha struct {
+	Nombre string
+	Edad   *int // nil si no se sabe
+}
+
+func main() {
+	ana := Ficha{Nombre: "Ana"}
+	beto := Ficha{Nombre: "Beto", Edad: new(27)}
+
+	fmt.Println(ana.Edad == nil, beto.Edad == nil)
+}
+~~~
+= new\(27\) => Usa `new(27)`.
++ Un dato opcional en una sola línea.
+! Añade `Edad: new(27)` dentro de las llaves.
+---
+## Míralo
+
+<Compara lados={[{n:"Hasta Go 1.25",c:"edad := 27\nf := Ficha{Edad: &edad}",t:"Había que inventar una variable."},{n:"Desde Go 1.26",c:"f := Ficha{Edad: new(27)}",t:"`new` acepta un valor."}]} />
+
+<Memoria titulo="p := new(27)" pasos={[{t:"`new(27)` crea una caja **sin nombre** con un 27.",f:[{n:"sin nombre",c:[27],on:[0]}]},{t:"Y devuelve su dirección. Solo se llega a ella por `p`.",f:[{n:"p",c:["→"]},{n:"sin nombre",c:[27]}],l:[["0.0","1.0"]]}]} />
+
+## La idea
+
+<Tarjetas datos={[["Con un tipo","new(int)","Puntero a un 0"],["Con un valor","new(27)","Puntero a un 27"],["Con un cálculo","new(a + b)","Puntero al resultado"],["Un struct","&Ficha{}","Lo habitual para structs"]]} />
+
+~~~ go formas
+a := new(int)
+b := new(3 * 4)
+c := new("texto")
+fmt.Println(*a, *b, *c)
+fmt.Printf("%T %T %T\n", a, b, c)
+~~~
+
+## Dónde se agradece
+
+En datos opcionales. Un `int` no distingue «cero» de «no lo sé»; un `*int` sí:
+
+~~~ go opcional
+type Encuesta struct {
+	Hijos *int `json:"hijos"`
+}
+
+func main() {
+	a, _ := json.Marshal(Encuesta{Hijos: new(0)})
+	b, _ := json.Marshal(Encuesta{})
+	fmt.Println(string(a), string(b))
+}
+~~~
+
+<Ojo>
+Con `go 1.25` o menos en `go.mod`, `new(27)` no compila.
+</Ojo>
+
+<Fuentes de={[["Notas de Go 1.26","https://go.dev/doc/go1.26"]]} />
+
+## En resumen
+
+- `new(int)` da un puntero a **un cero**.
+- Desde Go 1.26, `new(27)` da un puntero a **ese valor**.
+- Va muy bien con campos opcionales.
+
+@@@ punteros-nil | 5
+P: Un puntero sin dirección. ¿Qué pasa si intentas seguirlo?
+R: El valor cero de un puntero es nil. Leer a través de él detiene el programa, así que se comprueba antes.
+E detective nulo falla
+? El programa se detiene. Toca la línea que falla.
+~~~
+func main() {
+	var p *int
+	fmt.Println(p == nil)
+	fmt.Println(*p) //!
+	fmt.Println("fin")
+}
+~~~
++ No hay ninguna caja al final de la flecha.
+! Preguntar si es `nil` no falla.
+E opciones segura
+? ¿Qué condición es segura si `p` puede ser `nil`?
+* `p != nil && *p > 10`
+- `*p > 10 && p != nil`
+- `*p != nil`
++ `&&` se detiene si la primera parte es falsa.
+! El orden importa: primero comprueba.
+E laboratorio protege
+? `mostrar` falla cuando no hay edad. Haz que devuelva «sin dato» en ese caso.
+~~~
+func mostrar(edad *int) string {
+	return fmt.Sprint(*edad, " años")
+}
+
+func main() {
+	fmt.Println(mostrar(new(31)))
+	fmt.Println(mostrar(nil))
+}
+~~~
+~~~
+func mostrar(edad *int) string {
+	if edad == nil {
+		return "sin dato"
+	}
+	return fmt.Sprint(*edad, " años")
+}
+
+func main() {
+	fmt.Println(mostrar(new(31)))
+	fmt.Println(mostrar(nil))
+}
+~~~
++ Comprobar y salir pronto.
+! Empieza por `if edad == nil`.
+---
+## Míralo
+
+Elige qué lleva `p`.
+
+<Camino variable="p" valores={["&edad","new(5)","nil"]} ramas={[["p != nil","Hay algo al final de la flecha: `*p` funciona",[0,1]],["p == nil","No hay destino: `*p` detiene el programa",[2]]]} />
+
+## La idea
+
+`nil` significa **«no apunta a nada»**. Es el valor cero de todo puntero.
+
+~~~ go caida falla
+type Usuario struct{ Nombre string }
+
+func buscar(id int) *Usuario {
+	if id == 1 {
+		return &Usuario{"Ana"}
+	}
+	return nil
+}
+
+func main() {
+	fmt.Println(buscar(1).Nombre)
+	fmt.Println(buscar(2).Nombre)
+}
+~~~
+
+`invalid memory address or nil pointer dereference` es uno de los fallos más comunes en Go. Significa: **seguiste una flecha que no iba a ningún sitio**.
+
+## Comprueba antes de seguirla
+
+~~~ go comprobada
+type Usuario struct{ Nombre string }
+
+func buscar(id int) *Usuario {
+	if id == 1 {
+		return &Usuario{"Ana"}
+	}
+	return nil
+}
+
+func main() {
+	if u := buscar(2); u != nil {
+		fmt.Println(u.Nombre)
+	} else {
+		fmt.Println("no existe")
+	}
+}
+~~~
+
+<Ojo>
+No hace falta comprobarlo en todas partes. Hazlo donde el `nil` **pueda llegar de verdad**: datos opcionales y búsquedas sin resultado. Muchas funciones prefieren devolver un error.
+</Ojo>
+
+<OtroLenguaje>
+Es el `NullPointerException` de Java o el `Cannot read properties of null` de JavaScript.
+</OtroLenguaje>
+
+## En resumen
+
+- Un puntero sin asignar es **`nil`**.
+- Usar `*p` con `nil` **detiene** el programa.
+- Comprueba con `p != nil` donde pueda faltar.
+
+@@@ punteros-como-parametros | 5
+P: Una función debe cambiar tu variable, no una copia. ¿Qué le entregas?
+R: Si pasas &x, la función recibe la dirección y puede cambiar tu variable. El puntero también se copia.
+E predice sube
+~~~
+func subir(n *int) {
+	*n += 10
+}
+
+func main() {
+	puntos := 5
+	subir(&puntos)
+	subir(&puntos)
+	fmt.Println(puntos)
+}
+~~~
++ Cada llamada cambia la misma variable.
+! La función recibe la dirección de `puntos`.
+E predice destino
+~~~
+func cambiar(p *int) {
+	otro := 99
+	p = &otro
+}
+
+func main() {
+	n := 1
+	cambiar(&n)
+	fmt.Println(n)
+}
+~~~
++ Cambió a dónde apunta **su copia** del puntero, no lo que hay en `n`.
+! Falta un `*` para escribir en `n`.
+E laboratorio intercambia
+? Haz que `intercambiar` cambie los valores de las dos variables.
+~~~
+func intercambiar(a, b *int) {
+	a, b = b, a
+}
+
+func main() {
+	x, y := 1, 2
+	intercambiar(&x, &y)
+	fmt.Println(x, y)
+}
+~~~
+~~~
+func intercambiar(a, b *int) {
+	*a, *b = *b, *a
+}
+
+func main() {
+	x, y := 1, 2
+	intercambiar(&x, &y)
+	fmt.Println(x, y)
+}
+~~~
++ Ahora se cruzan los contenidos, no las flechas.
+! Se intercambian las flechas. Añade `*` para intercambiar lo que hay en ellas.
+---
+## Míralo
+
+<Memoria titulo="subir(&puntos)" pasos={[{t:"`puntos` vale 5.",f:[{n:"puntos",c:[5]}]},{t:"Al llamar, `n` recibe una copia de la **dirección**.",f:[{n:"n",c:["→"]},{n:"puntos",c:[5]}],l:[["0.0","1.0"]]},{t:"`*n += 10` sigue la flecha y cambia la tuya.",f:[{n:"n",c:["→"]},{n:"puntos",c:[15],on:[0]}],l:[["0.0","1.0"]]},{t:"La función termina. `n` desaparece y el cambio **queda**.",f:[{n:"puntos",c:[15]}]}]} />
+
+## La idea
+
+<Compara lados={[{n:"Recibe una copia",c:"func subir(n int) {\n\tn += 10\n}\nsubir(puntos)",t:"La tuya no cambia."},{n:"Recibe la dirección",c:"func subir(n *int) {\n\t*n += 10\n}\nsubir(&puntos)",t:"La tuya cambia."}]} />
+
+El `&` en la llamada es una **señal**: quien lee sabe que esa función puede cambiar la variable.
+
+~~~ go cuenta
+type Cuenta struct{ Saldo int }
+
+func depositar(c *Cuenta, monto int) {
+	c.Saldo += monto
+}
+
+func main() {
+	mia := Cuenta{Saldo: 100}
+	depositar(&mia, 50)
+	fmt.Println(mia.Saldo)
+}
+~~~
+
+## Ya lo has usado
+
+~~~ go sscan
+var nombre string
+var edad int
+n, err := fmt.Sscan("Ana 31", &nombre, &edad)
+fmt.Println(nombre, edad, n, err)
+~~~
+
+`Sscan` recibe direcciones porque tiene que **escribir** en tus variables. `json.Unmarshal` hace lo mismo.
+
+<Ojo>
+Si basta con devolver un valor, devuélvelo: `x = subir(x)` se entiende mejor que `subir(&x)`.
+</Ojo>
+
+## En resumen
+
+- Con `*T` como parámetro, la función **puede cambiar** lo tuyo.
+- Se llama con `&variable`.
+- Dentro, `*n = …` escribe en la original.
+
+@@@ puntero-o-valor | 5
+P: ¿Copio el dato o paso su dirección? Hay una regla sencilla.
+R: Usa valores por defecto. Pasa a punteros si hay que modificar, si el dato es grande o si puede faltar.
+E opciones pequeno
+? Una función calcula la distancia entre dos puntos de dos números. ¿Qué recibe?
+* Dos valores
+- Dos punteros
+- Da igual, pero siempre punteros
++ Son pequeños y no los cambia.
+! No cambia nada y copiar 16 bytes es baratísimo.
+E opciones slice
+? Una función solo lee un *slice* de un millón de elementos. ¿Hace falta un puntero?
+* No: el *slice* ya lleva una flecha
+- Sí, para no copiar el millón
+- Sí, siempre
++ Se copian 24 bytes, no el millón.
+! ¿Qué se copia al pasar un *slice*?
+E predice local
+~~~
+type Nota struct{ Texto string }
+
+func crear() *Nota {
+	n := Nota{"hola"}
+	return &n
+}
+
+func main() {
+	fmt.Println(crear().Texto)
+}
+~~~
++ Devolver la dirección de una variable local es seguro en Go.
+! Go mantiene viva la variable mientras alguien la mire.
+---
+## Míralo
+
+¿Qué necesitas? Elige.
+
+<Camino variable="caso" valores={["un número","cambiar un saldo","un struct enorme","una edad que puede faltar","una fecha"]} ramas={[["Hay que cambiarlo","Puntero: `*Cuenta`",[1]],["Es muy grande","Puntero: evita copiarlo",[2]],["Puede no estar","Puntero: `nil` es «falta»",[3]],["Todo lo demás","Valor: simple y seguro",[0,4]]]} />
+
+## La idea
+
+**Empieza por el valor.** Es más fácil de razonar: nadie más puede cambiarlo y nunca es `nil`.
+
+<Compara lados={[{n:"Valor",c:"func area(r Rectangulo) int",t:"Una copia propia. Sin sorpresas."},{n:"Puntero",c:"func mover(j *Jugador)",t:"El mismo dato. Puede cambiar, puede ser `nil`."}]} />
+
+## Lo que ya comparte
+
+*Slices*, mapas, canales y funciones ya llevan **una flecha dentro**. Los textos también, y además no cambian. Rara vez necesitan un `*`.
+
+~~~ go ya_comparte
+func llenar(m map[string]int, l []int) {
+	m["x"] = 1
+	l[0] = 1
+}
+
+func main() {
+	m, l := map[string]int{}, []int{0, 0}
+	llenar(m, l)
+	fmt.Println(m, l)
+}
+~~~
+
+<PorDentro>
+Una variable vive en la **pila**, que se limpia sola al salir de la función, o en el *heap*, del que se ocupa el recolector de basura. Si devuelves su dirección, Go la pone en el *heap*. No lo decides tú, y por eso un puntero **no siempre es más rápido**.
+</PorDentro>
+
+<Ojo>
+No uses punteros «por velocidad» sin medir. Copiar un *struct* pequeño suele costar menos que guardarlo en el *heap*.
+</Ojo>
+
+<Fuentes de={[["FAQ de Go: ¿cuándo uso un puntero?","https://go.dev/doc/faq#methods_on_values_or_pointers"]]} />
+
+## En resumen
+
+- Por defecto, **valores**.
+- Puntero para **modificar**, para datos grandes o para lo que puede faltar.
+- *Slices*, mapas y textos no suelen necesitarlo.
+
+@@@ por-que-no-hay-aritmetica-de-punteros | 4
+P: En C puedes sumarle 1 a una dirección. ¿Por qué Go lo prohíbe?
+R: Sin sumar direcciones, un puntero nunca sale de su dato. Go gana seguridad y un recolector más simple.
+E opciones motivo
+? ¿Cuál es la razón principal para prohibirla?
+* La seguridad: un puntero no puede ir a un lugar equivocado
+- Que las sumas son lentas
+- Que las direcciones son textos
++ Tampoco hace falta para que el código sea rápido.
+! ¿Qué puede pasar si llegas a memoria ajena?
+E detective suma falla
+? Toca la línea que no compila.
+~~~
+func main() {
+	n := []int{10, 20, 30}
+	p := &n[0]
+	*p = 11
+	p++ //!
+	fmt.Println(n)
+}
+~~~
++ `*p++` sumaría al valor; `p++` movería la flecha.
+! ¿Cuál intenta mover la flecha?
+E predice elemento
+~~~
+func main() {
+	n := []int{10, 20, 30}
+	p := &n[1]
+	*p++
+	fmt.Println(n)
+}
+~~~
++ `*p++` suma uno al elemento, no a la dirección.
+! `p` apunta a la segunda casilla.
+---
+## Míralo
+
+<Memoria titulo="Lo que C permite" pasos={[{t:"Un puntero a la primera casilla.",f:[{n:"p",c:["→"]},{n:"memoria",c:[10,20,30,"clave"],v:[0,3]}],l:[["0.0","1.0"]]},{t:"`p++` lo mueve a la siguiente.",f:[{n:"p",c:["→"]},{n:"memoria",c:[10,20,30,"clave"],v:[0,3]}],l:[["0.0","1.1"]]},{t:"Un paso de más y lee **un dato ajeno**. En C nadie avisa.",f:[{n:"p",c:["→"]},{n:"memoria",c:[10,20,30,"clave"],v:[0,3],on:[3]}],l:[["0.0","1.3"]]}]} />
+
+En Go, la segunda línea ya no compila.
+
+## La idea
+
+Sin sumar direcciones, un puntero **solo puede apuntar a algo que existe**. Una familia entera de fallos desaparece.
+
+<Tarjetas datos={[["Seguridad","sin salirse","No se llega a memoria ajena"],["Recolector","más simple","Sabe qué se está usando"],["Velocidad","la misma","Un índice va igual de rápido"]]} />
+
+## Qué se usa en su lugar
+
+Un *slice* y un índice, que Go **comprueba** en cada acceso:
+
+~~~ go indice
+n := []int{10, 20, 30}
+for i := range n {
+	n[i]++
+}
+fmt.Println(n)
+~~~
+
+Si te sales, el programa se detiene con un mensaje claro en vez de leer basura.
+
+<PorDentro>
+Existe el paquete `unsafe`, que se salta estas reglas. Lo usan piezas internas y código que habla con C. Su nombre es un aviso, y no lo necesitarás en este curso.
+</PorDentro>
+
+<Fuentes de={[["FAQ de Go: ¿por qué no hay aritmética de punteros?","https://go.dev/doc/faq#no_pointer_arithmetic"]]} />
+
+## En resumen
+
+- `p++` sobre un puntero **no compila**.
+- Así un puntero nunca llega a memoria ajena.
+- Para avanzar, usa un *slice* y un índice.
+
+@@@ reto | 12
+P: Flechas, cajas y destinos que faltan. ¿Sigues el rastro sin perderte?
+R: Reto de la sección: punteros para compartir, modificar y representar datos que pueden faltar.
+A que-es-un-puntero
+? `p := &x`. ¿Qué cambia `*p = 3`?
+* `x`
+- Solo `p`
+- Una copia de `x`
++ Se escribe al final de la flecha.
+A new-con-valor-inicial
+? ¿Qué devuelve `new(8)` en Go 1.26 o posterior?
+* Un puntero a un entero que vale 8
+- El número 8
+- Ocho enteros
++ Una variable sin nombre y su dirección.
+A punteros-nil
+? ¿Qué ocurre al leer `*p` si `p` es `nil`?
+* El programa se detiene
+- Da 0
+- No compila
++ `nil pointer dereference`.
+A puntero-o-valor
+? Una función solo lee un número. ¿Qué parámetro usas?
+* `int`
+- `*int`
+- `**int`
++ Por defecto, valores.
+E predice rastro
+~~~
+func main() {
+	a, b := 1, 2
+	p, q := &a, &b
+	*p = *q
+	p = q
+	*p = 9
+	fmt.Println(a, b)
+}
+~~~
++ Primero se copia el 2 en `a`; después `p` ya mira a `b`.
+! Ve línea a línea y apunta a dónde mira cada uno.
+E predice compartido
+~~~
+type Caja struct{ N int }
+
+func main() {
+	a := Caja{1}
+	b := a
+	c := &a
+	b.N = 5
+	c.N = 7
+	fmt.Println(a.N, b.N)
+}
+~~~
++ `b` es una copia y `c` es una flecha a `a`.
+! ¿Cuál es copia y cuál es puntero?
+E detective nulo falla
+? El programa se detiene. Toca la línea que falla.
+~~~
+type Nodo struct {
+	Valor int
+	Sig   *Nodo
+}
+
+func main() {
+	n := &Nodo{Valor: 1}
+	fmt.Println(n.Valor)
+	fmt.Println(n.Sig == nil)
+	fmt.Println(n.Sig.Valor) //!
+}
+~~~
++ No hay siguiente nodo.
+! ¿A dónde apunta `Sig`?
+E laboratorio lista
+? Completa `sumar`: recorre los nodos siguiendo `Sig` hasta `nil` y devuelve la suma.
+~~~
+type Nodo struct {
+	Valor int
+	Sig   *Nodo
+}
+
+func sumar(n *Nodo) int {
+	return n.Valor
+}
+
+func main() {
+	lista := &Nodo{5, &Nodo{10, &Nodo{20, nil}}}
+	fmt.Println(sumar(lista))
+	fmt.Println(sumar(nil))
+}
+~~~
+~~~
+type Nodo struct {
+	Valor int
+	Sig   *Nodo
+}
+
+func sumar(n *Nodo) int {
+	total := 0
+	for n != nil {
+		total += n.Valor
+		n = n.Sig
+	}
+	return total
+}
+
+func main() {
+	lista := &Nodo{5, &Nodo{10, &Nodo{20, nil}}}
+	fmt.Println(sumar(lista))
+	fmt.Println(sumar(nil))
+}
+~~~
+= for|sumar\(n\.Sig\) => Recorre los nodos hasta llegar a `nil`.
++ Una lista enlazada: cada nodo sabe dónde está el siguiente.
+! `for n != nil`, suma y avanza con `n = n.Sig`.
+---
+## Lo que vas a usar
+
+Una lista enlazada son cajas unidas por flechas.
+
+<Memoria titulo="lista" pasos={[{t:"Cada nodo guarda un valor y la dirección del siguiente.",f:[{n:"primero",c:[5,"→"]},{n:"segundo",c:[10,"→"]},{n:"tercero",c:[20,"nil"]}],l:[["0.1","1.0"],["1.1","2.0"]]},{t:"`n = n.Sig` avanza al segundo.",f:[{n:"primero",c:[5,"→"]},{n:"segundo",c:[10,"→"],on:[0]},{n:"tercero",c:[20,"nil"]}],l:[["0.1","1.0"],["1.1","2.0"]]},{t:"En el tercero, `Sig` es `nil`: fin.",f:[{n:"primero",c:[5,"→"]},{n:"segundo",c:[10,"→"]},{n:"tercero",c:[20,"nil"],on:[1]}],l:[["0.1","1.0"],["1.1","2.0"]]}]} />

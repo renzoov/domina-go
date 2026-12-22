@@ -1,0 +1,44 @@
+---
+minutos: 6
+pregunta: "Un cliente te manda un Excel guardado como `.csv`, y un apellido lleva una coma. ¿Qué pasa si partes por comas?"
+resumen: "encoding/csv entiende comillas y comas dentro de un campo. gzip envuelve cualquier lector o escritor para comprimir."
+ejercicios:
+  - {"tipo":"predice","id":"coma","ejemplo":"archivos-y-datos/csv-y-compresion/coma","bien":"Las comillas protegen la coma. Partir a mano daría tres trozos.","mal":"¿Cuántos campos hay de verdad?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"close","opciones":["Cerrar el `gzip.Writer`","Cerrar el teclado","Usar otra extensión"],"enunciado":"Comprimes con `gzip.Writer` y el archivo sale roto. ¿Qué falta?","correcta":0,"bien":"Al cerrar escribe el final del archivo.","mal":"Se parece al `Flush` de `bufio`."}
+  - {"tipo":"laboratorio","id":"total","enunciado":"Suma la columna «total» del CSV, saltando la cabecera.","inicio":"archivos-y-datos/csv-y-compresion/total_inicio","solucion":"archivos-y-datos/csv-y-compresion/total_solucion","exige":[{"patron":"filas\\[1:\\]","mensaje":"Salta la cabecera con `filas[1:]`."},{"patron":"ParseFloat\\(","mensaje":"Convierte con `strconv.ParseFloat`."}],"bien":"Si un número está mal, avisa en vez de sumar cero.","mal":"`strconv.ParseFloat(f[1], 64)` en cada fila."}
+---
+## Míralo
+
+<Flujo etapas={[["ventas.csv.gz","Un archivo comprimido"],["gzip.Reader","Descomprime"],["csv.Reader","Separa campos"],["Tu código","Fila a fila"]]} />
+
+## Leer CSV
+
+<Ejemplo archivo="archivos-y-datos/csv-y-compresion/lee" />
+
+Si en tu país el Excel separa con punto y coma: `r.Comma = ';'`.
+
+## Escribir CSV
+
+<Ejemplo archivo="archivos-y-datos/csv-y-compresion/escribe" />
+
+## Comprimir al vuelo
+
+`gzip.NewWriter` envuelve un escritor: lo que le das sale comprimido por el otro lado.
+
+<Ejemplo archivo="archivos-y-datos/csv-y-compresion/comprime" />
+
+<Tarjetas datos={[["Un archivo",".gz","`compress/gzip`"],["Varios",".zip","`archive/zip`"],["Linux",".tar.gz","`archive/tar` y `gzip`"]]} />
+
+<Ojo>
+Un archivo pequeño puede descomprimirse en gigabytes a propósito. Con archivos ajenos, limita: `io.LimitReader(r, 100<<20)`.
+</Ojo>
+
+<Ojo>
+Si vas a abrir el CSV en Excel, una celda ajena que empiece por `=` puede ejecutar una fórmula. Pon una comilla simple delante.
+</Ojo>
+
+## En resumen
+
+- `encoding/csv` entiende comillas y comas. No partas a mano.
+- `gzip` **envuelve** lectores y escritores.
+- `Flush` en CSV, `Close` en gzip.

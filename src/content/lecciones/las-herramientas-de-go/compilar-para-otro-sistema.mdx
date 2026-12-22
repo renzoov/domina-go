@@ -1,0 +1,44 @@
+---
+minutos: 5
+pregunta: "Tienes Windows y tu servidor es Linux. ¿Necesitas otro equipo para compilar?"
+resumen: "Con GOOS y GOARCH, Go compila desde cualquier equipo para cualquier otro."
+ejercicios:
+  - {"tipo":"opciones","id":"vars","opciones":["Sistema Linux, procesador ARM de 64 bits","Dos versiones de Go","Que se compile en un servidor"],"enunciado":"¿Qué dice `GOOS=linux GOARCH=arm64`?","correcta":0,"bien":"Uno es el sistema y otro el procesador.","mal":"OS y ARCH, en inglés."}
+  - {"tipo":"opciones","id":"archivo","opciones":["Solo para Windows","Siempre","Nunca: el nombre está mal"],"enunciado":"¿Cuándo se compila `consola_windows.go`?","correcta":0,"bien":"El final del nombre es una condición.","mal":"Mira cómo termina el nombre."}
+  - {"tipo":"predice","id":"donde","ejemplo":"las-herramientas-de-go/compilar-para-otro-sistema/donde","bien":"`runtime.GOOS` dice para qué sistema se compiló.","mal":"«plan9» no está en ninguno de los dos primeros casos.","enunciado":"¿Qué imprime este programa?"}
+---
+## Míralo
+
+<Arbol titulo="Un código, cuatro ejecutables" pasos={[{t:"Un solo programa, en tu equipo.",n:"main.go*"},{t:"Cambias dos variables y sale el de Linux.",n:"main.go*; linux|2,3 MB<main.go*"},{t:"Y los demás, sin otro equipo ni otras herramientas.",n:"main.go*; linux|2,3 MB<main.go*; windows|2,5 MB<main.go*; mac|2,4 MB<main.go*; web|2,5 MB<main.go*"}]} />
+
+## La idea
+
+<Compara lados={[{n:"Linux, macOS y Git Bash",c:"GOOS=linux GOARCH=amd64 go build -o app",t:"Solo para esa orden."},{n:"PowerShell",c:"$env:GOOS=\"linux\"; $env:GOARCH=\"amd64\"\ngo build -o app\nRemove-Item Env:GOOS, Env:GOARCH",t:"Bórralas al terminar."}]} />
+
+<Tarjetas datos={[["Servidor","linux/amd64","El más habitual"],["Raspberry Pi","linux/arm64","Y servidores ARM"],["Mac actual","darwin/arm64","Apple Silicon"],["Navegador","js/wasm","WebAssembly"]]} />
+
+`go tool dist list` muestra todas las parejas: son más de cuarenta.
+
+## Código distinto por sistema
+
+Por el nombre del archivo, o con una condición en la primera línea:
+
+<Archivo nombre={"rutas.go"} texto={"//go:build linux || darwin\n\npackage rutas\n\nconst Datos = \"/var/lib/miapp\""} />
+
+Para casos pequeños basta `runtime.GOOS`:
+
+<Ejemplo archivo="las-herramientas-de-go/compilar-para-otro-sistema/sistema" />
+
+<Ojo>
+Si usas librerías escritas en C (`cgo`), compilar para otro sistema se complica. Con `CGO_ENABLED=0` pides solo Go y sale un ejecutable que **no depende de nada** del sistema.
+</Ojo>
+
+<PorDentro>
+Los ejercicios de esta web usan esto mismo: el compilador de Go, compilado para `js/wasm`, corre en tu navegador.
+</PorDentro>
+
+## En resumen
+
+- `GOOS` es el sistema; `GOARCH`, el procesador.
+- `_windows.go` y `//go:build` eligen archivos.
+- `CGO_ENABLED=0` da un ejecutable sin dependencias.

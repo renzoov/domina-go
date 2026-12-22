@@ -1,0 +1,928 @@
+@@@ paquetes-y-nombres-con-mayuscula | 6
+P: ¿Por qué se escribe `fmt.Println` con P mayúscula?
+R: Un paquete es una carpeta de archivos .go. Lo que empieza por mayúscula se ve desde fuera; lo demás es privado.
+E opciones ve
+? ¿Cuál de estos nombres se puede usar desde otro paquete?
+* `Precio`
+- `precio`
+- `_precio`
++ La primera letra decide.
+! Fíjate en la primera letra.
+E detective privado falla
+? Toca la línea que usa algo privado de otro paquete.
+~~~
+func main() {
+	texto := strings.ToUpper("hola")
+	n := strings.indexFunc(texto, unicode.IsUpper, true) //!
+	fmt.Println(texto, n)
+}
+~~~
++ `indexFunc` existe, pero es asunto interno de `strings`.
+! Busca una función que empiece por minúscula tras un punto.
+E predice campos
+~~~
+type Cuenta struct {
+	Titular string
+	saldo   int
+}
+
+func main() {
+	b, _ := json.Marshal(Cuenta{"Ana", 500})
+	fmt.Println(string(b))
+}
+~~~
++ `encoding/json` es otro paquete: no puede ver `saldo`.
+! ¿Qué campos puede ver un paquete ajeno?
+---
+## Míralo
+
+<Arbol titulo="Un proyecto: carpetas que son paquetes" pasos={[{t:"La carpeta raíz es el módulo. Su `main` es el programa.",n:"tienda|main*"},{t:"Cada carpeta con archivos `.go` es **un paquete**.",n:"tienda|main; precios|paquete<tienda*; correo|paquete<tienda*"},{t:"Dentro hay nombres públicos, con mayúscula, y privados.",n:"tienda|main; precios|paquete<tienda; correo|paquete<tienda; ConIVA|se ve<precios*; redondea|privado<precios~"},{t:"Desde `main` puedes usar `precios.ConIVA`, pero no `redondea`.",n:"tienda|main*; precios|paquete<tienda*; correo|paquete<tienda; ConIVA|se ve<precios*; redondea|privado<precios!"}]} />
+
+## La idea
+
+Un **paquete** es una carpeta. Todos sus archivos empiezan con la misma línea y comparten todo entre ellos.
+
+~~~ archivo precios/precios.go
+package precios
+
+// ConIVA suma el impuesto. Se ve desde fuera.
+func ConIVA(n float64) float64 { return redondea(n * 1.18) }
+
+// redondea es un detalle de este paquete.
+func redondea(n float64) float64 { return float64(int(n*100+0.5)) / 100 }
+~~~
+
+~~~ archivo main.go
+package main
+
+import (
+	"fmt"
+
+	"ejemplo.com/tienda/precios"
+)
+
+func main() {
+	fmt.Println(precios.ConIVA(10)) // 11.8
+}
+~~~
+
+La ruta que importas es **el módulo más la carpeta**. El nombre que escribes es el del paquete.
+
+Si pides algo privado, Go lo dice claro:
+
+~~~ consola
+$ go build .
+.\main.go:13:36: name redondea not exported by package precios
+~~~
+
+## Público o privado
+
+La regla vale para todo: funciones, tipos, variables, constantes, campos y métodos.
+
+<Compara lados={[{n:"Público",c:"type Cuenta struct\nfunc Abrir()\nTitular string",t:"Lo prometes a los demás. Cambiarlo rompe su código."},{n:"Privado",c:"type registro struct\nfunc validar()\nsaldo int",t:"Tuyo. Cámbialo cuando quieras."}]} />
+
+Empieza con todo en minúscula. Haz público solo lo que otro paquete **necesite**.
+
+<Ojo>
+Dos paquetes no pueden importarse entre sí:
+
+~~~ consola
+$ go build ./...
+package ciclo/a
+	imports ciclo/b from a.go
+	imports ciclo/a from b.go: import cycle not allowed
+~~~
+
+Suele indicar que lo compartido debe irse a un tercer paquete, o que los dos son uno.
+</Ojo>
+
+<OtroLenguaje>
+**Java y C#:** no hay `public`, `private` ni `protected`. Lo privado lo es para **el paquete**, no para el tipo: dos tipos del mismo paquete se ven por dentro.
+</OtroLenguaje>
+
+## En resumen
+
+- Una carpeta, un paquete.
+- **Mayúscula:** se ve fuera. **Minúscula:** privado.
+- No puede haber ciclos entre paquetes.
+@@@ organizar-un-proyecto | 6
+P: Empiezas un proyecto. ¿Qué carpetas creas el primer día?
+R: Empieza con pocos archivos en una carpeta. Divide en paquetes cuando algo tenga nombre y uso propios.
+E opciones nombre
+? ¿Qué nombre de paquete explica mejor lo que contiene?
+* `facturas`
+- `utils`
+- `common`
++ Dice de qué trata. `utils` acaba siendo un cajón de sastre.
+! ¿Cuál te dice qué hay dentro sin abrirlo?
+E opciones repite
+? En el paquete `factura`, ¿cómo llamarías al tipo principal para usarlo como `factura.…`?
+* `factura.Datos` o `factura.Nueva()`
+- `factura.FacturaStruct`
+- `factura.FacturaDatosFactura`
++ El nombre del paquete ya da contexto: no lo repitas.
+! Léelo en voz alta con el paquete delante.
+E ordena crece
+? Un proyecto crece. ¿En qué orden conviene cambiarlo?
+1. Un `main.go` con todo
+2. Varios archivos en la misma carpeta
+3. Un paquete aparte para lo que tiene nombre propio
+4. Una carpeta `cmd/` cuando hay más de un programa
++ Se divide cuando duele, no antes.
+! De lo más simple a lo más repartido.
+---
+## Míralo
+
+<Arbol titulo="Crece cuando hace falta" pasos={[{t:"**Primer día.** Una carpeta basta.",n:"tienda; go.mod<tienda; main.go<tienda*"},{t:"**Más código.** Varios archivos, el mismo paquete.",n:"tienda; main.go<tienda; caja.go<tienda*; stock.go<tienda*"},{t:"**Algo tiene vida propia.** Se va a su paquete.",n:"tienda; main.go<tienda; factura<tienda*; stock<tienda*"},{t:"**Dos programas.** Cada uno en `cmd/`, y lo común dentro de `internal`.",n:"tienda; cmd<tienda*; internal<tienda*; web<cmd; admin<cmd; factura<internal; stock<internal"}]} />
+
+## La idea
+
+Go no impone una estructura. Lo recomendado es **empezar plano** y dividir cuando una parte tenga nombre, uso y pruebas propias.
+
+<Tarjetas datos={[["Un programa","main.go","Todo en la raíz"],["Una librería","tienda.go","El paquete en la raíz del módulo"],["Varios programas","cmd/web","Un `main` por carpeta"]]} />
+
+## Por tema, no por capa
+
+<Compara lados={[{n:"Por capa",c:"models/\n  factura.go\ncontrollers/\n  factura.go\nservices/\n  factura.go",t:"Un cambio toca tres carpetas."},{n:"Por tema",c:"factura/\n  factura.go\n  guardar.go\n  http.go",t:"Un cambio, una carpeta."}]} />
+
+## Nombres de paquete
+
+- Cortos, en minúscula y sin guiones: `factura`, `correo`.
+- Una palabra que diga **qué da**, no qué es.
+- Sin repetir: `http.Server`, no `http.HTTPServer`.
+
+~~~ go nombres
+func main() {
+	var b strings.Builder
+	b.WriteString("strings.Builder, ")
+	b.WriteString("no strings.StringBuilder")
+	fmt.Println(b.String())
+}
+~~~
+
+<Ojo>
+Verás proyectos que copian una «estructura estándar» con muchas carpetas vacías. No es oficial. La guía de Go propone justo lo contrario: solo las carpetas que uses.
+</Ojo>
+
+<Fuentes de={[["Organizar un módulo","https://go.dev/doc/modules/layout"],["Nombres de paquetes","https://go.dev/blog/package-names"]]} />
+
+## En resumen
+
+- Empieza **plano**; divide cuando haga falta.
+- Agrupa por **tema**.
+- El nombre del paquete es parte del nombre: no lo repitas.
+@@@ internal | 5
+P: Compartes un paquete entre tus programas, pero no quieres que lo use nadie más. ¿Se puede?
+R: Lo que está dentro de una carpeta internal solo se puede importar desde el árbol donde vive.
+E opciones quien
+? ¿Quién puede importar `tienda/internal/caja`?
+* Cualquier paquete dentro de `tienda`
+- Cualquiera que descargue el módulo
+- Solo la carpeta `internal`
++ Todo lo que cuelga de la carpeta que contiene a `internal`.
+! Mira qué carpeta está **justo encima** de `internal`.
+E opciones hondo
+? ¿Y `tienda/web/internal/plantillas`?
+* Solo lo que está dentro de `tienda/web`
+- Todo `tienda`
+- Nadie
++ La puerta se cierra a la altura de `web`.
+! La regla mira al padre de `internal`.
+E opciones para
+? ¿Qué ganas al poner un paquete en `internal`?
+* Puedes cambiarlo sin romper a otros
+- Corre más rápido
+- Nadie puede leer su código
++ Nadie de fuera depende de él.
+! El código se puede leer igual. ¿Qué no se puede hacer?
+---
+## Míralo
+
+<Arbol titulo="¿Quién puede importar caja?" pasos={[{t:"`caja` vive dentro de `internal`, y este dentro de `tienda`.",n:"tienda; web<tienda; internal<tienda*; caja<internal*; ajeno|otro módulo"},{t:"`web` cuelga de `tienda`: **puede** importarla.",n:"tienda*; web|puede<tienda*; internal<tienda; caja<internal*; ajeno|otro módulo"},{t:"Otro módulo **no puede**, aunque descargue `tienda`.",n:"tienda; web<tienda; internal<tienda; caja<internal; ajeno|no compila!"}]} />
+
+## La idea
+
+`internal` es una palabra especial para Go. La regla: solo puede entrar quien viva en **la carpeta que la contiene**, o más adentro.
+
+~~~ consola
+$ go build .
+package ejemplo.com/ajeno
+	main.go:3:8: use of internal package ejemplo.com/tienda/internal/caja not allowed
+~~~
+
+No es una costumbre: es un **error de compilación**.
+
+## Tres niveles de puerta
+
+<Tarjetas datos={[["Minúscula","redondea","Solo el paquete"],["internal","internal/caja","Solo tu módulo"],["Público","precios.ConIVA","Cualquiera"]]} />
+
+La propia biblioteca de Go lo usa mucho: `internal/bytealg` acelera búsquedas y nadie de fuera puede importarla.
+
+<Camino variable="paquete" valores={["cálculo que quiero ofrecer","acceso a mi base de datos","ayuda de una sola carpeta"]} ramas={[["Lo usarán otros","Fuera de `internal`, y con cuidado al cambiarlo",[0]],["Es de mi programa","En `internal/`",[1]],["Solo lo usa un paquete","Dentro de ese paquete, en minúscula",[2]]]} />
+
+<Ojo>
+Si tu proyecto es un **programa** y no una librería, casi todo puede ir en `internal`. Sacarlo después es fácil; esconder algo que otros ya usan, no.
+</Ojo>
+
+## En resumen
+
+- `internal` cierra la puerta **por compilador**.
+- Entra quien viva en la carpeta que lo contiene.
+- Dentro puedes cambiar todo sin avisar a nadie.
+@@@ init-y-el-orden-de-arranque | 6
+P: Hay código que se ejecuta antes de `main`. ¿Cuál, y en qué orden?
+R: Primero los paquetes importados, luego las variables del paquete, después init y al final main.
+E predice orden
+~~~
+var a = b + 1
+var b = 10
+
+func init() { fmt.Println("init", a, b) }
+
+func main() { fmt.Println("main") }
+~~~
++ Go ve que `a` necesita a `b` y la prepara antes.
+! Las variables van antes que `init`. ¿Cuál necesita a cuál?
+E ordena arranque
+? ¿En qué orden arranca un programa?
+1. Los paquetes importados
+2. Las variables del paquete `main`
+3. Las funciones `init` de `main`
+4. La función `main`
++ De los cimientos hacia arriba.
+! `main` necesita todo lo demás listo.
+E opciones vacio
+? ¿Qué hace `import _ "github.com/lib/controlador"`?
+* Carga el paquete solo para que se ejecute su `init`
+- Lo descarga sin usarlo
+- Lo borra
++ El `_` dice: no usaré su nombre, pero lo quiero cargado.
+! Sin usar el nombre, ¿qué parte del paquete se ejecuta igual?
+E laboratorio sin
+? Quita el `init`: crea `nuevoCatalogo`, que devuelva el mapa listo, y úsalo en `main`.
+~~~
+var catalogo map[string]int
+
+func init() {
+	catalogo = map[string]int{"pan": 2, "té": 5}
+}
+
+func main() {
+	fmt.Println(catalogo["té"])
+}
+~~~
+~~~
+func nuevoCatalogo() map[string]int {
+	return map[string]int{"pan": 2, "té": 5}
+}
+
+func main() {
+	catalogo := nuevoCatalogo()
+	fmt.Println(catalogo["té"])
+}
+~~~
+= func\s+nuevoCatalogo\( => Crea la función `nuevoCatalogo`.
+= ^package main(?![\s\S]*func init\() => Todavía queda un `init`.
++ Ahora se ve quién lo crea y cuándo. Y se puede probar.
+! `func nuevoCatalogo() map[string]int { return … }`.
+---
+## Míralo
+
+~~~ traza arranque
+var impuesto = calcula() //#v
+
+func calcula() int { //#c
+	fmt.Println("1. variable")
+	return 18
+}
+
+func init() { //#i
+	fmt.Println("2. init")
+}
+
+func main() { //#m
+	fmt.Println("3. main", impuesto)
+}
+::
+#v | Los paquetes importados ya están listos. Go prepara las **variables del paquete**. | -
+#c | Para dar valor a `impuesto`, llama a `calcula`. | impuesto=18 | 1. variable
+#i | Luego ejecuta cada `init`. Nadie la llama: ocurre sola. | impuesto=18 | 2. init
+#m | Y por fin, `main`. | impuesto=18 | 3. main 18
+~~~
+
+## La idea
+
+<Flujo etapas={[["Importados","Cada paquete, una vez"],["Variables","Según quién necesita a quién"],["init","En orden de archivo"],["main","Tu programa"]]} />
+
+Un paquete puede tener varias `init`. No reciben nada, no devuelven nada y **no se pueden llamar**.
+
+## Importar solo por su efecto
+
+~~~ archivo main.go
+import (
+	"database/sql"
+
+	_ "modernc.org/sqlite" // su init registra el controlador
+)
+~~~
+
+<Ojo>
+`init` esconde trabajo: abre archivos o cambia variables sin que se vea en `main`, y **no puede devolver un error**. Prefiere una función normal que llames tú.
+</Ojo>
+
+<Compara lados={[{n:"Escondido",c:"func init() {\n\tdb = conectar()\n}",t:"¿Y si falla? Solo queda un `panic`."},{n:"A la vista",c:"db, err := conectar()\nif err != nil {\n\treturn err\n}",t:"Se ve, se prueba y se maneja."}]} />
+
+## En resumen
+
+- Importados, variables, `init`, `main`: siempre en ese orden.
+- `_` importa un paquete **solo por su efecto**.
+- Usa `init` lo menos posible.
+@@@ dependencias | 6
+P: Quieres usar una librería. ¿Cómo la añades, y cómo la quitas?
+R: go get añade o cambia una dependencia; go mod tidy deja go.mod exactamente con lo que tu código usa.
+E ordena usar
+? Vas a usar una librería nueva. Ordena los pasos.
+1. `go mod init` crea el módulo
+2. `go get` descarga la librería
+3. La importas y escribes código
+4. `go mod tidy` ordena `go.mod`
+5. Guardas `go.mod` y `go.sum` en git
++ Los dos archivos van siempre al repositorio.
+! Sin módulo no hay dónde apuntar dependencias.
+E opciones tidy
+? Borras el código que usaba una librería. ¿Cómo la quitas de `go.mod`?
+* `go mod tidy`
+- Borrando la carpeta de descargas
+- `go get -u`
++ Mira tu código y quita lo que ya nadie importa.
+! ¿Qué orden compara `go.mod` con tu código?
+E opciones indirecta
+? ¿Qué significa `// indirect` en `go.mod`?
+* No la importas tú: la necesita otra dependencia
+- Está sin descargar
+- Es peligrosa
++ Es una dependencia de tu dependencia.
+! ¿Aparece en algún `import` tuyo?
+---
+## Míralo
+
+<Arbol titulo="Tu programa y lo que arrastra" pasos={[{t:"Tu módulo, sin dependencias.",n:"tienda*"},{t:"`go get rsc.io/quote`: una librería que da frases.",n:"tienda; quote|v1.5.2<tienda*"},{t:"Pero ella **necesita otras dos**. Llegan solas, como indirectas.",n:"tienda; quote|v1.5.2<tienda; sampler|v1.3.0<quote*; text|indirecta<sampler*"}]} />
+
+## La idea
+
+Un **módulo** es tu proyecto con su lista de dependencias: el archivo `go.mod`.
+
+~~~ consola
+$ go mod init ejemplo.com/tienda
+go: creating new go.mod: module ejemplo.com/tienda
+$ go get rsc.io/quote
+go: added golang.org/x/text v0.0.0-20170915032832-14c0d48ead0c
+go: added rsc.io/quote v1.5.2
+go: added rsc.io/sampler v1.3.0
+~~~
+
+~~~ archivo go.mod
+module ejemplo.com/tienda
+
+go 1.27.3
+
+require rsc.io/quote v1.5.2
+
+require (
+	golang.org/x/text v0.0.0-20170915032832-14c0d48ead0c // indirect
+	rsc.io/sampler v1.3.0 // indirect
+)
+~~~
+
+## Las órdenes de cada día
+
+<Tarjetas datos={[["Añadir o cambiar","go get x@v1.2.0","También `@latest`"],["Quitar","go get x@none","O borra el `import` y `tidy`"],["Poner en orden","go mod tidy","Justo lo que usas"],["Ver novedades","go list -m -u all","Qué se puede subir"],["Saber por qué","go mod why x","Quién la necesita"],["Ver versiones","go list -m -versions x","Todas las publicadas"]]} />
+
+~~~ consola
+$ go list -m -versions rsc.io/quote
+rsc.io/quote v0.9.9-pre1 v1.0.0 v1.1.0 v1.2.0 v1.2.1 v1.3.0 v1.4.0 v1.5.0 v1.5.1 v1.5.2 v1.5.3-pre1
+~~~
+
+<OtroLenguaje>
+**JavaScript:** `go.mod` hace de `package.json`, y no hay `node_modules`: todo se guarda en una caché común del equipo. **C#:** es el papel de NuGet. **Java:** el de Maven.
+</OtroLenguaje>
+
+<Ojo>
+Cada librería es código ajeno dentro de tu programa. Antes de añadir una, mira si la biblioteca estándar ya lo hace. En Go, muchas veces sí.
+</Ojo>
+
+## En resumen
+
+- `go get` añade o cambia; `go mod tidy` ordena.
+- Guarda en git `go.mod` **y** `go.sum`.
+- `// indirect` es la dependencia de otra dependencia.
+@@@ como-elige-go-las-versiones | 6
+P: Una librería pide la versión 1.2 de otra, y tú pides la 1.4. ¿Cuál se usa?
+R: Go toma la versión más alta entre las mínimas pedidas, y nada más nuevo que eso.
+E opciones cual
+? Tu módulo pide `log` v1.2. Una dependencia pide v1.5. Existe v1.9. ¿Cuál se usa?
+* v1.5
+- v1.2
+- v1.9
++ La más alta de las **pedidas**. Nadie pidió la 1.9.
+! No busca la más nueva que existe, sino la que alguien pidió.
+E opciones parche
+? ¿Qué cambio espera la gente al pasar de v1.4.2 a v1.5.0?
+* Novedades, sin romper lo que ya funciona
+- Que haya que reescribir código
+- Solo un arreglo
++ El número del medio: novedades compatibles.
+! mayor.menor.parche: ¿cuál subió?
+E laboratorio elegir
+? Escribe `elegir`: recibe las versiones que cada uno pide y devuelve la que usa Go.
+~~~
+func elegir(pedidas [][3]int) [3]int {
+	var elegida [3]int
+	// Quédate con la más alta de las pedidas.
+	// slices.Compare(a[:], b[:]) compara dos versiones.
+	return elegida
+}
+
+func main() {
+	fmt.Println(elegir([][3]int{{1, 2, 0}, {1, 10, 1}, {1, 9, 7}}))
+}
+~~~
+~~~
+func elegir(pedidas [][3]int) [3]int {
+	var elegida [3]int
+	for _, p := range pedidas {
+		if slices.Compare(p[:], elegida[:]) > 0 {
+			elegida = p
+		}
+	}
+	return elegida
+}
+
+func main() {
+	fmt.Println(elegir([][3]int{{1, 2, 0}, {1, 10, 1}, {1, 9, 7}}))
+}
+~~~
+= range\s+pedidas => Recorre todas las pedidas.
++ 10 es más que 9: se comparan números, no letras.
+! Si `slices.Compare(p[:], elegida[:]) > 0`, esa es mayor.
+---
+## Míralo
+
+<Arbol titulo="¿Qué versión de log se usa?" pasos={[{t:"`app` usa dos librerías. Cada una necesita `log`.",n:"app; web|v1.0<app; datos|v2.1<app"},{t:"`web` pide **al menos** la v1.2.",n:"app; web|v1.0<app; log|v1.2<web*; datos|v2.1<app"},{t:"`datos` pide **al menos** la v1.5.",n:"app; web|v1.0<app; log|v1.2<web; datos|v2.1<app; log 2|v1.5<datos*"},{t:"Gana la mayor de las pedidas: **v1.5**. Existe una v1.9, pero nadie la pidió.",n:"app; web|v1.0<app; log|v1.2<web~; datos|v2.1<app; log 2|v1.5<datos*"}]} />
+
+## La idea
+
+Go usa la **selección de versión mínima**: la versión más vieja que contenta a todos. No busca lo último.
+
+<Compara lados={[{n:"Otros gestores",c:"log: ^1.2\n→ la más nueva compatible\n→ hoy 1.9, mañana 1.10",t:"Hace falta un archivo de bloqueo."},{n:"Go",c:"log v1.2 y log v1.5\n→ v1.5\n→ mañana, también v1.5",t:"El mismo resultado siempre."}]} />
+
+Nada cambia solo. Subir una versión es **decisión tuya**:
+
+~~~ consola
+$ go list -m -u all
+ejemplo.com/tienda
+golang.org/x/text v0.0.0-20170915032832-14c0d48ead0c [v0.45.0]
+rsc.io/quote v1.3.0 [v1.5.2]
+$ go get rsc.io/quote@latest
+~~~
+
+Entre corchetes sale la que está disponible.
+
+## Los tres números
+
+<Tarjetas datos={[["Mayor","2.0.0","Puede romper tu código"],["Menor","1.5.0","Añade sin romper"],["Parche","1.4.3","Arregla fallos"]]} />
+
+## La línea `go`
+
+`go 1.27.3` en `go.mod` dice la versión **mínima de Go** del módulo. Si la tuya es más vieja, Go descarga la que hace falta. También enciende las novedades del lenguaje.
+
+<Ojo>
+`go get -u ./...` sube **todo**, también lo indirecto. Hazlo con pruebas a mano y en un cambio aparte, para saber qué rompió qué.
+</Ojo>
+
+<Fuentes de={[["Selección de versión mínima","https://research.swtch.com/vgo-mvs"],["Referencia de módulos","https://go.dev/ref/mod"]]} />
+
+## En resumen
+
+- Gana **la mayor de las mínimas pedidas**.
+- Mismo `go.mod`, mismo resultado.
+- Subir versiones lo decides tú.
+@@@ go-sum-proxy-y-seguridad | 6
+P: Descargas código de internet. ¿Cómo sabes que nadie lo cambió por el camino?
+R: go.sum guarda la huella de cada módulo. Si lo que llega no coincide, Go se detiene.
+E opciones que
+? ¿Qué guarda `go.sum`?
+* La huella del contenido de cada versión
+- La lista de lo que importas
+- Las contraseñas del repositorio
++ Un cambio de un solo byte daría otra huella.
+! Empieza por `h1:` y parece un texto al azar.
+E opciones borra
+? El autor de una librería borra su repositorio. ¿Tu programa deja de compilar?
+* Casi nunca: el *proxy* guarda una copia
+- Sí, al instante
+- Solo en Windows
++ La copia del *proxy* permite seguir compilando.
+! ¿De dónde descarga Go los módulos?
+E laboratorio huella
+? Completa `coincide`: calcula la huella SHA-256 del contenido, en hexadecimal, y compárala.
+~~~
+func coincide(contenido, huella string) bool {
+	suma := sha256.Sum256([]byte(contenido))
+	_ = suma // Conviértela con hex.EncodeToString(suma[:])
+	return false
+}
+
+func main() {
+	buena := "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+	fmt.Println(coincide("hello", buena))
+	fmt.Println(coincide("hellO", buena))
+}
+~~~
+~~~
+func coincide(contenido, huella string) bool {
+	suma := sha256.Sum256([]byte(contenido))
+	return hex.EncodeToString(suma[:]) == huella
+}
+
+func main() {
+	buena := "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+	fmt.Println(coincide("hello", buena))
+	fmt.Println(coincide("hellO", buena))
+}
+~~~
+= EncodeToString => Pasa la suma a texto con `hex.EncodeToString`.
++ Una letra distinta, otra huella. Eso mismo hace Go con cada módulo.
+! `return hex.EncodeToString(suma[:]) == huella`.
+---
+## Míralo
+
+<Charla entre={["Tu PC","Proxy","Registro de huellas"]} pasos={[{t:"Pides una versión. Go pregunta primero al **proxy**, una copia pública de módulos.",m:"0>1 quote v1.5.2"},{t:"El *proxy* la entrega, aunque el repositorio original haya desaparecido.",m:"1>0 quote.zip"},{t:"Go calcula la huella de lo que llegó.",m:"0: calcula h1:…"},{t:"La primera vez, pregunta cuál es la correcta a un registro público.",m:"0>2 ¿huella?"},{t:"Si coincide, la apunta en `go.sum`. Las próximas veces compara con ese archivo.",m:"2>0 h1:w5fcys…"}]} />
+
+## La idea
+
+~~~ archivo go.sum
+rsc.io/quote v1.5.2 h1:w5fcysjrx7yqtD/aO+QwRjYZOKnaM9Uh2b40tElTs3Y=
+rsc.io/quote v1.5.2/go.mod h1:LzX7hefJvL54yjefDEDHNONDjII0t9xZLPXsUe+TKr0=
+~~~
+
+Hay dos líneas por módulo: una para **el código** y otra para su `go.mod`. No se edita a mano.
+
+~~~ consola
+$ go mod verify
+all modules verified
+~~~
+
+`go mod verify` comprueba que nadie tocó las copias guardadas en tu equipo.
+
+## Módulos privados
+
+El *proxy* no puede ver el código de tu empresa. Dile a Go qué rutas son privadas:
+
+~~~ consola
+$ go env -w GOPRIVATE=git.miempresa.com
+~~~
+
+Esas rutas se piden **directamente** a tu servidor y no se consultan en el registro público.
+
+## ¿Y si no quiero depender de internet?
+
+`go mod vendor` copia todas las dependencias en la carpeta `vendor/` de tu proyecto. Go la usa sola si existe.
+
+<Ojo>
+`go.sum` detecta **cambios**, no malas intenciones. Una librería puede ser dañina desde su primer día. Para fallos conocidos usa `govulncheck`, en la sección 14.
+</Ojo>
+
+<Ojo>
+Mira bien el nombre antes de un `go get`. Hay copias maliciosas con una letra cambiada.
+</Ojo>
+
+## En resumen
+
+- `go.sum` guarda **huellas**: súbelo a git.
+- El *proxy* conserva copias y acelera las descargas.
+- `GOPRIVATE` marca lo que no debe salir de casa.
+@@@ publicar-tu-modulo | 6
+P: Escribiste algo útil. ¿Cómo haces que otros lo instalen con `go get`?
+R: Publicar es subir el código a un repositorio y ponerle una etiqueta de versión, como v1.0.0.
+E ordena publicar
+? Ordena los pasos para publicar una versión.
+1. `go mod tidy` y `go test ./...`
+2. `git commit` con los cambios
+3. `git tag v1.0.0`
+4. `git push origin v1.0.0`
++ La etiqueta apunta a un cambio ya guardado.
+! La etiqueta va después del `commit`.
+E opciones ruta
+? Tu repositorio es `github.com/ana/fechas`. ¿Qué pones en `go.mod`?
+* `module github.com/ana/fechas`
+- `module fechas`
+- `module Fechas v1.0.0`
++ La ruta dice **dónde encontrarlo**.
+! ¿Qué escribirán los demás tras `go get`?
+E opciones cambia
+? Publicaste v1.0.0 con un fallo. ¿Qué haces?
+* Publicas v1.0.1
+- Mueves la etiqueta v1.0.0 al arreglo
+- Borras la etiqueta
++ La huella de v1.0.0 ya está apuntada: no se puede cambiar.
+! Recuerda `go.sum`: ¿qué pasa si cambia el contenido?
+---
+## Míralo
+
+<Flujo etapas={[["Código","Con pruebas y documentación"],["Etiqueta","`v1.0.0`"],["Repositorio","GitHub u otro"],["go get","Ya es de todos"]]} />
+
+## La idea
+
+No hay que registrarse en ningún sitio. La **ruta del módulo** es la dirección del repositorio, y la **versión**, una etiqueta de git.
+
+~~~ consola
+$ go mod tidy
+$ go test ./...
+$ git tag v1.0.0
+$ git push origin v1.0.0
+$ go list -m github.com/ana/fechas@v1.0.0
+~~~
+
+La última orden hace que el *proxy* la conozca. Poco después sale en **pkg.go.dev**, con la documentación sacada de tus comentarios.
+
+## Qué debe llevar
+
+<Tarjetas datos={[["Licencia","LICENSE","Sin ella, nadie puede usarlo legalmente"],["Presentación","README.md","Qué hace y un ejemplo"],["Comentarios","// Sumar …","Encima de cada nombre público"]]} />
+
+## v0: todavía cambia
+
+<Compara lados={[{n:"v0.3.0",c:"Sin promesas",t:"Puedes romper cosas entre versiones."},{n:"v1.0.0",c:"Una promesa",t:"Lo público no se rompe hasta la v2."}]} />
+
+## Retirar una versión
+
+Si publicas algo roto, avisa en `go.mod` de la versión siguiente:
+
+~~~ archivo go.mod
+module github.com/ana/fechas
+
+go 1.27
+
+retract v1.0.0 // Calcula mal los años bisiestos
+~~~
+
+Sigue existiendo, para no romper a nadie, pero Go avisa a quien la use y `@latest` se la salta.
+
+<Ojo>
+Nunca muevas una etiqueta ya publicada. A unos les llegaría un código y a otros otro, y `go.sum` detendría su compilación.
+</Ojo>
+
+## En resumen
+
+- La ruta del módulo es **dónde está** el repositorio.
+- Publicar es una etiqueta `vX.Y.Z`.
+- Una versión publicada **no se cambia**: se publica otra.
+@@@ la-version-2-y-su-ruta | 5
+P: Necesitas romper la compatibilidad. ¿Cómo publicas la versión 2 sin dejar a nadie tirado?
+R: Desde la v2, la versión mayor forma parte de la ruta. Así v1 y v2 pueden convivir en un programa.
+E opciones ruta
+? ¿Cómo se importa la versión 3 de `github.com/ana/fechas`?
+* `github.com/ana/fechas/v3`
+- `github.com/ana/fechas@v3`
+- `github.com/ana/fechas3`
++ La versión mayor va al final de la ruta.
+! Se escribe dentro del `import`, sin `@`.
+E opciones nombre
+? Importas `"github.com/ana/fechas/v3"`. ¿Con qué nombre la usas?
+* `fechas`
+- `v3`
+- `fechasv3`
++ El nombre sigue siendo el del paquete.
+! ¿Qué dice la línea `package` de esa librería?
+E opciones conviven
+? Una dependencia usa `fechas` v1 y tú usas `fechas/v2`. ¿Qué pasa?
+* Las dos están en el programa, sin chocar
+- No compila
+- Go sube a todos a v2
++ Con rutas distintas, son módulos distintos.
+! ¿Tienen la misma ruta?
+---
+## Míralo
+
+<Arbol titulo="Dos versiones en paz" pasos={[{t:"Una librería que usas depende de la v1.",n:"app; reportes<app; fechas|v1.8<reportes*"},{t:"Tú quieres la v2, que cambió funciones. Tiene **otra ruta**.",n:"app; reportes<app; fechas|v1.8<reportes; fechas/v2|v2.0<app*"},{t:"Conviven. Cada parte usa la suya y nadie tiene que cambiar a la vez.",n:"app*; reportes<app*; fechas|v1.8<reportes*; fechas/v2|v2.0<app*"}]} />
+
+## La idea
+
+La regla: **si dos versiones no son compatibles, no pueden llamarse igual**.
+
+~~~ archivo go.mod
+module github.com/ana/fechas/v2
+
+go 1.27
+~~~
+
+~~~ archivo main.go
+import (
+	"github.com/ana/fechas/v2" // se usa como fechas.Sumar
+)
+~~~
+
+Tres pasos para publicarla: cambia la línea `module`, cambia tus `import` internos y etiqueta `v2.0.0`.
+
+<Tarjetas datos={[["v0 y v1","…/fechas","Sin nada al final"],["v2","…/fechas/v2","Otra ruta"],["v3","…/fechas/v3","Y así siempre"]]} />
+
+## Dos a la vez
+
+Si necesitas las dos, da otro nombre a una:
+
+~~~ go alias
+import (
+	"fmt"
+	aleatorio "math/rand/v2"
+)
+
+func main() {
+	r := aleatorio.New(aleatorio.NewPCG(1, 2))
+	fmt.Println(r.IntN(100) < 100)
+}
+~~~
+
+La propia biblioteca de Go lo usa: `math/rand/v2` y `encoding/json/v2`.
+
+<Ojo>
+Subir a v2 cuesta trabajo **a todos tus usuarios**. Antes, prueba a añadir una función nueva y dejar la vieja con un comentario `// Deprecated: usa …`.
+</Ojo>
+
+## En resumen
+
+- Desde la v2, la versión mayor va **en la ruta**.
+- Rutas distintas pueden convivir.
+- La mejor v2 es la que no hizo falta.
+@@@ varios-modulos-a-la-vez | 5
+P: Corriges una librería tuya y quieres probarla en tu programa sin publicarla. ¿Cómo?
+R: go.work une varios módulos de tu equipo para que se vean entre sí, sin tocar sus go.mod.
+E ordena work
+? Quieres probar tu librería dentro de tu programa. Ordena.
+1. Tienes las dos carpetas una al lado de la otra
+2. `go work init ./programa ./libreria`
+3. Cambias la librería y pruebas el programa
+4. Publicas la librería con su etiqueta
+5. Subes su versión en el `go.mod` del programa
++ `go.work` ayuda mientras trabajas; publicar sigue igual.
+! Primero se prueba y después se publica.
+E opciones git
+? ¿Se sube `go.work` al repositorio?
+* Normalmente no: describe **tu** equipo
+- Siempre
+- Solo en Windows
++ Los demás no tienen tus carpetas en el mismo sitio.
+! ¿Tienen tus compañeros las mismas carpetas?
+E opciones replace
+? ¿Qué ventaja tiene sobre `replace` en `go.mod`?
+* No toca `go.mod`, así que no se cuela en un `commit`
+- Es más rápido
+- Descarga menos
++ Un `replace` olvidado rompe a los demás.
+! ¿Qué archivo cambia cada uno?
+---
+## Míralo
+
+<Arbol titulo="tienda usa fechas" pasos={[{t:"Sin `go.work`, `tienda` usa la versión **publicada** de `fechas`.",n:"tienda; fechas|v1.2 de internet<tienda*"},{t:"Con `go.work`, Go mira tus carpetas primero.",n:"go.work*; tienda|carpeta<go.work*; fechas|carpeta<go.work*"},{t:"Cambias `fechas` y `tienda` lo nota **al instante**, sin publicar nada.",n:"go.work; tienda|ve el cambio<go.work*; fechas|editada<go.work*"}]} />
+
+## La idea
+
+~~~ consola
+$ go work init ./tienda ./fechas
+~~~
+
+~~~ archivo go.work
+go 1.27.3
+
+use (
+	./fechas
+	./tienda
+)
+~~~
+
+Desde esa carpeta, `go build` y `go test` usan **tus copias**. Los `go.mod` no cambian.
+
+<Tarjetas datos={[["Añadir","go work use ./otra","Suma una carpeta"],["Ignorarlo","GOWORK=off go build","Como lo verá el resto"],["Saber cuál usa","go env GOWORK","La ruta, o nada"]]} />
+
+## Cuándo sí y cuándo no
+
+<Camino variable="situación" valores={["librería y programa míos","un solo proyecto con varias carpetas","probar un arreglo ajeno"]} ramas={[["Varios módulos a la vez","`go.work`",[0]],["Un solo módulo","No hace falta: son paquetes",[1]],["Un cambio puntual","`go.work` con tu copia, y envía el arreglo",[2]]]} />
+
+<Ojo>
+Antes de publicar, prueba con `GOWORK=off go test ./...`. Si olvidaste publicar la librería, aquí lo descubres tú y no los demás.
+</Ojo>
+
+## En resumen
+
+- `go.work` une módulos **en tu equipo**.
+- No se sube a git, salvo que todo el equipo lo comparta.
+- Comprueba con `GOWORK=off` antes de publicar.
+@@@ reto | 12
+P: Tres paquetes, varias versiones y un orden de arranque. ¿Sabes qué pasará antes de compilar?
+R: Reto de la sección: visibilidad, arranque, versiones y orden de dependencias.
+A paquetes-y-nombres-con-mayuscula
+? ¿Desde dónde se ve la función `calcular` del paquete `precios`?
+* Solo desde el paquete `precios`
+- Desde todo el módulo
+- Desde cualquier sitio
++ Minúscula: privada del paquete.
+A internal
+? ¿Quién puede importar `app/internal/db`?
+* Los paquetes que cuelgan de `app`
+- Cualquier módulo
+- Solo `main`
++ La puerta está a la altura de `app`.
+A como-elige-go-las-versiones
+? Piden v1.3, v1.7 y v1.5. Existe v1.8. ¿Cuál se usa?
+* v1.7
+- v1.8
+- v1.3
++ La mayor de las pedidas.
+A la-version-2-y-su-ruta
+? ¿Qué cambia en la ruta al publicar la v2?
+* Se añade `/v2`
+- Nada
+- El nombre del repositorio
++ Así las dos pueden convivir.
+E predice prepara
+~~~
+var total = suma(base, 5)
+var base = 10
+
+func suma(a, b int) int {
+	fmt.Println("sumo", a, b)
+	return a + b
+}
+
+func init() { total *= 2 }
+
+func main() { fmt.Println(total) }
+~~~
++ `base` se prepara antes porque `total` la necesita.
+! Variables, luego `init`, luego `main`.
+E opciones sum
+? Al compilar sale `checksum mismatch`. ¿Qué significa?
+* Lo descargado no coincide con la huella de `go.sum`
+- Falta un `import`
+- La versión de Go es vieja
++ No lo ignores: averigua qué cambió.
+! ¿Qué archivo guarda huellas?
+E laboratorio carga
+? Completa `ordenar`: devuelve los paquetes en el orden en que Go los prepara. Cada uno va **después** de los que importa.
+~~~
+func ordenar(paquete string, importa map[string][]string) []string {
+	var orden []string
+	visto := map[string]bool{}
+	var visitar func(p string)
+	visitar = func(p string) {
+		if visto[p] {
+			return
+		}
+		visto[p] = true
+		// Primero visita lo que importa p. Después añade p a orden.
+	}
+	visitar(paquete)
+	return orden
+}
+
+func main() {
+	fmt.Println(ordenar("main", map[string][]string{
+		"main":    {"factura", "correo"},
+		"factura": {"precios"},
+		"correo":  {"precios"},
+	}))
+}
+~~~
+~~~
+func ordenar(paquete string, importa map[string][]string) []string {
+	var orden []string
+	visto := map[string]bool{}
+	var visitar func(p string)
+	visitar = func(p string) {
+		if visto[p] {
+			return
+		}
+		visto[p] = true
+		for _, otro := range importa[p] {
+			visitar(otro)
+		}
+		orden = append(orden, p)
+	}
+	visitar(paquete)
+	return orden
+}
+
+func main() {
+	fmt.Println(ordenar("main", map[string][]string{
+		"main":    {"factura", "correo"},
+		"factura": {"precios"},
+		"correo":  {"precios"},
+	}))
+}
+~~~
+= range\s+importa\[p\] => Recorre lo que importa `p`.
++ `precios` se prepara una sola vez, aunque lo importen dos.
+! Un `for` sobre `importa[p]` que llame a `visitar`, y después `append`.
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["Paquetes","Quién ve a quién"],["Arranque","Variables, `init`, `main`"],["Versiones","La mayor pedida"]]} />

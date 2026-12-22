@@ -1,0 +1,18 @@
+---
+minutos: 14
+pregunta: "Datos, métodos y composición. ¿Construyes una biblioteca que presta libros?"
+resumen: "Reto de la sección: structs, métodos con puntero y embedding en una biblioteca pequeña."
+autoevaluacion:
+  - {"repasa":"receptor-por-valor-o-por-puntero","opciones":["Un puntero: `*Tipo`","Un valor: `Tipo`","Da igual"],"enunciado":"Un método debe cambiar el *struct*. ¿Qué receptor lleva?","correcta":0,"bien":"Con un valor cambiaría una copia."}
+  - {"repasa":"funciones-constructoras","opciones":["Una función normal con un nombre acordado","Una palabra clave de Go","Un método obligatorio"],"enunciado":"¿Qué es `NewReader`?","correcta":0,"bien":"Go no tiene constructores."}
+  - {"repasa":"embedding-no-es-herencia","opciones":["No, hay que pasar `p.Animal`","Sí, siempre","Solo si `Perro` está vacío"],"enunciado":"`Perro` incluye a `Animal`. ¿Vale un `Perro` donde piden un `Animal`?","correcta":0,"bien":"Tener no es ser."}
+  - {"repasa":"etiquetas-de-campo","opciones":["Paquetes como `encoding/json`","El compilador, para cambiar el nombre","Nadie: es un comentario"],"enunciado":"¿Quién usa la etiqueta de un campo?","correcta":0,"bien":"Para Go es solo texto."}
+ejercicios:
+  - {"tipo":"predice","id":"mixto","ejemplo":"structs-y-metodos/reto/mixto","bien":"`A` trabaja con una copia; `B`, con el original.","mal":"Solo uno de los dos métodos cambia `c`.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"predice","id":"sube","ejemplo":"structs-y-metodos/reto/sube","bien":"El motor va dentro, así que sale con sus propias llaves.","mal":"Imprime el *struct* entero: ¿cómo se ve el motor?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"detective","id":"privado","enunciado":"Toca la línea que no compila.","ejemplo":"structs-y-metodos/reto/privado.falla","bien":"`Punto` no tiene un campo `Z`.","mal":"Compara los campos usados con los declarados.","linea":12}
+  - {"tipo":"laboratorio","id":"biblioteca","enunciado":"Completa `Prestar`: si el libro no existe, error «no existe»; si ya está prestado, error «ya prestado»; si no, márcalo como prestado.","inicio":"structs-y-metodos/reto/biblioteca_inicio","solucion":"structs-y-metodos/reto/biblioteca_solucion","bien":"El mapa guarda punteros: por eso marcar `l` marca el libro de verdad.","mal":"Busca con `l, ok := b.libros[titulo]` y resuelve primero los casos malos."}
+---
+## Lo que vas a usar
+
+<Memoria titulo="Biblioteca" pasos={[{t:"El mapa guarda la dirección de cada libro.",f:[{n:"libros",c:["Go →","Redes →"]},{n:"Prestado",c:["false","false"]}],l:[["0.0","1.0"],["0.1","1.1"]]},{t:"`l.Prestado = true` sigue la flecha y lo cambia de verdad.",f:[{n:"libros",c:["Go →","Redes →"]},{n:"Prestado",c:["true","false"],on:[0]}],l:[["0.0","1.0"],["0.1","1.1"]]}]} />

@@ -1,0 +1,17 @@
+---
+// Línea de tiempo: [fecha, título, texto].
+import { enLinea } from '../../lib/resaltar';
+interface Props { hitos: [string, string, string][] }
+const { hitos } = Astro.props;
+---
+<div class="panel lt-p" data-linea>
+  <div class="lt-v" role="tablist" aria-label="Fechas">{hitos.map(([a], i) => <button type="button" role="tab" aria-selected={i === 0 ? 'true' : 'false'}><i></i>{a}</button>)}</div>
+  <div class="lt-d">{hitos.map(([a, t, d], i) => <div role="tabpanel" hidden={i > 0}><b class="lt-a">{a}</b><div><h3 set:html={enLinea(t)} /><p set:html={enLinea(d)} /></div></div>)}</div>
+</div>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-linea]').forEach((c) => {
+    const b = [...c.querySelectorAll<HTMLButtonElement>('[role=tab]')], d = [...c.querySelectorAll<HTMLElement>('[role=tabpanel]')];
+    const ve = (i: number) => { b.forEach((x, k) => { x.setAttribute('aria-selected', String(k === i)); x.classList.toggle('ya', k <= i); x.tabIndex = k === i ? 0 : -1; }); d.forEach((x, k) => { x.hidden = k !== i; }); const v = b[i].parentElement!; v.scrollTo({ left: b[i].offsetLeft - v.clientWidth / 2 + 40, behavior: 'smooth' }); };
+    b.forEach((x, i) => { x.onclick = () => ve(i); x.onkeydown = (e) => { const k = i + (e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0); if (k !== i && b[k]) { ve(k); b[k].focus(); } }; }); ve(0);
+  });
+</script>

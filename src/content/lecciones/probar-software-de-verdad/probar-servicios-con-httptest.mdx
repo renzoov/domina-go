@@ -1,0 +1,30 @@
+---
+minutos: 5
+pregunta: "¿Hay que arrancar el servidor y abrir el navegador para probar una ruta?"
+resumen: "httptest da una petición y una respuesta de mentira para tu ruta, o un servidor de verdad en un puerto libre para tu cliente."
+ejercicios:
+  - {"tipo":"opciones","id":"cual","opciones":["`httptest.NewServer`, haciendo de esa API","`httptest.NewRecorder`","La API real"],"enunciado":"Quieres probar **tu cliente** de una API ajena. ¿Qué usas?","correcta":0,"bien":"Así también puedes hacer que falle.","mal":"¿Qué necesita un cliente: una respuesta o una dirección?"}
+  - {"tipo":"opciones","id":"entera","opciones":["Así se prueban también la ruta, el método y el middleware","Es más rápido","Es obligatorio"],"enunciado":"¿Por qué llamar a `rutas().ServeHTTP` y no directamente a `verLibro`?","correcta":0,"bien":"Un error en `\"GET /libros/{id}\"` también cuenta.","mal":"¿Qué se te escaparía llamando solo a la función?"}
+  - {"tipo":"laboratorio","id":"ruta","enunciado":"Escribe las pruebas de `/doble/{n}`: con `21` debe dar 200 y `42`; con `x`, 400. Arregla la ruta si hace falta.","inicio":"probar-software-de-verdad/probar-servicios-con-httptest/ruta_inicio.prueba","solucion":"probar-software-de-verdad/probar-servicios-con-httptest/ruta_solucion.prueba","exige":[{"patron":"\"/doble/x\"","mensaje":"Prueba también `/doble/x`."},{"patron":"Body","mensaje":"Comprueba el cuerpo, no solo el código."}],"bien":"La prueba destapó un 404 donde iba un 400.","mal":"`w.Body.String() != \"42\"`, y otra petición a `/doble/x`."}
+---
+## Míralo
+
+<Compara lados={[{n:"Probar tu ruta",c:"w := httptest.NewRecorder()\nr := httptest.NewRequest(…)\nh.ServeHTTP(w, r)",t:"Sin red. `w` apunta la respuesta."},{n:"Probar tu cliente",c:"s := httptest.NewServer(falsa)\ndefer s.Close()\nPedir(s.URL)",t:"Un servidor de verdad en tu equipo."}]} />
+
+## Tu ruta
+
+<Ejemplo archivo="probar-software-de-verdad/probar-servicios-con-httptest/ruta.prueba" />
+
+## Tu cliente, cuando la otra API falla
+
+<Ejemplo archivo="probar-software-de-verdad/probar-servicios-con-httptest/cliente.prueba" />
+
+<Ojo>
+Tu cliente tiene que recibir la **dirección** desde fuera. Si está escrita dentro, no podrás cambiarla en la prueba.
+</Ojo>
+
+## En resumen
+
+- `NewRecorder` para tus rutas; `NewServer` para tus clientes.
+- Prueba el enrutador entero, no la función suelta.
+- Prueba también cuando el otro lado **falla**.

@@ -1,0 +1,49 @@
+---
+minutos: 7
+pregunta: "¿Qué es lo primero que probaría alguien que quiere entrar en tu servicio?"
+resumen: "Desconfía de todo lo que entra, saca los secretos del código y usa el cifrado que ya viene hecho."
+ejercicios:
+  - {"tipo":"opciones","id":"secreto","opciones":["No: sigue en la historia. Cámbiala","Sí, ya no está","Sí, si el proyecto es privado"],"enunciado":"Subiste una clave a git y la borraste en el siguiente cambio. ¿Estás a salvo?","correcta":0,"bien":"Un secreto que salió ya no es secreto.","mal":"¿Se puede ver un cambio antiguo?"}
+  - {"tipo":"opciones","id":"contra","opciones":["Con bcrypt o Argon2id","Con SHA-256","Cifradas con AES"],"enunciado":"¿Cómo guardas las contraseñas?","correcta":0,"bien":"Son lentas a propósito: probar millones sale carísimo.","mal":"¿Quieres poder recuperarlas? ¿Y que se prueben deprisa?"}
+  - {"tipo":"detective","id":"azar","enunciado":"Esta clave de sesión se puede adivinar. Toca la línea.","ejemplo":"entrega-y-buenas-costumbres/seguridad/azar","bien":"Solo hay un millón, y ese azar no es para secretos. Usa `crypto/rand.Text()`.","mal":"¿Cuántas claves distintas hay?","linea":9}
+  - {"tipo":"laboratorio","id":"oculta","enunciado":"Haz que `Clave` nunca se imprima: ni con `Println` ni con `%v`. Debe salir `***`.","inicio":"entrega-y-buenas-costumbres/seguridad/oculta_inicio","solucion":"entrega-y-buenas-costumbres/seguridad/oculta_solucion","exige":[{"patron":"func \\(\\w* ?Clave\\) String\\(\\) string","mensaje":"Escribe el método `String` de `Clave`."}],"bien":"Un tipo propio y un método: ya no se cuela en un registro.","mal":"`func (Clave) String() string { return \"***\" }`."}
+---
+## Míralo
+
+<Flujo etapas={[["Entrada","Límite y validación"],["Tu código","Permiso, en cada acción"],["Base de datos","Valores con `?`"],["Salida","Sin detalles internos"]]} />
+
+## 1. Todo lo que entra es sospechoso
+
+<Tarjetas datos={[["Tamaño","http.MaxBytesReader","Que no llenen tu memoria"],["SQL","parámetros","Nunca juntar textos"],["HTML","html/template","Escapa solo"],["Archivos","os.Root","No sale de la carpeta"],["Órdenes","exec sin terminal","Argumentos separados"]]} />
+
+Y pregunta en cada acción: **¿esta persona puede ver este pedido?** El fallo más común es cambiar `/pedidos/7` por `/pedidos/8` y que funcione.
+
+## 2. Los secretos, fuera
+
+Ni en el código ni en git. En variables de entorno o en un gestor de secretos.
+
+<Ejemplo archivo="entrega-y-buenas-costumbres/seguridad/compara" />
+
+`hmac.Equal` tarda siempre lo mismo. Con `==`, medir el tiempo daría pistas.
+
+## 3. Cifrar sin inventar
+
+<Ejemplo archivo="entrega-y-buenas-costumbres/seguridad/cifra" />
+
+Cifra y además **detecta cambios**.
+
+## 4. Lo que usas de otros
+
+<Archivo texto={"$ go run golang.org/x/vuln/cmd/govulncheck@latest ./..."} />
+
+Avisa solo si tu programa **llama** a la parte vulnerable. Y mantén Go al día: muchos arreglos llegan ahí.
+
+<Ojo>
+No enseñes el error interno a quien usa tu servicio: guárdalo en el registro y contesta «algo ha fallado» con un número para buscarlo.
+</Ojo>
+
+## En resumen
+
+- Límite, validación y permiso en **cada** petición.
+- Secretos fuera del código, y con un tipo que no se imprime.
+- `crypto/rand`, bcrypt y AES-GCM: nada casero.

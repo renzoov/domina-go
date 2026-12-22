@@ -1,0 +1,34 @@
+---
+minutos: 5
+pregunta: "Una pila de enteros y una de textos hacen lo mismo. ¿Dos structs?"
+resumen: "Un tipo también puede tener parámetros de tipo. Pila[int] y Pila[string] nacen del mismo código."
+ejercicios:
+  - {"tipo":"predice","id":"pila","ejemplo":"genericos-e-iteradores/tipos-genericos/pila","bien":"Su valor cero ya está listo para usar.","mal":"Se han puesto dos textos.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"detective","id":"mezcla","enunciado":"Toca la línea que no compila.","ejemplo":"genericos-e-iteradores/tipos-genericos/mezcla.falla","bien":"`Caja[int]` y `Caja[string]` son tipos distintos.","mal":"¿Son del mismo tipo `a` y `b`?","linea":11}
+  - {"tipo":"laboratorio","id":"sacar","enunciado":"Completa `Sacar`: quita y devuelve el último. Si está vacía, devuelve el valor cero y `false`.","inicio":"genericos-e-iteradores/tipos-genericos/sacar_inicio","solucion":"genericos-e-iteradores/tipos-genericos/sacar_solucion","bien":"`var cero T` da el valor cero de cualquier tipo.","mal":"El último está en `len(p.items)-1`. Después recorta la lista."}
+---
+## Míralo
+
+<Memoria titulo="Pila[string]" pasos={[{t:"Vacía.",f:[{n:"items",c:["",""]}]},{t:"`Poner(\"a\")`.",f:[{n:"items",c:["a",""],on:[0]}]},{t:"`Poner(\"b\")` va encima.",f:[{n:"items",c:["a","b"],on:[1]}]},{t:"`Sacar()` devuelve la última que entró.",f:[{n:"items",c:["a",""]},{n:"sale",c:["b"],on:[0]}]}]} />
+
+## La idea
+
+El hueco va **después del nombre del tipo**. En los métodos se repite, sin la restricción:
+
+<Ejemplo archivo="genericos-e-iteradores/tipos-genericos/pila_completa" />
+
+## Un conjunto que sirve para todo
+
+<Ejemplo archivo="genericos-e-iteradores/tipos-genericos/conjunto" />
+
+<Tarjetas datos={[["Colecciones","Pila[T]","Colas, árboles, conjuntos"],["Parejas","Par[A, B]","Dos tipos distintos"],["Envoltorios","Caja[T]","Un valor con algo más"]]} />
+
+<Ojo>
+Al usarlo hay que decir el tipo: `Pila[int]{}`. Go no lo adivina a partir de las llaves.
+</Ojo>
+
+## En resumen
+
+- `type Pila[T any] struct` crea un **tipo genérico**.
+- Sus métodos llevan `(p *Pila[T])`.
+- `var cero T` da el valor cero de `T`.

@@ -1,0 +1,40 @@
+---
+minutos: 6
+pregunta: "Una factura tiene que verse igual en cualquier pantalla y en papel. ¿Cómo la creas?"
+resumen: "Con fpdf se dibuja un PDF celda a celda: textos, tablas con color y gráficos hechos con rectángulos."
+ejercicios:
+  - {"tipo":"opciones","id":"mide","opciones":["Milímetros","Píxeles","Letras"],"enunciado":"¿En qué unidad se mide si creas el PDF con `fpdf.New(\"P\", \"mm\", \"A4\", \"\")`?","correcta":0,"bien":"Una hoja A4 mide 210 por 297.","mal":"Mira el segundo argumento."}
+  - {"tipo":"opciones","id":"tilde","opciones":["Traducir el texto a la codificación de la letra, o usar una letra con UTF-8","Escribir sin tildes","Un papel más grande"],"enunciado":"En el PDF, «año» sale como «aÃ±o». ¿Qué falta?","correcta":0,"bien":"Las letras que vienen incluidas no entienden UTF-8.","mal":"El texto de Go es UTF-8. ¿Y la letra?"}
+  - {"tipo":"laboratorio","id":"barras","enunciado":"Un gráfico de barras es una regla de tres. Completa `altos`: la mayor mide `tope` y las demás, en proporción.","inicio":"archivos-y-datos/reportes-en-pdf-con-tablas-y-graficos/barras_inicio","solucion":"archivos-y-datos/reportes-en-pdf-con-tablas-y-graficos/barras_solucion","bien":"Con eso y rectángulos ya tienes un gráfico.","mal":"`slices.Max(valores)` da el mayor."}
+---
+## Míralo
+
+Un PDF se dibuja con un **cursor** que avanza de izquierda a derecha.
+
+<Memoria titulo="La página es una cuadrícula que tú decides" pasos={[{t:"`AddPage` da una hoja en blanco. El cursor está arriba a la izquierda.",f:[{n:"línea 1",c:["cursor"],on:[0]}]},{t:"Cada celda se dibuja y **empuja** el cursor a la derecha.",f:[{n:"línea 1",c:["Producto","Precio","cursor"],on:[2]}]},{t:"`Ln` baja a la línea siguiente.",f:[{n:"línea 1",c:["Producto","Precio"]},{n:"línea 2",c:["cursor"],on:[0]}]},{t:"Una tabla son celdas con borde, fila a fila.",f:[{n:"línea 1",c:["Producto","Precio"]},{n:"línea 2",c:["Pan","2.50"]},{n:"línea 3",c:["Té","5.00"]}]}]} />
+
+## La idea
+
+<Ejemplo archivo="archivos-y-datos/reportes-en-pdf-con-tablas-y-graficos/factura" />
+
+`CellFormat` recibe ancho, alto, texto, borde, si baja de línea, alineación y si lleva relleno.
+
+## Un gráfico de barras
+
+<Ejemplo archivo="archivos-y-datos/reportes-en-pdf-con-tablas-y-graficos/grafico" />
+
+El eje vertical crece **hacia abajo**: por eso la barra empieza en `base-alto`.
+
+## ¿O desde una página web?
+
+<Compara lados={[{n:"Dibujarlo",c:"fpdf",t:"Rápido y sin nada instalado. Tú colocas todo."},{n:"Desde HTML",c:"chromedp",t:"Diseñas con HTML y CSS, pero necesitas un Chrome en el servidor."}]} />
+
+<Ojo>
+Para enviarlo desde un servidor no hace falta un archivo: `pdf.Output(w)` lo escribe directo en la respuesta.
+</Ojo>
+
+## En resumen
+
+- Un PDF se **dibuja**: celdas, líneas y rectángulos.
+- Una tabla son celdas con borde.
+- Tildes: traductor, o una letra con UTF-8.

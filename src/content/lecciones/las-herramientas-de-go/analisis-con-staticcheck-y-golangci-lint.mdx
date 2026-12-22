@@ -1,0 +1,42 @@
+---
+minutos: 5
+pregunta: "`go vet` no se queja. ¿Hay algo más que revisar?"
+resumen: "Staticcheck encuentra más fallos y código que sobra; golangci-lint reúne muchos revisores en una orden."
+ejercicios:
+  - {"tipo":"detective","id":"nano","enunciado":"Staticcheck avisa: «*sleeping for 5 nanoseconds is probably a bug*». Toca la línea.","ejemplo":"las-herramientas-de-go/analisis-con-staticcheck-y-golangci-lint/nano","bien":"`5` son nanosegundos. Se quería `5 * time.Second`.","mal":"¿Qué unidad tiene un número suelto en `time.Sleep`?","linea":12}
+  - {"tipo":"detective","id":"pierde","enunciado":"Staticcheck avisa: «*return value is ignored*». Toca la línea.","ejemplo":"las-herramientas-de-go/analisis-con-staticcheck-y-golangci-lint/pierde","bien":"`ToUpper` devuelve otro texto: hay que guardarlo.","mal":"Los textos no cambian. ¿Dónde se perdió el resultado?","linea":10}
+  - {"tipo":"opciones","id":"ruido","opciones":["Exigirlos solo en el código nuevo e ir bajando los viejos","Apagarlo para siempre","Arreglar los 400 hoy, en un solo cambio"],"enunciado":"Un revisor marca 400 avisos en un proyecto viejo. ¿Qué haces?","correcta":0,"bien":"Así no empeora y mejora poco a poco.","mal":"Ni rendirse ni un cambio enorme."}
+---
+## Míralo
+
+<Tarjetas datos={[["Viene con Go","go vet","Pocos avisos y muy seguros"],["Aparte","staticcheck","Más de cien revisiones"],["Un grupo","golangci-lint","Decenas de revisores juntos"]]} />
+
+## La idea
+
+<Archivo texto={"$ go install honnef.co/go/tools/cmd/staticcheck@latest\n$ staticcheck ./...\nmain.go:9:6: func vieja is unused (U1000)\nmain.go:13:2: ToUpper doesn't have side effects and its return value is ignored (SA4017)\nmain.go:14:13: sleeping for 5 nanoseconds is probably a bug; be explicit if it isn't (SA1004)\nmain.go:15:5: should omit comparison to bool constant, can be simplified to nombre == \"ana\" (S1002)\nmain.go:16:3: should use fmt.Printf instead of fmt.Println(fmt.Sprintf(...)) (but don't forget the newline) (S1038)"} />
+
+`go vet` no había dicho **nada** de este archivo. El código final dice de qué familia es:
+
+<Tarjetas datos={[["SA","fallos","Casi seguro está mal"],["S","simplificar","Se puede decir más corto"],["U","sobra","Nadie lo usa"]]} />
+
+`staticcheck -explain SA1004` explica cada uno.
+
+## golangci-lint
+
+Ejecuta muchos revisores a la vez y se configura con un archivo:
+
+<Archivo nombre={".golangci.yml"} texto={"version: \"2\"\nlinters:\n  default: standard\n  enable:\n    - gocritic\n    - bodyclose\n    - errorlint"} />
+
+El grupo `standard` ya incluye `govet`, `staticcheck`, `errcheck`, `ineffassign` y `unused`.
+
+<Ojo>
+Más revisores no es mejor. Los de estilo provocan discusiones y cambios sin valor. Empieza por `standard` y añade uno cuando **te haya faltado**.
+</Ojo>
+
+Para callar un aviso concreto, explica por qué: `//nolint:errcheck // cerrar aquí no puede fallar`.
+
+## En resumen
+
+- `staticcheck` ve bastante más que `go vet`.
+- `golangci-lint` los junta con **un** archivo de configuración.
+- Pocos avisos y todos atendidos, mejor que muchos ignorados.

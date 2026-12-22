@@ -1,0 +1,42 @@
+---
+minutos: 6
+pregunta: "¿Cómo sabes si una variable acabará en el heap?"
+resumen: "Se lo preguntas al compilador con `go build -gcflags=-m`. Mira si la variable puede «escapar» de su función."
+ejercicios:
+  - {"tipo":"opciones","id":"escapa","opciones":["`p := Punto{1, 2}; return &p`","`p := &Punto{1, 2}; return p.X`","`p := Punto{1, 2}; return p`"],"enunciado":"¿Cuál de estas escapa al heap?","correcta":0,"bien":"Es la única a la que alguien apunta desde fuera.","mal":"¿En cuál queda un puntero vivo al terminar la función?"}
+  - {"tipo":"opciones","id":"print","opciones":["`Println` recibe `any`, y el compilador no sabe qué hará con el valor","Porque imprime","Porque `n` es muy grande"],"enunciado":"`fmt.Println(n)` con un `int`: el compilador dice que escapa. ¿Por qué?","correcta":0,"bien":"En la duda, al heap: es lo seguro.","mal":"¿De qué tipo son los parámetros de `Println`?"}
+  - {"tipo":"laboratorio","id":"reusar","enunciado":"`Mayusculas` reserva un `[]byte` nuevo en cada llamada. Que reciba `dst` y añada ahí, como hace `strconv.AppendInt`.","inicio":"memoria-y-recoleccion/analisis-de-escape/reusar_inicio","solucion":"memoria-y-recoleccion/analisis-de-escape/reusar_solucion","bien":"La memoria la pone quien llama, y sirve para todas las vueltas.","mal":"Recorre `s` y haz `dst = append(dst, c)`. Devuelve `dst`."}
+---
+## Míralo
+
+<Compara lados={[{n:"Escapa",c:"func Nuevo(x, y int) *Punto {\n\tp := Punto{x, y}\n\treturn &p\n}\n\n→ moved to heap: p",t:"Alguien la usará después."},{n:"No escapa",c:"func Largo(x, y int) int {\n\tp := &Punto{x, y}\n\treturn p.X + p.Y\n}\n\n→ &Punto{...} does not escape",t:"El puntero no sale de aquí."}]} />
+
+## La idea
+
+El compilador sigue cada puntero. Si **puede** sobrevivir a la función, la variable va al heap. Pregúntaselo:
+
+<Archivo texto={"$ go build -gcflags='-m -l' .\n./main.go:6:2: moved to heap: p\n./main.go:11:7: &Punto{...} does not escape"} />
+
+`-m` explica las decisiones y `-l` quita las funciones en línea, para que se lea mejor.
+
+## Lo que suele escapar
+
+<Tarjetas datos={[["Devolver &x","sí","Vive más que la función"],["Pasar a any","casi siempre","Como fmt.Println"],["Guardar en un global","sí","Dura todo el programa"],["go func con variables","sí","La otra goroutine las usa"]]} />
+
+## Medirlo desde un programa
+
+<Ejemplo archivo="memoria-y-recoleccion/analisis-de-escape/cuenta_pc" />
+
+<PorDentro>
+Desde hace pocas versiones, un `make([]int, n)` pequeño que no sale de la función puede quedarse en la pila, aunque `n` no se sepa al compilar. Los consejos antiguos envejecen: pregunta al compilador que tú usas.
+</PorDentro>
+
+<Ojo>
+No llenes el código de trucos para evitar el heap. Primero mide (sección 34); casi siempre el problema está en otro sitio.
+</Ojo>
+
+## En resumen
+
+- `go build -gcflags=-m` te dice qué **escapa**.
+- Devolver punteros y pasar a `any` son los casos típicos.
+- Reusar memoria que pone quien llama evita reservas.

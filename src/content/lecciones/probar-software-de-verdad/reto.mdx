@@ -1,0 +1,17 @@
+---
+minutos: 16
+pregunta: "Una suscripción que caduca, cobra y avisa. ¿La pruebas sin esperar un mes ni cobrar a nadie?"
+resumen: "Reto de la sección: dobles, tiempo falso, decisiones puras y bordes."
+autoevaluacion:
+  - {"repasa":"dobles-con-interfaces-pequenas","opciones":["Quien la usa","Quien la cumple","Nadie"],"enunciado":"¿Quién declara la interfaz?","correcta":0,"bien":"Con los métodos justos."}
+  - {"repasa":"tiempo-y-concurrencia","opciones":["Salta cuando todas esperan","Va más rápido","Se para"],"enunciado":"¿Qué hace el reloj en una burbuja de `synctest`?","correcta":0,"bien":"Un mes en un instante."}
+  - {"repasa":"fuzzing","opciones":["Una propiedad que siempre se cumple","Un resultado exacto","Nada"],"enunciado":"¿Qué se comprueba con entradas inventadas?","correcta":0,"bien":"Por ejemplo, ida y vuelta."}
+  - {"repasa":"codigo-dificil-de-probar","opciones":["En funciones puras","Junto al envío del correo","En `main`"],"enunciado":"¿Dónde pones las decisiones?","correcta":0,"bien":"Se prueban con una tabla."}
+ejercicios:
+  - {"tipo":"opciones","id":"puntos","opciones":["En un equipo lento, falla sin motivo","Ninguno","Que no compile"],"enunciado":"Una prueba usa `time.Sleep(100 * time.Millisecond)` «para dar tiempo». ¿Qué riesgo tiene?","correcta":0,"bien":"`synctest.Wait` no adivina: espera justo lo necesario.","mal":"¿Y si ese día el servidor va más lento?"}
+  - {"tipo":"opciones","id":"base","opciones":["Que tu SQL está mal escrito","Que tu función ignora un error","Que calculas mal el total"],"enunciado":"¿Qué **no** puede descubrir un doble de tu base de datos?","correcta":0,"bien":"Para eso, integración con la base real.","mal":"¿Quién ejecuta el SQL?"}
+  - {"tipo":"laboratorio","id":"renovar","enunciado":"Completa `Vigilar`: cada día mira si han pasado 30 días desde `inicio`. Entonces cobra **una** vez y termina. Si el cobro falla, lo intenta al día siguiente, hasta 3 veces; después devuelve el error.","inicio":"probar-software-de-verdad/reto/renovar_inicio.prueba","solucion":"probar-software-de-verdad/reto/renovar_solucion.prueba","exige":[{"patron":"Cobrar\\(\\)","mensaje":"Llama a `b.Cobrar()`."},{"patron":"Sleep\\(|NewTimer|time\\.After|NewTicker","mensaje":"Espera los días con `time.Sleep` o un `Ticker`."}],"bien":"Noventa y cuatro días de suscripción probados en un parpadeo, sin cobrar a nadie.","mal":"Duerme hasta el día 30. Luego, hasta tres intentos con `24 * time.Hour` entre ellos."}
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["Banco","Una interfaz de un método"],["falso","Falla las veces que digas"],["synctest","30 días en un instante"],["Tabla","Bien, a la tercera y nunca"]]} />

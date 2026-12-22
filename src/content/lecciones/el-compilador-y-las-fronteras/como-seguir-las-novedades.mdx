@@ -1,0 +1,43 @@
+---
+minutos: 6
+pregunta: "Go cambia dos veces al año. ¿Cómo te mantienes al día sin agobiarte?"
+resumen: "Lee las notas de cada versión, en febrero y agosto, y pasa `go fix`. Las propuestas se discuten en abierto, por si quieres opinar."
+ejercicios:
+  - {"tipo":"opciones","id":"soporte","opciones":["1.28 y 1.27","Todas","Solo la 1.28"],"enunciado":"Sale Go 1.28. ¿Qué versiones siguen recibiendo arreglos de seguridad?","correcta":0,"bien":"Las dos últimas. Tienes unos seis meses para cambiar.","mal":"Se mantienen dos a la vez."}
+  - {"tipo":"opciones","id":"rompe","opciones":["Está prometido que no, salvo por seguridad o por un fallo; y para lo dudoso hay `GODEBUG`","Sí, cada vez","Solo en agosto"],"enunciado":"¿Puede una versión nueva de Go 1 romper tu programa?","correcta":0,"bien":"La línea `go` de tu `go.mod` decide qué comportamiento tienes.","mal":"Recuerda la promesa de Go 1."}
+  - {"tipo":"ordena","id":"propuesta","enunciado":"Ordena la vida de una idea nueva para Go.","lineas":["Alguien abre una propuesta en GitHub","Se discute en público","Un comité la acepta o la rechaza","Se programa y se revisa","Sale en la versión siguiente"],"titulo":"Ordena los hechos","bien":"Puede tardar semanas o, como los genéricos, más de diez años.","mal":"Nada se programa antes de hablarlo."}
+  - {"tipo":"laboratorio","id":"apoyo","enunciado":"Escribe `ConApoyo`: ¿sigue recibiendo arreglos `mia`, si la última es `ultima`? Ojo: 1.9 es más antigua que 1.10.","inicio":"el-compilador-y-las-fronteras/como-seguir-las-novedades/apoyo_inicio","solucion":"el-compilador-y-las-fronteras/como-seguir-las-novedades/apoyo_solucion","bien":"En un programa real, usa el paquete `go/version`.","mal":"Compara números, no textos: `strings.Cut(v, \".\")` y `strconv.Atoi`."}
+---
+## Míralo
+
+<Linea hitos={[["Feb","Sale una versión","1.26, por ejemplo. Seis meses de trabajo."],["Cada mes","Arreglos","1.26.1, 1.26.2… Instálalos siempre: muchos son de seguridad."],["Ago","Sale la siguiente","1.27. La 1.25 deja de recibir arreglos."],["Feb","Y otra vez","Sin sorpresas: siempre al mismo ritmo."]]} />
+
+## La idea: media hora cada seis meses
+
+<Flujo etapas={[["Lee","go.dev/doc/go1.27"],["Prueba","GOTOOLCHAIN=go1.27.3 go test ./..."],["Cambia","go get go@1.27.3"],["Moderniza","go fix ./..."]]} />
+
+<Archivo texto={"$ go get go@1.27.3       # actualiza la línea go de go.mod\n$ go fix -diff ./...     # qué cambiaría\n$ go fix ./...           # cámbialo\n$ go test ./..."} />
+
+`go fix` pone tu código al día: `any` por `interface{}`, `for i := range 10`, `min` y `max`, `slices.Contains`… Es la forma más rápida de **aprender** lo nuevo: mira qué te cambia.
+
+## Dónde mirar
+
+<Tarjetas datos={[["Notas de versión","go.dev/doc/devel/release","Lo imprescindible"],["El blog","go.dev/blog","El porqué, bien contado"],["Propuestas","github.com/golang/go/issues","Con la etiqueta Proposal"],["Seguridad","govulncheck ./...","Lo que te afecta a ti"]]} />
+
+## Probar el futuro
+
+<Archivo texto={"$ go install golang.org/dl/gotip@latest\n$ gotip download\n$ gotip test ./..."} />
+
+`gotip` es Go tal como está hoy en desarrollo. Si algo tuyo se rompe ahí, avisa: todavía están a tiempo de arreglarlo.
+
+<Ojo>
+No adoptes todo lo nuevo el primer día. Lo marcado como **experimental** puede desaparecer, y no entra en la promesa de Go 1.
+</Ojo>
+
+<Fuentes de={[["Historial de versiones","https://go.dev/doc/devel/release"],["Cómo se decide","https://go.dev/s/proposal"]]} />
+
+## En resumen
+
+- Dos versiones al año; reciben arreglos las **dos últimas**.
+- Notas de versión, `go get go@…` y `go fix`.
+- Las decisiones se toman en público, y puedes participar.

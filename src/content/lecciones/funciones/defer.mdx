@@ -1,0 +1,47 @@
+---
+minutos: 6
+pregunta: "Abres un archivo y hay cinco formas de salir de la función. ¿Cómo te aseguras de cerrarlo?"
+resumen: "defer deja una llamada pendiente para cuando la función termine. Se ejecutan de la última a la primera."
+ejercicios:
+  - {"tipo":"predice","id":"orden","ejemplo":"funciones/defer/orden","bien":"Primero lo normal, y luego los pendientes desde el último.","mal":"Los `defer` esperan al final y salen al revés.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"predice","id":"sale","ejemplo":"funciones/defer/sale","bien":"`defer` se cumple aunque salgas antes con `return`.","mal":"Se ejecuta salgas por donde salgas.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"ordena","id":"fichero","enunciado":"Ordena el uso de un recurso: abrir, dejar pendiente el cierre, usar.","bien":"El cierre queda escrito junto a la apertura.","mal":"Primero hay que abrir.","lineas":["abrir()","defer cerrar()","fmt.Println(\"trabajando\")"]}
+  - {"tipo":"laboratorio","id":"luces","enunciado":"Al salir de la sala, las luces deben apagarse siempre, incluso cuando está vacía. Añade una sola línea.","inicio":"funciones/defer/luces_inicio","solucion":"funciones/defer/luces_solucion","exige":[{"patron":"defer","mensaje":"Usa `defer`."}],"bien":"Una línea y ningún camino se te escapa.","mal":"Ponla justo después de encender las luces."}
+---
+## Míralo
+
+Los pendientes se apilan. El último que entra es **el primero que sale**.
+
+<Memoria titulo="La pila de defer" pasos={[{t:"La función empieza. No hay nada pendiente.",f:[{n:"pila",c:[""]}]},{t:"`defer cerrarPuerta()` queda apuntado, sin ejecutarse.",f:[{n:"pila",c:["cerrarPuerta"]}]},{t:"`defer apagarLuz()` se pone encima.",f:[{n:"pila",c:["cerrarPuerta","apagarLuz"]}]},{t:"La función termina. Sale primero la última.",f:[{n:"pila",c:["cerrarPuerta",""]},{n:"se ejecuta",c:["apagarLuz"],on:[0]}]},{t:"Y después la primera.",f:[{n:"pila",c:["",""]},{n:"se ejecuta",c:["apagarLuz","cerrarPuerta"],on:[1]}]}]} />
+
+## La idea
+
+Escribes la limpieza **junto a** lo que hay que limpiar. Go la hace al salir, sea por el final, por un `return` o por un fallo.
+
+<Traza archivo="funciones/defer/taller" pasos={[
+  [6, "Se ejecuta ya.", undefined, "abre la puerta"],
+  [7, "Queda pendiente.", {"pendientes":"1"}],
+  [8, "Se ejecuta ya.", undefined, "enciende la luz"],
+  [9, "Otro pendiente, encima del anterior.", {"pendientes":"2"}],
+  [10, "El trabajo.", undefined, "trabaja"],
+  [11, "Fin de la función: sale el último.", {"pendientes":"1"}, "apaga la luz"],
+  [11, "Y luego el primero.", {"pendientes":"0"}, "cierra la puerta"],
+]} />
+
+## Dónde lo verás
+
+<Tarjetas datos={[["Archivos","defer f.Close()","Justo después de abrir"],["Candados","defer mu.Unlock()","Justo después de cerrar"],["Medir","defer medir()","Cuánto tardó la función"]]} />
+
+<Ojo>
+Se ejecuta al salir de **la función**, no del bloque. Dentro de un bucle largo, los pendientes se acumulan hasta el final.
+</Ojo>
+
+<OtroLenguaje>
+Hace el trabajo de `finally`, y también de `using` en C# o `try-with-resources` en Java.
+</OtroLenguaje>
+
+## En resumen
+
+- `defer` deja una llamada **para el final** de la función.
+- Se cumple siempre, también con `return`.
+- El orden es inverso: **última en entrar, primera en salir**.

@@ -1,0 +1,1222 @@
+@@@ los-errores-son-valores | 5
+P: En otros lenguajes un error salta por los aires. En Go te lo dan en la mano. ¿Qué cambia?
+R: Un error es un valor normal que cumple la interfaz error. Se devuelve, se guarda y se compara como cualquier otro.
+E predice guarda
+~~~
+func main() {
+	_, err := strconv.Atoi("x1")
+	fmt.Println(err != nil)
+	fmt.Println("sigo aquí")
+}
+~~~
++ Un error no detiene nada: es un valor que puedes mirar.
+! ¿Se detiene el programa por tener un error?
+E opciones interfaz
+? ¿Qué hace falta para que un tipo sea un `error`?
+* Un método `Error() string`
+- Heredar de `Exception`
+- Llamarse `Error`
++ Es una interfaz de un solo método.
+! Recuerda cómo se cumple una interfaz.
+E laboratorio cuenta
+? Cuenta cuántos textos **no** son números.
+~~~
+func main() {
+	datos := []string{"1", "dos", "3", "cuatro", ""}
+	malos := 0
+
+	// Convierte cada dato y mira el error
+
+	fmt.Println(len(datos), "datos,", malos, "malos")
+}
+~~~
+~~~
+func main() {
+	datos := []string{"1", "dos", "3", "cuatro", ""}
+	malos := 0
+
+	for _, d := range datos {
+		if _, err := strconv.Atoi(d); err != nil {
+			malos++
+		}
+	}
+
+	fmt.Println(len(datos), "datos,", malos, "malos")
+}
+~~~
+= strconv => Usa `strconv.Atoi` y mira su error.
++ Un error también sirve para contar.
+! No necesitas el número: descártalo con `_`.
+---
+## Míralo
+
+<Compara lados={[{n:"Excepción, en otros lenguajes",c:"n = parse(texto)\nusar(n)",t:"Si falla, el control **salta** a otra parte. Esta línea no lo avisa."},{n:"Error, en Go",c:"n, err := parse(texto)\nif err != nil { … }\nusar(n)",t:"Se ve **dónde** puede fallar y qué se hace."}]} />
+
+## La idea
+
+`error` es una interfaz muy pequeña, y ya viene con el lenguaje:
+
+<Tarjetas datos={[["El tipo","error","Una interfaz"],["Su único método","Error()","Devuelve el mensaje"],["Todo bien","nil","No hay error"]]} />
+
+~~~ traza abrir
+n, err := strconv.Atoi("42") //#a
+fmt.Println(n, err) //#b
+n, err = strconv.Atoi("hola") //#c
+fmt.Println(n, err) //#d
+fmt.Println("el programa sigue") //#e
+::
+#a | Salió bien: hay número y `err` es `nil`. | n=42; err=nil
+#b | Se imprimen los dos. |  | 42 <nil>
+#c | Salió mal: el número queda en 0 y `err` trae un valor. | n=0; err=invalid syntax
+#d | Al imprimirlo se ve su mensaje. |  | 0 strconv.Atoi: parsing "hola": invalid syntax
+#e | Nada saltó. **Tú** decides qué hacer. |  | el programa sigue
+~~~
+
+## Se puede programar con ellos
+
+Como son valores, se guardan en variables, en listas y en structs:
+
+~~~ go lista
+var fallos []error
+for _, t := range []string{"5", "x", "7", "y"} {
+	if _, err := strconv.Atoi(t); err != nil {
+		fallos = append(fallos, err)
+	}
+}
+fmt.Println(len(fallos), "fallos")
+fmt.Println(fallos[0])
+~~~
+
+<Ojo>
+Si `err` no es `nil`, no uses el otro valor, salvo que la documentación diga que sirve.
+</Ojo>
+
+<Fuentes de={[["«Errors are values»","https://go.dev/blog/errors-are-values"],["FAQ de Go: ¿por qué no hay excepciones?","https://go.dev/doc/faq#exceptions"]]} />
+
+## En resumen
+
+- Un error es **un valor**, no un salto.
+- Cumple la interfaz `error`: `Error() string`.
+- `nil` significa que **todo fue bien**.
+
+@@@ if-err-nil | 5
+P: Es la línea más escrita de Go y la más criticada. ¿Por qué nadie la quita?
+R: Comprobar el error en cada paso deja a la vista qué puede fallar y qué se hace. El camino bueno queda sin sangría.
+E ordena pasos
+? Ordena la función: leer, comprobar, usar y devolver.
+~~~
+func doble(texto string) (int, error) {
+	//[
+	n, err := strconv.Atoi(texto)
+	if err != nil {
+		return 0, err
+	}
+	n = n * 2
+	return n, nil
+	//]
+}
+
+func main() {
+	fmt.Println(doble("21"))
+}
+~~~
++ Primero se resuelve el fallo y después se sigue.
+! Hay que mirar `err` antes de usar `n`.
+E opciones forma
+? ¿Qué forma prefiere la comunidad de Go?
+* Salir pronto si hay error y seguir sin `else`
+- Poner lo bueno dentro de un `else`
+- Mirar todos los errores al final
++ El código principal queda pegado al margen izquierdo.
+! ¿Cuál tiene menos sangría?
+E laboratorio encadena
+? `total` ignora los errores. Haz que devuelva el primero que aparezca.
+~~~
+func total(precio, cantidad string) (int, error) {
+	p, _ := strconv.Atoi(precio)
+	c, _ := strconv.Atoi(cantidad)
+	return p * c, nil
+}
+
+func main() {
+	fmt.Println(total("50", "3"))
+	fmt.Println(total("50", "tres"))
+}
+~~~
+~~~
+func total(precio, cantidad string) (int, error) {
+	p, err := strconv.Atoi(precio)
+	if err != nil {
+		return 0, err
+	}
+	c, err := strconv.Atoi(cantidad)
+	if err != nil {
+		return 0, err
+	}
+	return p * c, nil
+}
+
+func main() {
+	fmt.Println(total("50", "3"))
+	fmt.Println(total("50", "tres"))
+}
+~~~
+= err != nil => Comprueba cada error.
++ Antes daba 0 sin avisar. Ahora dice qué falló.
+! Cambia cada `_` por `err` y compruébalo enseguida.
+---
+## Míralo
+
+Sigue la línea recta: cada fallo sale por un lado.
+
+<Flujo etapas={[["Leer","Si falla, `return err`"],["Convertir","Si falla, `return err`"],["Guardar","Si falla, `return err`"],["return nil","Todo salió bien"]]} />
+
+## La idea
+
+El patrón es siempre el mismo: **haz, comprueba, sigue**.
+
+~~~ go precio
+func precioFinal(precio, descuento string) (int, error) {
+	p, err := strconv.Atoi(precio)
+	if err != nil {
+		return 0, err
+	}
+	d, err := strconv.Atoi(descuento)
+	if err != nil {
+		return 0, err
+	}
+	return p - p*d/100, nil
+}
+
+func main() {
+	fmt.Println(precioFinal("200", "10"))
+	fmt.Println(precioFinal("200", "diez"))
+}
+~~~
+
+## El camino bueno, a la izquierda
+
+<Compara lados={[{n:"Cuesta seguirlo",c:"if err == nil {\n\tif ok {\n\t\t// lo importante\n\t}\n}"},{n:"Se lee de un tirón",c:"if err != nil {\n\treturn err\n}\nif !ok {\n\treturn errNoEsta\n}\n// lo importante"}]} />
+
+## ¿Por qué no lo acortan?
+
+El equipo de Go estudió varias propuestas durante años: `check`, `try` y `?`. Ninguna logró un acuerdo amplio, y en 2025 anunció que **dejaba de buscar** una sintaxis nueva.
+
+<Tarjetas datos={[["A favor","claridad","Se ve cada punto de fallo"],["En contra","repetición","Tres líneas cada vez"],["En la práctica","el editor ayuda","Las escribe por ti"]]} />
+
+<Ojo>
+`_` esconde el error. Úsalo solo si de verdad no importa. Un error ignorado aparece más tarde, en otro lugar y más difícil de entender.
+</Ojo>
+
+<Fuentes de={[["«[ On | No ] syntactic support for error handling»","https://go.dev/blog/error-syntax"]]} />
+
+## En resumen
+
+- **Haz, comprueba, sigue.**
+- Sal pronto con `return` y evita el `else`.
+- No escondas errores con `_`.
+
+@@@ crear-errores | 4
+P: Tu función no puede cumplir lo que promete. ¿Cómo lo dices bien?
+R: errors.New crea un error con un mensaje fijo y fmt.Errorf, con datos. El mensaje va en minúscula y sin punto.
+E opciones mensaje
+? ¿Qué mensaje sigue la costumbre de Go?
+* `edad negativa: -5`
+- `Error: Edad Negativa.`
+- `¡Ha ocurrido un error!`
++ En minúscula, sin punto y con el dato.
+! El mensaje suele acabar dentro de otro.
+E predice formato
+~~~
+func main() {
+	err := fmt.Errorf("asiento %d%s ocupado", 12, "B")
+	fmt.Println(err)
+}
+~~~
++ `Errorf` usa los mismos verbos que `Printf`.
+! Sustituye cada verbo por su valor.
+E laboratorio edad
+? Completa `validar`: si la edad es negativa, el error debe decir «edad negativa: -5».
+~~~
+func validar(edad int) error {
+	return nil
+}
+
+func main() {
+	fmt.Println(validar(20))
+	fmt.Println(validar(-5))
+}
+~~~
+~~~
+func validar(edad int) error {
+	if edad < 0 {
+		return fmt.Errorf("edad negativa: %d", edad)
+	}
+	return nil
+}
+
+func main() {
+	fmt.Println(validar(20))
+	fmt.Println(validar(-5))
+}
+~~~
+= Errorf => Usa `fmt.Errorf` para incluir la edad.
++ El dato en el mensaje ahorra media hora de búsqueda.
+! `fmt.Errorf("edad negativa: %d", edad)`.
+---
+## Míralo
+
+<Compara lados={[{n:"Mensaje fijo",c:"errors.New(\"carrito vacío\")"},{n:"Mensaje con datos",c:"fmt.Errorf(\"faltan %d unidades\", n)"}]} />
+
+~~~ go retirar
+func retirar(saldo, monto int) (int, error) {
+	if monto <= 0 {
+		return saldo, errors.New("el monto debe ser positivo")
+	}
+	if monto > saldo {
+		return saldo, fmt.Errorf("faltan %d para retirar %d", monto-saldo, monto)
+	}
+	return saldo - monto, nil
+}
+
+func main() {
+	fmt.Println(retirar(100, 30))
+	fmt.Println(retirar(100, 0))
+	fmt.Println(retirar(100, 150))
+}
+~~~
+
+## La idea
+
+Un buen error responde a **qué pasó** y **con qué dato**.
+
+<Tarjetas datos={[["En minúscula","saldo bajo","No «Saldo bajo»"],["Sin punto final","sin signos","Se unirá a otros textos"],["Con el dato","id 42","Para poder buscarlo"]]} />
+
+Van así porque se encadenan: «pagar pedido 7: retirar: faltan 50».
+
+<Ojo>
+Dos errores creados con el mismo texto **no son iguales**. Cada `errors.New` crea uno distinto:
+
+~~~ go distintos
+a := errors.New("vacío")
+b := errors.New("vacío")
+fmt.Println(a == b, a.Error() == b.Error())
+~~~
+</Ojo>
+
+## En resumen
+
+- `errors.New` para textos fijos; `fmt.Errorf`, con datos.
+- En **minúscula**, sin punto.
+- Di qué pasó y **con qué valor**.
+
+@@@ envolver-con-w | 5
+P: El error dice «archivo no encontrado». ¿Cuál? ¿Quién lo pidió?
+R: fmt.Errorf con %w añade contexto y conserva el error original dentro, para poder reconocerlo después.
+E predice cadena
+~~~
+func main() {
+	base := errors.New("sin red")
+	a := fmt.Errorf("bajar foto: %w", base)
+	b := fmt.Errorf("abrir perfil: %w", a)
+	fmt.Println(b)
+}
+~~~
++ Se lee de fuera hacia dentro, hasta la causa.
+! El último en envolver queda delante.
+E opciones verbo
+? ¿Qué diferencia hay entre `%w` y `%v` al crear un error?
+* `%w` conserva el error dentro; `%v` solo copia su texto
+- Ninguna
+- `%w` lo imprime en rojo
++ Con `%v` ya no se puede reconocer la causa.
+! ¿Cuál de los dos guarda el original?
+E laboratorio contexto
+? Haz que `cargar` añada el nombre: «cargar ajustes.json: sin permiso», sin perder la causa.
+~~~
+var ErrPermiso = errors.New("sin permiso")
+
+func leer(nombre string) error { return ErrPermiso }
+
+func cargar(nombre string) error {
+	return leer(nombre)
+}
+
+func main() {
+	err := cargar("ajustes.json")
+	fmt.Println(err)
+	fmt.Println(errors.Is(err, ErrPermiso))
+}
+~~~
+~~~
+var ErrPermiso = errors.New("sin permiso")
+
+func leer(nombre string) error { return ErrPermiso }
+
+func cargar(nombre string) error {
+	if err := leer(nombre); err != nil {
+		return fmt.Errorf("cargar %s: %w", nombre, err)
+	}
+	return nil
+}
+
+func main() {
+	err := cargar("ajustes.json")
+	fmt.Println(err)
+	fmt.Println(errors.Is(err, ErrPermiso))
+}
+~~~
+= %w => Envuelve el error con `%w`.
++ Más contexto y la causa sigue dentro.
+! `fmt.Errorf("cargar %s: %w", nombre, err)`, solo si hay error.
+---
+## Míralo
+
+Cada función añade una capa. La causa queda en el centro.
+
+<Memoria titulo="Un error dentro de otro" pasos={[{t:"Nace abajo del todo.",f:[{n:"causa",c:["sin red"],on:[0]}]},{t:"Quien llamó añade qué estaba haciendo.",f:[{n:"capa 1",c:["bajar foto"],on:[0]},{n:"causa",c:["sin red"]}],l:[["0.0","1.0"]]},{t:"Y el siguiente, también. Cada capa **guarda** la anterior.",f:[{n:"capa 2",c:["abrir perfil"],on:[0]},{n:"capa 1",c:["bajar foto"]},{n:"causa",c:["sin red"]}],l:[["0.0","1.0"],["1.0","2.0"]]}]} />
+
+## La idea
+
+`%w` viene de *wrap*, envolver. El texto crece hacia la izquierda y se lee como una frase:
+
+~~~ go capas
+func descargar() error { return errors.New("sin red") }
+
+func bajarFoto(id int) error {
+	if err := descargar(); err != nil {
+		return fmt.Errorf("bajar foto %d: %w", id, err)
+	}
+	return nil
+}
+
+func abrirPerfil(nombre string) error {
+	if err := bajarFoto(7); err != nil {
+		return fmt.Errorf("abrir perfil de %s: %w", nombre, err)
+	}
+	return nil
+}
+
+func main() {
+	err := abrirPerfil("ana")
+	fmt.Println(err)
+	fmt.Println(errors.Unwrap(err))
+}
+~~~
+
+`errors.Unwrap` quita una capa. Rara vez lo usarás: `errors.Is`, en la próxima lección, las recorre todas.
+
+## Qué escribir en cada capa
+
+<Compara lados={[{n:"Ruido",c:"\"error al bajar foto: error: falló: %w\"",t:"Ya se sabe que es un error."},{n:"Contexto",c:"\"bajar foto %d: %w\"",t:"Qué hacías y con qué dato."}]} />
+
+<Ojo>
+Con `%w`, la causa pasa a ser **parte de lo que prometes**: otros podrán depender de ella. Si es un detalle interno que quizá cambie, usa `%v`.
+</Ojo>
+
+## En resumen
+
+- `fmt.Errorf("qué hacía: %w", err)` añade contexto.
+- `%w` **conserva** la causa; `%v`, solo el texto.
+- No repitas «error» en cada capa.
+
+@@@ errores-conocidos-y-errors-is | 5
+P: Si el usuario no existe, lo creas. Si falla la red, reintentas. ¿Cómo distingues los errores?
+R: Declara errores conocidos con var ErrAlgo y compáralos con errors.Is, que mira en todas las capas.
+E predice capas
+~~~
+var ErrVacio = errors.New("vacío")
+
+func main() {
+	err := fmt.Errorf("leer: %w", ErrVacio)
+	fmt.Println(err == ErrVacio, errors.Is(err, ErrVacio))
+}
+~~~
++ `==` solo mira la capa de fuera.
+! El error está envuelto.
+E opciones texto
+? ¿Por qué no conviene comparar `err.Error()` con un texto?
+* Porque el mensaje puede cambiar o llevar contexto
+- Porque es más lento
+- Porque no compila
++ El texto es para personas; el valor, para el código.
+! ¿Qué pasa si mañana corrigen una falta en el mensaje?
+E laboratorio invitado
+? Si el usuario no existe, `saludo` debe devolver «Hola, invitado». Con otro error, «inténtalo luego».
+~~~
+var ErrNoExiste = errors.New("no existe")
+var ErrRed = errors.New("sin red")
+
+func buscar(id int) (string, error) {
+	switch id {
+	case 1:
+		return "Ana", nil
+	case 2:
+		return "", fmt.Errorf("buscar %d: %w", id, ErrNoExiste)
+	}
+	return "", fmt.Errorf("buscar %d: %w", id, ErrRed)
+}
+
+func saludo(id int) string {
+	nombre, _ := buscar(id)
+	return "Hola, " + nombre
+}
+
+func main() {
+	fmt.Println(saludo(1))
+	fmt.Println(saludo(2))
+	fmt.Println(saludo(3))
+}
+~~~
+~~~
+var ErrNoExiste = errors.New("no existe")
+var ErrRed = errors.New("sin red")
+
+func buscar(id int) (string, error) {
+	switch id {
+	case 1:
+		return "Ana", nil
+	case 2:
+		return "", fmt.Errorf("buscar %d: %w", id, ErrNoExiste)
+	}
+	return "", fmt.Errorf("buscar %d: %w", id, ErrRed)
+}
+
+func saludo(id int) string {
+	nombre, err := buscar(id)
+	if errors.Is(err, ErrNoExiste) {
+		return "Hola, invitado"
+	}
+	if err != nil {
+		return "inténtalo luego"
+	}
+	return "Hola, " + nombre
+}
+
+func main() {
+	fmt.Println(saludo(1))
+	fmt.Println(saludo(2))
+	fmt.Println(saludo(3))
+}
+~~~
+= errors\.Is => Distingue el error con `errors.Is`.
++ Primero el caso especial, después los demás.
+! `errors.Is(err, ErrNoExiste)` es verdadero aunque esté envuelto.
+---
+## Míralo
+
+`errors.Is(err, ErrNoExiste)` abre las capas una a una.
+
+<Memoria pasos={[{t:"¿Es la capa de fuera? No. Sigue.",f:[{n:"capa",c:["perfil"],on:[0]},{n:"capa",c:["buscar 7"]},{n:"causa",c:["ErrNoExiste"]}],l:[["0.0","1.0"],["1.0","2.0"]]},{t:"¿La siguiente? Tampoco.",f:[{n:"capa",c:["perfil"]},{n:"capa",c:["buscar 7"],on:[0]},{n:"causa",c:["ErrNoExiste"]}],l:[["0.0","1.0"],["1.0","2.0"]]},{t:"¿La última? **Sí**: devuelve `true`.",f:[{n:"capa",c:["perfil"]},{n:"capa",c:["buscar 7"]},{n:"causa",c:["ErrNoExiste"],on:[0]}],l:[["0.0","1.0"],["1.0","2.0"]]}]} />
+
+## La idea
+
+Un **error conocido** es una variable del paquete que otros pueden reconocer. Por costumbre empieza por `Err`.
+
+~~~ go tienda
+var (
+	ErrAgotado  = errors.New("producto agotado")
+	ErrNoExiste = errors.New("producto desconocido")
+)
+
+func comprar(stock map[string]int, nombre string) error {
+	n, ok := stock[nombre]
+	if !ok {
+		return fmt.Errorf("comprar %q: %w", nombre, ErrNoExiste)
+	}
+	if n == 0 {
+		return fmt.Errorf("comprar %q: %w", nombre, ErrAgotado)
+	}
+	stock[nombre]--
+	return nil
+}
+
+func main() {
+	stock := map[string]int{"pan": 1, "té": 0}
+	for _, p := range []string{"pan", "té", "oro"} {
+		err := comprar(stock, p)
+		switch {
+		case err == nil:
+			fmt.Println(p, "comprado")
+		case errors.Is(err, ErrAgotado):
+			fmt.Println(p, "vuelve mañana")
+		default:
+			fmt.Println(err)
+		}
+	}
+}
+~~~
+
+## Los que ya vienen hechos
+
+<Tarjetas datos={[["Fin de los datos","io.EOF","Al leer hasta el final"],["No está el archivo","fs.ErrNotExist","Al abrirlo"],["Se acabó el tiempo","DeadlineExceeded","Del paquete `context`"]]} />
+
+<Ojo>
+Usa `errors.Is`, no `==`. El día que alguien añada contexto con `%w`, `==` dejará de funcionar **sin avisar**.
+</Ojo>
+
+## En resumen
+
+- Un error conocido: `var ErrX = errors.New("…")`.
+- Se reconoce con **`errors.Is`**, a través de las capas.
+- No compares textos.
+
+@@@ tipos-de-error | 6
+P: No basta con saber que falló: necesitas el código, el campo o la línea. ¿Dónde los guardas?
+R: Un tipo de error lleva datos propios. errors.As lo busca entre las capas y, desde Go 1.26, errors.AsType lo hace más corto.
+E predice datos
+~~~
+type ErrHTTP struct{ Codigo int }
+
+func (e *ErrHTTP) Error() string { return fmt.Sprint("código ", e.Codigo) }
+
+func main() {
+	err := fmt.Errorf("pedir datos: %w", &ErrHTTP{404})
+	if e, ok := errors.AsType[*ErrHTTP](err); ok {
+		fmt.Println(e.Codigo + 1)
+	}
+}
+~~~
++ `e` es el error de dentro, con sus campos.
+! `e.Codigo` es un número normal.
+E opciones cual
+? Solo necesitas saber si fue «no encontrado», sin más datos. ¿Qué usas?
+* Un error conocido y `errors.Is`
+- Un tipo de error y `errors.As`
+- Comparar textos
++ Un tipo propio compensa cuando hay datos que leer.
+! ¿Hay algún dato que sacar?
+E laboratorio campo
+? Imprime solo el nombre del campo que falló: «revisa: correo».
+~~~
+type ErrCampo struct {
+	Campo  string
+	Motivo string
+}
+
+func (e *ErrCampo) Error() string { return e.Campo + ": " + e.Motivo }
+
+func registrar() error {
+	return fmt.Errorf("registrar: %w", &ErrCampo{"correo", "falta la @"})
+}
+
+func main() {
+	err := registrar()
+	fmt.Println("revisa:", err)
+}
+~~~
+~~~
+type ErrCampo struct {
+	Campo  string
+	Motivo string
+}
+
+func (e *ErrCampo) Error() string { return e.Campo + ": " + e.Motivo }
+
+func registrar() error {
+	return fmt.Errorf("registrar: %w", &ErrCampo{"correo", "falta la @"})
+}
+
+func main() {
+	err := registrar()
+	if e, ok := errors.AsType[*ErrCampo](err); ok {
+		fmt.Println("revisa:", e.Campo)
+	}
+}
+~~~
+= errors\.As => Usa `errors.AsType` o `errors.As`.
++ Recuperas el error original con todos sus campos.
+! `if e, ok := errors.AsType[*ErrCampo](err); ok { … }`.
+---
+## Míralo
+
+<Compara lados={[{n:"Hasta Go 1.25",c:"var e *ErrCampo\nif errors.As(err, &e) {\n\tfmt.Println(e.Campo)\n}",t:"Declarar antes y pasar la dirección."},{n:"Desde Go 1.26",c:"if e, ok := errors.AsType[*ErrCampo](err); ok {\n\tfmt.Println(e.Campo)\n}",t:"Una línea. Si el tipo no es un error, no compila."}]} />
+
+## La idea
+
+Cualquier tipo con `Error() string` es un error. Si es un *struct*, puede llevar **datos**:
+
+~~~ go saldo
+type ErrSaldo struct {
+	Falta int
+}
+
+func (e *ErrSaldo) Error() string {
+	return fmt.Sprintf("saldo insuficiente: faltan %d", e.Falta)
+}
+
+func pagar(saldo, precio int) error {
+	if precio > saldo {
+		return fmt.Errorf("pagar: %w", &ErrSaldo{precio - saldo})
+	}
+	return nil
+}
+
+func main() {
+	err := pagar(30, 100)
+	fmt.Println(err)
+
+	if e, ok := errors.AsType[*ErrSaldo](err); ok {
+		fmt.Println("Recarga al menos", e.Falta)
+	}
+}
+~~~
+
+`AsType` recorre las capas, como `errors.Is`, pero busca **por tipo**.
+
+## ¿Is o As?
+
+<Tarjetas datos={[["¿Es este error?","errors.Is","Compara con una variable"],["¿Es de este tipo?","errors.AsType","Te da sus datos"]]} />
+
+## Con los de Go también
+
+~~~ go numerror
+_, err := strconv.Atoi("12x")
+if e, ok := errors.AsType[*strconv.NumError](err); ok {
+	fmt.Println("función:", e.Func)
+	fmt.Println("texto:", e.Num)
+	fmt.Println("causa:", e.Err)
+}
+~~~
+
+<Ojo>
+Si `Error()` tiene receptor por puntero, el tipo es `*ErrSaldo`, con asterisco, tanto al crearlo como al buscarlo.
+</Ojo>
+
+<Fuentes de={[["Notas de Go 1.26: errors.AsType","https://go.dev/doc/go1.26"]]} />
+
+## En resumen
+
+- Un tipo de error lleva **datos** además del mensaje.
+- `errors.AsType[*T](err)` lo encuentra entre las capas.
+- En código anterior a Go 1.26 verás `errors.As(err, &e)`.
+
+@@@ unir-varios-errores | 4
+P: Un formulario tiene tres campos mal. ¿Avisas de uno en uno?
+R: Desde Go 1.20, errors.Join une varios errores en uno. Si todos son nil, devuelve nil.
+E predice nulos
+~~~
+func main() {
+	err := errors.Join(nil, nil)
+	fmt.Println(err == nil)
+	err = errors.Join(nil, errors.New("a"), errors.New("b"))
+	fmt.Println(err)
+}
+~~~
++ Los `nil` se descartan y cada error va en su línea.
+! ¿Qué queda si no hay ningún error de verdad?
+E predice dentro
+~~~
+var ErrA = errors.New("a")
+var ErrB = errors.New("b")
+
+func main() {
+	err := errors.Join(ErrA, ErrB)
+	fmt.Println(errors.Is(err, ErrB), err == ErrB)
+}
+~~~
++ `errors.Is` mira dentro de todos los que se unieron.
+! El unido es un error nuevo.
+E laboratorio formulario
+? Haz que `validar` junte **todos** los fallos en vez de salir en el primero.
+~~~
+func validar(nombre string, edad int) error {
+	if nombre == "" {
+		return errors.New("falta el nombre")
+	}
+	if edad < 0 {
+		return errors.New("edad negativa")
+	}
+	return nil
+}
+
+func main() {
+	fmt.Println(validar("Ana", 31))
+	fmt.Println(validar("", -1))
+}
+~~~
+~~~
+func validar(nombre string, edad int) error {
+	var err error
+	if nombre == "" {
+		err = errors.Join(err, errors.New("falta el nombre"))
+	}
+	if edad < 0 {
+		err = errors.Join(err, errors.New("edad negativa"))
+	}
+	return err
+}
+
+func main() {
+	fmt.Println(validar("Ana", 31))
+	fmt.Println(validar("", -1))
+}
+~~~
+= errors\.Join => Une los errores con `errors.Join`.
++ Quien rellena el formulario lo arregla todo de una vez.
+! Empieza con `var err error` y ve sumando: `err = errors.Join(err, …)`.
+---
+## Míralo
+
+<Memoria titulo="errors.Join" pasos={[{t:"Tres comprobaciones. La segunda salió bien.",f:[{n:"resultados",c:["sin nombre","nil","edad mal"]}]},{t:"`Join` descarta los `nil` y une el resto.",f:[{n:"resultados",c:["sin nombre","nil","edad mal"]},{n:"unido",c:["sin nombre","edad mal"],on:[0,1]}],l:[["0.0","1.0"],["0.2","1.1"]]},{t:"Si todas hubieran salido bien, el resultado sería `nil`.",f:[{n:"resultados",c:["nil","nil","nil"]},{n:"unido",c:["nil"]}]}]} />
+
+## La idea
+
+~~~ go validar
+func validar(clave string) error {
+	var fallos []error
+	if len(clave) < 8 {
+		fallos = append(fallos, errors.New("muy corta"))
+	}
+	if !strings.ContainsAny(clave, "0123456789") {
+		fallos = append(fallos, errors.New("sin números"))
+	}
+	return errors.Join(fallos...)
+}
+
+func main() {
+	fmt.Println(validar("gato"))
+	fmt.Println("---")
+	fmt.Println(validar("gatos1234"))
+}
+~~~
+
+`errors.Is` y `errors.AsType` buscan en **todos** los errores unidos.
+
+## Cuándo unir
+
+<Tarjetas datos={[["Fallos independientes","errors.Join","Campos de un formulario"],["Uno causa el otro","%w","Capas de contexto"],["Falla el cierre","errors.Join","No perder ninguno"]]} />
+
+El tercer caso aparece con `defer`: si escribir falla **y** cerrar también, los dos importan.
+
+~~~ go cierre
+func guardar() (err error) {
+	defer func() { err = errors.Join(err, cerrar()) }()
+	return errors.New("disco lleno")
+}
+
+func cerrar() error { return errors.New("no se pudo cerrar") }
+
+func main() {
+	fmt.Println(guardar())
+}
+~~~
+
+<Ojo>
+Si un paso necesita que el anterior haya ido bien, no los unas: **sal en el primero**. Los demás solo serían ruido.
+</Ojo>
+
+## En resumen
+
+- `errors.Join` une varios errores y descarta los `nil`.
+- Si no queda ninguno, da **`nil`**.
+- Úsalo con fallos **independientes**.
+
+@@@ panic-y-recover | 6
+P: Divides entre cero o te sales de una lista. No hay error que devolver. ¿Qué hace Go?
+R: panic detiene la función y ejecuta los defer pendientes. recover, dentro de un defer, puede frenarlo.
+E predice pendiente
+~~~
+func riesgo() {
+	defer fmt.Println("limpieza")
+	panic("algo grave")
+}
+
+func main() {
+	defer func() {
+		fmt.Println("atrapado:", recover())
+	}()
+	riesgo()
+	fmt.Println("nunca")
+}
+~~~
++ Los `defer` se cumplen también durante un `panic`.
+! `riesgo` se interrumpe, pero deja algo pendiente.
+E opciones cuando
+? El usuario escribe una edad inválida. ¿Qué usas?
+* Devolver un `error`
+- `panic`
+- `os.Exit`
++ Es un fallo esperable, no un error del programa.
+! ¿Es algo que puede pasar un día normal?
+E laboratorio seguro
+? Haz que `ejecutar` convierta un `panic` en un error: «falló: índice malo».
+~~~
+func ejecutar(tarea func()) (err error) {
+	tarea()
+	return nil
+}
+
+func main() {
+	fmt.Println(ejecutar(func() {}))
+	fmt.Println(ejecutar(func() { panic("índice malo") }))
+	fmt.Println("sigo en pie")
+}
+~~~
+~~~
+func ejecutar(tarea func()) (err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("falló: %v", r)
+		}
+	}()
+	tarea()
+	return nil
+}
+
+func main() {
+	fmt.Println(ejecutar(func() {}))
+	fmt.Println(ejecutar(func() { panic("índice malo") }))
+	fmt.Println("sigo en pie")
+}
+~~~
+= recover\(\) => Usa `recover` dentro de un `defer`.
++ El resultado con nombre permite cambiar el error desde el `defer`.
+! `defer func() { if r := recover(); r != nil { err = … } }()`.
+---
+## Míralo
+
+~~~ traza caida
+func c() { panic("¡fuego!") } //#c
+
+func b() {
+	defer fmt.Println("b limpia") //#b
+	c()
+	fmt.Println("b sigue") //#x
+}
+
+func main() {
+	defer func() {
+		if r := recover(); r != nil { //#e
+			fmt.Println("atrapado:", r) //#f
+		}
+	}()
+	b() //#a
+	fmt.Println("main sigue") //#y
+}
+::
+#a | `main` llama a `b`. | en marcha=main → b
+#b | `b` deja una limpieza pendiente.
+#c | `c` entra en pánico. **Deja de ejecutar** y empieza a subir. | en marcha=main → b → c
+#x | Esta línea no se ejecuta nunca.
+#b | Al salir de `b`, se cumple su `defer`. | en marcha=main → b | b limpia
+#e | Llega a `main`. Su `defer` llama a `recover`, que lo frena. | en marcha=main; r="¡fuego!"
+#f | El programa termina con normalidad. |  | atrapado: ¡fuego!
+#y | Pero `main` no vuelve atrás: esta línea tampoco se ejecuta.
+~~~
+
+## La idea
+
+`panic` es para cuando **el programa está mal**, no para cuando algo sale mal. Go lo usa solo: índice fuera de rango, puntero `nil`, división entre cero.
+
+<Camino variable="qué pasó" valores={["edad inválida","sin red","índice fuera de la lista","patrón fijo mal escrito"]} ramas={[["Puede pasar un día normal","Devuelve un `error`",[0,1]],["El programa tiene un fallo","`panic`: hay que corregir el código",[2,3]]]} />
+
+## Dónde se usa recover
+
+En los **bordes**: un servidor atrapa el pánico de una petición para no tirar las demás. El servidor web de Go ya lo hace.
+
+~~~ go servidor
+func atender(pedido int) {
+	defer func() {
+		if r := recover(); r != nil {
+			fmt.Println("pedido", pedido, "falló:", r)
+		}
+	}()
+	notas := []int{7, 8}
+	fmt.Println("pedido", pedido, "nota", notas[pedido])
+}
+
+func main() {
+	for i := range 4 {
+		atender(i)
+	}
+}
+~~~
+
+<Ojo>
+`recover` solo funciona **dentro de un `defer`**, y solo atrapa pánicos de **su propia goroutine**. Un pánico en otra tira el programa entero.
+</Ojo>
+
+<OtroLenguaje>
+Se parece a `throw` y `catch`, pero no se usa para lo mismo. En Go los fallos normales se devuelven.
+</OtroLenguaje>
+
+## En resumen
+
+- `panic` es para **fallos del programa**.
+- Los `defer` se cumplen mientras sube.
+- `recover`, en un `defer`, lo frena. Úsalo en los bordes.
+
+@@@ buenas-y-malas-costumbres | 5
+P: El mismo error aparece cinco veces en el registro. ¿Quién tenía que tratarlo?
+R: Trata cada error una sola vez: o lo devuelves con contexto, o lo resuelves. No las dos cosas.
+E opciones una
+? Una función recibe un error y no puede resolverlo. ¿Qué hace?
+* Lo devuelve con contexto
+- Lo imprime y lo devuelve
+- Lo ignora
++ Quien lo resuelva decidirá si se registra.
+! Si todos lo imprimen, sale repetido.
+E predice tapado
+~~~
+func guardar() error {
+	var err error
+	if true {
+		_, err := strconv.Atoi("x")
+		_ = err
+	}
+	return err
+}
+
+func main() {
+	fmt.Println(guardar())
+}
+~~~
++ El `:=` de dentro creó **otro** `err`. El de fuera sigue en `nil`.
+! ¿Es el mismo `err`? Mira el `:=`.
+E laboratorio limpia
+? `procesar` imprime el error y además lo devuelve. Déjalo en una sola cosa: devolverlo con el contexto «procesar».
+~~~
+func leer() error { return errors.New("sin datos") }
+
+func procesar() error {
+	err := leer()
+	if err != nil {
+		fmt.Println("ERROR:", err)
+		return err
+	}
+	return nil
+}
+
+func main() {
+	if err := procesar(); err != nil {
+		fmt.Println("no se pudo:", err)
+	}
+}
+~~~
+~~~
+func leer() error { return errors.New("sin datos") }
+
+func procesar() error {
+	if err := leer(); err != nil {
+		return fmt.Errorf("procesar: %w", err)
+	}
+	return nil
+}
+
+func main() {
+	if err := procesar(); err != nil {
+		fmt.Println("no se pudo:", err)
+	}
+}
+~~~
+= %w => Envuelve el error con `%w`.
++ Un error, un aviso.
+! Quita el `Println` y usa `fmt.Errorf("procesar: %w", err)`.
+---
+## Míralo
+
+Cada error se trata **una vez**. Elige qué puedes hacer.
+
+<Camino variable="puedo…" valores={["arreglarlo","seguir sin eso","nada desde aquí","nada, y soy main"]} ramas={[["Resolverlo","Usa otro valor o reintenta, y sigue",[0]],["Prescindir de ello","Regístralo y sigue",[1]],["Devolverlo","Con contexto: `%w`",[2]],["Terminar","Avisa y sal con un código distinto de 0",[3]]]} />
+
+## Las costumbres que ayudan
+
+<Compara lados={[{n:"Mal: tratarlo dos veces",c:"if err != nil {\n\tlog.Println(err)\n\treturn err\n}",t:"Sale repetido en cada capa."},{n:"Bien: una sola vez",c:"if err != nil {\n\treturn fmt.Errorf(\"guardar %d: %w\", id, err)\n}"}]} />
+
+<Compara lados={[{n:"Mal: esconderlo",c:"datos, _ := leer()"},{n:"Bien: explicar por qué se ignora",c:"// Si no hay caché, se calcula de nuevo.\ndatos, _ := leerCache()"}]} />
+
+<Compara lados={[{n:"Mal: comparar textos",c:"if err.Error() == \"no existe\""},{n:"Bien: comparar valores",c:"if errors.Is(err, ErrNoExiste)"}]} />
+
+## Un programa completo
+
+~~~ go completo
+var ErrVacio = errors.New("texto vacío")
+
+func leerEdad(s string) (int, error) {
+	if s == "" {
+		return 0, ErrVacio
+	}
+	n, err := strconv.Atoi(s)
+	if err != nil {
+		return 0, fmt.Errorf("leer edad %q: %w", s, err)
+	}
+	return n, nil
+}
+
+func main() {
+	for _, s := range []string{"31", "", "x"} {
+		n, err := leerEdad(s)
+		switch {
+		case errors.Is(err, ErrVacio):
+			fmt.Println("uso 18 por defecto")
+		case err != nil:
+			fmt.Println("aviso:", err)
+		default:
+			fmt.Println("edad", n)
+		}
+	}
+}
+~~~
+
+<Ojo>
+Cuidado con `:=` dentro de un bloque: puede crear un `err` nuevo que **tapa** al de fuera. Si quieres usar el de fuera, escribe `=`.
+</Ojo>
+
+## En resumen
+
+- O lo **resuelves**, o lo **devuelves** con contexto.
+- No lo ignores sin decir por qué.
+- Compara con `errors.Is`, no con textos.
+
+@@@ reto | 14
+P: Archivos que faltan, líneas malas y campos vacíos. ¿Tu programa sabe explicarse?
+R: Reto de la sección: crear, envolver, reconocer y unir errores al importar una lista de alumnos.
+A envolver-con-w
+? ¿Qué conserva `%w` que `%v` no?
+* El error original, para reconocerlo después
+- El texto del mensaje
+- La línea del fallo
++ Con `%v` solo queda el texto.
+A errores-conocidos-y-errors-is
+? ¿Cómo reconoces `io.EOF` si puede venir envuelto?
+* `errors.Is(err, io.EOF)`
+- `err == io.EOF`
+- `err.Error() == "EOF"`
++ `errors.Is` mira todas las capas.
+A tipos-de-error
+? Necesitas leer el campo `Linea` de un error. ¿Qué usas?
+* `errors.AsType`
+- `errors.Is`
+- `errors.Unwrap`
++ Te devuelve el error con su tipo y sus campos.
+A panic-y-recover
+? ¿Dónde tiene que estar `recover` para funcionar?
+* En una función con `defer`
+- Justo después del `panic`
+- En cualquier `if`
++ Los `defer` son lo único que se ejecuta mientras sube.
+E predice unidos
+~~~
+var ErrA = errors.New("a")
+
+func main() {
+	err := fmt.Errorf("lote: %w", errors.Join(ErrA, errors.New("b")))
+	fmt.Println(errors.Is(err, ErrA), errors.Unwrap(ErrA) == nil)
+}
+~~~
++ `errors.Is` atraviesa capas y errores unidos.
+! `ErrA` está dentro. ¿Y tiene algo dentro `ErrA`?
+E predice recupera
+~~~
+func dividir(a, b int) (r int, err error) {
+	defer func() {
+		if x := recover(); x != nil {
+			err = errors.New("división imposible")
+		}
+	}()
+	return a / b, nil
+}
+
+func main() {
+	fmt.Println(dividir(1, 0))
+}
+~~~
++ El pánico se convirtió en un error.
+! `r` se queda en su valor cero.
+E detective tipo falla
+? Toca la línea que no compila.
+~~~
+type MiErr struct{}
+
+func (e *MiErr) Error() string { return "mal" }
+
+func hacer(n int) error {
+	if n > 5 {
+		return &MiErr{}
+	}
+	return "demasiado pequeño" //!
+}
+
+func main() {
+	fmt.Println(hacer(9))
+}
+~~~
++ Un texto no es un `error`: haría falta `errors.New`.
+! ¿Qué tipo promete devolver la función?
+E laboratorio importar
+? Completa `importar`: lee líneas «nombre,nota». Une un `ErrLinea` por cada línea mala, con su número (desde 1), y devuelve cuántas fueron buenas.
+~~~
+type ErrLinea struct {
+	Numero int
+	Causa  error
+}
+
+func (e *ErrLinea) Error() string { return fmt.Sprintf("línea %d: %v", e.Numero, e.Causa) }
+
+var ErrFormato = errors.New("se esperaba nombre,nota")
+
+func importar(lineas []string) (int, error) {
+	buenas := 0
+	var fallos []error
+	for i, l := range lineas {
+		_, nota, ok := strings.Cut(l, ",")
+		// Si no hay coma, la causa es ErrFormato.
+		// Si la nota no es un número, la causa es «nota inválida».
+		_, _, _ = i, nota, ok
+	}
+	return buenas, errors.Join(fallos...)
+}
+
+func main() {
+	n, err := importar([]string{"Ana,9", "Beto", "Caro,x", "Dani,7"})
+	fmt.Println(n, "buenas")
+	fmt.Println(err)
+	if e, ok := errors.AsType[*ErrLinea](err); ok {
+		fmt.Println("empieza por la línea", e.Numero)
+	}
+}
+~~~
+~~~
+type ErrLinea struct {
+	Numero int
+	Causa  error
+}
+
+func (e *ErrLinea) Error() string { return fmt.Sprintf("línea %d: %v", e.Numero, e.Causa) }
+
+var ErrFormato = errors.New("se esperaba nombre,nota")
+
+func importar(lineas []string) (int, error) {
+	buenas := 0
+	var fallos []error
+	for i, l := range lineas {
+		_, nota, ok := strings.Cut(l, ",")
+		if !ok {
+			fallos = append(fallos, &ErrLinea{i + 1, ErrFormato})
+			continue
+		}
+		if _, err := strconv.Atoi(nota); err != nil {
+			fallos = append(fallos, &ErrLinea{i + 1, errors.New("nota inválida")})
+			continue
+		}
+		buenas++
+	}
+	return buenas, errors.Join(fallos...)
+}
+
+func main() {
+	n, err := importar([]string{"Ana,9", "Beto", "Caro,x", "Dani,7"})
+	fmt.Println(n, "buenas")
+	fmt.Println(err)
+	if e, ok := errors.AsType[*ErrLinea](err); ok {
+		fmt.Println("empieza por la línea", e.Numero)
+	}
+}
+~~~
++ Un informe útil: qué falló, dónde y cuántas se salvaron.
+! Añade `&ErrLinea{i + 1, ErrFormato}` a `fallos` y sigue con `continue`.
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["strings.Cut","¿Tiene coma?"],["strconv.Atoi","¿Es un número?"],["&ErrLinea{…}","Un error con datos"],["errors.Join","Todos juntos"]]} />

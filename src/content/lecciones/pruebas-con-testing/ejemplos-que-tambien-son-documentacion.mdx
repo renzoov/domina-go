@@ -1,0 +1,34 @@
+---
+minutos: 4
+pregunta: "La documentación tiene un ejemplo que dejó de funcionar hace un año. ¿Cómo se evita?"
+resumen: "Una función ExampleAlgo aparece en la documentación, y go test comprueba que su salida siga siendo cierta."
+ejercicios:
+  - {"tipo":"opciones","id":"output","opciones":["Se compila, pero no se ejecuta","Falla","Se borra"],"enunciado":"¿Qué pasa si un ejemplo no lleva `// Output:`?","correcta":0,"bien":"Útil cuando la salida cambia siempre.","mal":"¿Con qué compararía Go la salida?"}
+  - {"tipo":"opciones","id":"nombre","opciones":["`ExampleCarrito_Total`","`ExampleCarritoTotal`","`ExampleTotal`"],"enunciado":"¿Cómo se llama el ejemplo del método `Total` del tipo `Carrito`?","correcta":0,"bien":"Tipo, guion bajo y método. Así aparece en su sitio.","mal":"Hay que separar el tipo del método."}
+  - {"tipo":"laboratorio","id":"ejemplo","enunciado":"Escribe el ejemplo de `Iniciales` para «ana ruiz», con su `// Output:`.","inicio":"pruebas-con-testing/ejemplos-que-tambien-son-documentacion/ejemplo_inicio.prueba","solucion":"pruebas-con-testing/ejemplos-que-tambien-son-documentacion/ejemplo_solucion.prueba","exige":[{"patron":"Iniciales\\(\"ana ruiz\"\\)","mensaje":"Llama a `Iniciales(\"ana ruiz\")`."}],"bien":"Quien lea tu paquete lo verá, y nunca mentirá.","mal":"`fmt.Println(Iniciales(\"ana ruiz\"))` y debajo `// Output: AR`."}
+---
+## Míralo
+
+<Flujo etapas={[["ExampleTotal","En tu _test.go"],["go test","¿Sale lo que dice?"],["go doc y pkg.go.dev","Aparece como ejemplo"],["Quien lo usa","Copia y funciona"]]} />
+
+## La idea
+
+<Ejemplo archivo="pruebas-con-testing/ejemplos-que-tambien-son-documentacion/total.prueba" />
+
+<Tarjetas datos={[["Una función","ExampleTotal","Junto a `Total`"],["Un método","ExampleCarrito_Total","Junto a su tipo"],["Otro caso","ExampleTotal_vacio","Con minúscula tras el guion"],["El paquete","Example","Al principio"]]} />
+
+## Si el orden cambia
+
+Un mapa no tiene orden. `// Unordered output:` compara las líneas sin importar cuál va antes:
+
+<Ejemplo archivo="pruebas-con-testing/ejemplos-que-tambien-son-documentacion/mapa.prueba" />
+
+<Ojo>
+El comentario `// Output:` va al **final** de la función. Si escribes código después, no se comprueba.
+</Ojo>
+
+## En resumen
+
+- `ExampleAlgo` con `// Output:`.
+- Es prueba **y** documentación.
+- `Unordered output` si el orden cambia.

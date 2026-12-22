@@ -1,0 +1,44 @@
+---
+minutos: 5
+pregunta: "Tu doble de la base de datos dice que todo va bien. ¿Y la base de datos?"
+resumen: "El SQL se prueba contra una base real y vacía. Testcontainers la pone en marcha para la prueba y la borra al acabar."
+ejercicios:
+  - {"tipo":"opciones","id":"sqlite","opciones":["Mejor con PostgreSQL: el SQL no es igual","Sí, son lo mismo","Sí, si hay poca tabla"],"enunciado":"En producción usas PostgreSQL. ¿Pruebas con SQLite porque es más cómodo?","correcta":0,"bien":"Tipos, bloqueos y errores cambian.","mal":"¿Qué estarías probando de verdad?"}
+  - {"tipo":"opciones","id":"aisla","opciones":["Cada una en una transacción que se deshace, o con su propia base","Ejecutándolas en orden","Con nombres raros"],"enunciado":"¿Cómo evitas que una prueba vea los datos de otra?","correcta":0,"bien":"Y así pueden ir en paralelo.","mal":"¿Qué deja la base como estaba?"}
+  - {"tipo":"ordena","id":"arranca","enunciado":"Ordena una prueba con contenedor.","lineas":["Arrancar el contenedor vacío","Aplicar las migraciones","Ejecutar la prueba","Borrar el contenedor"],"titulo":"Ordena los hechos","bien":"De paso, pruebas tus migraciones cada vez.","mal":"¿Qué necesita la base antes de la primera consulta?"}
+---
+## Míralo
+
+<Flujo etapas={[["Prueba","Pide una base"],["Docker","Arranca PostgreSQL"],["Migraciones","Crea las tablas"],["Tu SQL","De verdad"],["Al acabar","Todo borrado"]]} />
+
+## La forma simple
+
+Con SQLite no hace falta nada: un archivo en `t.TempDir()`.
+
+<Ejemplo archivo="probar-software-de-verdad/probar-contra-una-base-de-datos-real/sqlite.prueba" />
+
+Ningún doble habría probado ese `UNIQUE`.
+
+## Con PostgreSQL: Testcontainers
+
+<Archivo nombre={"tienda_test.go"} texto={"func abrirPostgres(t *testing.T) string {\n\tt.Helper()\n\tpg, err := postgres.Run(t.Context(), \"postgres:17\",\n\t\tpostgres.WithDatabase(\"prueba\"),\n\t\tpostgres.BasicWaitStrategies(), // espera a que esté lista\n\t)\n\ttestcontainers.CleanupContainer(t, pg) // la borra al acabar\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\treturn pg.MustConnectionString(t.Context(), \"sslmode=disable\")\n}"} />
+
+Solo necesita Docker en marcha. Funciona igual en tu equipo y en la integración continua.
+
+## Una transacción por prueba
+
+Arrancar tarda un par de segundos. Usa **un** contenedor para todo el paquete, y que cada prueba deshaga lo suyo:
+
+<Archivo nombre={"ayuda_test.go"} texto={"tx, err := db.Begin()\nif err != nil {\n\tt.Fatal(err)\n}\nt.Cleanup(func() { tx.Rollback() }) // como si no hubiera pasado nada"} />
+
+<Ojo>
+Nunca, nunca apuntes las pruebas a la base de producción. Que la dirección salga siempre del contenedor.
+</Ojo>
+
+<Fuentes de={[["Testcontainers para Go","https://golang.testcontainers.org/"]]} />
+
+## En resumen
+
+- El SQL se prueba con la **misma** base que en producción.
+- Testcontainers la crea y la borra.
+- Cada prueba, aislada: transacción y `Rollback`.

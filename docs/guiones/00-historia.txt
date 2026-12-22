@@ -1,0 +1,411 @@
+@@@ una-compilacion-de-45-minutos | 5
+P: ¿Qué hace un equipo de Google mientras espera 45 minutos a que compile un programa?
+R: Go nació en Google en 2007, mientras Rob Pike esperaba una compilación de C++ de unos 45 minutos.
+E opciones espera
+? ¿Qué estaba compilando Rob Pike cuando surgió la idea?
+* Un programa enorme de Google, escrito en C++
+- El primer compilador de Go
+- El sistema operativo Unix
++ Tardaba unos 45 minutos, y eso en un grupo de máquinas.
+! Mira la primera fecha de la línea de tiempo.
+E opciones reaccion
+? En la charla sobre el futuro C++ se anunciaron unas 35 novedades. ¿Qué pensó Pike?
+* Que a un lenguaje también se le puede mejorar quitando cosas
+- Que hacían falta todavía más
+- Que Google debía volver a C
++ De ahí viene el gusto de Go por tener pocas piezas.
+! Vuelve a «La idea».
+E ordena orden
+? Pulsa los hechos en el orden en que ocurrieron.
+1. Una charla cuenta las novedades de C++
+2. Pike, Griesemer y Thompson hablan de un lenguaje nuevo
+3. Los tres dibujan sus metas en una pizarra
+4. Go se publica como código abierto
++ Entre la charla y la publicación pasaron unos dos años.
+! Todo empieza con la charla y termina con la publicación.
+---
+## Míralo
+
+Pulsa cada fecha y mira cómo pasó de una espera a un lenguaje.
+
+<Linea hitos={[["Sep 2007","45 minutos de espera","Rob Pike compila un programa enorme de C++. En medio, va a una charla sobre lo que traerá el próximo C++."],["Ese día","Tres personas y una pregunta","Pike vuelve, lanza otra compilación y gira la silla hacia Robert Griesemer. Antes de que termine, Ken Thompson ya está dentro."],["21 sep","La pizarra","Los tres empiezan a escribir las metas de un lenguaje nuevo. En pocos días hay un plan."],["2008","De idea a proyecto","Thompson empieza un compilador para probar ideas. A mitad de año, Go ya es trabajo a tiempo completo."],["10 nov 2009","Código abierto","Google publica Go para todo el mundo."]]} />
+
+## La idea
+
+En 2007, los servidores de Google eran programas gigantes. Compilarlos tardaba **minutos y a veces horas**.
+
+En la charla se anunciaron unas 35 novedades para C++. Pike se hizo la pregunta contraria: ¿y si el problema no era que faltaran cosas?
+
+<Tarjetas datos={[["Compilar","rápido","Esperar rompe el trabajo"],["Leer","fácil","Muchas personas tocan el mismo código"],["Hacer varias cosas","a la vez","Un servidor atiende a miles"]]} />
+
+## Por qué tardaba tanto
+
+En C y C++, cada archivo pide otros, y esos piden otros más. El compilador podía leer lo mismo miles de veces.
+
+<Flujo etapas={[["Un archivo","Pide sus dependencias"],["Cientos más","Que piden otras"],["Miles de lecturas","Muchas, repetidas"],["Go","Lee un resumen de cada paquete, una vez"]]} />
+
+<Fuentes de={[["Rob Pike, «Less is exponentially more»","https://commandcenter.blogspot.com/2012/06/less-is-exponentially-more.html"],["Preguntas frecuentes de Go","https://go.dev/doc/faq#history"],["«Go at Google»","https://go.dev/talks/2012/splash.article"]]} />
+
+## En resumen
+
+- Go nació en Google en **septiembre de 2007**.
+- Buscaba compilar rápido, leerse fácil y hacer varias cosas a la vez.
+- Se publicó el **10 de noviembre de 2009**.
+
+@@@ tres-autores | 5
+P: ¿Quiénes se sentaron frente a esa pizarra?
+R: Robert Griesemer, Rob Pike y Ken Thompson crearon Go con la experiencia de Unix, UTF-8 y el motor V8.
+E opciones utf8
+? ¿Qué crearon juntos Rob Pike y Ken Thompson antes de Go?
+* UTF-8, la forma de escribir texto que usa casi toda la web
+- El navegador Chrome
+- El lenguaje C++
++ Thompson dibujó la idea en el mantel de papel de un restaurante, en 1992.
+! Busca la tarjeta que tienen en común.
+E opciones v8
+? ¿Quién venía de trabajar en V8, el motor de JavaScript de Chrome?
+* Robert Griesemer
+- Rob Pike
+- Ken Thompson
++ Ya había trabajado también en la máquina virtual de Java.
+! Mira en qué trabajó cada uno.
+E ordena orden
+? Pulsa estas obras de la más antigua a la más reciente.
+1. Unix
+2. UTF-8
+3. Go
++ Entre Unix y Go hay unos cuarenta años de oficio.
+! Unix es de finales de los años sesenta.
+---
+## Míralo
+
+Tres personas, tres oficios. Pulsa cada obra.
+
+<Linea hitos={[["1969","Unix","Ken Thompson lo crea en los laboratorios Bell, junto a Dennis Ritchie."],["1992","UTF-8","Thompson y Pike lo diseñan en una cena en Nueva Jersey, sobre un mantel de papel."],["2008","V8","El motor de JavaScript de Chrome. Robert Griesemer trabajó en él."],["2009","Go","Los tres publican el lenguaje que aprenderás aquí."]]} />
+
+## Qué aportó cada uno
+
+<Tarjetas datos={[["Robert Griesemer","V8","Hacer que el código corra rápido"],["Rob Pike","UTF-8","Texto y tareas que corren a la vez"],["Ken Thompson","Unix","Herramientas pequeñas que hacen bien una cosa"]]} />
+
+## La idea
+
+Cada uno había sufrido problemas distintos con otros lenguajes. Juntos buscaron uno con **pocas piezas** y fácil de leer.
+
+No trabajaron solos. **Ian Lance Taylor** escribió un segundo compilador en 2008 y **Russ Cox** ayudó a pasar del prototipo a la realidad.
+
+<Fuentes de={[["Preguntas frecuentes de Go","https://go.dev/doc/faq#history"],["Historia de UTF-8, por Rob Pike","https://www.cl.cam.ac.uk/~mgk25/ucs/utf-8-history.txt"],["Premio Turing de Ken Thompson","https://amturing.acm.org/award_winners/thompson_4588371.cfm"]]} />
+
+## En resumen
+
+- **Griesemer, Pike y Thompson** diseñaron Go.
+- Traían la experiencia de V8, UTF-8 y Unix.
+- Russ Cox e Ian Lance Taylor se sumaron en 2008.
+
+@@@ las-ideas-que-heredo | 6
+P: Ningún lenguaje sale de la nada. ¿De dónde vienen las piezas de Go?
+R: Go toma la sintaxis de C, los paquetes y declaraciones de Pascal y Oberon, y la concurrencia de CSP.
+E opciones declarar
+? En Go se escribe `edad int`: primero el nombre y después el tipo. ¿De qué familia viene?
+* De Pascal, Modula y Oberon
+- De C
+- De JavaScript
++ En C es al revés: `int edad`.
+! Compara el orden en los tres recuadros de código.
+E opciones csp
+? ¿Qué idea de CSP usa Go?
+* Tareas separadas que se comunican pasándose mensajes
+- Llaves para agrupar instrucciones
+- Clases que heredan de otras
++ En Go se llaman goroutines y canales.
+! CSP trata de procesos que se comunican.
+E opciones llaves
+? ¿De quién heredó las llaves `{ }`?
+* De C
+- De Oberon
+- De CSP
++ Es la familia que más se nota al leer Go.
+! Es el mismo origen de C#, Java y JavaScript.
+---
+## Míralo
+
+Tres corrientes que llegan a un mismo lenguaje.
+
+<Flujo etapas={[["C","Llaves, `if`, `for` y punteros"],["Pascal y Oberon","Paquetes y nombre antes del tipo"],["CSP","Tareas que se pasan mensajes"],["Go","Un lenguaje nuevo con las tres"]]} />
+
+## La misma variable, tres familias
+
+<Compara lados={[{n:"C",c:"int edad = 30;",t:"Primero el tipo."},{n:"Oberon",c:"VAR edad: INTEGER;\nedad := 30;",t:"Primero el nombre. Usa `:=`."},{n:"Go",c:"var edad int = 30\nedad := 30",t:"Cualquiera de las dos líneas sirve."}]} />
+
+## CSP, en una frase
+
+En 1978, **Tony Hoare** describió programas hechos de procesos que se comunican entre sí. En inglés, *Communicating Sequential Processes*.
+
+Rob Pike ya había probado esa idea en los años ochenta con un lenguaje pequeño, **Newsqueak**. Go la convirtió en goroutines y canales.
+
+<Linea hitos={[["1978","CSP","Tony Hoare propone procesos que se envían mensajes."],["Años 80","Newsqueak","Rob Pike lo pone en práctica en un lenguaje de juguete."],["Años 90","Limbo","Otro lenguaje de los laboratorios Bell con canales."],["2009","Go","Goroutines y canales, listos para usar."]]} />
+
+<Fuentes de={[["Preguntas frecuentes: antepasados de Go","https://go.dev/doc/faq#ancestors"],["Por qué CSP","https://go.dev/doc/faq#csp"]]} />
+
+## En resumen
+
+- De **C**, la forma general del código.
+- De **Pascal y Oberon**, los paquetes y el orden `nombre tipo`.
+- De **CSP**, las goroutines y los canales.
+
+@@@ go-o-golang | 4
+P: Unos dicen Go y otros Golang. ¿Cuál es el nombre?
+R: El lenguaje se llama Go. «Golang» viene de la dirección de su primer sitio web, golang.org.
+E opciones nombre
+? ¿Cómo se llama el lenguaje?
+* Go
+- Golang
+- GoLang
++ «Golang» es útil para buscar, pero no es el nombre.
+! Lee qué dice el propio proyecto.
+E opciones origen
+? ¿De dónde salió «golang»?
+* De la dirección del primer sitio, golang.org
+- De un compilador anterior
+- Del apellido de un autor
++ En esa época no existían los sitios terminados en `.dev`.
+! Fíjate en cómo era la web del proyecto.
+E opciones topo
+? ¿Para qué se dibujó la primera versión de la mascota?
+* Para una camiseta de una radio de Nueva Jersey
+- Para el lanzamiento de Go
+- Para un videojuego
++ Renée French la adaptó para Go en 2009.
+! Es anterior a Go: mira la primera fecha.
+---
+## Míralo
+
+<Compara lados={[{n:"Para hablar",c:"Go",t:"Es el nombre del lenguaje. Punto."},{n:"Para buscar",c:"golang",t:"«Go» es una palabra muy común. Con «golang» el buscador te entiende."}]} />
+
+## La idea
+
+El primer sitio era **golang.org**, y la gente tomó el nombre de ahí. Hoy la dirección es **go.dev**, y el lenguaje se sigue llamando solo Go.
+
+## La mascota
+
+El *gopher*, un roedor de América del Norte, lo dibujó **Renée French**. No tiene nombre propio.
+
+<Linea hitos={[["Antes de Go","Una camiseta","Renée French lo dibuja para la radio WFMU, de Nueva Jersey."],["2009","Mascota de Go","Ella misma propone adaptarlo para el lanzamiento."],["2011","Azul y de peluche","Se reparte en Google I/O. Es la primera vez que aparece azul."],["2018","Logo nuevo","Go estrena logo. El gopher sigue siendo la mascota."]]} />
+
+A quien programa en Go también se le dice *gopher*.
+
+<Fuentes de={[["¿Go o Golang?","https://go.dev/doc/faq#go_or_golang"],["«The Go Gopher»","https://go.dev/blog/gopher"],["Logo nuevo","https://go.dev/blog/go-brand"]]} />
+
+## En resumen
+
+- El lenguaje se llama **Go**.
+- «golang» sirve para buscar en internet.
+- El *gopher* es de **Renée French**.
+
+@@@ go-1-y-la-promesa-de-compatibilidad | 5
+P: Escribes un programa hoy. ¿Compilará dentro de diez años?
+R: Desde Go 1, en 2012, los programas escritos para Go 1 deben seguir compilando con las versiones nuevas.
+E opciones promesa
+? ¿Qué promete Go 1?
+* Que tu código seguirá compilando y funcionando con las versiones siguientes
+- Que el lenguaje nunca tendrá nada nuevo
+- Que un ejecutable viejo será más rápido
++ Se añaden cosas, pero lo que ya funciona se respeta.
+! La promesa trata de tu código de hoy.
+E opciones fecha
+? ¿Cuándo salió Go 1?
+* El 28 de marzo de 2012
+- El 10 de noviembre de 2009
+- El 15 de marzo de 2022
++ Más de dos años después de publicarse Go.
+! En 2009 se publicó Go; la versión 1 tardó un poco más.
+E ordena orden
+? Ordena la vida de un programa escrito en 2012.
+1. Sale Go 1 y escribes tu programa
+2. Go saca versiones con cosas nuevas
+3. Compilas el mismo código con la versión nueva
+4. Funciona sin cambiarlo
++ Eso es lo que promete Go 1.
+! Primero hay que escribirlo.
+---
+## Míralo
+
+El mismo archivo atraviesa los años sin cambios.
+
+<Flujo etapas={[["2012","Escribes `main.go` con Go 1.0"],["2018","Compila con Go 1.10"],["2022","Compila con Go 1.18"],["2026","Compila con Go 1.27"]]} />
+
+## La idea
+
+Antes de Go 1, el lenguaje cambiaba a menudo. El **28 de marzo de 2012** salió Go 1 con una promesa: lo que funciona hoy **seguirá funcionando**.
+
+<Tarjetas datos={[["Se puede","añadir","Funciones, paquetes y sintaxis nueva"],["No se puede","romper","Tu código de hoy debe compilar mañana"],["Excepción","seguridad","Un fallo grave sí se corrige"]]} />
+
+## La versión en tu proyecto
+
+Cada proyecto dice qué versión de Go usa. Así, un cambio delicado solo llega cuando **tú subes ese número**.
+
+<Compara lados={[{n:"go.mod",c:"module ejemplo\n\ngo 1.27",t:"Lo verás en la sección 1."}]} />
+
+<Fuentes de={[["Go 1 y el futuro de los programas","https://go.dev/doc/go1compat"],["Anuncio de Go 1","https://go.dev/blog/go1"],["Compatibilidad, en el blog","https://go.dev/blog/compat"]]} />
+
+## En resumen
+
+- Go 1 salió el **28 de marzo de 2012**.
+- El código escrito para Go 1 debe seguir compilando.
+- `go.mod` guarda la versión de Go de cada proyecto.
+
+@@@ diez-anos-de-debate | 5
+P: La petición llegó a las 24 horas de publicarse Go. ¿Por qué tardó más de doce años?
+R: Los genéricos se pidieron desde 2009. Tras varios diseños descartados, llegaron en Go 1.18, en marzo de 2022.
+E opciones pedido
+? ¿Cuándo llegó el primer comentario pidiendo genéricos?
+* Menos de un día después de publicarse Go
+- En 2018
+- Cuando salió Go 1
++ Desde entonces estuvo entre lo más pedido en las encuestas.
+! Mira la primera fecha.
+E opciones version
+? ¿Qué versión trajo los genéricos?
+* Go 1.18
+- Go 1.0
+- Go 1.27
++ Salió el 15 de marzo de 2022.
+! Es la última parada de la línea de tiempo.
+E ordena orden
+? Ordena el camino de los genéricos.
+1. Un primer diseño que no convence
+2. Un borrador con una pieza nueva: los contratos
+3. Los contratos desaparecen y se usan interfaces
+4. La propuesta formal
+5. Go 1.18
++ Quitar los contratos dejó un diseño más simple.
+! Los contratos llegaron antes de que se decidiera usar interfaces.
+---
+## Míralo
+
+<Linea hitos={[["Nov 2009","El primer comentario","A las 24 horas de publicarse Go, alguien ya pregunta por los genéricos."],["2010","Primer intento","Ian Lance Taylor escribe un diseño. Él mismo lo describe después como fallido."],["Ago 2018","Los contratos","Se presenta un borrador con una pieza nueva para describir los tipos."],["Jun 2020","Adiós a los contratos","Se confundían con las interfaces, así que se usan interfaces."],["Ene 2021","La propuesta","El diseño ya es lo bastante simple para proponerlo."],["15 mar 2022","Go 1.18","Los genéricos llegan al lenguaje."]]} />
+
+## Qué problema resolvían
+
+Sin genéricos, la misma función se copiaba para cada tipo:
+
+<Compara lados={[{n:"Antes",c:"func MayorInt(a, b int) int\nfunc MayorFloat(a, b float64) float64\nfunc MayorString(a, b string) string",t:"Tres copias con el mismo cuerpo."},{n:"Desde Go 1.18",c:"func Mayor[T cmp.Ordered](a, b T) T",t:"Una sola. La aprenderás en la sección 12."}]} />
+
+## La idea
+
+Nadie dudaba de que fueran útiles. Lo difícil era encajarlos **sin complicar el lenguaje**. El equipo prefirió esperar un buen diseño.
+
+<Fuentes de={[["«Why Generics?»","https://go.dev/blog/why-generics"],["Propuesta de 2021","https://go.dev/blog/generics-proposal"],["El cambio de 2020","https://go.dev/blog/generics-next-step"],["Go 1.18","https://go.dev/blog/go1.18"]]} />
+
+## En resumen
+
+- Se pidieron desde el **primer día**.
+- Hubo varios diseños antes del bueno.
+- Llegaron en **Go 1.18**, en marzo de 2022.
+
+@@@ dos-versiones-al-ano | 5
+P: ¿Cada cuánto cambia Go, y quién decide qué entra?
+R: Go saca una versión cada seis meses, en febrero y agosto. Las novedades empiezan como propuestas públicas.
+E opciones ritmo
+? ¿En qué meses suele salir una versión de Go?
+* Febrero y agosto
+- Enero y diciembre
+- Todos los meses
++ Una cada seis meses.
+! Mira las fechas de las últimas versiones.
+E opciones congelar
+? ¿Qué pasa durante la congelación?
+* Solo se corrigen fallos y se mejora la documentación
+- Se añaden las ideas más grandes
+- Go deja de funcionar
++ Son unos tres meses de pruebas antes de publicar.
+! «Congelar» es dejar de añadir.
+E ordena orden
+? Ordena la vida de una novedad.
+1. Alguien escribe una propuesta
+2. Se discute en público
+3. Se acepta y se programa
+4. Llega la congelación: solo arreglos
+5. Sale en la versión nueva
++ Muchas propuestas se quedan en el segundo paso.
+! Antes de programar, se discute.
+---
+## Míralo
+
+El camino de una idea hasta tu computadora.
+
+<Flujo etapas={[["Propuesta","Cualquiera puede escribirla"],["Debate","En público, en GitHub"],["Desarrollo","Unos 4 meses"],["Congelación","Unos 3 meses de pruebas"],["Versión","Febrero o agosto"]]} />
+
+## La idea
+
+Go publica **una versión cada seis meses**. Entre medias salen parches pequeños, como 1.27.3, que arreglan fallos y problemas de seguridad.
+
+<Compara lados={[{n:"Cómo leer una versión",c:"go1.27.3",t:"`1` es la promesa de compatibilidad, `27` la versión y `3` el parche."}]} />
+
+## Lo que trajo cada una
+
+<Linea hitos={[["1.18","Mar 2022","Genéricos."],["1.21","Ago 2023","`min`, `max` y `clear`, y los paquetes `slices` y `maps`."],["1.22","Feb 2024","`range 10` y una variable nueva en cada vuelta del bucle."],["1.23","Ago 2024","Recorrer funciones con `range`."],["1.26","Feb 2026","`new` acepta un valor inicial."],["1.27","Ago 2026","Métodos genéricos."]]} />
+
+En este curso, una insignia te dice desde qué versión existe cada novedad.
+
+<Fuentes de={[["Ciclo de versiones","https://go.dev/s/release"],["Historial de versiones","https://go.dev/doc/devel/release"],["Notas de Go 1.27","https://go.dev/doc/go1.27"]]} />
+
+## En resumen
+
+- Dos versiones al año: **febrero y agosto**.
+- Toda novedad empieza como una propuesta pública.
+- Antes de publicar, hay unos tres meses solo de arreglos.
+
+@@@ reto | 8
+P: De una espera de 45 minutos a un lenguaje con dos versiones al año. ¿Recuerdas el camino?
+R: Repasa la historia de Go: cómo nació, quiénes lo crearon, la promesa de Go 1 y la llegada de los genéricos.
+A una-compilacion-de-45-minutos
+? ¿Qué problema de trabajo empujó a crear Go?
+* Compilar programas grandes tardaba demasiado
+- No existían lenguajes para la web
+- C++ era de pago
++ Y además querían código fácil de leer y tareas a la vez.
+A las-ideas-que-heredo
+? ¿Qué familia inspiró las goroutines y los canales?
+* CSP, de Tony Hoare
+- C, de Dennis Ritchie
+- Java, de Sun
++ Pike ya la había probado con Newsqueak.
+A go-1-y-la-promesa-de-compatibilidad
+? Tu programa compila con Go 1.27. ¿Qué esperas de Go 1.28?
+* Que también compile
+- Que haya que reescribirlo
+- Que solo compile si pagas
++ Es la promesa de Go 1.
+A dos-versiones-al-ano
+? En `go1.27.3`, ¿qué indica el 3?
+* El parche: arreglos sobre la 1.27
+- La cantidad de autores
+- La tercera versión del año
++ Un parche no trae sintaxis nueva.
+E ordena linea
+? Ordena la historia completa.
+1. La pizarra de septiembre de 2007
+2. Go se publica como código abierto
+3. Sale Go 1 con su promesa
+4. Llegan los genéricos
+5. Llegan los métodos genéricos
++ Casi veinte años en cinco pasos.
+! Los genéricos son de 2022, y los métodos genéricos, de Go 1.27.
+E opciones autores
+? ¿Qué trío diseñó Go?
+* Griesemer, Pike y Thompson
+- Ritchie, Thompson y Hoare
+- Cox, Taylor y French
++ Cox y Taylor se sumaron en 2008, y French dibujó el gopher.
+! Uno creó Unix, otro venía de V8 y otro ayudó a crear UTF-8.
+E opciones mito
+? Solo una de estas frases es cierta. ¿Cuál?
+* Los genéricos se pidieron desde que se publicó Go
+- El nombre oficial es Golang
+- Go 1 salió en 2009
++ La primera petición llegó en menos de un día.
+! Go se publicó en 2009, pero la versión 1 es de 2012.
+---
+## El recorrido
+
+<Linea hitos={[["2007","Una espera y una pizarra","Tres personas deciden crear un lenguaje."],["2009","Código abierto","Go se publica el 10 de noviembre."],["2012","Go 1","Lo que compila hoy, compilará mañana."],["2022","Go 1.18","Genéricos."],["2026","Go 1.27","Métodos genéricos. Es la versión de este curso."]]} />

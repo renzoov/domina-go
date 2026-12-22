@@ -1,0 +1,1933 @@
+@@@ un-servidor-en-diez-lineas | 5
+P: ¿Cuánto hay que instalar para tener un servidor web en Go?
+R: Nada: net/http viene con Go y se usa en producción tal cual. Una función recibe la petición y escribe la respuesta.
+E predice hola
+~~~
+func hola(w http.ResponseWriter, r *http.Request) {
+	fmt.Fprint(w, "Hola, ", r.URL.Query().Get("nombre"))
+}
+
+func main() {
+	r := httptest.NewRequest("GET", "/hola?nombre=Ana", nil)
+	w := httptest.NewRecorder()
+	hola(w, r)
+	fmt.Println(w.Code, w.Body)
+}
+~~~
++ Sin decir nada, el código es 200.
+! `Get("nombre")` lee lo que va tras el `?`.
+E opciones quien
+? ¿Quién crea una goroutine por cada petición?
+* El propio servidor de Go
+- Tú, con `go`
+- El navegador
++ Por eso una petición lenta no frena a las demás.
+! No has escrito ningún `go`, y aun así atiende a muchos.
+E opciones siempre
+? `log.Fatal(http.ListenAndServe(…))`: ¿por qué va envuelto en `log.Fatal`?
+* `ListenAndServe` solo vuelve si algo falla
+- Para que arranque más rápido
+- Para cerrar el programa al arrancar
++ Por ejemplo, si el puerto ya está ocupado.
+! Mientras todo va bien, ¿esa línea termina?
+---
+## Míralo
+
+<Charla entre={["Navegador","Tu programa"]} pasos={[{t:"El navegador pide una dirección.",m:"0>1 GET /hola?nombre=Ana"},{t:"El servidor crea una goroutine y llama a tu función.",m:"1: hola(w, r)"},{t:"Lo que escribes en `w` es la respuesta.",m:"1>0 200 Hola, Ana"}]} />
+
+## La idea
+
+~~~ archivo main.go
+package main
+
+import (
+	"fmt"
+	"log"
+	"net/http"
+)
+
+func main() {
+	http.HandleFunc("GET /hola", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprintln(w, "Hola desde Go")
+	})
+	log.Fatal(http.ListenAndServe("localhost:8080", nil))
+}
+~~~
+
+~~~ consola
+$ go run .
+$ curl localhost:8080/hola
+Hola desde Go
+~~~
+
+<Tarjetas datos={[["Lo que piden","r *http.Request","Método, ruta, cabeceras y cuerpo"],["Lo que contestas","w http.ResponseWriter","Código, cabeceras y cuerpo"]]} />
+
+## Pruébalo aquí
+
+Este programa hace de servidor **y** de navegador:
+
+~~~ go completo
+func main() {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /hola", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, "Hola desde Go")
+	})
+	servidor := httptest.NewServer(mux) // un servidor real, en un puerto libre
+	defer servidor.Close()
+
+	resp, err := http.Get(servidor.URL + "/hola")
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	defer resp.Body.Close()
+	cuerpo, _ := io.ReadAll(resp.Body)
+	fmt.Println(resp.StatusCode, string(cuerpo))
+}
+~~~
+
+<Ojo>
+Escribe `localhost:8080` mientras aprendes. Con `:8080` a secas, cualquiera de tu red puede entrar.
+</Ojo>
+
+<OtroLenguaje>
+**Node, Python o PHP:** no hace falta otro servidor delante ni un proceso por núcleo. El ejecutable ya es el servidor.
+</OtroLenguaje>
+
+## En resumen
+
+- `net/http` basta para producción.
+- Función con `w` y `r`: leer y contestar.
+- Cada petición, su goroutine.
+@@@ handler | 5
+P: Una función, un enrutador y un servidor de archivos. ¿Qué tienen en común?
+R: Todos son un Handler: un método ServeHTTP. Como encajan igual, se pueden meter unos dentro de otros.
+E predice tipo
+~~~
+type Saludo string
+
+func (s Saludo) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	fmt.Fprint(w, string(s), " ", r.Method)
+}
+
+func main() {
+	var h http.Handler = Saludo("hola")
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest("POST", "/", nil))
+	fmt.Println(w.Body)
+}
+~~~
++ Hasta un `string` puede ser un `Handler`: basta el método.
+! El cuerpo es el texto y luego el método de la petición.
+E detective despues
+? La respuesta sale con código 200 y quería 404. Toca la línea mal colocada.
+~~~
+func noEsta(w http.ResponseWriter, r *http.Request) {
+	fmt.Fprint(w, "no existe")
+	w.WriteHeader(http.StatusNotFound) //!
+}
+
+func main() {
+	w := httptest.NewRecorder()
+	noEsta(w, httptest.NewRequest("GET", "/", nil))
+	fmt.Println(w.Code)
+}
+~~~
++ Al escribir el cuerpo ya se envió el 200. El código va **antes**.
+! ¿Qué se envía primero: el código o el cuerpo?
+E laboratorio contador
+? Haz que `Contador` sea un `Handler` que contesta cuántas visitas lleva, seguro con muchas a la vez.
+~~~
+type Contador struct {
+	n atomic.Int64
+}
+
+func (c *Contador) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	fmt.Fprint(w, "visita ")
+}
+
+func main() {
+	c := &Contador{}
+	for range 3 {
+		w := httptest.NewRecorder()
+		c.ServeHTTP(w, httptest.NewRequest("GET", "/", nil))
+		fmt.Println(w.Body)
+	}
+}
+~~~
+~~~
+type Contador struct {
+	n atomic.Int64
+}
+
+func (c *Contador) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	fmt.Fprint(w, "visita ", c.n.Add(1))
+}
+
+func main() {
+	c := &Contador{}
+	for range 3 {
+		w := httptest.NewRecorder()
+		c.ServeHTTP(w, httptest.NewRequest("GET", "/", nil))
+		fmt.Println(w.Body)
+	}
+}
+~~~
++ El mismo `Contador` atiende todas las peticiones: por eso es atómico.
+! `c.n.Add(1)` suma y devuelve el nuevo valor.
+---
+## Míralo
+
+<Arbol titulo="Todo es un Handler" pasos={[{t:"`http.Handler` pide **un** método: `ServeHTTP`.",n:"Handler*; tu función<Handler; tu struct<Handler; ServeMux<Handler; FileServer<Handler"},{t:"El enrutador también lo es: recibe y pasa a otro.",n:"Handler; tu función<Handler; tu struct<Handler; ServeMux<Handler*; FileServer<Handler; GET /hola<ServeMux*; GET /fotos<ServeMux*"}]} />
+
+## La idea
+
+~~~ archivo net/http
+type Handler interface {
+	ServeHTTP(ResponseWriter, *Request)
+}
+~~~
+
+Una función suelta se convierte con `http.HandlerFunc`. Un struct sirve cuando necesita **datos**, como una base de datos:
+
+~~~ go tienda
+type Tienda struct{ nombre string }
+
+func (t *Tienda) inicio(w http.ResponseWriter, r *http.Request) {
+	fmt.Fprint(w, "Bienvenida a ", t.nombre)
+}
+
+func main() {
+	t := &Tienda{nombre: "La Esquina"}
+	var h http.Handler = http.HandlerFunc(t.inicio) // un método también vale
+
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest("GET", "/", nil))
+	fmt.Println(w.Body)
+}
+~~~
+
+Es la forma más usada: un struct `Servidor` con sus dependencias y un método por ruta. Nada de variables globales.
+
+## El orden de la respuesta
+
+<Flujo etapas={[["1. Cabeceras","w.Header().Set(…)"],["2. Código","w.WriteHeader(201)"],["3. Cuerpo","w.Write(…)"]]} />
+
+<Ojo>
+Después de contestar un error, escribe `return`. `http.Error` **no** detiene tu función.
+</Ojo>
+
+## En resumen
+
+- `Handler` es un método: `ServeHTTP`.
+- Un struct lleva las dependencias; sus métodos, las rutas.
+- Cabeceras, código y cuerpo, **en ese orden**.
+@@@ rutas-con-metodo-y-comodines | 5
+P: `GET /libros/7` y `DELETE /libros/7`. ¿Una función con un `if`, o dos rutas?
+R: Desde Go 1.22, el enrutador entiende el método y trozos variables: GET /libros/{id}.
+E predice valor
+~~~
+func main() {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /libros/{id}", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, "libro ", r.PathValue("id"))
+	})
+	mux.HandleFunc("GET /libros/nuevo", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, "formulario")
+	})
+	for _, ruta := range []string{"/libros/7", "/libros/nuevo"} {
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, httptest.NewRequest("GET", ruta, nil))
+		fmt.Println(w.Body)
+	}
+}
+~~~
++ Gana la ruta más **concreta**, sin importar el orden.
+! `/libros/nuevo` encaja en las dos. ¿Cuál es más precisa?
+E opciones metodo
+? Solo existe `GET /libros` y llega un `POST /libros`. ¿Qué contesta?
+* 405, método no permitido
+- 404, no existe
+- 200
++ Y añade la cabecera `Allow` con los que sí valen.
+! La ruta existe; el método, no.
+E opciones final
+? ¿A qué rutas responde `GET /{$}`?
+* Solo a `/`
+- A todas
+- A las que terminan en `$`
++ Sin `{$}`, la barra final recoge todo lo que nadie más quiso.
+! El `$` significa «y aquí se acaba».
+E laboratorio rutas
+? Completa `rutas`: `GET /saludo/{nombre}` contesta «Hola, …», y `DELETE /saludo/{nombre}` contesta 204 sin cuerpo.
+~~~
+func rutas() http.Handler {
+	mux := http.NewServeMux()
+	return mux
+}
+
+func main() {
+	h := rutas()
+	for _, m := range []string{"GET", "DELETE", "POST"} {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest(m, "/saludo/Ana", nil))
+		fmt.Println(m, w.Code)
+		if m == "GET" {
+			fmt.Println(w.Body)
+		}
+	}
+}
+~~~
+~~~
+func rutas() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /saludo/{nombre}", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, "Hola, ", r.PathValue("nombre"))
+	})
+	mux.HandleFunc("DELETE /saludo/{nombre}", func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	})
+	return mux
+}
+
+func main() {
+	h := rutas()
+	for _, m := range []string{"GET", "DELETE", "POST"} {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest(m, "/saludo/Ana", nil))
+		fmt.Println(m, w.Code)
+		if m == "GET" {
+			fmt.Println(w.Body)
+		}
+	}
+}
+~~~
+= PathValue\( => Lee el nombre con `r.PathValue("nombre")`.
++ El 405 del `POST` te lo regala el enrutador.
+! Dos `mux.HandleFunc`, cada una con su método delante.
+---
+## Míralo
+
+<Camino variable="llega" valores={["GET /libros","GET /libros/7","DELETE /libros/7","PUT /libros","GET /otra"]} ramas={[["GET /libros","La lista",[0]],["GET /libros/{id}","Un libro, con `id` = 7",[1]],["DELETE /libros/{id}","Lo borra",[2]],["Existe con otro método","**405**",[3]],["Nadie la quiere","**404**",[4]]]} />
+
+## La idea
+
+~~~ go libros
+func main() {
+	libros := map[string]string{"7": "Rayuela"}
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /libros/{id}", func(w http.ResponseWriter, r *http.Request) {
+		titulo, ok := libros[r.PathValue("id")]
+		if !ok {
+			http.Error(w, "no existe", http.StatusNotFound)
+			return
+		}
+		fmt.Fprintln(w, titulo)
+	})
+
+	for _, ruta := range []string{"/libros/7", "/libros/8"} {
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, httptest.NewRequest("GET", ruta, nil))
+		fmt.Print(w.Code, " ", w.Body)
+	}
+}
+~~~
+
+<Tarjetas datos={[["Un trozo","{id}","`/libros/7`"],["Todo lo que siga","{ruta...}","`/fotos/2026/playa.jpg`"],["Justo hasta aquí","{$}","Solo `/`"],["Con dominio","api.ejemplo.com/","Otro grupo de rutas"]]} />
+
+<Ojo>
+`PathValue` siempre da un **texto**. Si esperas un número, conviértelo y contesta 400 si no lo es.
+</Ojo>
+
+<Ojo>
+Dos rutas que chocan, como `/{a}/fin` y `/inicio/{b}`, hacen `panic` al arrancar. Mejor ahora que en producción.
+</Ojo>
+
+## En resumen
+
+- `"GET /libros/{id}"`: método, ruta y comodín.
+- `r.PathValue("id")` lee el trozo.
+- Gana la ruta más **concreta**.
+@@@ recibir-y-responder-json | 6
+P: Tu API recibe un pedido en JSON y contesta en JSON. ¿Qué puede salir mal?
+R: Decoder lee el cuerpo y Encoder escribe la respuesta. Antes, un límite de tamaño y la cabecera correcta.
+E predice crea
+~~~
+type Nota struct {
+	Texto string `json:"texto"`
+}
+
+func crear(w http.ResponseWriter, r *http.Request) {
+	var n Nota
+	if err := json.NewDecoder(r.Body).Decode(&n); err != nil {
+		http.Error(w, "JSON no válido", http.StatusBadRequest)
+		return
+	}
+	w.WriteHeader(http.StatusCreated)
+}
+
+func main() {
+	for _, cuerpo := range []string{`{"texto":"hola"}`, `{"texto":`} {
+		w := httptest.NewRecorder()
+		crear(w, httptest.NewRequest("POST", "/notas", strings.NewReader(cuerpo)))
+		fmt.Print(w.Code, " ")
+	}
+}
+~~~
++ 201: creado. 400: lo enviaste mal.
+! El segundo JSON está cortado.
+E opciones limite
+? ¿Para qué sirve `http.MaxBytesReader`?
+* Para que nadie te mande 10 GB en una petición
+- Para ir más rápido
+- Para leer el JSON
++ Si se pasa, la lectura da error.
+! ¿Quién decide el tamaño de lo que te envían?
+E laboratorio sumar
+? Completa `sumar`: recibe `{"a":2,"b":3}` y contesta `{"suma":5}`. Si el JSON no vale, 400.
+~~~
+func sumar(w http.ResponseWriter, r *http.Request) {
+	var p struct{ A, B int }
+	_ = p
+	w.Header().Set("Content-Type", "application/json")
+}
+
+func main() {
+	for _, cuerpo := range []string{`{"a":2,"b":3}`, `hola`} {
+		w := httptest.NewRecorder()
+		sumar(w, httptest.NewRequest("POST", "/sumar", strings.NewReader(cuerpo)))
+		fmt.Println(w.Code, w.Header().Get("Content-Type"), strings.TrimSpace(w.Body.String()))
+	}
+}
+~~~
+~~~
+func sumar(w http.ResponseWriter, r *http.Request) {
+	var p struct{ A, B int }
+	if err := json.NewDecoder(r.Body).Decode(&p); err != nil {
+		http.Error(w, "JSON no válido", http.StatusBadRequest)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]int{"suma": p.A + p.B})
+}
+
+func main() {
+	for _, cuerpo := range []string{`{"a":2,"b":3}`, `hola`} {
+		w := httptest.NewRecorder()
+		sumar(w, httptest.NewRequest("POST", "/sumar", strings.NewReader(cuerpo)))
+		fmt.Println(w.Code, w.Header().Get("Content-Type"), strings.TrimSpace(w.Body.String()))
+	}
+}
+~~~
+= Decode\(&p\) => Lee el cuerpo con `json.NewDecoder(r.Body).Decode(&p)`.
++ Un camino bueno y uno malo, cada uno con su código.
+! Si falla: `http.Error(w, "JSON no válido", http.StatusBadRequest)` y `return`.
+---
+## Míralo
+
+<Charla entre={["Aplicación","Tu API"]} pasos={[{t:"Llega un JSON en el cuerpo de la petición.",m:"0>1 POST /notas {\"texto\":\"pan\"}"},{t:"Lo conviertes en un struct y lo guardas.",m:"1: Decode, guardar"},{t:"Contestas con código **201** y lo creado.",m:"1>0 201 {\"id\":1,\"texto\":\"pan\"}"},{t:"Si llega roto…",m:"0>1 POST /notas {\"texto\":!"},{t:"…la culpa es de quien envía: **400**.",m:"1>0 400 JSON no válido!"}]} />
+
+## La idea
+
+~~~ go notas
+type Nota struct {
+	ID    int    `json:"id"`
+	Texto string `json:"texto"`
+}
+
+func responder(w http.ResponseWriter, codigo int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(codigo)
+	if err := json.NewEncoder(w).Encode(v); err != nil {
+		slog.Error("no se pudo responder", "error", err)
+	}
+}
+
+func crear(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, 1<<20) // 1 MB como mucho
+	var n Nota
+	if err := json.NewDecoder(r.Body).Decode(&n); err != nil {
+		responder(w, http.StatusBadRequest, map[string]string{"error": "JSON no válido"})
+		return
+	}
+	n.ID = 1
+	responder(w, http.StatusCreated, n)
+}
+
+func main() {
+	w := httptest.NewRecorder()
+	crear(w, httptest.NewRequest("POST", "/notas", strings.NewReader(`{"texto":"pan"}`)))
+	fmt.Print(w.Code, " ", w.Body)
+}
+~~~
+
+Con `responder` una sola vez, todas tus rutas contestan igual.
+
+## Los códigos que más usarás
+
+<Tarjetas datos={[["200","OK","Aquí lo tienes"],["201","Created","Creado"],["400","Bad Request","Lo enviaste mal"],["404","Not Found","No existe"],["500","Internal Server Error","Fallo mío"]]} />
+
+<Ojo>
+No uses el mismo struct para la base de datos y para la API. Un día añades `Clave` al primero y sale publicado.
+</Ojo>
+
+## En resumen
+
+- `Decoder` sobre `r.Body`, con **límite** de tamaño.
+- Cabecera, código y `Encoder`, en ese orden.
+- 4xx: culpa de quien pide. 5xx: tuya.
+@@@ validar-la-entrada | 5
+P: El JSON es correcto, pero la edad es -4 y el correo es «hola». ¿Lo guardas?
+R: Decodificar comprueba la forma; validar, el sentido. Se devuelven todos los problemas juntos, campo a campo.
+E opciones todos
+? Hay tres campos mal. ¿Qué contestas?
+* Los tres problemas a la vez
+- Solo el primero
+- «Datos incorrectos»
++ Así se arreglan de una vez.
+! Ponte en el lugar de quien rellena el formulario.
+E opciones navegador
+? El formulario ya valida en el navegador. ¿Validas otra vez en el servidor?
+* Sí: cualquiera puede llamar a la API sin tu formulario
+- No, sería repetirlo
+- Solo los textos
++ El navegador ayuda; el servidor protege.
+! ¿Solo tu página puede enviar peticiones?
+E laboratorio alta
+? Completa `Validar`: nombre obligatorio («falta») y edad entre 18 y 120 («fuera de rango»).
+~~~
+type Alta struct {
+	Nombre string
+	Edad   int
+}
+
+func (a Alta) Validar() map[string]string {
+	fallos := map[string]string{}
+	return fallos
+}
+
+func main() {
+	fmt.Println(Alta{"Ana", 30}.Validar())
+	fmt.Println(Alta{"  ", 7}.Validar())
+}
+~~~
+~~~
+type Alta struct {
+	Nombre string
+	Edad   int
+}
+
+func (a Alta) Validar() map[string]string {
+	fallos := map[string]string{}
+	if strings.TrimSpace(a.Nombre) == "" {
+		fallos["nombre"] = "falta"
+	}
+	if a.Edad < 18 || a.Edad > 120 {
+		fallos["edad"] = "fuera de rango"
+	}
+	return fallos
+}
+
+func main() {
+	fmt.Println(Alta{"Ana", 30}.Validar())
+	fmt.Println(Alta{"  ", 7}.Validar())
+}
+~~~
+= TrimSpace => Un nombre de solo espacios también falta: usa `strings.TrimSpace`.
++ Sin librerías y fácil de probar.
+! Dos `if` que guardan en `fallos["nombre"]` y `fallos["edad"]`.
+---
+## Míralo
+
+<Camino variable="llega" valores={["{\"nombre\":","{\"nombre\":\"\",\"edad\":7}","{\"nombre\":\"Ana\",\"edad\":30}"]} ramas={[["No es JSON","**400**: ni siquiera se entiende",[0]],["Se entiende, pero no vale","**422**: con la lista de fallos",[1]],["Todo bien","**201**: se guarda",[2]]]} />
+
+## La idea
+
+Un método `Validar` junto al tipo. Devuelve qué falla en cada campo:
+
+~~~ go registro
+type Registro struct {
+	Correo string `json:"correo"`
+	Clave  string `json:"clave"`
+}
+
+func (r Registro) Validar() map[string]string {
+	fallos := map[string]string{}
+	if _, err := mail.ParseAddress(r.Correo); err != nil {
+		fallos["correo"] = "no parece un correo"
+	}
+	if utf8.RuneCountInString(r.Clave) < 12 {
+		fallos["clave"] = "mínimo 12 caracteres"
+	}
+	return fallos
+}
+
+func registrar(w http.ResponseWriter, r *http.Request) {
+	var reg Registro
+	if err := json.NewDecoder(r.Body).Decode(&reg); err != nil {
+		http.Error(w, "JSON no válido", http.StatusBadRequest)
+		return
+	}
+	if fallos := reg.Validar(); len(fallos) > 0 {
+		w.WriteHeader(http.StatusUnprocessableEntity)
+		json.NewEncoder(w).Encode(fallos)
+		return
+	}
+	w.WriteHeader(http.StatusCreated)
+}
+
+func main() {
+	w := httptest.NewRecorder()
+	registrar(w, httptest.NewRequest("POST", "/", strings.NewReader(`{"correo":"hola","clave":"1234"}`)))
+	fmt.Print(w.Code, " ", w.Body)
+}
+~~~
+
+<Tarjetas datos={[["Correo","mail.ParseAddress","Y luego, un mensaje de prueba"],["Dirección web","url.Parse","Mira también `Scheme`"],["Una de varias","slices.Contains","`[]string{\"S\",\"M\",\"L\"}`"],["Formato propio","regexp","Códigos, matrículas"]]} />
+
+<Ojo>
+No «arregles» los datos en silencio. Si la cantidad es -3, no la cambies por 3: pregunta.
+</Ojo>
+
+## En resumen
+
+- La **forma** la mira JSON; el **sentido**, tú.
+- Todos los fallos juntos, por campo.
+- Siempre en el servidor.
+@@@ middleware | 6
+P: Todas tus rutas deben registrar cuánto tardan. ¿Copias esas líneas en las cuarenta?
+R: Un middleware envuelve un Handler y añade algo antes y después. Se ponen unos dentro de otros, como capas.
+E predice capas
+~~~
+func capa(nombre string, sigue http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Print(nombre, "> ")
+		sigue.ServeHTTP(w, r)
+		fmt.Print("<", nombre, " ")
+	})
+}
+
+func main() {
+	fin := http.HandlerFunc(func(http.ResponseWriter, *http.Request) { fmt.Print("ruta ") })
+	h := capa("A", capa("B", fin))
+	h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/", nil))
+}
+~~~
++ Entra por A y B, y sale al revés.
+! A está por fuera. Piensa en una cebolla.
+E detective olvida
+? La página sale siempre en blanco. Toca la línea donde debería continuar la petición.
+~~~
+func registrar(sigue http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Println(r.Method, r.URL.Path)
+		_ = sigue //!
+	})
+}
+
+func main() {
+	fin := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "hola") })
+	w := httptest.NewRecorder()
+	registrar(fin).ServeHTTP(w, httptest.NewRequest("GET", "/", nil))
+	fmt.Printf("%q\n", w.Body.String())
+}
+~~~
++ Falta `sigue.ServeHTTP(w, r)`. Sin esa línea, la petición muere ahí.
+! ¿Quién llama a la ruta de verdad?
+E laboratorio clave
+? Completa `conClave`: si la cabecera `X-Clave` no es la correcta, contesta 401 y no sigas.
+~~~
+func conClave(clave string, sigue http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		sigue.ServeHTTP(w, r)
+	})
+}
+
+func main() {
+	secreto := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "tesoro") })
+	h := conClave("abc", secreto)
+	for _, c := range []string{"abc", "mal"} {
+		r := httptest.NewRequest("GET", "/", nil)
+		r.Header.Set("X-Clave", c)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		fmt.Println(w.Code, strings.TrimSpace(w.Body.String()))
+	}
+}
+~~~
+~~~
+func conClave(clave string, sigue http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if subtle.ConstantTimeCompare([]byte(r.Header.Get("X-Clave")), []byte(clave)) != 1 {
+			http.Error(w, "sin permiso", http.StatusUnauthorized)
+			return
+		}
+		sigue.ServeHTTP(w, r)
+	})
+}
+
+func main() {
+	secreto := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "tesoro") })
+	h := conClave("abc", secreto)
+	for _, c := range []string{"abc", "mal"} {
+		r := httptest.NewRequest("GET", "/", nil)
+		r.Header.Set("X-Clave", c)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		fmt.Println(w.Code, strings.TrimSpace(w.Body.String()))
+	}
+}
+~~~
+= StatusUnauthorized|401 => Contesta `http.StatusUnauthorized`.
++ `subtle.ConstantTimeCompare` tarda igual acierte o no: así nadie adivina la clave midiendo el tiempo.
+! El mensaje es «sin permiso». Y no olvides el `return`.
+---
+## Míralo
+
+<Arbol titulo="Una petición atraviesa las capas" pasos={[{t:"La petición llega a la capa de fuera.",n:"registrar*; recuperar<registrar; sesión<recuperar; GET /libros<sesión"},{t:"Cada capa hace lo suyo y llama a la siguiente.",n:"registrar; recuperar<registrar*; sesión<recuperar*; GET /libros<sesión"},{t:"Al final, tu función.",n:"registrar; recuperar<registrar; sesión<recuperar; GET /libros<sesión*"},{t:"Si una capa contesta ella misma, lo de dentro **no se ejecuta**.",n:"registrar; recuperar<registrar; sesión|401<recuperar!; GET /libros<sesión~"}]} />
+
+## La idea
+
+Recibe un `Handler` y devuelve otro que lo envuelve:
+
+~~~ go registro
+func registrar(sigue http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		inicio := time.Now()
+		sigue.ServeHTTP(w, r)
+		tardo := time.Since(inicio)
+		fmt.Println(r.Method, r.URL.Path, "¿menos de un segundo?", tardo < time.Second)
+	})
+}
+
+func main() {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /hola", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, "hola")
+	})
+	h := registrar(mux) // todas las rutas, de una vez
+	h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/hola", nil))
+}
+~~~
+
+## Que un `panic` no asuste a nadie
+
+Go ya evita que una petición tumbe el servidor, pero corta la conexión sin contestar. Con una capa, contestas 500:
+
+~~~ go recupera
+func recuperar(sigue http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer func() {
+			if v := recover(); v != nil {
+				fmt.Println("panic:", v) // en la vida real, slog.Error
+				http.Error(w, "algo falló", http.StatusInternalServerError)
+			}
+		}()
+		sigue.ServeHTTP(w, r)
+	})
+}
+
+func main() {
+	rota := http.HandlerFunc(func(http.ResponseWriter, *http.Request) { panic("ay") })
+	w := httptest.NewRecorder()
+	recuperar(rota).ServeHTTP(w, httptest.NewRequest("GET", "/", nil))
+	fmt.Println(w.Code)
+}
+~~~
+
+<Tarjetas datos={[["Para todas","registrar(mux)","Registro, tiempos, `panic`"],["Para algunas","conSesion(ruta)","Solo lo privado"]]} />
+
+<Ojo>
+El orden importa: lo de **fuera** ve todo lo de dentro. Pon el registro por fuera, o no verás los 401.
+</Ojo>
+
+## En resumen
+
+- Recibe un `Handler`, devuelve un `Handler`.
+- Llama a `sigue.ServeHTTP`, o contesta y `return`.
+- La primera en entrar es la última en salir.
+@@@ errores-de-una-api | 6
+P: La base de datos falla y tu API contesta con la consulta SQL entera. ¿Quién lo está leyendo?
+R: Por dentro, el error completo al registro. Por fuera, un código y un mensaje sin detalles, siempre con la misma forma.
+E opciones fuera
+? Falla la conexión a la base de datos. ¿Qué ve quien llama?
+* 500 y «algo falló»
+- El texto de `err.Error()`
+- 200 con una lista vacía
++ El detalle va a tu registro.
+! ¿Qué podría aprender un atacante del mensaje?
+E opciones codigo
+? El libro pedido no existe. ¿Qué código?
+* 404
+- 500
+- 200 con `null`
++ Tu programa funciona bien: lo que no está es el libro.
+! ¿De quién es la culpa?
+E laboratorio traduce
+? Completa `estado`: traduce cada error a su código HTTP. Lo desconocido es un 500.
+~~~
+var (
+	ErrNoExiste   = errors.New("no existe")
+	ErrDuplicado  = errors.New("ya existe")
+	ErrSinPermiso = errors.New("sin permiso")
+)
+
+func estado(err error) int {
+	return 0
+}
+
+func main() {
+	fmt.Println(estado(fmt.Errorf("libro 7: %w", ErrNoExiste)))
+	fmt.Println(estado(ErrDuplicado), estado(ErrSinPermiso))
+	fmt.Println(estado(errors.New("disco lleno")))
+}
+~~~
+~~~
+var (
+	ErrNoExiste   = errors.New("no existe")
+	ErrDuplicado  = errors.New("ya existe")
+	ErrSinPermiso = errors.New("sin permiso")
+)
+
+func estado(err error) int {
+	switch {
+	case errors.Is(err, ErrNoExiste):
+		return http.StatusNotFound
+	case errors.Is(err, ErrDuplicado):
+		return http.StatusConflict
+	case errors.Is(err, ErrSinPermiso):
+		return http.StatusForbidden
+	}
+	return http.StatusInternalServerError
+}
+
+func main() {
+	fmt.Println(estado(fmt.Errorf("libro 7: %w", ErrNoExiste)))
+	fmt.Println(estado(ErrDuplicado), estado(ErrSinPermiso))
+	fmt.Println(estado(errors.New("disco lleno")))
+}
+~~~
+= errors\.Is\( => Compara con `errors.Is`: el error puede venir envuelto.
++ Tu lógica no sabe nada de HTTP: solo aquí se traduce.
+! 404, 409, 403 y, por defecto, 500.
+---
+## Míralo
+
+<Flujo etapas={[["Tu lógica","ErrNoExiste"],["Un solo sitio","¿Qué código le toca?"],["Registro","El error completo"],["Respuesta","404 y un mensaje claro"]]} />
+
+## La idea
+
+Go no permite que un `Handler` devuelva error. Con un tipo propio, sí:
+
+~~~ go ruta
+var ErrNoExiste = errors.New("no existe")
+
+type ruta func(w http.ResponseWriter, r *http.Request) error
+
+func (f ruta) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	err := f(w, r)
+	if err == nil {
+		return
+	}
+	codigo, texto := http.StatusInternalServerError, "algo falló"
+	if errors.Is(err, ErrNoExiste) {
+		codigo, texto = http.StatusNotFound, "no existe"
+	}
+	fmt.Println("registro:", r.URL.Path, err) // aquí iría slog
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(codigo)
+	json.NewEncoder(w).Encode(map[string]string{"error": texto})
+}
+
+func verLibro(w http.ResponseWriter, r *http.Request) error {
+	return fmt.Errorf("libro 7: %w", ErrNoExiste)
+}
+
+func main() {
+	w := httptest.NewRecorder()
+	ruta(verLibro).ServeHTTP(w, httptest.NewRequest("GET", "/libros/7", nil))
+	fmt.Print(w.Code, " ", w.Body)
+}
+~~~
+
+Ahora cada ruta hace `return err`, como cualquier función de Go, y se acabaron los `return` olvidados.
+
+## Una forma para todos los errores
+
+Hay un estándar, el RFC 9457, con el tipo `application/problem+json`:
+
+~~~ archivo respuesta.json
+{
+  "title": "Sin existencias",
+  "status": 409,
+  "detail": "Quedan 2 unidades y pediste 5"
+}
+~~~
+
+<Ojo>
+Añade un identificador de la petición al registro **y** a la respuesta. Cuando alguien te lo mande, encontrarás su error al momento.
+</Ojo>
+
+## En resumen
+
+- Dentro, todo el detalle; fuera, **solo lo útil**.
+- Un único sitio traduce errores a códigos.
+- La misma forma en toda la API.
+@@@ plantillas-html-seguras | 5
+P: Alguien se registra con el nombre `<script>robar()</script>`. ¿Qué pasa al mostrarlo?
+R: html/template cambia los caracteres peligrosos según el sitio donde caen. No se ejecuta nada.
+E predice escapa
+~~~
+func main() {
+	t := template.Must(template.New("").Parse("<p>{{.}}</p>"))
+	t.Execute(os.Stdout, "<b>hola</b>")
+}
+~~~
++ Se ve como texto, no como una etiqueta.
+! Cada `<` se convierte en algo que el navegador no interpreta.
+E opciones paquete
+? Hay dos paquetes: `text/template` y `html/template`. ¿Cuál usas para una web?
+* `html/template`
+- `text/template`
+- Da igual
++ Se usan igual, pero el otro no protege.
+! ¿Cuál sabe lo que es una etiqueta?
+E laboratorio lista
+? Completa la plantilla: un `<li>` por producto, y «nada» si la lista está vacía.
+~~~
+var pagina = template.Must(template.New("").Parse(`<ul></ul>
+`))
+
+func main() {
+	pagina.Execute(os.Stdout, []string{"pan", "té & miel"})
+	pagina.Execute(os.Stdout, nil)
+}
+~~~
+~~~
+var pagina = template.Must(template.New("").Parse(`<ul>{{range .}}<li>{{.}}</li>{{else}}nada{{end}}</ul>
+`))
+
+func main() {
+	pagina.Execute(os.Stdout, []string{"pan", "té & miel"})
+	pagina.Execute(os.Stdout, nil)
+}
+~~~
+= \{\{\s*else\s*\}\} => `range` admite un `{{else}}` para la lista vacía.
++ `range` con `else` ahorra un `if`.
+! `{{range .}}<li>{{.}}</li>{{else}}nada{{end}}`.
+---
+## Míralo
+
+<Compara lados={[{n:"Pegando textos",c:"\"<p>\" + nombre + \"</p>\"\n\n<p><script>robar()</script></p>",t:"El navegador **ejecuta** lo que escribió otra persona."},{n:"html/template",c:"<p>{{.Nombre}}</p>\n\n<p>&lt;script&gt;robar()&lt;/script&gt;</p>",t:"Se ve el texto. No pasa nada."}]} />
+
+## La idea
+
+Lo que va entre llaves dobles se rellena con tus datos:
+
+~~~ go perfil
+type Perfil struct {
+	Nombre string
+	Web    string
+	Notas  []int
+}
+
+func main() {
+	t := template.Must(template.New("perfil").Parse(`<h1>{{.Nombre}}</h1>
+<a href="{{.Web}}">web</a>
+{{range .Notas}}<i>{{.}}</i>{{end}}
+`))
+	err := t.Execute(os.Stdout, Perfil{"Ana <3", "javascript:robar()", []int{18, 15}})
+	if err != nil {
+		fmt.Println(err)
+	}
+}
+~~~
+
+Mira el enlace: sabe que está en un `href` y anula la dirección peligrosa.
+
+<Tarjetas datos={[["Un dato","{{.Nombre}}","Un campo"],["Una lista","{{range .Notas}}","Hasta `{{end}}`"],["Una condición","{{if .Web}}","Con `{{else}}`"],["Un trozo común","{{template \"menu\"}}","Cabecera y pie"]]} />
+
+## Dentro del ejecutable
+
+Las plantillas se cargan **al arrancar**, no en cada petición. Con `embed` viajan dentro del programa:
+
+~~~ archivo main.go
+//go:embed plantillas/*.html
+var archivos embed.FS
+
+var paginas = template.Must(template.ParseFS(archivos, "plantillas/*.html"))
+~~~
+
+<Ojo>
+`template.HTML(texto)` apaga la protección. Úsalo solo con HTML que has escrito **tú**.
+</Ojo>
+
+<Ojo>
+Si la plantilla falla a mitad, ya se envió media página. Ejecuta sobre un `bytes.Buffer` y envíalo al final.
+</Ojo>
+
+## En resumen
+
+- `html/template`, nunca `text/template` ni sumar textos.
+- Protege según el sitio: texto, enlace o script.
+- Cárgalas una vez, al arrancar.
+@@@ sesiones-y-autenticacion | 7
+P: La web te recuerda después de entrar. ¿Qué guarda en tu navegador?
+R: Una cookie con un número secreto al azar. En el servidor, ese número apunta a tu sesión. La clave se guarda siempre cifrada con un hash lento.
+E ordena entra
+? Ordena lo que ocurre al entrar.
+1. Llegan el correo y la clave
+2. Se compara la clave con su hash
+3. Se crea un número al azar y se guarda la sesión
+4. Se envía la cookie
+5. La siguiente petición trae la cookie
++ La clave viaja una vez; después, solo la cookie.
+! No hay sesión antes de comprobar la clave.
+E opciones guarda
+? ¿Cómo se guarda una contraseña?
+* Con un hash lento: bcrypt o argon2
+- Tal cual
+- Con SHA-256
++ SHA-256 es demasiado **rápido**: se prueban miles de millones por segundo.
+! Si roban la base de datos, ¿qué quieres que encuentren?
+E opciones httponly
+? ¿Qué evita `HttpOnly` en la cookie?
+* Que un script de la página la lea
+- Que caduque
+- Que se use en HTTPS
++ Así, un script colado no puede robar la sesión.
+! ¿Quién, además del navegador, podría leerla?
+E laboratorio sesiones
+? Completa `Quien`: devuelve la persona de la cookie `sesion`, o `false` si no hay cookie, no existe o caducó.
+~~~
+type Sesion struct {
+	Correo string
+	Fin    time.Time
+}
+
+type Sesiones struct {
+	mu    sync.Mutex
+	datos map[string]Sesion
+}
+
+func (s *Sesiones) Quien(r *http.Request, ahora time.Time) (string, bool) {
+	return "", false
+}
+
+func main() {
+	ahora := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	s := &Sesiones{datos: map[string]Sesion{
+		"abc": {"ana@ejemplo.com", ahora.Add(time.Hour)},
+		"vie": {"leo@ejemplo.com", ahora.Add(-time.Hour)},
+	}}
+	for _, valor := range []string{"abc", "vie", "nada", ""} {
+		r := httptest.NewRequest("GET", "/", nil)
+		if valor != "" {
+			r.AddCookie(&http.Cookie{Name: "sesion", Value: valor})
+		}
+		fmt.Println(s.Quien(r, ahora))
+	}
+}
+~~~
+~~~
+type Sesion struct {
+	Correo string
+	Fin    time.Time
+}
+
+type Sesiones struct {
+	mu    sync.Mutex
+	datos map[string]Sesion
+}
+
+func (s *Sesiones) Quien(r *http.Request, ahora time.Time) (string, bool) {
+	c, err := r.Cookie("sesion")
+	if err != nil {
+		return "", false
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	ses, ok := s.datos[c.Value]
+	if !ok || ahora.After(ses.Fin) {
+		return "", false
+	}
+	return ses.Correo, true
+}
+
+func main() {
+	ahora := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	s := &Sesiones{datos: map[string]Sesion{
+		"abc": {"ana@ejemplo.com", ahora.Add(time.Hour)},
+		"vie": {"leo@ejemplo.com", ahora.Add(-time.Hour)},
+	}}
+	for _, valor := range []string{"abc", "vie", "nada", ""} {
+		r := httptest.NewRequest("GET", "/", nil)
+		if valor != "" {
+			r.AddCookie(&http.Cookie{Name: "sesion", Value: valor})
+		}
+		fmt.Println(s.Quien(r, ahora))
+	}
+}
+~~~
+= \.Cookie\( => Lee la cookie con `r.Cookie("sesion")`.
+= Lock\(\) => Muchas peticiones a la vez: protege el mapa.
++ Pasar `ahora` como argumento hace fácil probar la caducidad.
+! `r.Cookie`, luego el mapa con el candado, y al final `ahora.After(ses.Fin)`.
+---
+## Míralo
+
+<Charla entre={["Navegador","Servidor"]} pasos={[{t:"Entras con tu correo y tu clave.",m:"0>1 POST /entrar"},{t:"El servidor compara el hash y crea una sesión.",m:"1: sesión 9f3k… = Ana"},{t:"Manda el número en una **cookie**.",m:"1>0 Set-Cookie: sesion=9f3k…"},{t:"El navegador la devuelve sola en cada petición.",m:"0>1 GET /cuenta (sesion=9f3k…)"},{t:"El servidor busca el número y sabe quién eres.",m:"1>0 200 Hola, Ana"}]} />
+
+## La cookie
+
+~~~ go cookie
+func nueva() *http.Cookie {
+	return &http.Cookie{
+		Name:     "sesion",
+		Value:    rand.Text(), // al azar, imposible de adivinar
+		Path:     "/",
+		MaxAge:   7 * 24 * 3600,
+		HttpOnly: true,                 // los scripts no la ven
+		Secure:   true,                 // solo por HTTPS
+		SameSite: http.SameSiteLaxMode, // otras webs no la usan
+	}
+}
+
+func main() {
+	c := nueva()
+	fmt.Println(len(c.Value) >= 26, c.HttpOnly, c.Secure)
+}
+~~~
+
+## La clave
+
+Nunca se guarda. Se guarda un **hash**: una huella de la que no se puede volver atrás.
+
+~~~ go clave
+func main() {
+	hash, err := bcrypt.GenerateFromPassword([]byte("mi clave larga"), bcrypt.DefaultCost)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	fmt.Println(bcrypt.CompareHashAndPassword(hash, []byte("mi clave larga")) == nil)
+	fmt.Println(bcrypt.CompareHashAndPassword(hash, []byte("otra")) == nil)
+}
+~~~
+
+<Compara lados={[{n:"Sesión en el servidor",c:"cookie → número → tabla",t:"Se puede cerrar al momento. Empieza por aquí."},{n:"Token firmado (JWT)",c:"cookie → datos firmados",t:"No hay que consultar nada, pero no se puede anular antes de que caduque."}]} />
+
+<Ojo>
+Al fallar, contesta lo mismo si el correo no existe que si la clave está mal: «correo o clave incorrectos». Y limita los intentos.
+</Ojo>
+
+<Ojo>
+Crea un número **nuevo** al entrar y bórralo del servidor al salir. Borrar solo la cookie no cierra la sesión.
+</Ojo>
+
+## En resumen
+
+- La cookie lleva un número al azar; los datos, en el servidor.
+- `HttpOnly`, `Secure` y `SameSite`, siempre.
+- Claves con bcrypt o argon2, **nunca** tal cual.
+@@@ cors-y-proteccion-entre-origenes | 6
+P: Tu web funciona, pero al llamar a la API desde otro dominio el navegador la bloquea. ¿Quién tiene la culpa?
+R: El navegador protege a las personas. CORS da permiso para leer desde otro origen; CrossOriginProtection impide que otra web actúe en tu nombre.
+E opciones quien
+? ¿Quién aplica las reglas de CORS?
+* El navegador
+- Tu servidor
+- El cortafuegos
++ Por eso con `curl` siempre funciona.
+! ¿Dónde aparece el mensaje de error?
+E opciones asterisco
+? Tu API usa cookies. ¿Sirve `Access-Control-Allow-Origin: *`?
+* No: hay que decir el origen exacto
+- Sí, es lo mejor
+- Solo con `POST`
++ Con cookies, el navegador rechaza el asterisco.
+! ¿Quieres que **cualquier** web lea los datos de quien ha entrado?
+E predice csrf
+~~~
+func main() {
+	fin := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "ok") })
+	h := http.NewCrossOriginProtection().Handler(fin)
+	for _, sitio := range []string{"same-origin", "cross-site"} {
+		r := httptest.NewRequest("POST", "/pagar", nil)
+		r.Header.Set("Sec-Fetch-Site", sitio)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		fmt.Print(w.Code, " ")
+	}
+}
+~~~
++ El `POST` que viene de otra web se rechaza con 403.
+! Uno viene de tu propia página y el otro, de una ajena.
+E laboratorio permitir
+? Completa `cors`: si el `Origin` está en la lista, repítelo en `Access-Control-Allow-Origin`.
+~~~
+func cors(permitidos []string, sigue http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Add("Vary", "Origin")
+		sigue.ServeHTTP(w, r)
+	})
+}
+
+func main() {
+	fin := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {})
+	h := cors([]string{"https://tienda.com"}, fin)
+	for _, o := range []string{"https://tienda.com", "https://mala.com"} {
+		r := httptest.NewRequest("GET", "/", nil)
+		r.Header.Set("Origin", o)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		fmt.Printf("%q\n", w.Header().Get("Access-Control-Allow-Origin"))
+	}
+}
+~~~
+~~~
+func cors(permitidos []string, sigue http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Add("Vary", "Origin")
+		if o := r.Header.Get("Origin"); slices.Contains(permitidos, o) {
+			w.Header().Set("Access-Control-Allow-Origin", o)
+		}
+		sigue.ServeHTTP(w, r)
+	})
+}
+
+func main() {
+	fin := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {})
+	h := cors([]string{"https://tienda.com"}, fin)
+	for _, o := range []string{"https://tienda.com", "https://mala.com"} {
+		r := httptest.NewRequest("GET", "/", nil)
+		r.Header.Set("Origin", o)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		fmt.Printf("%q\n", w.Header().Get("Access-Control-Allow-Origin"))
+	}
+}
+~~~
+= slices\.Contains\( => Comprueba la lista con `slices.Contains`.
++ Una lista cerrada, sin asteriscos ni «que termine en».
+! `if o := r.Header.Get("Origin"); slices.Contains(permitidos, o)`.
+---
+## Míralo
+
+<Charla entre={["mala.com","Navegador","banco.com"]} pasos={[{t:"Ana tiene abierta su cuenta y visita otra web.",m:"0>1 una página con trampa"},{t:"La trampa envía un formulario al banco **desde el navegador de Ana**.",m:"1>2 POST /transferir (Sec-Fetch-Site: cross-site)"},{t:"El navegador dice de dónde viene. El banco lo mira y se niega.",m:"2>1 403!"}]} />
+
+Ese ataque se llama **CSRF**.
+
+## Que no actúen en tu nombre
+
+Desde Go 1.25 viene hecho. Envuelve todo tu servidor:
+
+~~~ go protege
+func main() {
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /transferir", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, "hecho")
+	})
+	h := http.NewCrossOriginProtection().Handler(mux)
+
+	r := httptest.NewRequest("POST", "https://banco.com/transferir", nil)
+	r.Header.Set("Origin", "https://mala.com")
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	fmt.Println(w.Code)
+}
+~~~
+
+No necesita códigos ocultos en los formularios. `GET` siempre pasa: por eso un `GET` **nunca** debe cambiar nada.
+
+## Que otra web pueda leer
+
+Por defecto, `tienda.com` no puede leer lo que contesta `api.com`. **CORS** son las cabeceras que lo permiten:
+
+<Tarjetas datos={[["Quién","Access-Control-Allow-Origin","`https://tienda.com`"],["Qué métodos","Access-Control-Allow-Methods","`GET, POST`"],["Con cookies","Access-Control-Allow-Credentials","`true`"]]} />
+
+Antes de un `PUT` o un JSON, el navegador pregunta con `OPTIONS`. Contéstale con esas cabeceras y un 204.
+
+<Ojo>
+CORS **abre** una puerta; no protege tu API. Quien no use un navegador se lo salta: comprueba siempre la sesión.
+</Ojo>
+
+## En resumen
+
+- `CrossOriginProtection`: nadie actúa por ti.
+- CORS: quién puede **leer** desde otro origen.
+- Una lista exacta, nunca `*` con cookies.
+@@@ tiempos-limite-y-cierre-ordenado | 6
+P: Alguien abre mil conexiones y no envía nada. ¿Cuánto espera tu servidor?
+R: Sin límites, para siempre. Un http.Server con tiempos máximos se protege, y Shutdown termina lo empezado antes de cerrar.
+E opciones defecto
+? ¿Qué límite de tiempo pone `http.ListenAndServe` por su cuenta?
+* Ninguno
+- 30 segundos
+- 1 minuto
++ Por eso en producción se crea un `http.Server`.
+! Es cómodo para aprender. ¿Y para producción?
+E ordena apaga
+? Ordena un cierre ordenado.
+1. Llega la señal de parar
+2. `Shutdown` deja de aceptar conexiones
+3. Terminan las peticiones en curso
+4. Se cierra la base de datos
+5. Acaba `main`
++ La base de datos, después: las últimas peticiones aún la usan.
+! ¿Qué necesitan las peticiones que aún están en marcha?
+E opciones cerrado
+? Tras `Shutdown`, `ListenAndServe` devuelve `http.ErrServerClosed`. ¿Es un fallo?
+* No: significa que se cerró como pediste
+- Sí, hay que reiniciar
+- Sí, el puerto está ocupado
++ Compáralo con `errors.Is` y sigue.
+! ¿Quién pidió cerrar?
+---
+## Míralo
+
+<Charla entre={["Persona","Servidor","Sistema"]} pasos={[{t:"Hay una petición a medias.",m:"0>1 POST /pedido"},{t:"El sistema pide parar: hay versión nueva.",m:"2>1 SIGTERM"},{t:"El servidor deja de **aceptar**, pero acaba lo empezado.",m:"1: guarda el pedido"},{t:"La persona recibe su respuesta. No se entera de nada.",m:"1>0 201 creado"},{t:"Ahora sí, se cierra.",m:"1>2 código 0"}]} />
+
+## La idea
+
+~~~ archivo main.go
+func main() {
+	ctx, parar := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer parar()
+
+	srv := &http.Server{
+		Addr:              ":8080",
+		Handler:           rutas(),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       2 * time.Minute,
+	}
+	go func() {
+		if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+			slog.Error("el servidor falló", "error", err)
+			parar()
+		}
+	}()
+
+	<-ctx.Done() // hasta Ctrl+C o SIGTERM
+	fin, cancelar := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancelar()
+	if err := srv.Shutdown(fin); err != nil {
+		slog.Error("no dio tiempo", "error", err)
+	}
+}
+~~~
+
+<Tarjetas datos={[["Cabeceras","ReadHeaderTimeout","El imprescindible"],["Toda la petición","ReadTimeout","Cuerpo incluido"],["La respuesta","WriteTimeout","Más que tu ruta más lenta"],["Sin hacer nada","IdleTimeout","Conexión abierta y quieta"]]} />
+
+## Míralo terminar
+
+~~~ go cierre
+func main() {
+	empezo := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		close(empezo)
+		time.Sleep(30 * time.Millisecond) // trabajo a medias
+		fmt.Fprint(w, "pedido guardado")
+	}))
+	respuesta := make(chan string)
+	go func() {
+		resp, err := http.Get(srv.URL)
+		if err != nil {
+			respuesta <- err.Error()
+			return
+		}
+		defer resp.Body.Close()
+		b, _ := io.ReadAll(resp.Body)
+		respuesta <- string(b)
+	}()
+
+	<-empezo
+	go srv.Config.Shutdown(context.Background()) // pedimos cerrar a mitad
+	fmt.Println(<-respuesta)
+}
+~~~
+
+<Ojo>
+`r.Context()` se cancela si la persona se va. Pásalo a tus consultas y dejarán de trabajar para nadie.
+</Ojo>
+
+<Ojo>
+`WriteTimeout` corta también las respuestas largas, como los eventos del servidor. Ahí se cambia por petición con `http.NewResponseController`.
+</Ojo>
+
+## En resumen
+
+- En producción, `http.Server` con **límites**.
+- `Shutdown` deja terminar lo empezado.
+- `r.Context()` a todo lo que espere.
+@@@ consumir-otras-apis | 6
+P: Tu tienda pregunta el precio del dólar a otra web, y esa web se cuelga. ¿Tu tienda también?
+R: Un http.Client propio con límite de tiempo, el contexto de la petición, y mirar el código antes de leer.
+E opciones cliente
+? ¿Qué tiene de malo `http.Get(url)` en un servidor?
+* No tiene límite de tiempo
+- No funciona con HTTPS
+- Es más lento
++ Puede esperar para siempre, con tu petición detrás.
+! Usa el cliente por defecto. ¿Cuánto espera?
+E opciones cuatro
+? La otra API contesta 404. ¿Qué vale `err`?
+* `nil`: hubo respuesta
+- Un error
+- `io.EOF`
++ El código se mira aparte, en `resp.StatusCode`.
+! ¿Falló la comunicación?
+E detective cuerpo
+? Este cliente acaba sin conexiones libres. Toca la línea tras la que falta algo.
+~~~
+func estado(direccion string) (int, error) {
+	resp, err := http.Get(direccion)
+	if err != nil {
+		return 0, err
+	}
+	return resp.StatusCode, nil //!
+}
+
+func main() {
+	s := httptest.NewServer(http.NotFoundHandler())
+	defer s.Close()
+	fmt.Println(estado(s.URL))
+}
+~~~
++ Falta `defer resp.Body.Close()` antes. Sin cerrar, la conexión no se reutiliza.
+! ¿Qué hay que cerrar siempre, aunque no lo leas?
+E laboratorio dolar
+? Completa `pedir`: usa `ctx`, cierra el cuerpo y, si el código no es 200, devuelve `fmt.Errorf("código %d", …)`.
+~~~
+func pedir(ctx context.Context, direccion string) (float64, error) {
+	r, err := http.NewRequestWithContext(ctx, "GET", direccion, nil)
+	if err != nil {
+		return 0, err
+	}
+	resp, err := http.DefaultClient.Do(r)
+	if err != nil {
+		return 0, err
+	}
+	defer resp.Body.Close()
+	var d struct{ Precio float64 }
+	return d.Precio, nil
+}
+
+func main() {
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/dolar" {
+			http.NotFound(w, r)
+			return
+		}
+		fmt.Fprint(w, `{"precio": 3.75}`)
+	}))
+	defer s.Close()
+	fmt.Println(pedir(context.Background(), s.URL+"/dolar"))
+	fmt.Println(pedir(context.Background(), s.URL+"/euro"))
+}
+~~~
+~~~
+func pedir(ctx context.Context, direccion string) (float64, error) {
+	r, err := http.NewRequestWithContext(ctx, "GET", direccion, nil)
+	if err != nil {
+		return 0, err
+	}
+	resp, err := http.DefaultClient.Do(r)
+	if err != nil {
+		return 0, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return 0, fmt.Errorf("código %d", resp.StatusCode)
+	}
+	var d struct{ Precio float64 }
+	if err := json.NewDecoder(resp.Body).Decode(&d); err != nil {
+		return 0, err
+	}
+	return d.Precio, nil
+}
+
+func main() {
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/dolar" {
+			http.NotFound(w, r)
+			return
+		}
+		fmt.Fprint(w, `{"precio": 3.75}`)
+	}))
+	defer s.Close()
+	fmt.Println(pedir(context.Background(), s.URL+"/dolar"))
+	fmt.Println(pedir(context.Background(), s.URL+"/euro"))
+}
+~~~
+= StatusCode => Mira `resp.StatusCode` antes de leer.
++ Si no miraras el código, un 404 te daría precio **0**.
+! Compara con `http.StatusOK` y luego decodifica en `&d`.
+---
+## Míralo
+
+<Flujo etapas={[["Preparar","NewRequestWithContext"],["Enviar","cliente.Do"],["¿err?","Ni siquiera contestó"],["¿Código?","Contestó, pero ¿bien?"],["Leer","Decode y Close"]]} />
+
+## La idea
+
+Un cliente para todo el programa, con límite. Reutiliza las conexiones y lo pueden usar muchas goroutines:
+
+~~~ go cambio
+type Cambio struct {
+	Moneda string  `json:"moneda"`
+	Precio float64 `json:"precio"`
+}
+
+var cliente = &http.Client{Timeout: 5 * time.Second}
+
+func pedir(ctx context.Context, direccion string) (Cambio, error) {
+	var c Cambio
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, direccion, nil)
+	if err != nil {
+		return c, err
+	}
+	resp, err := cliente.Do(req)
+	if err != nil {
+		return c, fmt.Errorf("pedir cambio: %w", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return c, fmt.Errorf("pedir cambio: contestó %s", resp.Status)
+	}
+	err = json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&c)
+	return c, err
+}
+
+func main() {
+	falsa := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `{"moneda":"USD","precio":3.75}`)
+	}))
+	defer falsa.Close()
+	fmt.Println(pedir(context.Background(), falsa.URL))
+}
+~~~
+
+## Reintentar, con cabeza
+
+<Camino variable="falló con" valores={["sin conexión","503","429","400","404"]} ramas={[["Pasajero","Reintenta: 1 s, 2 s, 4 s… con algo de azar",[0,1]],["Vas muy rápido","Espera lo que diga `Retry-After`",[2]],["Lo pediste mal","No reintentes: saldrá igual",[3,4]]]} />
+
+<Ojo>
+Reintenta solo lo que se pueda repetir sin daño. Un `POST /pagar` repetido puede cobrar dos veces.
+</Ojo>
+
+## En resumen
+
+- Un `http.Client` con `Timeout`, para todos.
+- `defer resp.Body.Close()` siempre.
+- `err` es «no contestó»; el **código** se mira aparte.
+@@@ eventos-del-servidor-sse | 5
+P: Quieres que la página se entere sola de que el pedido salió. ¿Tiene que preguntar cada segundo?
+R: Con SSE, el servidor deja abierta la respuesta y va escribiendo líneas. El navegador las recibe al momento.
+E opciones direccion
+? ¿Quién puede enviar mensajes por SSE?
+* Solo el servidor
+- Los dos
+- Solo el navegador
++ Si necesitas ida y vuelta, WebSockets: la sección 28.
+! Es una respuesta que no se acaba.
+E opciones flush
+? Escribes el evento y no llega hasta mucho después. ¿Qué falta?
+* `Flush`, para enviarlo ya
+- Otra goroutine
+- Un `return`
++ Sin él, Go junta datos antes de enviar.
+! Igual que con `bufio.Writer`.
+E detective linea
+? El navegador nunca recibe el evento completo. Toca la línea que lo escribe mal.
+~~~
+func main() {
+	w := httptest.NewRecorder()
+	w.Header().Set("Content-Type", "text/event-stream")
+	fmt.Fprint(w, "event: precio\n")
+	fmt.Fprint(w, "data: 30\n") //!
+	fmt.Printf("%q\n", w.Body.String())
+}
+~~~
++ Cada evento termina con una línea **vacía**: `"data: 30\n\n"`.
+! ¿Cómo sabe el navegador que el evento acabó?
+---
+## Míralo
+
+<Charla entre={["Navegador","Servidor"]} pasos={[{t:"El navegador abre **una** petición normal.",m:"0>1 GET /avisos"},{t:"El servidor contesta, pero no termina.",m:"1>0 200 text/event-stream"},{t:"Cuando pasa algo, escribe unas líneas.",m:"1>0 data: preparando"},{t:"Y otra vez, por la misma respuesta.",m:"1>0 data: en camino"},{t:"Si se corta, el navegador vuelve a llamar **solo**.",m:"0>1 GET /avisos"}]} />
+
+## La idea
+
+~~~ go avisos
+func avisos(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-cache")
+	control := http.NewResponseController(w)
+
+	for _, estado := range []string{"preparando", "en camino", "entregado"} {
+		if r.Context().Err() != nil {
+			return // cerró la página
+		}
+		fmt.Fprintf(w, "data: %s\n\n", estado)
+		if err := control.Flush(); err != nil { // que salga ya
+			return
+		}
+	}
+}
+
+func main() {
+	s := httptest.NewServer(http.HandlerFunc(avisos))
+	defer s.Close()
+	resp, err := http.Get(s.URL)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	defer resp.Body.Close()
+	lineas := bufio.NewScanner(resp.Body)
+	for lineas.Scan() {
+		if dato, ok := strings.CutPrefix(lineas.Text(), "data: "); ok {
+			fmt.Println("llegó:", dato)
+		}
+	}
+}
+~~~
+
+En la página, tres líneas de JavaScript y ninguna librería:
+
+~~~ archivo pagina.js
+const avisos = new EventSource('/avisos');
+avisos.onmessage = (e) => { estado.textContent = e.data; };
+~~~
+
+<Tarjetas datos={[["El dato","data: …","Una línea vacía lo termina"],["Un nombre","event: precio","Para distinguir tipos"],["Un número","id: 42","Al reconectar llega en `Last-Event-ID`"]]} />
+
+<Ojo>
+La función termina cuando se va la persona: mira `r.Context()`. Si no, tendrás una fuga por cada pestaña cerrada.
+</Ojo>
+
+<Ojo>
+Manda un comentario `: sigo aquí` cada 15 segundos. Muchos servidores intermedios cortan las conexiones calladas.
+</Ojo>
+
+## En resumen
+
+- Una respuesta que **no termina**, en una dirección.
+- `data: …` y una línea vacía; luego `Flush`.
+- El navegador se reconecta solo.
+@@@ sockets-tcp-por-debajo-de-http | 6
+P: ¿Qué hay debajo de una página web, de una base de datos y de un juego en línea?
+R: Una conexión TCP: un tubo de bytes entre dos programas. En Go es un net.Conn, que lee y escribe como un archivo.
+E opciones tubo
+? Envías «hola» y «mundo» en dos `Write`. ¿Qué puede recibir el otro en un `Read`?
+* «holamundo», «ho»… cualquier corte
+- Siempre «hola» y luego «mundo»
+- Solo «mundo»
++ TCP es un chorro de bytes: los límites los pones tú.
+! ¿Sabe TCP dónde acaba un mensaje?
+E ordena servidor
+? Ordena un servidor TCP.
+1. `net.Listen` abre el puerto
+2. `Accept` espera a alguien
+3. `go atender(conexion)`
+4. Vuelve a `Accept`
++ La goroutine deja libre el bucle para la siguiente persona.
+! Primero se abre la puerta; luego se espera.
+E laboratorio eco
+? Completa `atender`: devuelve cada línea en mayúsculas y termina con «adiós».
+~~~
+func atender(c net.Conn) {
+	defer c.Close()
+	s := bufio.NewScanner(c)
+	for s.Scan() {
+		fmt.Fprintln(c, s.Text())
+	}
+}
+
+func main() {
+	aqui, alla := net.Pipe() // dos extremos, sin red
+	go atender(alla)
+	r := bufio.NewReader(aqui)
+	for _, t := range []string{"hola", "go", "adiós"} {
+		fmt.Fprintln(aqui, t)
+		linea, err := r.ReadString('\n')
+		fmt.Printf("%q %v\n", linea, err)
+	}
+}
+~~~
+~~~
+func atender(c net.Conn) {
+	defer c.Close()
+	s := bufio.NewScanner(c)
+	for s.Scan() {
+		if s.Text() == "adiós" {
+			return
+		}
+		fmt.Fprintln(c, strings.ToUpper(s.Text()))
+	}
+}
+
+func main() {
+	aqui, alla := net.Pipe() // dos extremos, sin red
+	go atender(alla)
+	r := bufio.NewReader(aqui)
+	for _, t := range []string{"hola", "go", "adiós"} {
+		fmt.Fprintln(aqui, t)
+		linea, err := r.ReadString('\n')
+		fmt.Printf("%q %v\n", linea, err)
+	}
+}
+~~~
++ `EOF`: el otro lado colgó.
+! Si el texto es «adiós», `return`: el `defer` cierra la conexión.
+---
+## Míralo
+
+<Arbol titulo="Lo que hay debajo" pasos={[{t:"Una página usa HTTP.",n:"tu página*; HTTP<tu página; TCP<HTTP; IP<TCP"},{t:"HTTP es **texto** con unas reglas: `GET /hola HTTP/1.1`.",n:"tu página; HTTP<tu página*; TCP<HTTP; IP<TCP"},{t:"TCP lleva los bytes en orden y sin perder ninguno.",n:"tu página; HTTP<tu página; TCP<HTTP*; IP<TCP"},{t:"IP encuentra el camino hasta la otra máquina.",n:"tu página; HTTP<tu página; TCP<HTTP; IP<TCP*"}]} />
+
+## La idea
+
+Un `net.Conn` es un `io.Reader` y un `io.Writer`. Todo lo que ya sabes de archivos sirve aquí:
+
+~~~ go saluda
+func atender(c net.Conn) {
+	defer c.Close()
+	c.SetDeadline(time.Now().Add(5 * time.Second)) // que nadie se quede colgado
+	nombre, err := bufio.NewReader(c).ReadString('\n')
+	if err != nil {
+		return
+	}
+	fmt.Fprintf(c, "Hola, %s", nombre)
+}
+
+func main() {
+	puerta, err := net.Listen("tcp", "127.0.0.1:0") // 0: el puerto libre que sea
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	defer puerta.Close()
+	go func() {
+		for {
+			c, err := puerta.Accept()
+			if err != nil {
+				return // puerta cerrada
+			}
+			go atender(c)
+		}
+	}()
+
+	c, err := net.Dial("tcp", puerta.Addr().String())
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	defer c.Close()
+	fmt.Fprintln(c, "Ana")
+	respuesta, _ := bufio.NewReader(c).ReadString('\n')
+	fmt.Print(respuesta)
+}
+~~~
+
+## HTTP a mano
+
+Sin `net/http`, solo escribiendo las líneas:
+
+~~~ go amano
+func main() {
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, "hola")
+	}))
+	defer s.Close()
+	c, err := net.Dial("tcp", s.Listener.Addr().String())
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	defer c.Close()
+	fmt.Fprint(c, "GET / HTTP/1.1\r\nHost: ejemplo\r\nConnection: close\r\n\r\n")
+	primera, _ := bufio.NewReader(c).ReadString('\n')
+	fmt.Print(primera)
+}
+~~~
+
+<Ojo>
+TCP no sabe dónde acaba un mensaje. Ponle un final: un salto de línea, o el tamaño por delante.
+</Ojo>
+
+## En resumen
+
+- `Listen`, `Accept` y una goroutine por conexión.
+- `net.Conn` se lee y se escribe como un archivo.
+- Siempre con `SetDeadline`.
+@@@ reto | 18
+P: Una API de notas entera: crear, leer, borrar, validar y contestar errores. ¿La escribes?
+R: Reto de la sección: rutas, JSON, validación, un middleware y datos seguros entre goroutines.
+A handler
+? ¿En qué orden se escribe una respuesta?
+* Cabeceras, código y cuerpo
+- Cuerpo, código y cabeceras
+- Da igual
++ Al escribir el cuerpo, lo demás ya salió.
+A middleware
+? ¿Qué recibe y qué devuelve un middleware?
+* Un `Handler`, y otro `Handler`
+- Una petición, y una respuesta
+- Un texto
++ Por eso se encadenan.
+A errores-de-una-api
+? ¿Dónde va el detalle de un error interno?
+* Al registro
+- A la respuesta
+- A ningún sitio
++ Fuera, solo lo útil.
+A consumir-otras-apis
+? ¿Qué debe llevar siempre un `http.Client`?
+* Un límite de tiempo
+- Una clave
+- Un `Mutex`
++ Sin él, puede esperar para siempre.
+E predice orden
+~~~
+func main() {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "inicio") })
+	mux.HandleFunc("GET /{pagina}", func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, r.PathValue("pagina")) })
+	for _, ruta := range []string{"/", "/ayuda", "/a/b"} {
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, httptest.NewRequest("GET", ruta, nil))
+		fmt.Print(w.Code, " ")
+	}
+}
+~~~
++ `{pagina}` es un solo trozo: `/a/b` tiene dos.
+! ¿Cuántos trozos admite `{pagina}`?
+E detective return
+? Con un JSON roto se contesta 400 **y** se guarda la nota. Toca la línea tras la que falta algo.
+~~~
+func crear(w http.ResponseWriter, r *http.Request) {
+	var texto string
+	if err := json.NewDecoder(r.Body).Decode(&texto); err != nil {
+		http.Error(w, "JSON no válido", http.StatusBadRequest) //!
+	}
+	fmt.Printf("guardo %q\n", texto)
+}
+
+func main() {
+	w := httptest.NewRecorder()
+	crear(w, httptest.NewRequest("POST", "/", strings.NewReader("roto")))
+	fmt.Println(w.Code)
+}
+~~~
++ `http.Error` no detiene la función: falta `return`.
+! Después de avisar del error, ¿qué debería pasar?
+E laboratorio notas
+? Completa la API: `POST /notas` crea (201, o 422 si el texto está vacío), `GET /notas/{id}` la devuelve, y si no existe, 404.
+~~~
+type Nota struct {
+	ID    int    `json:"id"`
+	Texto string `json:"texto"`
+}
+
+type API struct {
+	mu    sync.Mutex
+	notas []Nota
+}
+
+func (a *API) Rutas() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /notas", a.crear)
+	mux.HandleFunc("GET /notas/{id}", a.ver)
+	return mux
+}
+
+func (a *API) crear(w http.ResponseWriter, r *http.Request) {
+}
+
+func (a *API) ver(w http.ResponseWriter, r *http.Request) {
+}
+
+func main() {
+	h := (&API{}).Rutas()
+	pide := func(metodo, ruta, cuerpo string) {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest(metodo, ruta, strings.NewReader(cuerpo)))
+		fmt.Println(w.Code, strings.TrimSpace(w.Body.String()))
+	}
+	pide("POST", "/notas", `{"texto":"comprar pan"}`)
+	pide("POST", "/notas", `{"texto":" "}`)
+	pide("GET", "/notas/1", "")
+	pide("GET", "/notas/9", "")
+}
+~~~
+~~~
+type Nota struct {
+	ID    int    `json:"id"`
+	Texto string `json:"texto"`
+}
+
+type API struct {
+	mu    sync.Mutex
+	notas []Nota
+}
+
+func (a *API) Rutas() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /notas", a.crear)
+	mux.HandleFunc("GET /notas/{id}", a.ver)
+	return mux
+}
+
+func (a *API) crear(w http.ResponseWriter, r *http.Request) {
+	var n Nota
+	if err := json.NewDecoder(r.Body).Decode(&n); err != nil {
+		http.Error(w, "JSON no válido", http.StatusBadRequest)
+		return
+	}
+	if strings.TrimSpace(n.Texto) == "" {
+		http.Error(w, "falta el texto", http.StatusUnprocessableEntity)
+		return
+	}
+	a.mu.Lock()
+	n.ID = len(a.notas) + 1
+	a.notas = append(a.notas, n)
+	a.mu.Unlock()
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	json.NewEncoder(w).Encode(n)
+}
+
+func (a *API) ver(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.Atoi(r.PathValue("id"))
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if err != nil || id < 1 || id > len(a.notas) {
+		http.Error(w, "no existe", http.StatusNotFound)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(a.notas[id-1])
+}
+
+func main() {
+	h := (&API{}).Rutas()
+	pide := func(metodo, ruta, cuerpo string) {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest(metodo, ruta, strings.NewReader(cuerpo)))
+		fmt.Println(w.Code, strings.TrimSpace(w.Body.String()))
+	}
+	pide("POST", "/notas", `{"texto":"comprar pan"}`)
+	pide("POST", "/notas", `{"texto":" "}`)
+	pide("GET", "/notas/1", "")
+	pide("GET", "/notas/9", "")
+}
+~~~
+= Lock\(\) => Varias peticiones a la vez: usa el candado.
+= PathValue\( => Lee el número con `r.PathValue("id")`.
++ Una API completa, sin instalar nada.
+! Los avisos exactos son «falta el texto» y «no existe», con `http.Error` y `return`.
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["Rutas","Método y {id}"],["Decode","Y validar"],["Mutex","Al tocar la lista"],["Código","201, 404 o 422"],["Encode","La respuesta"]]} />

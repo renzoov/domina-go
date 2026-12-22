@@ -1,0 +1,34 @@
+---
+minutos: 5
+pregunta: "Cuatro formas de hablar. ¿Cuál pones en tu próximo proyecto?"
+resumen: "Empieza con REST. Cambia solo donde algo te moleste de verdad, y combina: no hay que elegir una para todo."
+ejercicios:
+  - {"tipo":"opciones","id":"primera","opciones":["REST","gRPC y GraphQL","WebSockets para todo"],"enunciado":"Proyecto nuevo, dos personas, una web y cuatro pantallas. ¿Qué eliges?","correcta":0,"bien":"Lo sencillo llega muy lejos.","mal":"¿Qué problema tienes hoy?"}
+  - {"tipo":"opciones","id":"chat","opciones":["Solo el chat: un WebSocket al lado","Todo a WebSockets","Todo a gRPC"],"enunciado":"Tu tienda con REST añade un chat de ayuda. ¿Qué cambias?","correcta":0,"bien":"Conviven en el mismo servidor.","mal":"¿Le pasa algo malo al resto?"}
+  - {"tipo":"opciones","id":"interno","opciones":["gRPC","GraphQL","Correos"],"enunciado":"Doce servicios internos en tres lenguajes que se llaman sin parar. ¿Qué encaja?","correcta":0,"bien":"Un contrato común y código generado para cada uno.","mal":"¿Dónde controlas los dos extremos?"}
+---
+## Míralo
+
+<Camino variable="lo que necesitas" valores={["una API clara para cualquiera","muchas pantallas que piden cosas distintas","avisos en directo en los dos sentidos","servicios propios que se llaman mucho"]} ramas={[["REST","`curl`, caché y todo el mundo la conoce",[0]],["GraphQL","Cada pantalla elige sus campos",[1]],["WebSocket","Una conexión abierta",[2]],["gRPC","Contrato y mensajes pequeños",[3]]]} />
+
+## Cara a cara
+
+<Tarjetas datos={[["REST","para casi todo","Lo pagas con viajes de más"],["GraphQL","para muchas pantallas","Lo pagas en el servidor"],["WebSocket","para lo que pasa ahora","Lo pagas al crecer"],["gRPC","para tus servicios","Lo pagas al mirar dentro"]]} />
+
+## Suelen ir juntas
+
+<Arbol titulo="Una tienda de verdad" pasos={[{t:"La web y el móvil hablan REST o GraphQL.",n:"entrada; web|REST<entrada*; móvil|GraphQL<entrada*; pedidos<entrada; inventario<pedidos; chat<entrada"},{t:"El chat, un WebSocket.",n:"entrada; web<entrada; móvil<entrada; pedidos<entrada; inventario<pedidos; chat|WebSocket<entrada*"},{t:"Y por dentro, gRPC.",n:"entrada; web<entrada; móvil<entrada; pedidos|gRPC<entrada*; inventario|gRPC<pedidos*; chat<entrada"}]} />
+
+Lo importante es que tu **código de negocio** no sepa por dónde le llaman:
+
+<Archivo nombre={"tienda.go"} texto={"// La regla vive aquí, y no conoce ni HTTP ni gRPC\nfunc (t *Tienda) Comprar(ctx context.Context, p Pedido) (Recibo, error)\n\n// Cada puerta solo traduce\nfunc (s *servidorHTTP) comprar(w http.ResponseWriter, r *http.Request)\nfunc (s *servidorGRPC) Comprar(ctx context.Context, r *pb.ComprarRequest) (*pb.ComprarResponse, error)"} />
+
+<Ojo>
+Elegir por moda sale caro. La pregunta es siempre la misma: ¿qué problema tengo **hoy** que esto me quita?
+</Ojo>
+
+## En resumen
+
+- Empieza con **REST**.
+- Añade las otras donde duela, no en todas partes.
+- Las reglas, separadas de la forma de llamar.

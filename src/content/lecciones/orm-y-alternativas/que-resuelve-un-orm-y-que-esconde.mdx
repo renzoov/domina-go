@@ -1,0 +1,36 @@
+---
+minutos: 5
+pregunta: "¿Escribir SQL, o que una librería lo escriba por ti?"
+resumen: "Un ORM convierte structs en filas y ahorra código repetido. A cambio, esconde el SQL que de verdad se ejecuta."
+ejercicios:
+  - {"tipo":"opciones","id":"ahorra","opciones":["Los `INSERT`, `UPDATE` y `Scan` de siempre","Saber SQL","Diseñar las tablas"],"enunciado":"¿Qué te ahorra un ORM?","correcta":0,"bien":"Cuando algo va lento, el SQL vuelve a aparecer.","mal":"Piensa en el código que se repite en cada tabla."}
+  - {"tipo":"opciones","id":"esconde","opciones":["El SQL que envía, y cuántas consultas hace","El procesador","La versión de Go"],"enunciado":"Una página tarda 4 segundos y usas un ORM. ¿Qué miras primero?","correcta":0,"bien":"Muchas veces son cien consultas pequeñas.","mal":"¿Qué no ves en tu código?"}
+  - {"tipo":"opciones","id":"medio","opciones":["Sí: `sqlc` genera ese código","No, hay que elegir","Solo en Java"],"enunciado":"Quieres escribir tú el SQL, pero no los `Scan`. ¿Hay algo en medio?","correcta":0,"bien":"Lo verás en dos lecciones.","mal":"Entre «todo a mano» y «todo escondido» hay sitio."}
+---
+## Míralo
+
+<Memoria titulo="Lo mismo, en dos mundos" pasos={[{t:"En Go tienes un struct.",f:[{n:"Producto",c:["ID 1","Nombre té","Precio 500"],on:[0,1,2]}]},{t:"En la base de datos, una fila.",f:[{n:"Producto",c:["ID 1","Nombre té","Precio 500"]},{n:"productos",c:["1","té","500"],on:[0,1,2]}]},{t:"Alguien tiene que llevar cada campo a su columna, y de vuelta. Ese es el trabajo de un ORM.",f:[{n:"Producto",c:["ID 1","Nombre té","Precio 500"],on:[0,1,2]},{n:"productos",c:["1","té","500"],on:[0,1,2]}],l:[["0.0","1.0"],["0.1","1.1"],["0.2","1.2"]]}]} />
+
+## La idea
+
+ORM son las siglas de *Object-Relational Mapping*: pasar de objetos a tablas. En Go hay cuatro caminos, de más a menos SQL a mano:
+
+<Tarjetas datos={[["pgx","SQL tuyo","Directo a PostgreSQL"],["sqlc","SQL tuyo","Go generado"],["GORM","casi sin SQL","El ORM más usado"],["Ent","sin SQL","El esquema, en Go"]]} />
+
+## Lo que ganas y lo que pagas
+
+<Compara lados={[{n:"Ganas",c:"menos código repetido\ncambiar de base es más fácil\nrelaciones en una línea",t:"Sobre todo al crear, editar y borrar."},{n:"Pagas",c:"SQL que no ves\nconsultas de más\notra librería que aprender",t:"Sobre todo en listados e informes."}]} />
+
+En las próximas lecciones harás **la misma consulta** con cada uno: los productos baratos, ordenados por precio.
+
+<Archivo nombre={"consulta.sql"} texto={"SELECT id, nombre, precio FROM productos\nWHERE precio <= 300 ORDER BY precio;"} />
+
+<Ojo>
+Un ORM no te libra de aprender SQL. Te libra de **escribirlo** cien veces.
+</Ojo>
+
+## En resumen
+
+- Un ORM lleva structs a filas, y al revés.
+- Ahorra repetición y esconde el SQL.
+- Hay término medio: `sqlc`.

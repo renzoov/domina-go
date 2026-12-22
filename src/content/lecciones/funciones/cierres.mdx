@@ -1,0 +1,48 @@
+---
+minutos: 6
+pregunta: "Una función termina y sus variables desaparecen. ¿Siempre?"
+resumen: "Un cierre es una función que usa variables de donde nació y las mantiene vivas entre llamadas."
+ejercicios:
+  - {"tipo":"predice","id":"cuenta","ejemplo":"funciones/cierres/cuenta","bien":"`n` sobrevive entre llamadas: 1, 2 y 3.","mal":"¿Se reinicia `n` en cada llamada?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"predice","id":"separados","ejemplo":"funciones/cierres/separados","bien":"Cada contador tiene su propia `n`.","mal":"`contador()` se llamó dos veces: ¿cuántas `n` hay?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"laboratorio","id":"alcancia","enunciado":"`alcancia` debe devolver una función que suma lo que recibe y devuelve el total acumulado.","inicio":"funciones/cierres/alcancia_inicio","solucion":"funciones/cierres/alcancia_solucion","bien":"`total` tiene que nacer fuera de la función interior.","mal":"Ahora `total` nace de nuevo en cada llamada."}
+---
+## Míralo
+
+<Traza archivo="funciones/cierres/recuerda" pasos={[
+  [14, "Se llama a `contador`."],
+  [6, "Nace `n`.", {"n":"0"}],
+  [7, "Devuelve una función que usa `n`. Go la mantiene viva.", {"siguiente":"función","n":"0"}],
+  [15, "Primera llamada."],
+  [8, "Cambia **la misma** `n`.", {"siguiente":"función","n":"1"}, "1"],
+  [16, "Segunda. `n` seguía en 1.", {"siguiente":"función","n":"2"}, "2"],
+  [17, "Y tercera.", {"siguiente":"función","n":"3"}, "3"],
+]} />
+
+## La idea
+
+Un **cierre** es una función con mochila: se lleva las variables que usa del lugar donde nació. No una copia, **las variables mismas**.
+
+<Memoria titulo="Dos contadores, dos mochilas" pasos={[{t:"Cada llamada a `contador()` crea su propia `n`.",f:[{n:"función",c:["a","b"]},{n:"n",c:[0,0]}],l:[["0.0","1.0"],["0.1","1.1"]]},{t:"Llamar a `a` dos veces solo mueve la suya.",f:[{n:"función",c:["a","b"]},{n:"n",c:[2,0],on:[0]}],l:[["0.0","1.0"],["0.1","1.1"]]}]} />
+
+## Para qué sirve
+
+Para **preparar** una función con datos ya puestos:
+
+<Ejemplo archivo="funciones/cierres/descuento" />
+
+<Ojo>
+Como comparte la variable, ve los cambios que hagas después:
+
+<Ejemplo archivo="funciones/cierres/despues" />
+</Ojo>
+
+<PorDentro>
+Go nota que `n` se usa después de terminar la función y la guarda en el *heap*, la memoria que no se borra al salir.
+</PorDentro>
+
+## En resumen
+
+- Un cierre **recuerda** las variables de donde nació.
+- Las comparte, no las copia.
+- Cada llamada que lo crea hace variables nuevas.

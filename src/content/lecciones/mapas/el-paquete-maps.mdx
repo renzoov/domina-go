@@ -1,0 +1,40 @@
+---
+minutos: 5
+pregunta: "Copiar un mapa, compararlo, unir dos… ¿Quién lo hace por ti?"
+resumen: "El paquete maps trae Clone, Copy, Equal, DeleteFunc, Keys y Values para trabajar con mapas."
+ejercicios:
+  - {"tipo":"predice","id":"copia","ejemplo":"mapas/el-paquete-maps/copia","bien":"`Clone` crea otro mapa.","mal":"Tras `Clone`, ¿comparten datos?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"predice","id":"mezcla","ejemplo":"mapas/el-paquete-maps/mezcla","bien":"La clave repetida se queda con el valor que llega.","mal":"`Copy` escribe sobre el primer mapa.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"laboratorio","id":"ajustes","enunciado":"Une los ajustes por defecto con los del usuario, sin cambiar `porDefecto`. Ganan los del usuario.","inicio":"mapas/el-paquete-maps/ajustes_inicio","solucion":"mapas/el-paquete-maps/ajustes_solucion","exige":[{"patron":"maps\\.","mensaje":"Usa `maps.Clone` y `maps.Copy`."}],"bien":"Clonar primero protege el original.","mal":"Primero `maps.Clone(porDefecto)` y después `maps.Copy(final, usuario)`."}
+---
+## Míralo
+
+Asignar un mapa **no lo copia**.
+
+<Memoria pasos={[{t:"`b := a` copia solo la flecha.",f:[{n:"a y b",c:["→ a","→ b"]},{n:"datos",c:["x: 1"]}],l:[["0.0","1.0"],["0.1","1.0"]]},{t:"`b[\"x\"] = 9` lo cambia para los dos.",f:[{n:"a y b",c:["→ a","→ b"]},{n:"datos",c:["x: 9"],on:[0]}],l:[["0.0","1.0"],["0.1","1.0"]]},{t:"Con `b = maps.Clone(a)`, cada uno tiene los suyos.",f:[{n:"a y b",c:["→ a","→ b"]},{n:"datos",c:["x: 9","x: 9"]}],l:[["0.0","1.0"],["0.1","1.1"]]}]} />
+
+## La idea
+
+Desde **Go 1.21**, el paquete `maps` hace estas tareas:
+
+<Tarjetas datos={[["Copiar","Clone","Otro mapa"],["Unir","Copy","Escribe sobre el primero"],["Comparar","Equal","Mismos pares"],["Filtrar","DeleteFunc","Borra los que digas"],["Claves","Keys","Para recorrer u ordenar"],["Valores","Values","Lo mismo, con los valores"]]} />
+
+<Ejemplo archivo="mapas/el-paquete-maps/varias" />
+
+## Con `slices`, mejor
+
+`Keys` y `Values` se recorren con `range`. Para tener una lista, pásalas por `slices`:
+
+<Ejemplo archivo="mapas/el-paquete-maps/listas" />
+
+<Ojo>
+`Clone` copia un nivel. Si los valores son *slices* o mapas, los dos mapas **siguen compartiéndolos**.
+</Ojo>
+
+Dos mapas no se comparan con `==`: usa `maps.Equal`.
+
+## En resumen
+
+- Asignar un mapa **lo comparte**; `maps.Clone` lo copia.
+- `maps.Copy` une dos mapas.
+- `slices.Sorted(maps.Keys(m))` da las claves en orden.

@@ -1,0 +1,37 @@
+---
+minutos: 6
+pregunta: "¿Cuáles son las trampas en las que cae todo el mundo?"
+resumen: "Un mapa nil, un slice compartido, un error tapado, un nil que no es nil y una goroutine que nadie espera."
+ejercicios:
+  - {"tipo":"predice","id":"tapa","ejemplo":"entrega-y-buenas-costumbres/errores-clasicos-de-go/tapa","bien":"`:=` creó **otro** `err` dentro del bloque.","mal":"¿Es el mismo `err` dentro y fuera de las llaves?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"predice","id":"comparte","ejemplo":"entrega-y-buenas-costumbres/errores-clasicos-de-go/comparte","bien":"`b` tenía sitio libre… que era de `a`. Usa `a[:2:2]` o `slices.Clone`.","mal":"`b` tiene longitud 2 y capacidad 4.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"detective","id":"mapa","enunciado":"Este programa se rompe al ejecutarse. Toca la línea.","ejemplo":"entrega-y-buenas-costumbres/errores-clasicos-de-go/mapa.falla","bien":"Leer de un mapa `nil` vale; escribir, no. Falta `make`.","mal":"¿Quién creó el mapa?","linea":12}
+  - {"tipo":"laboratorio","id":"nil","enunciado":"`Validar(5)` debería dar un error `nil`, y no lo es. Arréglala.","inicio":"entrega-y-buenas-costumbres/errores-clasicos-de-go/nil_inicio","solucion":"entrega-y-buenas-costumbres/errores-clasicos-de-go/nil_solucion","exige":[{"patron":"return nil","mensaje":"Devuelve `nil` a secas cuando todo va bien."}],"bien":"Una interfaz con un tipo dentro no es `nil`, aunque su puntero lo sea.","mal":"No guardes el error en una variable de tipo `*ErrRango`: devuelve `nil`."}
+---
+## Míralo
+
+<Memoria titulo="El error que no es nil" pasos={[{t:"Una interfaz guarda dos cosas: el tipo y el valor. Vacía de verdad:",f:[{n:"tipo",c:["nil"]},{n:"valor",c:["nil"]},{n:"== nil",c:["true"],on:[0]}]},{t:"Si metes un puntero `nil` **con tipo**, el tipo queda guardado…",f:[{n:"tipo",c:["*ErrRango"],on:[0]},{n:"valor",c:["nil"]},{n:"== nil",c:[""]}]},{t:"…y ya no es igual a `nil`. Tu `if err != nil` entra.",f:[{n:"tipo",c:["*ErrRango"]},{n:"valor",c:["nil"]},{n:"== nil",c:["false"],on:[0]}]}]} />
+
+## Los de siempre
+
+<Tarjetas datos={[["Mapa sin crear","panic al escribir","`make(map[…]…)`"],["append sobre un trozo","pisa al otro","`slices.Clone`"],["err := dentro","tapa al de fuera","Usa `=`"],["defer en un bucle","no cierra hasta el final","Sácalo a una función"],["Body sin cerrar","agota conexiones","`defer resp.Body.Close()`"]]} />
+
+## defer en un bucle
+
+<Ejemplo archivo="entrega-y-buenas-costumbres/errores-clasicos-de-go/bucle" />
+
+Sin esa función, los cierres esperarían al final de `main`: con mil archivos, te quedas sin sitio.
+
+## Con goroutines
+
+<Compara lados={[{n:"Nadie la espera",c:"go guardar(pedido)\nreturn nil",t:"Si el programa acaba, se pierde. Si falla, nadie se entera."},{n:"Con dueño",c:"var wg sync.WaitGroup\nwg.Go(func() { guardar(pedido) })\nwg.Wait()",t:"Toda goroutine necesita saber cuándo termina."}]} />
+
+<Ojo>
+Uno que **ya no** pasa: desde Go 1.22, la variable del `for` es nueva en cada vuelta. Si ves `i := i` en código antiguo, era por eso.
+</Ojo>
+
+## En resumen
+
+- Mapas: créalos antes de escribir.
+- Un trozo de slice **comparte** memoria.
+- Devuelve `nil` a secas, y no tapes `err`.

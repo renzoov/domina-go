@@ -1,0 +1,41 @@
+---
+minutos: 5
+pregunta: "Quieres sumar enteros y decimales, pero no textos. ¿Cómo escribes esa lista?"
+resumen: "Una restricción puede enumerar tipos con |. La virgulilla ~ incluye además los tipos propios basados en ellos."
+ejercicios:
+  - {"tipo":"predice","id":"suma","ejemplo":"genericos-e-iteradores/conjuntos-de-tipos-y/suma","bien":"La misma función para los dos tipos.","mal":"`var total T` empieza en cero.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"tilde","opciones":["Los tipos propios basados en `int`","Los enteros negativos","Todos los tamaños de entero"],"enunciado":"¿Qué añade `~` en `~int`?","correcta":0,"bien":"`type Puntos int` entra con `~int` y no con `int`.","mal":"Piensa en `type Edad int`."}
+  - {"tipo":"detective","id":"puntos","enunciado":"Toca la línea que no compila.","ejemplo":"genericos-e-iteradores/conjuntos-de-tipos-y/puntos.falla","bien":"Falta `~`: `Puntos` no es exactamente `int`.","mal":"¿Cuál es un tipo propio?","linea":12}
+  - {"tipo":"laboratorio","id":"promedio","enunciado":"Escribe la restricción `Numero` para que `promedio` funcione con `int`, `float64` y tipos basados en ellos.","inicio":"genericos-e-iteradores/conjuntos-de-tipos-y/promedio_inicio","solucion":"genericos-e-iteradores/conjuntos-de-tipos-y/promedio_solucion","bien":"Con `~` entran también los tuyos.","mal":"Une los dos con `|` y pon `~` delante de cada uno."}
+---
+## Míralo
+
+<Camino variable="tipo" valores={["int","Puntos (de int)","float64","string"]} ramas={[["int | float64","Solo esos dos, exactos",[0,2]],["~int | ~float64","También los basados en ellos",[1]],["Ninguna de las dos","No compila",[3]]]} />
+
+## La idea
+
+Una restricción puede ser una **lista de tipos**. Dentro de la función vale cualquier operador que **todos** admitan:
+
+<Ejemplo archivo="genericos-e-iteradores/conjuntos-de-tipos-y/total" />
+
+`|` se lee «o». `~int` se lee «int, o cualquier tipo hecho a partir de int».
+
+<Compara lados={[{n:"Con nombre",c:"type Numero interface {\n\t~int | ~float64\n}\nfunc Suma[T Numero](l []T) T",t:"Si la usas más de una vez."},{n:"En el sitio",c:"func Suma[T ~int | ~float64](l []T) T",t:"Para un solo uso."}]} />
+
+## Cambia según el tipo
+
+`var total T` y `T(…)` sirven para crear y convertir dentro:
+
+<Ejemplo archivo="genericos-e-iteradores/conjuntos-de-tipos-y/convierte" />
+
+<Ojo>
+Una interfaz con lista de tipos **solo sirve como restricción**. No puedes declarar `var n Numero`: no compila.
+</Ojo>
+
+`cmp.Ordered` está escrita así: una lista con todos los números y `~string`.
+
+## En resumen
+
+- `A | B` permite **uno u otro** tipo.
+- `~int` incluye los tipos **basados en** `int`.
+- Solo valen como restricción, no como tipo de variable.

@@ -1,0 +1,36 @@
+---
+minutos: 4
+pregunta: "Tu programa lee del teclado y escribe en pantalla. ¿Cómo lo prueba una máquina?"
+resumen: "Si la lógica recibe argumentos, un lector y dos escritores, la prueba le da textos y mira lo que salió."
+ejercicios:
+  - {"tipo":"opciones","id":"main","opciones":["No recibe ni devuelve nada, y `os.Exit` cortaría la prueba","Porque es privada","Porque Go lo prohíbe"],"enunciado":"¿Por qué no se prueba `main` directamente?","correcta":0,"bien":"Déjala en tres líneas y prueba la función que llama.","mal":"¿Cómo le pasarías argumentos?"}
+  - {"tipo":"opciones","id":"errores","opciones":["Quien encadene tu programa solo lee la salida","Por costumbre","Porque son iguales"],"enunciado":"¿Por qué comprobar por separado `salida` y `errores`?","correcta":0,"bien":"Un aviso en la salida rompe el siguiente programa.","mal":"¿Qué va a cada sitio?"}
+  - {"tipo":"laboratorio","id":"contar","enunciado":"Escribe la prueba de `ejecutar`: con `-l` cuenta líneas. Con la entrada `a\\nb\\n` debe devolver 0 y escribir `2`.","inicio":"probar-software-de-verdad/probar-programas-de-terminal/contar_inicio.prueba","solucion":"probar-software-de-verdad/probar-programas-de-terminal/contar_solucion.prueba","exige":[{"patron":"ejecutar\\(\\s*\\[\\]string\\{\\s*\"-l\"\\s*\\}","mensaje":"Llama a `ejecutar` con `[]string{\"-l\"}`."},{"patron":"salida\\.String\\(\\)|salida\\.Bytes\\(\\)","mensaje":"Comprueba lo que se escribió en `salida`."}],"bien":"Código, salida y errores: los tres.","mal":"`ejecutar([]string{\"-l\"}, strings.NewReader(\"a\\nb\\n\"), &salida, &errores)`."}
+---
+## Míralo
+
+<Compara lados={[{n:"En la terminal",c:"ejecutar(\n\tos.Args[1:],\n\tos.Stdin,\n\tos.Stdout,\n\tos.Stderr)",t:"Teclado y pantalla."},{n:"En la prueba",c:"ejecutar(\n\t[]string{\"-n\", \"2\"},\n\tstrings.NewReader(\"a\\nb\\n\"),\n\t&salida,\n\t&errores)",t:"Textos que tú controlas."}]} />
+
+## La idea
+
+Es la forma de la sección 17, ahora con premio:
+
+<Ejemplo archivo="probar-software-de-verdad/probar-programas-de-terminal/saluda.prueba" />
+
+## El programa compilado
+
+Para unas pocas pruebas de punta a punta, compila y ejecuta de verdad:
+
+<Archivo nombre={"programa_test.go"} texto={"bin := filepath.Join(t.TempDir(), \"saludar.exe\")\nif b, err := exec.Command(\"go\", \"build\", \"-o\", bin, \".\").CombinedOutput(); err != nil {\n\tt.Fatalf(\"no compila: %s\", b)\n}\ngot, err := exec.Command(bin, \"Ana\").Output()"} />
+
+<Tarjetas datos={[["Cobra","SetArgs, SetOut","Lo mismo, ya hecho"],["Bubble Tea","Update y View","Envía teclas y mira el texto"],["Guiones enteros","testscript","Varias órdenes seguidas"]]} />
+
+<Ojo>
+No compares la ayuda completa letra por letra: cambia con cada opción. Busca con `strings.Contains` lo que importa.
+</Ojo>
+
+## En resumen
+
+- Argumentos, entrada, salida y errores, **desde fuera**.
+- `bytes.Buffer` hace de pantalla.
+- Comprueba también el código.

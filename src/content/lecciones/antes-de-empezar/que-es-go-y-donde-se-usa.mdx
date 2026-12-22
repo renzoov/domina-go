@@ -1,0 +1,40 @@
+---
+minutos: 5
+pregunta: "Docker, Kubernetes y Terraform están hechos con el mismo lenguaje. ¿Qué tiene de especial?"
+resumen: "Go es un lenguaje compilado y sencillo, muy usado en servidores, herramientas de consola y la nube."
+ejercicios:
+  - {"tipo":"opciones","id":"compilado","opciones":["Un solo archivo ejecutable, listo para copiar","Un archivo que necesita Go instalado para funcionar","Una página web"],"enunciado":"¿Qué obtienes al compilar un programa de Go?","correcta":0,"bien":"Por eso es tan cómodo para repartir herramientas.","mal":"Mira qué sale al final del recorrido."}
+  - {"tipo":"opciones","id":"para-que","opciones":["Un servidor que atiende a miles de personas a la vez","La animación de una página web","El diseño de un logotipo"],"enunciado":"¿Para cuál de estas tareas se elige más Go?","correcta":0,"bien":"Los servidores y las herramientas de consola son su terreno.","mal":"Piensa en Docker y Kubernetes: ¿dónde trabajan?"}
+  - {"tipo":"opciones","id":"tipos","opciones":["Go revisa los tipos antes de ejecutar el programa","Las variables no pueden cambiar de valor","Solo existen números enteros"],"enunciado":"«Tipos estáticos» quiere decir que…","correcta":0,"bien":"Muchos fallos aparecen al compilar, no cuando alguien usa el programa.","mal":"Lo estático es el tipo, no el valor."}
+---
+## Míralo
+
+De tu texto a un programa que cualquiera puede abrir.
+
+<Flujo etapas={[["Tu código","Un archivo `main.go`"],["El compilador","Lo revisa y lo traduce"],["Un ejecutable","Un solo archivo"],["Otra máquina","Lo copias y funciona"]]} />
+
+## La idea
+
+Go es un lenguaje **compilado**: traduce tu código a instrucciones de la máquina antes de ejecutarlo. Tiene pocas palabras propias, solo 25.
+
+<Tarjetas datos={[["Palabras reservadas","25","Se aprenden en unas semanas"],["Archivos que repartes","1","Lleva dentro lo que necesita"],["Tipos","fijos","Los fallos salen al compilar"]]} />
+
+## Dónde lo encontrarás
+
+<Tarjetas datos={[["Servidores","web","Muchas peticiones a la vez"],["Consola","CLI","Herramientas que se abren al instante"],["Nube","Docker","Y también Kubernetes y Terraform"]]} />
+
+## Pruébalo ya
+
+No necesitas instalar nada para esta página. Cambia el texto y pulsa Ejecutar.
+
+<Ejemplo archivo="antes-de-empezar/que-es-go-y-donde-se-usa/hola" />
+
+<Ojo>
+Go no es la mejor opción para todo. Para interfaces de una página web se usa JavaScript, y en ciencia de datos hay más herramientas en Python.
+</Ojo>
+
+## En resumen
+
+- Go es **compilado** y de tipos fijos.
+- Produce **un solo archivo** ejecutable.
+- Brilla en servidores, consola y nube.

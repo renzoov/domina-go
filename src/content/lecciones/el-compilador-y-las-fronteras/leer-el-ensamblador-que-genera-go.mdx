@@ -1,0 +1,41 @@
+---
+minutos: 6
+pregunta: "¿Para qué leer ensamblador si nunca lo vas a escribir?"
+resumen: "Para salir de dudas: ves si la llamada desapareció, si comprueba límites o si reserva memoria. Basta con reconocer cinco cosas."
+ejercicios:
+  - {"tipo":"opciones","id":"sumar","opciones":["Suma BX a AX y lo deja en AX","Suma AX a BX y lo deja en BX","Compara los dos"],"enunciado":"¿Qué hace `ADDQ BX, AX`?","correcta":0,"bien":"En la notación de Go, el destino va **al final**.","mal":"¿Dónde se guarda el resultado: en el primero o en el último?"}
+  - {"tipo":"opciones","id":"cmp","opciones":["La comprobación de que `i` está dentro del slice","Un bucle","Una suma"],"enunciado":"En `Lee(ns []int, i int)` ves `CMPQ DI, BX` y un salto justo después. ¿Qué es?","correcta":0,"bien":"BX lleva la longitud y DI, el índice. Si no cabe, salta al `panic`.","mal":"¿Qué se compara antes de leer `ns[i]`?"}
+  - {"tipo":"opciones","id":"call","opciones":["Que ahí se reserva memoria en el heap","Que crea una goroutine","Que hay un error"],"enunciado":"Ves `CALL runtime.newobject`. ¿Qué te dice?","correcta":0,"bien":"`runtime.growslice` es un `append` que crece, y `runtime.gopanic`, un `panic`.","mal":"«Objeto nuevo»… ¿dónde?"}
+  - {"tipo":"laboratorio","id":"procesador","enunciado":"Construye un procesador de juguete con `MOVQ`, `ADDQ`, `IMULQ` y `RET`. Un valor es un registro o un número con `$`. El resultado queda en `AX`.","inicio":"el-compilador-y-las-fronteras/leer-el-ensamblador-que-genera-go/procesador_inicio","solucion":"el-compilador-y-las-fronteras/leer-el-ensamblador-que-genera-go/procesador_solucion","bien":"Un procesador de verdad hace esto, miles de millones de veces por segundo.","mal":"Un `switch p[0]`: el origen es `valor(p[1])` y el destino, `regs[p[2]]`. `RET` termina."}
+---
+## Míralo
+
+<Memoria titulo="Suma(2, 3)" pasos={[{t:"Los dos primeros números llegan en los registros **AX** y **BX**.",f:[{n:"AX",c:[2],on:[0]},{n:"BX",c:[3],on:[0]},{n:"código",c:["ADDQ BX, AX","RET"]}]},{t:"`ADDQ BX, AX`: AX = AX + BX.",f:[{n:"AX",c:[5],on:[0]},{n:"BX",c:[3]},{n:"código",c:["ADDQ BX, AX","RET"],on:[0]}]},{t:"`RET`: vuelve. El resultado va en AX.",f:[{n:"AX",c:[5],on:[0]},{n:"BX",c:[3]},{n:"código",c:["ADDQ BX, AX","RET"],on:[1]}]}]} />
+
+## La idea
+
+<Archivo nombre={"main.go"} texto={"func Suma(a, b int) int { return a + b }\n\nfunc Lee(ns []int, i int) int { return ns[i] }"} />
+
+<Archivo texto={"$ go build -o app . && go tool objdump -s 'main.Suma|main.Lee' app\nmain.Suma:\n  ADDQ BX, AX          AX = AX + BX\n  RET                  vuelve\nmain.Lee:\n  CMPQ DI, BX          ¿i está dentro?\n  JCC  …               si no, al panic\n  MOVQ (AX)(DI*8), AX  lee ns[i]: 8 bytes cada uno\n  RET"} />
+
+He añadido las explicaciones y quitado las direcciones. `Suma` son **cuatro bytes** en total. Si Go la pone en línea, no la encontrarás: prueba con `//go:noinline`.
+
+## Las cinco cosas que buscar
+
+<Tarjetas datos={[["CALL","una llamada","¿Esperabas que estuviera en línea?"],["CMPQ + salto","una decisión","O una comprobación de límites"],["runtime.newobject","reserva memoria","Al heap"],["runtime.growslice","append crece","¿Falta capacidad?"],["MOVQ (…)","toca la memoria","Más lento que un registro"]]} />
+
+En la web **godbolt.org** escribes Go a un lado y ves el ensamblador al otro, con colores.
+
+<PorDentro>
+Es un ensamblador propio de Go, parecido en todos los procesadores. En un Mac con chip Apple, `Suma` es `ADD R1, R0, R0`.
+</PorDentro>
+
+<Ojo>
+Menos instrucciones no siempre es más rápido. Para decidir, un benchmark. El ensamblador solo explica el porqué.
+</Ojo>
+
+## En resumen
+
+- `go tool objdump -s Nombre programa`.
+- El destino va **al final**.
+- Busca `CALL`, `CMPQ` y `runtime.newobject`.

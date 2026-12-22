@@ -1,0 +1,34 @@
+---
+minutos: 4
+pregunta: "Tu función no puede cumplir lo que promete. ¿Cómo lo dices bien?"
+resumen: "errors.New crea un error con un mensaje fijo y fmt.Errorf, con datos. El mensaje va en minúscula y sin punto."
+ejercicios:
+  - {"tipo":"opciones","id":"mensaje","opciones":["`edad negativa: -5`","`Error: Edad Negativa.`","`¡Ha ocurrido un error!`"],"enunciado":"¿Qué mensaje sigue la costumbre de Go?","correcta":0,"bien":"En minúscula, sin punto y con el dato.","mal":"El mensaje suele acabar dentro de otro."}
+  - {"tipo":"predice","id":"formato","ejemplo":"errores/crear-errores/formato","bien":"`Errorf` usa los mismos verbos que `Printf`.","mal":"Sustituye cada verbo por su valor.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"laboratorio","id":"edad","enunciado":"Completa `validar`: si la edad es negativa, el error debe decir «edad negativa: -5».","inicio":"errores/crear-errores/edad_inicio","solucion":"errores/crear-errores/edad_solucion","exige":[{"patron":"Errorf","mensaje":"Usa `fmt.Errorf` para incluir la edad."}],"bien":"El dato en el mensaje ahorra media hora de búsqueda.","mal":"`fmt.Errorf(\"edad negativa: %d\", edad)`."}
+---
+## Míralo
+
+<Compara lados={[{n:"Mensaje fijo",c:"errors.New(\"carrito vacío\")"},{n:"Mensaje con datos",c:"fmt.Errorf(\"faltan %d unidades\", n)"}]} />
+
+<Ejemplo archivo="errores/crear-errores/retirar" />
+
+## La idea
+
+Un buen error responde a **qué pasó** y **con qué dato**.
+
+<Tarjetas datos={[["En minúscula","saldo bajo","No «Saldo bajo»"],["Sin punto final","sin signos","Se unirá a otros textos"],["Con el dato","id 42","Para poder buscarlo"]]} />
+
+Van así porque se encadenan: «pagar pedido 7: retirar: faltan 50».
+
+<Ojo>
+Dos errores creados con el mismo texto **no son iguales**. Cada `errors.New` crea uno distinto:
+
+<Ejemplo archivo="errores/crear-errores/distintos" />
+</Ojo>
+
+## En resumen
+
+- `errors.New` para textos fijos; `fmt.Errorf`, con datos.
+- En **minúscula**, sin punto.
+- Di qué pasó y **con qué valor**.

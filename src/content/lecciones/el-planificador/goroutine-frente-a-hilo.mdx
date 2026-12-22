@@ -1,0 +1,36 @@
+---
+minutos: 5
+pregunta: "Abrir cien mil hilos tumba tu equipo. ¿Por qué cien mil goroutines no?"
+resumen: "Un hilo lo gestiona el sistema operativo y reserva mucha memoria. Una goroutine la gestiona Go y empieza con unos pocos KB."
+ejercicios:
+  - {"tipo":"opciones","id":"quien","opciones":["El planificador de Go, dentro de tu programa","El sistema operativo","El compilador"],"enunciado":"¿Quién decide qué goroutine corre ahora?","correcta":0,"bien":"El sistema solo ve unos pocos hilos.","mal":"¿Sabe Windows qué es una goroutine?"}
+  - {"tipo":"opciones","id":"cambio","opciones":["No hay que entrar en el sistema operativo","Las goroutines no guardan nada","Go usa un procesador especial"],"enunciado":"¿Por qué cuesta menos cambiar de goroutine que de hilo?","correcta":0,"bien":"Go guarda unos pocos valores y salta a la otra.","mal":"¿Quién tiene que intervenir en cada caso?"}
+  - {"tipo":"laboratorio","id":"muchas","enunciado":"Lanza `n` goroutines que sumen 1 a un contador y espera a todas.","inicio":"el-planificador/goroutine-frente-a-hilo/muchas_inicio","solucion":"el-planificador/goroutine-frente-a-hilo/muchas_solucion","exige":[{"patron":"go func|wg\\.Go|\\.Go\\(","mensaje":"Lanza goroutines de verdad."}],"bien":"Diez mil, y ni se nota. Con hilos sería otra historia.","mal":"`wg.Go(func() { total.Add(1) })` dentro del bucle y `wg.Wait()` al final."}
+---
+## Míralo
+
+<Compara lados={[{n:"Un hilo",c:"Lo crea      el sistema operativo\nMemoria      1 MB o más reservado\nCambiar      entra en el sistema\nCuántos      unos miles",t:"Potente y pesado."},{n:"Una goroutine",c:"La crea      Go\nMemoria      de 2 a 8 KB para empezar\nCambiar      sin salir de tu programa\nCuántas      cientos de miles",t:"Ligera, y crece si hace falta."}]} />
+
+## La idea
+
+El procesador solo entiende de hilos. Go pone **unos pocos** hilos y reparte entre ellos todas tus goroutines, como una cocina con cuatro fuegos y cien pedidos.
+
+<Ejemplo archivo="el-planificador/goroutine-frente-a-hilo/memoria" />
+
+<Tarjetas datos={[["Hilos de tu programa","unos pocos","Más o menos, los núcleos"],["Goroutines","las que quieras","Cada una con su pila"],["Quien reparte","el planificador","Va dentro de tu ejecutable"]]} />
+
+Empiezan con 2 KB de pila; en Windows, con 8.
+
+<OtroLenguaje>
+En Java, los hilos virtuales siguen la misma idea. En JavaScript hay un solo hilo y funciones que esperan con `await`. En Go no hay `async`: cualquier función puede esperar.
+</OtroLenguaje>
+
+<Ojo>
+Que quepan cien mil no quiere decir que convenga: si las cien mil abren un archivo o una conexión, se acaba otra cosa antes.
+</Ojo>
+
+## En resumen
+
+- Los hilos son del **sistema**; las goroutines, de Go.
+- Empiezan con muy poca memoria y se cambian sin salir del programa.
+- Pocos hilos llevan muchas goroutines.

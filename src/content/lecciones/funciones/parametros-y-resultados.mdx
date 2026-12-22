@@ -1,0 +1,45 @@
+---
+minutos: 6
+pregunta: "Repites las mismas cinco líneas en tres sitios. ¿Cómo les pones un nombre?"
+resumen: "Una función recibe parámetros y devuelve un resultado. En Go el tipo va después de cada nombre."
+ejercicios:
+  - {"tipo":"predice","id":"doble","ejemplo":"funciones/parametros-y-resultados/doble","bien":"Cada llamada se cambia por su resultado: 6 + 8.","mal":"Calcula cada llamada por separado y luego suma.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"detective","id":"falta","enunciado":"Toca la línea donde Go señala el fallo.","ejemplo":"funciones/parametros-y-resultados/falta.falla","bien":"Si `a` no es mayor, la función termina sin devolver nada.","mal":"¿Qué pasa cuando `a > b` es falso?","linea":9}
+  - {"tipo":"laboratorio","id":"area","enunciado":"Escribe la función `area`, que recibe el ancho y el alto y devuelve su producto.","inicio":"funciones/parametros-y-resultados/area_inicio","solucion":"funciones/parametros-y-resultados/area_solucion","bien":"Dos parámetros del mismo tipo comparten el `int`.","mal":"Empieza con `func area(ancho, alto int) int {`."}
+---
+## Míralo
+
+Los datos entran, la función trabaja y sale un resultado.
+
+<Traza archivo="funciones/parametros-y-resultados/llama" pasos={[
+  [11, "Empezamos en `main`.", {"camisa":"80"}],
+  [12, "Se llama a la función. `main` espera aquí."],
+  [5, "Los parámetros reciben una copia de los valores.", {"precio":"80","descuento":"25"}],
+  [6, "La función tiene sus propias variables.", {"precio":"80","descuento":"25","rebaja":"20"}],
+  [7, "`return` entrega el resultado y termina la función."],
+  [13, "De vuelta en `main`, con el resultado guardado.", {"camisa":"80","total":"60"}, "Pagas 60"],
+]} />
+
+## La idea
+
+<Flujo etapas={[["func","La palabra que la crea"],["precioFinal","Su nombre"],["(precio, descuento int)","Lo que recibe"],["int","Lo que devuelve"]]} />
+
+Si varios parámetros seguidos son del mismo tipo, basta ponerlo **al final**: `precio, descuento int`.
+
+## Con y sin resultado
+
+<Ejemplo archivo="funciones/parametros-y-resultados/sin_resultado" />
+
+<Ojo>
+Si prometes un resultado, **todos los caminos** deben devolverlo. Si no, sale `missing return`.
+</Ojo>
+
+<OtroLenguaje>
+Go no tiene parámetros con valor por defecto, ni dos funciones con el mismo nombre y distintos parámetros. Se usan nombres distintos.
+</OtroLenguaje>
+
+## En resumen
+
+- `func nombre(parametros) resultado`.
+- El tipo va **después** del nombre.
+- `return` entrega el valor y termina la función.

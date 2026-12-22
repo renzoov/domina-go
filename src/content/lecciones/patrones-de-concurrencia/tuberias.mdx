@@ -1,0 +1,35 @@
+---
+minutos: 5
+pregunta: "Una cadena de montaje: uno corta, otro pinta y otro embala. ¿Y si cada paso fuera una goroutine?"
+resumen: "Una tubería une pasos con canales: cada uno recibe, transforma y envía al siguiente."
+ejercicios:
+  - {"tipo":"predice","id":"pasos","ejemplo":"patrones-de-concurrencia/tuberias/pasos","bien":"Con un trabajador por paso, el orden se conserva.","mal":"Cada número se dobla dos veces.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"cierra","opciones":["El paso siguiente espera para siempre","Nada","Se pierde el último dato"],"enunciado":"Un paso olvida `close` en su salida. ¿Qué ocurre?","correcta":0,"bien":"Su `for range` no sabe que se acabó.","mal":"¿Cómo sabe `for range` que no hay más?"}
+  - {"tipo":"opciones","id":"simple","opciones":["No: un `for` es más claro y más rápido","Sí, siempre","Sí, si son enteros"],"enunciado":"Transformar una lista de 20 números sumando 1. ¿Hace falta una tubería?","correcta":0,"bien":"Pasar por un canal cuesta más que la suma.","mal":"Compara lo que cuesta el paso con lo que cuesta el trabajo."}
+  - {"tipo":"laboratorio","id":"filtro","enunciado":"Completa el paso `pares`: deja pasar solo los pares y termina si cancelan `ctx`.","inicio":"patrones-de-concurrencia/tuberias/filtro_inicio","solucion":"patrones-de-concurrencia/tuberias/filtro_solucion","exige":[{"patron":"ctx\\.Done\\(\\)","mensaje":"Al enviar, escucha también `ctx.Done()`."}],"bien":"Recibe un canal, devuelve otro y sabe parar: encaja en cualquier tubería.","mal":"`for x := range entra` y, al enviar, un `select`."}
+---
+## Míralo
+
+<Flujo etapas={[["leer","Saca líneas"],["canal","→"],["convertir","Texto a número"],["canal","→"],["sumar","El total"]]} />
+
+## La idea
+
+Cada paso es una función con la misma forma: **recibe un canal y devuelve otro**.
+
+<Ejemplo archivo="patrones-de-concurrencia/tuberias/cadena" />
+
+Mientras un paso convierte la primera línea, el otro ya está leyendo la segunda.
+
+## Cuándo compensa
+
+<Compara lados={[{n:"Sí",c:"descargar → descomprimir → guardar",t:"Pasos lentos y distintos entre sí."},{n:"No",c:"x + 1 → x * 2",t:"El canal cuesta más que la cuenta. Usa un `for`."}]} />
+
+<Ojo>
+Si el final deja de recibir, **todos** los pasos se quedan atascados. En una tubería real cada envío lleva un `select` con `ctx.Done()`.
+</Ojo>
+
+## En resumen
+
+- Cada paso: canal de entrada, canal de salida.
+- Quien escribe, **cierra**.
+- Para cuentas pequeñas, un `for`.

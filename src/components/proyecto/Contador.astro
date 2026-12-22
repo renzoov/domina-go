@@ -1,0 +1,28 @@
+---
+// El contador ya terminado: se escribe un texto y las barras cambian. Sigue los mismos pasos que el programa en Go.
+const texto = 'El gato mira la luna. La luna mira al gato. ¿Qué ve el gato en la luna? Otro gato, dice el ratón.';
+---
+<div class="panel cp" data-contador>
+  <header>Escribe o pega un texto<span data-n></span></header>
+  <textarea rows="4" aria-label="Tu texto" spellcheck="false">{texto}</textarea>
+  <ol data-barras></ol>
+  <label><input type="checkbox" checked /> Quitar las palabras comunes: el, la, de, y…</label>
+</div>
+<style>
+  .cp header span{font:700 1.02rem var(--fm);color:var(--a2)}.cp textarea{display:block;width:calc(100% - 36px);margin:18px;padding:13px 15px;border:1px solid var(--a1);border-radius:12px;background:#05060f;color:#fff;font:inherit;line-height:1.5;resize:vertical}
+  .cp ol{list-style:none;margin:0 18px;padding:0;display:grid;gap:8px;min-height:200px;align-content:start}.cp ol :global(li){display:grid;grid-template-columns:minmax(74px,116px) minmax(0,1fr) 30px;gap:12px;align-items:center;font-weight:600}.cp ol :global(li b){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cp ol :global(li i){height:26px;width:calc(var(--w)*1%);border-radius:4px 9px 9px 4px;background:var(--c);box-shadow:0 0 16px color-mix(in srgb,var(--c) 50%,transparent);animation:cp .45s cubic-bezier(.2,1.4,.4,1)}@keyframes cp{from{width:0}}.cp ol :global(li span){font:700 1.05rem var(--fm);color:var(--c)}
+  .cp label{display:flex;gap:10px;align-items:center;margin-top:16px;padding:13px 18px;border-top:1px solid var(--borde);cursor:pointer;color:var(--texto2)}.cp input{width:21px;height:21px;accent-color:var(--a2)}
+</style>
+<script>
+  const COMUNES = ['a', 'al', 'de', 'del', 'el', 'en', 'la', 'las', 'los', 'que', 'un', 'una', 'y'];
+  document.querySelectorAll<HTMLElement>('[data-contador]').forEach((c) => {
+    const t = c.querySelector('textarea')!, ch = c.querySelector('input')!, ol = c.querySelector('ol')!;
+    const pinta = () => {
+      const ps = t.value.split(/\s+/).map((p) => p.replace(/^[^\p{L}\p{Nd}]+|[^\p{L}\p{Nd}]+$/gu, '').toLowerCase()).filter(Boolean), m = new Map<string, number>(); ps.forEach((p) => m.set(p, (m.get(p) ?? 0) + 1)); if (ch.checked) COMUNES.forEach((p) => m.delete(p));
+      const top = [...m].sort(([a, x], [b, y]) => y - x || (a < b ? -1 : 1)).slice(0, 6), max = top[0]?.[1] ?? 1;
+      c.querySelector('[data-n]')!.textContent = `${ps.length} ${ps.length === 1 ? 'palabra' : 'palabras'}`;
+      ol.replaceChildren(...top.map(([p, n], i) => { const li = document.createElement('li'), b = document.createElement('b'), r = document.createElement('i'), s = document.createElement('span'); b.textContent = p; s.textContent = String(n); li.style.cssText = `--c:var(--a${(i % 3) + 1});--w:${(n / max) * 100}`; li.append(b, r, s); return li; }));
+    };
+    t.oninput = ch.onchange = pinta; pinta();
+  });
+</script>

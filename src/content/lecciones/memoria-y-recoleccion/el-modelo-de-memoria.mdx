@@ -1,0 +1,46 @@
+---
+minutos: 6
+pregunta: "Una goroutine escribe un dato y otra lo lee. ¿Seguro que ve lo último?"
+resumen: "Solo si algo las ordena: un canal, un `Mutex` o un `atomic`. Sin eso no hay ninguna garantía."
+ejercicios:
+  - {"tipo":"opciones","id":"garantia","opciones":["Recibir por un canal que ella usó después de escribir","Esperar un rato con `time.Sleep`","Que la variable sea global"],"enunciado":"¿Qué asegura que `main` vea lo que escribió otra goroutine?","correcta":0,"bien":"«Antes» no es cuestión de reloj: tiene que haber un enlace entre las dos.","mal":"¿Cuál de las tres une a una con la otra?"}
+  - {"tipo":"opciones","id":"listo","opciones":["No: podría no acabar nunca, o ver `datos` vacío","Sí, se escriben en orden","Sí, si `listo` es global"],"enunciado":"`datos = \"hola\"; listo = true` en una goroutine; en otra, `for !listo {}`. ¿Es seguro?","correcta":0,"bien":"El compilador y el procesador pueden cambiar el orden si nadie lo pide.","mal":"Sin sincronizar, ¿quién promete ese orden a la otra?"}
+  - {"tipo":"detective","id":"carrera","enunciado":"Aquí hay una carrera de datos. Toca la línea.","ejemplo":"memoria-y-recoleccion/el-modelo-de-memoria/carrera","bien":"`ultimo` quedó fuera del candado. `go test -race` lo encuentra.","mal":"¿Qué variable compartida se toca sin protección?","linea":17}
+  - {"tipo":"laboratorio","id":"publicar","enunciado":"`Config` se lee desde muchas goroutines y se cambia entera. Usa `atomic.Pointer` para publicarla sin carreras.","inicio":"memoria-y-recoleccion/el-modelo-de-memoria/publicar_inicio","solucion":"memoria-y-recoleccion/el-modelo-de-memoria/publicar_solucion","exige":[{"patron":"atomic\\.Pointer\\[Config\\]","mensaje":"Usa `atomic.Pointer[Config]`."},{"patron":"\\.Store\\(","mensaje":"Publica con `Store`."},{"patron":"\\.Load\\(","mensaje":"Lee con `Load`."}],"bien":"Quien lee ve la vieja o la nueva, pero siempre entera.","mal":"`var actual atomic.Pointer[Config]`, `actual.Store(&c)` y `*actual.Load()`."}
+---
+## Míralo
+
+<Carriles archivo="memoria-y-recoleccion/el-modelo-de-memoria/enlace" nombres={["main","otra"]} pasos={[
+  [[6,0],"main crea el dato y la otra goroutine.",["corre","espera"]],
+  [[12,9],"La otra escribe. main espera en el canal.",["espera","corre"]],
+  [[12,10],"Envía. Aquí nace el enlace.",["espera","corre"],[1,0,"listo"]],
+  [[13,0],"Todo lo que la otra hizo **antes de enviar** ya se ve aquí.",["corre","fin"]],
+]} />
+
+## La idea
+
+Go promete orden **dentro** de cada goroutine. Entre dos, solo si hay un enlace. A eso se le llama *ocurre antes*.
+
+<Tarjetas datos={[["Canal","enviar → recibir","También cerrar → recibir"],["Mutex","Unlock → Lock","El siguiente ve lo anterior"],["WaitGroup","terminar → Wait","Todas antes de seguir"],["atomic","Store → Load","Si lee ese valor"],["go f()","antes de go → f","Ve lo que ya estaba"]]} />
+
+## ¿Por qué no vale lo obvio?
+
+Cada núcleo guarda copias cercanas de la memoria, y el compilador reordena para ir más rápido. Dentro de una goroutine no se nota. Desde otra, sí.
+
+<Compara lados={[{n:"Mal",c:"dato = \"hola\"\nlisto = true\n\n// otra goroutine\nfor !listo {\n}\nusar(dato)",t:"Sin enlace: carrera de datos."},{n:"Bien",c:"dato = \"hola\"\nclose(listo)\n\n// otra goroutine\n<-listo\n\nusar(dato)",t:"El canal las une."}]} />
+
+<PorDentro>
+En Go, una carrera sobre un número pequeño te da un valor viejo o nuevo. En algo de varias partes, como una interfaz, un slice o un texto, puedes leer **media** escritura, y ahí sí se corrompe la memoria.
+</PorDentro>
+
+<Ojo>
+El propio documento de Go da el mejor consejo: si necesitas leerlo para entender tu programa, te estás pasando de listo. Usa canales, `sync` o `atomic`, y `-race` en las pruebas.
+</Ojo>
+
+<Fuentes de={[["El modelo de memoria de Go","https://go.dev/ref/mem"]]} />
+
+## En resumen
+
+- Entre goroutines, sin enlace **no hay orden**.
+- Canales, candados y atómicos crean ese enlace.
+- `time.Sleep` no es sincronizar.

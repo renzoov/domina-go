@@ -1,0 +1,18 @@
+---
+minutos: 12
+pregunta: "Decidir y repetir es casi todo lo que hace un programa. ¿Puedes combinarlo?"
+resumen: "Reto de la sección: if, for, range y switch juntos en un cajero que reparte billetes."
+autoevaluacion:
+  - {"repasa":"if-con-declaracion-incluida","opciones":["En el `if` y en sus `else`","En toda la función","Solo en la condición"],"enunciado":"En `if n, err := leer(); err != nil`, ¿dónde existe `n`?","correcta":0,"bien":"Al cerrar el último bloque desaparece."}
+  - {"repasa":"for","opciones":["`for condicion { }`","`while condicion { }`","`loop condicion { }`"],"enunciado":"¿Cómo se escribe un `while` en Go?","correcta":0,"bien":"Un `for` con una sola parte."}
+  - {"repasa":"contar-con-range-10","opciones":["4","5","6"],"enunciado":"¿Cuál es el último valor de `i` en `for i := range 5`?","correcta":0,"bien":"Son cinco vueltas: 0, 1, 2, 3 y 4."}
+  - {"repasa":"switch-sin-break","opciones":["Sale del `switch`","Sigue con el de abajo","Vuelve a empezar"],"enunciado":"¿Qué pasa al terminar un `case`?","correcta":0,"bien":"Para seguir haría falta `fallthrough`."}
+ejercicios:
+  - {"tipo":"predice","id":"fizz","ejemplo":"control-de-flujo/reto/fizz","bien":"El 3 es fizz y el 5 es buzz.","mal":"Revisa cada número: ¿se divide entre 3? ¿Y entre 5?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"predice","id":"dobles","ejemplo":"control-de-flujo/reto/dobles","bien":"1 + 2 + 3: el `break` solo corta el bucle de dentro.","mal":"Con `i` en 0 cuenta una vez; con 1, dos.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"detective","id":"vida","enunciado":"Toca la línea que no compila.","ejemplo":"control-de-flujo/reto/vida.falla","bien":"`i` solo vive dentro del `for`.","mal":"¿Dónde se declaró `i`?","linea":11}
+  - {"tipo":"laboratorio","id":"cajero","enunciado":"El cajero entrega los billetes más grandes primero. Para 380 debe dar uno de 200, uno de 100, uno de 50 y uno de 20, y sobran 10. Completa el bucle.","inicio":"control-de-flujo/reto/cajero_inicio","solucion":"control-de-flujo/reto/cajero_solucion","bien":"La división dice cuántos caben y `%`, lo que falta por entregar.","mal":"`monto / b` da los billetes y `monto % b`, el resto."}
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["range","Pasa por cada billete"],["/ y %","Cuántos caben y cuánto queda"],["continue","Salta los que no hacen falta"]]} />

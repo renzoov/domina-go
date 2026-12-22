@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Fibra óptica · domina-go</title>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@700;800&family=Hanken+Grotesk:wght@400;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="comun/familia.css">
+<style>
+:root{--fondo:#03080a;--a1:#00f5a0;--a2:#ff3d7f;--a3:#ffd23f;--a4:#7c8cff;--sobre:#00251a;--fh:'Exo 2',sans-serif;--ft:'Hanken Grotesk',sans-serif;--fm:'JetBrains Mono',monospace}
+.nodo{border-radius:3px;width:16px;height:6px;background:var(--a1)}
+</style></head><body><script src="comun/temario.js"></script><script src="comun/familia.js"></script><script>
+const C=["#00f5a0","#ff3d7f","#ffd23f","#7c8cff"],F="800 $ 'Exo 2'";
+boceto({col:C,fuente:F,nom:'barrido',aut:'A',logo:"<path d=\"M4 22C16 22 18 6 40 6M4 22C18 22 22 15 40 15M4 22H40M4 22C18 22 22 29 40 29M4 22C16 22 18 38 40 38\" fill=\"none\" stroke=\"#00f5a0\" stroke-width=\"2.4\"/><circle cx=\"40\" cy=\"6\" r=\"3.4\" fill=\"#ff3d7f\"/><circle cx=\"40\" cy=\"22\" r=\"3.4\" fill=\"#ffd23f\"/><circle cx=\"40\" cy=\"38\" r=\"3.4\" fill=\"#ff3d7f\"/>",lema:"A la velocidad de la luz",titulo:"Miles de hilos, <em>una sola luz</em>",bajada:"Aprende Go desde cero y mira viajar sus goroutines como pulsos por un haz de fibra.",panel:"Pulsos en vivo",pie:"Cada pulso es una goroutine que va por su propio hilo.",mas:"Lanzar 20 pulsos",
+escena(fondo){
+const N=fondo?34:64,p=[];const add=(n,v)=>{for(let i=0;i<n;i++)p.push({f:Math.random()*N|0,u:v??Math.random(),v:az(.34,.13),c:C[Math.random()*4|0],r:v==null})};add(fondo?40:90);
+return{n:()=>p.length,lanza(){add(20,0)},dibuja(x,w,h,t,dt){const P=(f,u)=>{const k=f/(N-1)-.5,s=Math.sin(t*.35+f*.4)*6,y0=h/2+k*26,y1=h/2+k*h*1.08+s,a=w*.3,b=w*.52,q=1-u;return[q*q*q*-10+3*q*q*u*a+3*q*u*u*b+u*u*u*(w+10),q*q*q*y0+3*q*q*u*y0+3*q*u*u*(y1+Math.sin(f*2.1)*26)+u*u*u*y1]};x.globalCompositeOperation='lighter';
+for(let f=0;f<N;f++){x.beginPath();for(let i=0;i<=22;i++)x.lineTo(...P(f,i/22));x.strokeStyle=C[f%4===3?3:0]+'3a';x.lineWidth=1.2;x.stroke()}
+for(let i=p.length-1;i>=0;i--){const g=p[i];g.u+=g.v*dt;if(g.u>1.12){if(g.r){g.u=0;g.f=Math.random()*N|0}else{p.splice(i,1);continue}}for(let k=7;k>=0;k--){const u=g.u-k*.011;if(u>0&&u<1){const[a,b]=P(g.f,u);luz(x,a,b,(k?7:13)*(1-k*.07),g.c,k?.42-k*.045:1)}}}}}
+},
+anio(pts){
+const P=pts(15,F);return(x,w,h,t)=>{const s=escala(P,w,h);x.globalCompositeOperation='lighter';P.forEach(([a,b],i)=>{const X=w/2+a*s+Math.sin(t*.8+b*3)*3,Y=h*.46+b*s,c=C[(i*7)%3];if(i%3===0){x.beginPath();x.moveTo(w/2+a*30,h+8);x.quadraticCurveTo(w/2+a*s*.55,h*.8,X,Y);x.strokeStyle=c+'20';x.lineWidth=1;x.stroke()}const k=.55+.45*Math.sin(t*2.4+i*1.7);luz(x,X,Y,s*(.045+.03*k),c,.62+.38*k)})}
+}});
+</script></body></html>

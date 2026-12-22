@@ -1,0 +1,41 @@
+---
+minutos: 6
+pregunta: "La página tarda tres segundos. ¿En cuál de los cinco servicios se van?"
+resumen: "Los registros cuentan qué pasó, las métricas cuánto y las trazas dónde se fue el tiempo. OpenTelemetry las envía a cualquier herramienta."
+ejercicios:
+  - {"tipo":"opciones","id":"cual","opciones":["Una métrica","Una traza","Un registro"],"enunciado":"«¿Cuántas peticiones por segundo fallan?» ¿Qué necesitas?","correcta":0,"bien":"Un número que sube y baja, barato de guardar.","mal":"La respuesta es un número."}
+  - {"tipo":"opciones","id":"donde","opciones":["Su traza","La media del día","El procesador"],"enunciado":"«¿Por qué tardó **esta** compra?» ¿Qué miras?","correcta":0,"bien":"Ves cada tramo, uno debajo de otro.","mal":"Quieres el recorrido de una sola petición."}
+  - {"tipo":"opciones","id":"contexto","opciones":["El `ctx` que pasas de función en función","La hora","El nombre"],"enunciado":"¿Qué une los tramos de una misma petición?","correcta":0,"bien":"Si lo olvidas en un sitio, la traza se parte ahí.","mal":"¿Qué viaja por todas las funciones?"}
+  - {"tipo":"opciones","id":"etiqueta","opciones":["Millones de series: caro y lento","Nada","Es más precisa"],"enunciado":"Guardas una métrica con el `id` de cada cliente como etiqueta. ¿Qué pasa?","correcta":0,"bien":"Etiquetas de pocos valores: ruta, método, código.","mal":"¿Cuántos valores distintos tendrá?"}
+---
+## Míralo
+
+<Charla entre={["Web","Pedidos","Base de datos"]} pasos={[{t:"Empieza la traza `4bf9`. Primer tramo: la web.",m:"0>1 POST /pedidos (4bf9)"},{t:"El número viaja en una cabecera. Segundo tramo.",m:"1>2 SELECT… (4bf9)"},{t:"La base de datos tarda 2,8 segundos. Aquí está.",m:"2>1 2800 ms!"},{t:"Total: 2,9. Sin la traza, habrías mirado en la web.",m:"1>0 2900 ms"}]} />
+
+## Tres preguntas distintas
+
+<Tarjetas datos={[["Registros","¿qué pasó?","`slog`, con sus campos"],["Métricas","¿cuánto?","Peticiones, errores, tiempos"],["Trazas","¿dónde?","El recorrido de una petición"]]} />
+
+## Un tramo
+
+<Ejemplo archivo="entrega-y-buenas-costumbres/metricas-y-trazas-con-opentelemetry/tramo" />
+
+`tracer.Start` devuelve otro `ctx` con el tramo dentro. Quien lo reciba cuelga de él.
+
+## Casi todo ya está hecho
+
+<Archivo nombre={"main.go"} texto={"srv := &http.Server{Handler: otelhttp.NewHandler(rutas(), \"tienda\")} // lo que entra\ncliente := &http.Client{Transport: otelhttp.NewTransport(http.DefaultTransport)} // lo que sale"} />
+
+Con esas dos líneas tienes un tramo por petición, y el número de traza viaja solo entre servicios.
+
+<Ojo>
+Empieza por cuatro medidas: cuántas peticiones, cuántas fallan, cuánto tardan y cómo de lleno está el equipo. Lo demás, cuando lo eches de menos.
+</Ojo>
+
+<Fuentes de={[["OpenTelemetry para Go","https://opentelemetry.io/docs/languages/go/"]]} />
+
+## En resumen
+
+- Registros, métricas y trazas contestan cosas **distintas**.
+- El `ctx` une los tramos: pásalo siempre.
+- Etiquetas con pocos valores.

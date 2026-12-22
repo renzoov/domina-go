@@ -1,0 +1,40 @@
+---
+minutos: 5
+pregunta: "Alguien te escribe: «no funciona». ¿Con qué versión?"
+resumen: "Go guarda dentro del ejecutable la versión, el cambio de git y las librerías. Solo hay que mostrarlo."
+ejercicios:
+  - {"tipo":"opciones","id":"quien","opciones":["Dentro del propio ejecutable","En internet","En la carpeta del código"],"enunciado":"¿Dónde lee `go version -m app` la información?","correcta":0,"bien":"Funciona con cualquier programa hecho en Go, aunque no tengas su código.","mal":"¿Qué le has dado, además del archivo?"}
+  - {"tipo":"opciones","id":"ldflags","opciones":["Cambia el texto de la variable `version` al enlazar","Descarga la versión 1.4.0","Crea una etiqueta en git"],"enunciado":"¿Qué hace `-ldflags=\"-X main.version=v1.4.0\"`?","correcta":0,"bien":"Solo sirve con variables `string` de paquete.","mal":"`-X` es «pon este valor en esta variable»."}
+  - {"tipo":"laboratorio","id":"muestra","enunciado":"Completa `texto`: si `version` está vacía devuelve `desarrollo`; si no, la versión. Y añade el sistema: `v1.4.0 (linux/amd64)`.","inicio":"entrega-y-buenas-costumbres/un-ejecutable-con-su-version-dentro/muestra_inicio","solucion":"entrega-y-buenas-costumbres/un-ejecutable-con-su-version-dentro/muestra_solucion","bien":"En tu programa, el sistema sale de `runtime.GOOS` y `runtime.GOARCH`.","mal":"`cmp.Or(version, \"desarrollo\")` da el primero que no esté vacío."}
+---
+## Míralo
+
+<Flujo etapas={[["git tag v1.4.0","Marcas la versión"],["go build","La guarda dentro"],["app version","La enseña"],["«No funciona»","Ya sabes cuál es"]]} />
+
+## Lo que Go guarda solo
+
+<Archivo texto={"$ go version -m app\napp: go1.27.3\n\tpath\tejemplo.com/hola\n\tmod\tejemplo.com/hola\tv1.4.0\n\tbuild\tCGO_ENABLED=0\n\tbuild\tGOARCH=amd64\n\tbuild\tGOOS=linux\n\tbuild\tvcs.revision=9736772…\n\tbuild\tvcs.modified=false"} />
+
+`vcs.modified=true` avisa de que se compiló con cambios sin guardar en git.
+
+## Leerlo desde el programa
+
+<Ejemplo archivo="entrega-y-buenas-costumbres/un-ejecutable-con-su-version-dentro/info" />
+
+Si lo ejecutas aquí, en el navegador, verás «sin información»: este compilador de prueba no la guarda. En tu equipo sale lo de arriba.
+
+## Ponerla tú
+
+<Archivo nombre={"main.go"} texto={"var version = \"desarrollo\" // se cambia al compilar"} />
+
+<Archivo texto={"$ go build -ldflags=\"-X main.version=v1.4.0\" -o app .\n$ ./app version\nv1.4.0"} />
+
+<Ojo>
+Si la compilas dentro de Docker sin copiar `.git`, los datos de git no estarán. Ahí hace falta `-X`.
+</Ojo>
+
+## En resumen
+
+- `go version -m` mira dentro de cualquier programa Go.
+- `debug.ReadBuildInfo` lo lee desde dentro.
+- `-ldflags "-X main.version=…"` lo pone a mano.

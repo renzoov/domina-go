@@ -1,0 +1,42 @@
+---
+minutos: 5
+pregunta: "Nombre, edad y ciudad van siempre juntos. ¿Cómo los guardas en una sola variable?"
+resumen: "Un struct agrupa campos con nombre y tipo. Se crea con llaves y se accede con un punto."
+ejercicios:
+  - {"tipo":"predice","id":"cero","ejemplo":"structs-y-metodos/definir-y-crear-structs/cero","bien":"Los campos que no escribes nacen en su valor cero.","mal":"¿Cuál es el valor cero de un `int` y de un `bool`?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"predice","id":"copia","ejemplo":"structs-y-metodos/definir-y-crear-structs/copia","bien":"Asignar un *struct* copia todos sus campos.","mal":"`b` es otra caja.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"laboratorio","id":"producto","enunciado":"Define `Producto` con `Nombre` y `Precio`, y crea uno que haga que el programa imprima «Café 350».","inicio":"structs-y-metodos/definir-y-crear-structs/producto_inicio","solucion":"structs-y-metodos/definir-y-crear-structs/producto_solucion","exige":[{"patron":"struct","mensaje":"Define el tipo `Producto` con sus campos."}],"bien":"Un tipo tuyo, con nombres que se entienden.","mal":"Cada campo lleva su nombre y su tipo: `Nombre string`."}
+---
+## Míralo
+
+<Memoria titulo="type Persona struct" pasos={[{t:"El tipo es un **molde**: dice qué campos hay. No ocupa nada.",f:[{n:"molde",c:["Nombre","Edad","Ciudad"]}]},{t:"`Persona{}` crea una caja con todo en su valor cero.",f:[{n:"molde",c:["Nombre","Edad","Ciudad"]},{n:"ana",c:["\"\"",0,"\"\""]}]},{t:"`ana.Edad = 31` cambia un campo.",f:[{n:"molde",c:["Nombre","Edad","Ciudad"]},{n:"ana",c:["\"\"",31,"\"\""],on:[1]}]},{t:"Con el mismo molde puedes crear todas las que quieras.",f:[{n:"molde",c:["Nombre","Edad","Ciudad"]},{n:"ana",c:["Ana",31,"Lima"]},{n:"beto",c:["Beto",27,"Cusco"]}]}]} />
+
+## La idea
+
+Un *struct* junta varios datos **en un solo valor**. Cada uno es un campo, con nombre y tipo.
+
+<Ejemplo archivo="structs-y-metodos/definir-y-crear-structs/persona" />
+
+`%+v` imprime también los nombres de los campos.
+
+## Tres formas de crearlo
+
+<Compara lados={[{n:"Con nombres",c:"Persona{Nombre: \"Ana\", Edad: 31}",t:"**La recomendada.** El orden no importa y puedes omitir campos."},{n:"Por posición",c:"Persona{\"Ana\", 31, \"Lima\"}",t:"Todos y en orden. Solo para structs muy pequeños."},{n:"Vacío",c:"var p Persona",t:"Todo en su valor cero."}]} />
+
+## Uno dentro de otro
+
+<Ejemplo archivo="structs-y-metodos/definir-y-crear-structs/dentro" />
+
+<Ojo>
+La **mayúscula** decide quién lo ve: `Nombre` se puede usar desde otros paquetes; `nombre`, solo dentro del suyo.
+</Ojo>
+
+<OtroLenguaje>
+Go no tiene clases. Un *struct* guarda los datos y los métodos se escriben aparte, en dos lecciones.
+</OtroLenguaje>
+
+## En resumen
+
+- Un *struct* agrupa **campos** con nombre.
+- Créalo con nombres: `Persona{Nombre: "Ana"}`.
+- Asignarlo **lo copia** entero.

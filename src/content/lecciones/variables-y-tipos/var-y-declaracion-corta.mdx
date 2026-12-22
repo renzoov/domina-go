@@ -1,0 +1,51 @@
+---
+minutos: 6
+pregunta: "Un programa necesita recordar cosas. ¿Cómo le pones nombre a un dato?"
+resumen: "En Go se declara una variable con var o, dentro de una función, con la forma corta :=."
+ejercicios:
+  - {"tipo":"predice","id":"cambia","ejemplo":"variables-y-tipos/var-y-declaracion-corta/cambia","bien":"`:=` crea la variable y `=` cambia su valor.","mal":"Primero vale 5. Después, ¿qué se le suma?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"detective","id":"repite","enunciado":"Toca la línea que no compila.","ejemplo":"variables-y-tipos/var-y-declaracion-corta/repite.falla","bien":"`nombre` ya existe: para cambiarla se usa `=`.","mal":"`:=` solo sirve para crear algo nuevo.","linea":7}
+  - {"tipo":"opciones","id":"fuera","opciones":["Fuera de las funciones","Dentro de `main`","Con textos"],"enunciado":"¿Dónde **no** puedes usar `:=`?","correcta":0,"bien":"Fuera de una función solo vale `var`.","mal":"Lee «Ojo con esto»."}
+  - {"tipo":"laboratorio","id":"ficha","enunciado":"Crea `nombre` con el texto Lucía y `edad` con el número 28.","inicio":"variables-y-tipos/var-y-declaracion-corta/ficha_inicio","solucion":"variables-y-tipos/var-y-declaracion-corta/ficha_solucion","bien":"Con `var` también habría valido.","mal":"El texto va entre comillas dobles y el número no."}
+---
+## Míralo
+
+Una variable es una caja con nombre. Avanza y mira cómo aparecen y cambian.
+
+<Traza archivo="variables-y-tipos/var-y-declaracion-corta/cajas" pasos={[
+  [6, "La forma completa: `var`, nombre, tipo y valor.", {"ciudad":"\"Lima\""}],
+  [7, "Sin tipo. Go ve un texto y deduce `string`.", {"ciudad":"\"Lima\"","pais":"\"Perú\""}],
+  [8, "La forma corta: `:=` crea la variable y deduce el tipo.", {"ciudad":"\"Lima\"","pais":"\"Perú\"","habitantes":"10"}],
+  [9, "Con `=` cambias el valor de una que ya existe.", {"ciudad":"\"Lima\"","pais":"\"Perú\"","habitantes":"11"}],
+  [10, "Y aquí se leen las tres.", undefined, "Lima Perú 11"],
+]} />
+
+## La idea
+
+Hay dos formas de declarar, y `=` no es ninguna de ellas:
+
+<Tarjetas datos={[["Con todo","var","Sirve en cualquier lugar"],["Corta",":=","Solo dentro de funciones"],["Cambiar","=","La variable ya debe existir"]]} />
+
+Usa `:=` casi siempre. Deja `var` para cuando **no tienes valor todavía** o quieres elegir el tipo.
+
+## Varias a la vez
+
+<Ejemplo archivo="variables-y-tipos/var-y-declaracion-corta/varias" />
+
+<Ojo>
+Fuera de las funciones `:=` no existe. Go espera una palabra como `var` o `func`:
+
+<Ejemplo archivo="variables-y-tipos/var-y-declaracion-corta/fuera.falla" />
+</Ojo>
+
+<OtroLenguaje>
+**JavaScript:** `:=` se parece a `let`, pero el tipo queda fijado para siempre.
+
+**C#:** es como `var x = 5;`. **Java:** como `var x = 5;`, desde Java 10.
+</OtroLenguaje>
+
+## En resumen
+
+- `:=` **crea** y deduce el tipo.
+- `=` **cambia** una variable que ya existe.
+- `var` sirve en cualquier lugar y permite decir el tipo.

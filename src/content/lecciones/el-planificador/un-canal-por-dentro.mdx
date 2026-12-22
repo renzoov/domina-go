@@ -1,0 +1,35 @@
+---
+minutos: 6
+pregunta: "¿Qué hay dentro de un `make(chan int, 3)`?"
+resumen: "Un candado, una lista circular y dos colas de espera: quien quiere enviar y quien quiere recibir."
+ejercicios:
+  - {"tipo":"opciones","id":"colas","opciones":["Directo a la que espera, sin pasar por la lista","A la lista y luego a ella","A una variable global"],"enunciado":"Una goroutine espera para recibir y otra envía. ¿Adónde va el dato?","correcta":0,"bien":"Una copia menos.","mal":"¿Para qué guardarlo, si ya hay alguien esperándolo?"}
+  - {"tipo":"opciones","id":"rapido","opciones":["No: lleva un candado dentro, y hace más cosas","Sí, siempre","Son lo mismo"],"enunciado":"¿Es un canal más rápido que un `Mutex`?","correcta":0,"bien":"Se elige por claridad, no por velocidad.","mal":"¿Qué protege las colas del canal?"}
+  - {"tipo":"predice","id":"llenar","ejemplo":"el-planificador/un-canal-por-dentro/llenar","bien":"El 4 ocupó el hueco que dejó el 1: por eso es circular.","mal":"Entran cuatro y sale uno. ¿Cuál es ahora el más antiguo?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"laboratorio","id":"anillo","enunciado":"Construye la lista circular de un canal: `Poner` y `Sacar` usan siempre el mismo array y dan la vuelta al llegar al final.","inicio":"el-planificador/un-canal-por-dentro/anillo_inicio","solucion":"el-planificador/un-canal-por-dentro/anillo_solucion","bien":"En Go, donde tú devuelves `false`, la goroutine se apunta a la cola y espera.","mal":"Guarda en `entra` y avanza con `% len(a.datos)`. Igual con `sale`."}
+---
+## Míralo
+
+<Memoria titulo="make(chan int, 3)" pasos={[{t:"Una lista circular con tres sitios y dos colas de espera.",f:[{n:"lista",c:["","",""]},{n:"quieren enviar",c:[""]},{n:"quieren recibir",c:[""]}]},{t:"Se envían tres. Llena.",f:[{n:"lista",c:[1,2,3],on:[0,1,2]},{n:"quieren enviar",c:[""]},{n:"quieren recibir",c:[""]}]},{t:"G7 quiere enviar un 4 y no cabe: se apunta **con su dato** y se aparta.",f:[{n:"lista",c:[1,2,3]},{n:"quieren enviar",c:["G7: 4"],on:[0]},{n:"quieren recibir",c:[""]}]},{t:"Alguien recibe el 1. Quien recibe mete el 4 en el hueco y despierta a G7.",f:[{n:"lista",c:[4,2,3],on:[0]},{n:"quieren enviar",c:[""]},{n:"quieren recibir",c:[""]}]}]} />
+
+## La idea
+
+Está en `runtime/chan.go`, y se entiende. Resumido:
+
+<Archivo nombre={"runtime/chan.go"} texto={"type hchan struct {\n\tqcount   uint           // cuántos hay ahora: len(c)\n\tdataqsiz uint           // cuántos caben: cap(c)\n\tbuf      unsafe.Pointer // la lista circular\n\tclosed   uint32         // ¿cerrado?\n\tsendx    uint           // dónde entra el próximo\n\trecvx    uint           // de dónde sale\n\trecvq    waitq          // goroutines que esperan recibir\n\tsendq    waitq          // goroutines que esperan enviar\n\tlock     mutex          // todo, protegido\n}"} />
+
+`make(chan int)` es lo mismo con cero sitios: el dato pasa **de mano en mano**.
+
+## Todo encaja
+
+<Tarjetas datos={[["Enviar a uno lleno","a la cola sendq","Su hilo sigue con otra"],["Recibir de uno vacío","a la cola recvq","Igual"],["Canal nil","no hay hchan","Nadie te despertará"],["Cerrar","despierta a todas","Reciben el valor cero"]]} />
+
+<Ojo>
+Para subir un contador un millón de veces, un canal es mucho más lento que `atomic.Int64`. Usa canales para **pasar trabajo**, no para proteger un número.
+</Ojo>
+
+## En resumen
+
+- Una lista circular, dos colas y un candado.
+- Si alguien espera, el dato va **directo**.
+- Quien no puede seguir se aparta y suelta el hilo.

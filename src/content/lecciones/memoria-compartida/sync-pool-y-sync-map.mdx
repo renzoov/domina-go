@@ -1,0 +1,34 @@
+---
+minutos: 5
+pregunta: "Tu servidor crea y tira el mismo tipo de búfer miles de veces por segundo. ¿Se puede reciclar?"
+resumen: "sync.Pool recicla objetos temporales; sync.Map es un mapa para casos muy concretos. Son herramientas de especialista."
+ejercicios:
+  - {"tipo":"opciones","id":"pool","opciones":["Desaparecen sin avisar y sin cerrarse","Nada, es su uso normal","Que vayan más lentas"],"enunciado":"Guardas conexiones a la base de datos en un `sync.Pool`. ¿Qué puede pasar?","correcta":0,"bien":"El recolector puede vaciarlo cuando quiera. Es solo para cosas que da igual perder.","mal":"¿Qué hace el recolector con lo que hay dentro?"}
+  - {"tipo":"detective","id":"sucio","enunciado":"El segundo texto sale mezclado con el primero. ¿Qué línea debía limpiar el búfer? Toca donde se saca.","ejemplo":"memoria-compartida/sync-pool-y-sync-map/sucio","bien":"Lo reciclado llega **usado**. Tras `Get`, siempre `b.Reset()`.","mal":"Es el momento de coger una hoja que ya estaba escrita.","linea":14}
+  - {"tipo":"opciones","id":"mapa","opciones":["Un `map` normal con un `Mutex`","`sync.Map`","Un `map` sin nada"],"enunciado":"Para casi cualquier mapa compartido, ¿qué conviene?","correcta":0,"bien":"Conserva los tipos y suele ser igual de rápido.","mal":"`sync.Map` guarda `any` y pierde los tipos."}
+---
+## Míralo
+
+<Memoria titulo="Una bandeja de hojas para reciclar" pasos={[{t:"La bandeja está vacía. `Get` **crea** una hoja nueva.",f:[{n:"bandeja",c:[""]},{n:"en uso",c:["hoja 1"],on:[0]}]},{t:"Al terminar, `Put` la deja en la bandeja.",f:[{n:"bandeja",c:["hoja 1"],on:[0]},{n:"en uso",c:[""]}]},{t:"El siguiente `Get` se lleva **la misma**. No se crea nada.",f:[{n:"bandeja",c:[""]},{n:"en uso",c:["hoja 1"],on:[0]}],l:[["0.0","1.0"]]},{t:"El recolector puede vaciar la bandeja en cualquier momento.",f:[{n:"bandeja",c:["(vacía)"],on:[0]},{n:"en uso",c:[""]}]}]} />
+
+## Reciclar con `sync.Pool`
+
+<Ejemplo archivo="memoria-compartida/sync-pool-y-sync-map/recicla" />
+
+Tiene sentido cuando un perfil muestra que se va mucho tiempo en crear lo mismo. Antes, no.
+
+## Un mapa para muchas goroutines
+
+<Ejemplo archivo="memoria-compartida/sync-pool-y-sync-map/mapa" />
+
+<Compara lados={[{n:"map + Mutex",c:"mu.Lock()\nnotas[\"ana\"] = 18\nmu.Unlock()",t:"Casi siempre. Con tipos."},{n:"sync.Map",c:"m.Store(\"ana\", 18)",t:"Claves que se escriben una vez y se leen miles, o cada goroutine con las suyas."}]} />
+
+<Ojo>
+Después de `Put`, no toques el objeto: ya puede estar en manos de otra goroutine.
+</Ojo>
+
+## En resumen
+
+- `sync.Pool` recicla lo temporal. **Mide** antes.
+- `Reset` al sacar; nada delicado dentro.
+- Mapa compartido: `map` y `Mutex`.

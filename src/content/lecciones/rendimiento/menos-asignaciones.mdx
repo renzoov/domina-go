@@ -1,0 +1,36 @@
+---
+minutos: 6
+pregunta: "El perfil dice que pides demasiada memoria. ¿Qué cambias?"
+resumen: "Casi siempre, tres cosas: decir el tamaño desde el principio, no unir textos con `+=` y reutilizar."
+ejercicios:
+  - {"tipo":"opciones","id":"cap","opciones":["`make([]int, 0, 1000)`","`make([]int, 1000)` y luego `append`","`[]int{}`"],"enunciado":"Vas a meter 1000 números en un slice. ¿Qué escribes?","correcta":0,"bien":"Una reserva en vez de 12. La segunda dejaría mil ceros delante.","mal":"Longitud 0, capacidad la que sabes."}
+  - {"tipo":"opciones","id":"pool","opciones":["Con cosas grandes que se crean y se tiran sin parar","Siempre que uses `new`","Para guardar conexiones"],"enunciado":"¿Cuándo ayuda `sync.Pool`?","correcta":0,"bien":"El recolector puede vaciarlo cuando quiera: no sirve para conservar nada.","mal":"¿Puedes contar con que algo siga dentro?"}
+  - {"tipo":"laboratorio","id":"unir","enunciado":"`Unir` hace una reserva en cada vuelta. Déjala en una o dos.","inicio":"rendimiento/menos-asignaciones/unir_inicio","solucion":"rendimiento/menos-asignaciones/unir_solucion","bien":"`strconv.AppendInt` escribe directamente en tu `[]byte`.","mal":"`b := make([]byte, 0, 8*len(ns))`, `append(b, ',')` y `strconv.AppendInt(b, int64(n), 10)`."}
+---
+## Míralo
+
+<Memoria titulo="Por qué s += es caro" pasos={[{t:"Un texto no se puede cambiar. Para añadir, hay que hacer otro.",f:[{n:"s",c:["a"]}]},{t:"Se copia todo y se añade uno.",f:[{n:"basura",c:["a"]},{n:"s",c:["a","b"],on:[1]}]},{t:"Otra vez: copiar dos y añadir uno.",f:[{n:"basura",c:["a","a","b"]},{n:"s",c:["a","b","c"],on:[2]}]},{t:"Con `Builder`, el hueco ya está: **solo se añade**.",f:[{n:"Builder",c:["a","b","c","d","",""],on:[3]}]}]} />
+
+## La idea, con números
+
+Unir mil números en un texto, en un equipo de 4 núcleos:
+
+<Archivo texto={"BenchmarkMas-4           669186 ns/op   1496931 B/op   1899 allocs/op\nBenchmarkBuilder-4        34266 ns/op     11328 B/op    911 allocs/op\nBenchmarkAppendInt-4      16617 ns/op      3072 B/op      1 allocs/op"} />
+
+Veinte veces más rápido con `Builder`. Cuarenta, con un `[]byte` del tamaño adecuado.
+
+<Tarjetas datos={[["Sabes cuántos","make con capacidad","12 reservas → 1"],["Unes textos","strings.Builder","No +="],["Un número a texto","strconv.Itoa","92 → 30 ns que Sprintf"],["En cada petición","sync.Pool","Reutiliza buffers"]]} />
+
+## Reutilizar
+
+<Ejemplo archivo="rendimiento/menos-asignaciones/prestado" />
+
+<Ojo>
+Olvidar `Reset`, o devolver `b.Bytes()` en vez de una copia, mezcla los datos de dos usuarios. Usa `sync.Pool` solo si un perfil lo pide.
+</Ojo>
+
+## En resumen
+
+- `make` **con capacidad** cuando sepas cuántos.
+- `strings.Builder` o `strconv.AppendInt`, no `+=`.
+- `sync.Pool`, al final y con cuidado.

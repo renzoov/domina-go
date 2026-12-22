@@ -1,0 +1,40 @@
+---
+minutos: 6
+pregunta: "¿Cómo se hace un menú con flechas dentro de la terminal?"
+resumen: "Bubble Tea separa tres cosas: el estado, cómo cambia con cada tecla y cómo se ve."
+ejercicios:
+  - {"tipo":"ordena","id":"ciclo","enunciado":"Pulsas una flecha. ¿Qué ocurre, en orden?","lineas":["Bubble Tea recibe la tecla","Llama a `Update` con ese mensaje","`Update` devuelve el estado nuevo","Llama a `View` y dibuja"],"titulo":"Ordena los hechos","bien":"Siempre la misma vuelta, para cualquier evento.","mal":"Primero cambia el estado y después se dibuja."}
+  - {"tipo":"opciones","id":"view","opciones":["Solo convertir el estado en texto","Cambiar el estado","Leer el teclado"],"enunciado":"¿Qué debe hacer `View`?","correcta":0,"bien":"Con el mismo estado, siempre el mismo dibujo.","mal":"Es una función que solo mira."}
+  - {"tipo":"laboratorio","id":"modelo","enunciado":"Escribe el corazón de un menú: `actualizar` mueve el cursor sin salirse de la lista.","inicio":"programas-de-terminal/interfaces-de-terminal-con-bubble-tea/modelo_inicio","solucion":"programas-de-terminal/interfaces-de-terminal-con-bubble-tea/modelo_solucion","bien":"Recibe un estado y devuelve otro. Se prueba sin abrir una terminal.","mal":"`max(m.Cursor-1, 0)` y `min(m.Cursor+1, len(m.Opciones)-1)`."}
+---
+## Míralo
+
+<Flujo etapas={[["Mensaje","Tecla, reloj, datos"],["Update","Estado nuevo"],["View","Estado a texto"],["Pantalla","Y a esperar otro mensaje"]]} />
+
+## La idea
+
+Un programa de Bubble Tea es un tipo con **tres métodos**. Aquí le damos las teclas a mano para ver el resultado:
+
+<Ejemplo archivo="programas-de-terminal/interfaces-de-terminal-con-bubble-tea/menu" />
+
+En tu programa real, `main` solo lo pone en marcha:
+
+<Archivo nombre={"main.go"} texto={"func main() {\n\tif _, err := tea.NewProgram(menu{opciones: lista}).Run(); err != nil {\n\t\tfmt.Fprintln(os.Stderr, \"error:\", err)\n\t\tos.Exit(1)\n\t}\n}"} />
+
+## Trabajo lento: `Cmd`
+
+`Update` tiene que volver enseguida, o la pantalla se congela. Lo lento se devuelve como un `tea.Cmd`: Bubble Tea lo ejecuta aparte y te trae el resultado como **otro mensaje**.
+
+<Tarjetas datos={[["Colores y cajas","lipgloss","Bordes, márgenes y color"],["Piezas hechas","bubbles","Listas, tablas, campos"],["Formularios","huh","Preguntas ya montadas"]]} />
+
+<Ojo>
+Comprueba si la salida es una terminal. En un script o en un servidor no hay quien pulse teclas: ofrece también opciones normales con `flag`.
+</Ojo>
+
+<Fuentes de={[["Bubble Tea","https://github.com/charmbracelet/bubbletea"]]} />
+
+## En resumen
+
+- **Estado**, `Update` y `View`: nada más.
+- `View` solo dibuja; nunca cambia nada.
+- Lo lento va en un `Cmd`.

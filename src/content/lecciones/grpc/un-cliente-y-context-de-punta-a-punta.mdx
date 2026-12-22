@@ -1,0 +1,31 @@
+---
+minutos: 5
+pregunta: "Quien pidió la página se fue. ¿Sigue trabajando el tercer servicio de la cadena?"
+resumen: "El ctx viaja con la llamada: el plazo y la cancelación llegan al otro equipo, y al siguiente."
+ejercicios:
+  - {"tipo":"opciones","id":"conexiones","opciones":["Una vez, y lo comparten todas las goroutines","En cada llamada","Una vez por persona"],"enunciado":"¿Cuándo creas el cliente (`grpc.NewClient`)?","correcta":0,"bien":"Una conexión lleva muchas llamadas a la vez.","mal":"Es como el `http.Client`."}
+  - {"tipo":"opciones","id":"plazo","opciones":["Medio segundo","2 segundos","Sin límite"],"enunciado":"A llama a B con 2 segundos de plazo; B tarda 1,5 y llama a C con el mismo `ctx`. ¿Cuánto tiempo tiene C?","correcta":0,"bien":"El plazo es una hora de fin, no una duración nueva.","mal":"¿Cuánto queda del plazo?"}
+  - {"tipo":"opciones","id":"ctxnuevo","opciones":["La cancelación: seguirá trabajando aunque ya nadie espere","Nada","La conexión"],"enunciado":"En el servidor, llamas a la base de datos con `context.Background()`. ¿Qué rompes?","correcta":0,"bien":"Pasa siempre el `ctx` que recibiste.","mal":"¿Cómo se entera la consulta de que se acabó?"}
+  - {"tipo":"opciones","id":"metadata","opciones":["En los metadatos, que son como las cabeceras de HTTP","En cada mensaje","En el nombre de la función"],"enunciado":"¿Dónde viaja la identidad de quien llama?","correcta":0,"bien":"No es parte de los datos: es de la llamada.","mal":"¿Dónde iba en HTTP?"}
+---
+## Míralo
+
+<Charla entre={["Web","Pedidos","Inventario"]} pasos={[{t:"La web da 2 segundos.",m:"0>1 Comprar (quedan 2,0 s)"},{t:"Pedidos gasta medio y sigue con el mismo `ctx`.",m:"1>2 Reservar (quedan 1,5 s)"},{t:"La persona cierra la pestaña.",m:"0>1 cancelado!"},{t:"La cancelación también viaja.",m:"1>2 cancelado!"},{t:"Nadie trabaja para nadie.",m:"2: ctx.Done()"}]} />
+
+## La idea
+
+<Ejemplo archivo="grpc/un-cliente-y-context-de-punta-a-punta/cliente" />
+
+`NewClient` no conecta todavía: lo hace con la primera llamada, y vuelve a conectar solo si se corta.
+
+<Tarjetas datos={[["Plazo","WithTimeout","Viaja solo"],["Cancelación","cancelar()","Viaja sola"],["Metadatos","AppendToOutgoingContext","Los pones tú"],["Tus valores","WithValue","**No** viajan"]]} />
+
+<Ojo>
+Los metadatos no saltan solos al siguiente servicio: si B llama a C, tiene que copiarlos. OpenTelemetry lo hace con los suyos.
+</Ojo>
+
+## En resumen
+
+- Un cliente para todo el programa.
+- Plazo en **cada** llamada; llega hasta el final de la cadena.
+- Lo que es de la llamada, en los metadatos.

@@ -1,0 +1,40 @@
+---
+minutos: 5
+pregunta: "Una función devuelve (int, int). ¿Cuál es el ancho y cuál el alto?"
+resumen: "Los resultados pueden tener nombre. Documentan la función y empiezan con su valor cero."
+ejercicios:
+  - {"tipo":"predice","id":"cero","ejemplo":"funciones/resultados-con-nombre/cero","bien":"`activo` nació en `false` y nadie lo cambió.","mal":"¿Cuánto vale un resultado al que nadie le da valor?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"cuando","opciones":["Cuando hay dos resultados del mismo tipo","Cuando la función no devuelve nada","Siempre, en todas las funciones"],"enunciado":"¿Cuándo ayudan más los nombres?","correcta":0,"bien":"`(ancho, alto int)` se entiende; `(int, int)` no.","mal":"¿En qué caso es fácil confundirse?"}
+  - {"tipo":"opciones","id":"desnudo","opciones":["Porque hay que buscar arriba qué se devuelve","Porque es más lento","Porque no compila"],"enunciado":"¿Por qué se evita el `return` sin valores en funciones largas?","correcta":0,"bien":"En una función de cuatro líneas no molesta.","mal":"Piensa en quien lee el código."}
+---
+## Míralo
+
+<Traza archivo="funciones/resultados-con-nombre/medidas" pasos={[
+  [5, "`alto` y `sobra` ya existen al entrar, con su valor cero.", {"area":"50","ancho":"8","alto":"0","sobra":"0"}],
+  [6, "Se les asigna con `=`, porque ya están declaradas.", {"area":"50","ancho":"8","alto":"6","sobra":"0"}],
+  [7, "La otra.", {"area":"50","ancho":"8","alto":"6","sobra":"2"}],
+  [8, "Un `return` solo devuelve lo que valgan en ese momento."],
+  [12, "Llegan los dos valores.", {}, "6 2"],
+]} />
+
+## La idea
+
+<Compara lados={[{n:"Sin nombres",c:"func medir(area, ancho int) (int, int)",t:"¿Qué es cada uno? Hay que leer el cuerpo."},{n:"Con nombres",c:"func medir(area, ancho int) (alto, sobra int)",t:"La firma lo explica sola."}]} />
+
+Aunque tengan nombre, puedes devolver con valores. Suele ser **lo más claro**:
+
+<Ejemplo archivo="funciones/resultados-con-nombre/explicito" />
+
+<Ojo>
+Dentro de un `if`, un `:=` puede **tapar** el resultado con nombre. Si ese bloque termina en un `return` solo, no compila:
+
+<Ejemplo archivo="funciones/resultados-con-nombre/tapado.falla" />
+</Ojo>
+
+Los nombres tienen otro uso: que un `defer` pueda cambiar el resultado. Lo verás en «Las trampas de `defer`».
+
+## En resumen
+
+- `(ancho, alto int)` **explica** qué devuelve.
+- Empiezan en su valor cero.
+- Prefiere `return` con valores en funciones largas.

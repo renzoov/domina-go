@@ -1,0 +1,46 @@
+---
+minutos: 7
+pregunta: "¿Cómo sabe Go qué memoria ya no usa nadie, sin parar el programa?"
+resumen: "Parte de lo que seguro usas y sigue los punteros. Lo que no alcanza es basura. Lo hace mientras tu programa corre."
+ejercicios:
+  - {"tipo":"ordena","id":"fases","enunciado":"Ordena una recolección.","lineas":["Una pausa muy corta para prepararse","Marcar siguiendo punteros, con el programa en marcha","Otra pausa muy corta para terminar","Barrer: los huecos sin marcar se reutilizan"],"titulo":"Ordena los hechos","bien":"Lo largo se hace sin parar. Las pausas suelen durar mucho menos de un milisegundo.","mal":"Primero prepararse. Y no se puede barrer antes de saber qué se usa."}
+  - {"tipo":"opciones","id":"gris","opciones":["Se usa, pero aún no ha mirado a quién apunta","Es basura","Ya está terminado"],"enunciado":"¿Qué significa **gris**?","correcta":0,"bien":"Los grises son la lista de pendientes. Cuando no queda ninguno, ha acabado.","mal":"Entre «no lo he visto» y «terminado»…"}
+  - {"tipo":"opciones","id":"ciclo","opciones":["Sí: no se llega a ellos desde ningún sitio","No: se apuntan entre sí","Solo con `runtime.GC()`"],"enunciado":"A apunta a B y B apunta a A, pero nadie más los usa. ¿Se limpian?","correcta":0,"bien":"Quien solo cuenta referencias falla aquí. Go no cuenta: recorre.","mal":"¿Por dónde empieza a recorrer el recolector?"}
+  - {"tipo":"laboratorio","id":"marcar","enunciado":"Escribe la marca: desde las raíces, sigue los punteros con una lista de grises. Devuelve los negros, en orden alfabético.","inicio":"memoria-y-recoleccion/recoleccion-concurrente-en-tres-colores/marcar_inicio","solucion":"memoria-y-recoleccion/recoleccion-concurrente-en-tres-colores/marcar_solucion","bien":"`X` e `Y` se apuntan entre sí y no salen nunca: basura.","mal":"Saca un gris; si no lo habías visto, márcalo y añade a quien apunta."}
+---
+## Míralo
+
+<Arbol titulo="Blanco, gris y negro" pasos={[{t:"Empieza: todo es **blanco**, sin visitar. Las raíces son tus variables.",n:"raíces; Pedido<raíces~; Cliente<Pedido~; Línea<Pedido~; Viejo~; Foto<Viejo~"},{t:"Lo que apuntan las raíces pasa a **gris** (amarillo): pendiente de mirar.",n:"raíces+; Pedido<raíces*; Cliente<Pedido~; Línea<Pedido~; Viejo~; Foto<Viejo~"},{t:"Mira Pedido: queda **negro** (azul lleno) y sus hijos, grises.",n:"raíces+; Pedido<raíces+; Cliente<Pedido*; Línea<Pedido*; Viejo~; Foto<Viejo~"},{t:"No quedan grises: ha terminado de marcar.",n:"raíces+; Pedido<raíces+; Cliente<Pedido+; Línea<Pedido+; Viejo~; Foto<Viejo~"},{t:"Lo que sigue blanco es basura (rosa). Sus huecos se reutilizan.",n:"raíces+; Pedido<raíces+; Cliente<Pedido+; Línea<Pedido+; Viejo!; Foto<Viejo!"}]} />
+
+## La idea
+
+El recolector no busca la basura: busca **lo que se usa**. Todo lo demás sobra.
+
+<Traza archivo="memoria-y-recoleccion/recoleccion-concurrente-en-tres-colores/seguir" pasos={[
+  [6, "Las raíces apuntan a Pedido.", {"grises":"[Pedido]","negros":"[]"}],
+  [7, "Hay un gris: hay trabajo.", {"grises":"[Pedido]","negros":"[]"}],
+  [10, "Pedido queda negro; entran sus hijos.", {"grises":"[Cliente Línea]","negros":"[Pedido]"}],
+  [10, "Cliente no apunta a nadie.", {"grises":"[Línea]","negros":"[Pedido Cliente]"}],
+  [10, "Línea tampoco.", {"grises":"[]","negros":"[Pedido Cliente Línea]"}],
+  [11, "Sin grises, se acabó. Lo demás es basura.", {"grises":"[]","negros":"[Pedido Cliente Línea]"}],
+]} />
+
+## ¿Y si mueves un puntero mientras marca?
+
+Tu programa podría esconder un objeto blanco detrás de uno negro, que ya no se vuelve a mirar. Para evitarlo, mientras se marca, cada vez que escribes un puntero Go **avisa** al recolector. Ese aviso se llama *barrera de escritura*.
+
+## Cuánto cuesta
+
+<Archivo texto={"$ GODEBUG=gctrace=1 ./programa\ngc 1 @0.002s 0%: 0+0+0 ms clock, … 3->3->0 MB, 4 MB goal, … 4 P"} />
+
+Léelo así: había 3 MB, al terminar 3, y de verdad en uso 0. Marcar usa cerca de **un cuarto** de tus procesadores mientras dura.
+
+<Ojo>
+Si reservas más rápido de lo que él marca, Go te hace ayudar: tus goroutines marcan un poco antes de recibir memoria. Se nota como lentitud, y se arregla reservando menos.
+</Ojo>
+
+## En resumen
+
+- Marca lo que se usa; **lo no marcado** se reutiliza.
+- Blanco sin ver, gris pendiente, negro terminado.
+- Casi todo ocurre con tu programa en marcha.

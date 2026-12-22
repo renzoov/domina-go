@@ -1,0 +1,39 @@
+---
+minutos: 6
+pregunta: "¿Se puede saltar Go sus propias reglas?"
+resumen: "Sí, con el paquete `unsafe`. Lees la memoria como quieras, y si te equivocas nadie te avisa."
+ejercicios:
+  - {"tipo":"opciones","id":"garantia","opciones":["La seguridad de tipos, y la promesa de que seguirá funcionando en otra versión","La velocidad","El recolector"],"enunciado":"¿Qué pierdes al importar `unsafe`?","correcta":0,"bien":"Está fuera de la promesa de compatibilidad de Go 1.","mal":"¿Qué te promete Go normalmente?"}
+  - {"tipo":"opciones","id":"numero","opciones":["El recolector no sabe que es una dirección: puede limpiar o mover lo que hay ahí","No cabe","Va más lento"],"enunciado":"¿Por qué no se puede guardar una dirección en un `uintptr` para usarla después?","correcta":0,"bien":"Convierte y usa en la **misma** expresión.","mal":"Para Go, un `uintptr` es solo un número."}
+  - {"tipo":"detective","id":"texto","enunciado":"Un texto en Go no cambia nunca, pero este sí. Toca la línea culpable.","ejemplo":"el-compilador-y-las-fronteras/unsafe/texto","bien":"`s` y `b` comparten memoria. Si `s` fuera la clave de un mapa, no volverías a encontrarla.","mal":"¿Qué línea toca la memoria que ya es de un texto?","linea":12}
+  - {"tipo":"laboratorio","id":"ver","enunciado":"Mira por dentro un slice **sin** copiar nada: devuelve sus bytes con `unsafe.Slice`. Un `uint32` son 4 bytes.","inicio":"el-compilador-y-las-fronteras/unsafe/ver_inicio","solucion":"el-compilador-y-las-fronteras/unsafe/ver_solucion","exige":[{"patron":"unsafe\\.Slice","mensaje":"Usa `unsafe.Slice`, sin copiar."}],"bien":"258 es `2, 1, 0, 0`: el byte pequeño va primero. En un procesador *big endian* saldría al revés.","mal":"`unsafe.Slice((*byte)(unsafe.Pointer(&ns[0])), len(ns)*4)`. Con cero elementos, `&ns[0]` fallaría."}
+---
+## Míralo
+
+<Memoria titulo="Los mismos bytes, dos lecturas" pasos={[{t:"Un `float64` en memoria son 8 bytes.",f:[{n:"float64",c:["1.5"],on:[0]},{n:"bytes",c:["0","0","0","0","0","0","248","63"]}]},{t:"Un `unsafe.Pointer` apunta ahí, sin decir de qué tipo.",f:[{n:"puntero",c:["●"],on:[0]},{n:"bytes",c:["0","0","0","0","0","0","248","63"]}],l:[["0.0","1.0"]]},{t:"Lo lees como `uint64`. **Nadie comprueba** que tenga sentido.",f:[{n:"bytes",c:["0","0","0","0","0","0","248","63"]},{n:"uint64",c:["4609434218613702656"],on:[0]}]}]} />
+
+## La idea
+
+<Ejemplo archivo="el-compilador-y-las-fronteras/unsafe/bits" />
+
+La segunda línea es la lección: casi siempre hay una función segura que hace lo mismo.
+
+## Lo que sí puedes usar tranquilo
+
+<Tarjetas datos={[["unsafe.Sizeof(x)","cuánto ocupa","Sin peligro"],["unsafe.Offsetof(s.C)","dónde empieza","Sin peligro"],["unsafe.String, Slice","ver sin copiar","Con cuidado"],["unsafe.Pointer","cualquier cosa","Solo con las 6 reglas"]]} />
+
+## Si no hay más remedio
+
+<Archivo texto={"$ go vet ./...                          # detecta algunos malos usos\n$ go test -gcflags=all=-d=checkptr ./...   # comprueba punteros al ejecutar"} />
+
+<Ojo>
+«Para no copiar un texto» casi nunca es un buen motivo. Mide la copia: muchas veces el compilador ya la ha quitado.
+</Ojo>
+
+<Fuentes de={[["Las reglas de unsafe.Pointer","https://pkg.go.dev/unsafe#Pointer"]]} />
+
+## En resumen
+
+- `unsafe` apaga las comprobaciones **y las promesas**.
+- Nunca guardes una dirección como número.
+- Escóndelo en una función pequeña y con pruebas.

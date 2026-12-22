@@ -1,0 +1,17 @@
+---
+minutos: 14
+pregunta: "Llega un CSV de ventas y hay que devolver un resumen en JSON. ¿Lo encadenas?"
+resumen: "Reto de la sección: leer CSV desde cualquier origen, validar, resumir y escribir JSON."
+autoevaluacion:
+  - {"repasa":"io-reader-e-io-writer","opciones":["Sirve para archivos, red y pruebas","Lee más rápido","Cierra el archivo solo"],"enunciado":"¿Qué ventaja da recibir un `io.Reader` en vez del nombre de un archivo?","correcta":0,"bien":"Cualquier cosa que dé bytes."}
+  - {"repasa":"archivos-grandes-con-bufio","opciones":["`s.Err()`","`s.Flush()`","Nada"],"enunciado":"¿Qué se mira después de un bucle con `Scan`?","correcta":0,"bien":"Para saber si terminó o falló."}
+  - {"repasa":"encerrar-el-acceso-con-os-root","opciones":["`os.OpenRoot`","`filepath.Join`","`os.Open`"],"enunciado":"El nombre del archivo viene de un usuario. ¿Qué usas?","correcta":0,"bien":"No deja salir de la carpeta."}
+  - {"repasa":"json-leer-validar-y-casos-raros","opciones":["Lo deja en su valor cero, sin error","Da error","Lo pide"],"enunciado":"Falta un campo en el JSON. ¿Qué hace `Unmarshal`?","correcta":0,"bien":"Por eso hay que validar."}
+ejercicios:
+  - {"tipo":"predice","id":"tuberia","ejemplo":"archivos-y-datos/reto/tuberia","bien":"Se leyeron dos bytes y quedan otros dos.","mal":"`LimitReader` solo deja pasar 2 de los 4.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"detective","id":"copia","enunciado":"El archivo comprimido sale roto. Toca la línea culpable.","ejemplo":"archivos-y-datos/reto/copia","bien":"`Flush` manda los datos, pero el final solo lo escribe `Close`.","mal":"`unexpected EOF`: falta el final del archivo.","linea":14}
+  - {"tipo":"laboratorio","id":"resumen","enunciado":"Completa `resumir`: lee el CSV «producto,unidades», suma por producto y escribe el JSON, por orden alfabético.","inicio":"archivos-y-datos/reto/resumen_inicio","solucion":"archivos-y-datos/reto/resumen_solucion","exige":[{"patron":"Atoi\\(","mensaje":"Convierte las unidades con `strconv.Atoi`."},{"patron":"%w","mensaje":"Envuelve el error con `%w` y el número de fila."}],"bien":"Un lector, un escritor y nada de archivos: así se prueba y se reutiliza.","mal":"`fmt.Errorf(\"fila %d: %w\", i+2, err)` y `slices.Sorted(maps.Keys(total))`."}
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["io.Reader","De donde venga"],["csv","Filas"],["map","Suma por producto"],["json","Al io.Writer"]]} />

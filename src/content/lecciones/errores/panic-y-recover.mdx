@@ -1,0 +1,47 @@
+---
+minutos: 6
+pregunta: "Divides entre cero o te sales de una lista. No hay error que devolver. ¿Qué hace Go?"
+resumen: "panic detiene la función y ejecuta los defer pendientes. recover, dentro de un defer, puede frenarlo."
+ejercicios:
+  - {"tipo":"predice","id":"pendiente","ejemplo":"errores/panic-y-recover/pendiente","bien":"Los `defer` se cumplen también durante un `panic`.","mal":"`riesgo` se interrumpe, pero deja algo pendiente.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"cuando","opciones":["Devolver un `error`","`panic`","`os.Exit`"],"enunciado":"El usuario escribe una edad inválida. ¿Qué usas?","correcta":0,"bien":"Es un fallo esperable, no un error del programa.","mal":"¿Es algo que puede pasar un día normal?"}
+  - {"tipo":"laboratorio","id":"seguro","enunciado":"Haz que `ejecutar` convierta un `panic` en un error: «falló: índice malo».","inicio":"errores/panic-y-recover/seguro_inicio","solucion":"errores/panic-y-recover/seguro_solucion","exige":[{"patron":"recover\\(\\)","mensaje":"Usa `recover` dentro de un `defer`."}],"bien":"El resultado con nombre permite cambiar el error desde el `defer`.","mal":"`defer func() { if r := recover(); r != nil { err = … } }()`."}
+---
+## Míralo
+
+<Traza archivo="errores/panic-y-recover/caida" pasos={[
+  [19, "`main` llama a `b`.", {"en marcha":"main → b"}],
+  [8, "`b` deja una limpieza pendiente."],
+  [5, "`c` entra en pánico. **Deja de ejecutar** y empieza a subir.", {"en marcha":"main → b → c"}],
+  [10, "Esta línea no se ejecuta nunca."],
+  [8, "Al salir de `b`, se cumple su `defer`.", {"en marcha":"main → b"}, "b limpia"],
+  [15, "Llega a `main`. Su `defer` llama a `recover`, que lo frena.", {"en marcha":"main","r":"\"¡fuego!\""}],
+  [16, "El programa termina con normalidad.", undefined, "atrapado: ¡fuego!"],
+  [20, "Pero `main` no vuelve atrás: esta línea tampoco se ejecuta."],
+]} />
+
+## La idea
+
+`panic` es para cuando **el programa está mal**, no para cuando algo sale mal. Go lo usa solo: índice fuera de rango, puntero `nil`, división entre cero.
+
+<Camino variable="qué pasó" valores={["edad inválida","sin red","índice fuera de la lista","patrón fijo mal escrito"]} ramas={[["Puede pasar un día normal","Devuelve un `error`",[0,1]],["El programa tiene un fallo","`panic`: hay que corregir el código",[2,3]]]} />
+
+## Dónde se usa recover
+
+En los **bordes**: un servidor atrapa el pánico de una petición para no tirar las demás. El servidor web de Go ya lo hace.
+
+<Ejemplo archivo="errores/panic-y-recover/servidor" />
+
+<Ojo>
+`recover` solo funciona **dentro de un `defer`**, y solo atrapa pánicos de **su propia goroutine**. Un pánico en otra tira el programa entero.
+</Ojo>
+
+<OtroLenguaje>
+Se parece a `throw` y `catch`, pero no se usa para lo mismo. En Go los fallos normales se devuelven.
+</OtroLenguaje>
+
+## En resumen
+
+- `panic` es para **fallos del programa**.
+- Los `defer` se cumplen mientras sube.
+- `recover`, en un `defer`, lo frena. Úsalo en los bordes.

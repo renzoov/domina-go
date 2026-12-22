@@ -1,0 +1,44 @@
+---
+minutos: 6
+pregunta: "Una función guarda pasos. ¿Y si pudieras guardar la función en una variable?"
+resumen: "En Go las funciones son valores. Se guardan en variables, se pasan como parámetro y se devuelven."
+ejercicios:
+  - {"tipo":"predice","id":"aplica","ejemplo":"funciones/funciones-como-valores/aplica","bien":"La función se aplica dos veces: 13 y luego 16.","mal":"Fíjate en `f(f(n))`.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"parentesis","opciones":["La primera es la función; la segunda la ejecuta","Ninguna","La primera no compila nunca"],"enunciado":"¿Qué diferencia hay entre `saludar` y `saludar()`?","correcta":0,"bien":"Sin paréntesis puedes guardarla o pasarla.","mal":"Los paréntesis significan «hazlo ahora»."}
+  - {"tipo":"laboratorio","id":"filtra","enunciado":"Completa `filtrar` para que devuelva solo los números que cumplen la condición.","inicio":"funciones/funciones-como-valores/filtra_inicio","solucion":"funciones/funciones-como-valores/filtra_solucion","bien":"Una función, dos filtros distintos.","mal":"`salida = append(salida, n)` añade un número a la lista."}
+---
+## Míralo
+
+La misma máquina hace cosas distintas según la función que le des.
+
+<Flujo etapas={[["[1 2 3]","La lista"],["cambiar(lista, f)","Recorre y llama a `f`"],["f = doble","`n * 2`"],["[2 4 6]","El resultado"]]} />
+
+<Ejemplo archivo="funciones/funciones-como-valores/cambiar" />
+
+## La idea
+
+El tipo de una función es **lo que recibe y lo que devuelve**: `func(int) int`. Cualquier función con esa forma encaja.
+
+La segunda llamada usa una función **anónima**: se escribe donde hace falta, sin nombre.
+
+## Guardarlas
+
+<Ejemplo archivo="funciones/funciones-como-valores/calculadora" />
+
+<Ojo>
+El valor cero de una función es `nil`. Llamarla hace caer el programa:
+
+<Ejemplo archivo="funciones/funciones-como-valores/nula.falla" />
+</Ojo>
+
+<OtroLenguaje>
+**JavaScript:** equivale a `x => x * 2`, pero Go siempre escribe los tipos y el `return`.
+
+**C# y Java:** hace el papel de `Func<int, int>` o `Function<Integer, Integer>`.
+</OtroLenguaje>
+
+## En resumen
+
+- Una función es **un valor** más.
+- Su tipo es su forma: `func(int) int`.
+- Sin paréntesis la pasas; con paréntesis la ejecutas.

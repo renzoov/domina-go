@@ -1,0 +1,46 @@
+---
+minutos: 5
+pregunta: "Un símbolo te da la dirección y el otro abre la puerta. ¿Cuál es cuál?"
+resumen: "& obtiene la dirección de una variable. * delante de un puntero lee o escribe lo que hay allí."
+ejercicios:
+  - {"tipo":"opciones","id":"amp","opciones":["`&n`","`*n`","`n*`"],"enunciado":"Tienes `n := 5`. ¿Cómo obtienes un puntero a `n`?","correcta":0,"bien":"`&` se lee «la dirección de».","mal":"Hace falta la dirección, no el contenido."}
+  - {"tipo":"detective","id":"tipos","enunciado":"Toca la línea que no compila.","ejemplo":"punteros/direccion-y-contenido/tipos.falla","bien":"`p` es una dirección. No se le puede sumar un número.","mal":"¿Dónde falta el `*`?","linea":9}
+  - {"tipo":"predice","id":"cadena","ejemplo":"punteros/direccion-y-contenido/cadena","bien":"`p` cambió de destino antes de escribir.","mal":"Cuando se escribe, ¿a quién apunta `p`?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"laboratorio","id":"duplica","enunciado":"Duplica `precio` usando solo el puntero `p`.","inicio":"punteros/direccion-y-contenido/duplica_inicio","solucion":"punteros/direccion-y-contenido/duplica_solucion","exige":[{"patron":"\\*p\\s*(\\*=|=)","mensaje":"Escribe a través del puntero: `*p = …`."}],"bien":"`*p` funciona a los dos lados del igual.","mal":"`*p = *p * 2`. El asterisco del medio es una multiplicación."}
+---
+## Míralo
+
+<Traza archivo="punteros/direccion-y-contenido/ida_y_vuelta" pasos={[
+  [6, "Una caja con 10.", {"a":"10"}],
+  [7, "Otra con 20.", {"a":"10","b":"20"}],
+  [8, "`p` guarda la dirección de `a`.", {"a":"10","b":"20","p":"→ a"}],
+  [9, "`*p` va hasta allí y lee.", undefined, "10"],
+  [10, "`*p` a la izquierda: va hasta allí y **escribe**.", {"a":"11","b":"20","p":"→ a"}],
+  [11, "Sin `*`: cambia a dónde apunta.", {"a":"11","b":"20","p":"→ b"}],
+  [12, "Ahora escribe en `b`.", {"a":"11","b":"21","p":"→ b"}],
+  [13, "Las dos cambiaron sin nombrarlas.", undefined, "11 21"],
+]} />
+
+## La idea
+
+<Compara lados={[{n:"Cambiar el contenido",c:"*p = 11",t:"Escribe en la casa."},{n:"Cambiar de destino",c:"p = &b",t:"Apunta a otra casa."}]} />
+
+El asterisco tiene **dos usos** según dónde esté:
+
+<Tarjetas datos={[["En un tipo","var p *int","«Puntero a entero»"],["En una expresión","*p","«Lo que hay allí»"]]} />
+
+## Con structs, Go ayuda
+
+No hace falta escribir `(*p).Nombre`. Go sigue la flecha solo:
+
+<Ejemplo archivo="punteros/direccion-y-contenido/struct" />
+
+<Ojo>
+`&` necesita una variable. `&5` no compila porque un número suelto no vive en ninguna caja. Desde Go 1.26 existe `new(5)`, que verás en la próxima lección.
+</Ojo>
+
+## En resumen
+
+- `&x`: **la dirección** de x.
+- `*p`: **lo que hay** en esa dirección.
+- `p = &b` cambia el destino; `*p = 1`, el contenido.

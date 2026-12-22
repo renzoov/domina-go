@@ -1,0 +1,20 @@
+---
+minutos: 12
+pregunta: "Flechas, cajas y destinos que faltan. ¿Sigues el rastro sin perderte?"
+resumen: "Reto de la sección: punteros para compartir, modificar y representar datos que pueden faltar."
+autoevaluacion:
+  - {"repasa":"que-es-un-puntero","opciones":["`x`","Solo `p`","Una copia de `x`"],"enunciado":"`p := &x`. ¿Qué cambia `*p = 3`?","correcta":0,"bien":"Se escribe al final de la flecha."}
+  - {"repasa":"new-con-valor-inicial","opciones":["Un puntero a un entero que vale 8","El número 8","Ocho enteros"],"enunciado":"¿Qué devuelve `new(8)` en Go 1.26 o posterior?","correcta":0,"bien":"Una variable sin nombre y su dirección."}
+  - {"repasa":"punteros-nil","opciones":["El programa se detiene","Da 0","No compila"],"enunciado":"¿Qué ocurre al leer `*p` si `p` es `nil`?","correcta":0,"bien":"`nil pointer dereference`."}
+  - {"repasa":"puntero-o-valor","opciones":["`int`","`*int`","`**int`"],"enunciado":"Una función solo lee un número. ¿Qué parámetro usas?","correcta":0,"bien":"Por defecto, valores."}
+ejercicios:
+  - {"tipo":"predice","id":"rastro","ejemplo":"punteros/reto/rastro","bien":"Primero se copia el 2 en `a`; después `p` ya mira a `b`.","mal":"Ve línea a línea y apunta a dónde mira cada uno.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"predice","id":"compartido","ejemplo":"punteros/reto/compartido","bien":"`b` es una copia y `c` es una flecha a `a`.","mal":"¿Cuál es copia y cuál es puntero?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"detective","id":"nulo","enunciado":"El programa se detiene. Toca la línea que falla.","ejemplo":"punteros/reto/nulo.falla","bien":"No hay siguiente nodo.","mal":"¿A dónde apunta `Sig`?","linea":14}
+  - {"tipo":"laboratorio","id":"lista","enunciado":"Completa `sumar`: recorre los nodos siguiendo `Sig` hasta `nil` y devuelve la suma.","inicio":"punteros/reto/lista_inicio","solucion":"punteros/reto/lista_solucion","exige":[{"patron":"for|sumar\\(n\\.Sig\\)","mensaje":"Recorre los nodos hasta llegar a `nil`."}],"bien":"Una lista enlazada: cada nodo sabe dónde está el siguiente.","mal":"`for n != nil`, suma y avanza con `n = n.Sig`."}
+---
+## Lo que vas a usar
+
+Una lista enlazada son cajas unidas por flechas.
+
+<Memoria titulo="lista" pasos={[{t:"Cada nodo guarda un valor y la dirección del siguiente.",f:[{n:"primero",c:[5,"→"]},{n:"segundo",c:[10,"→"]},{n:"tercero",c:[20,"nil"]}],l:[["0.1","1.0"],["1.1","2.0"]]},{t:"`n = n.Sig` avanza al segundo.",f:[{n:"primero",c:[5,"→"]},{n:"segundo",c:[10,"→"],on:[0]},{n:"tercero",c:[20,"nil"]}],l:[["0.1","1.0"],["1.1","2.0"]]},{t:"En el tercero, `Sig` es `nil`: fin.",f:[{n:"primero",c:[5,"→"]},{n:"segundo",c:[10,"→"]},{n:"tercero",c:[20,"nil"],on:[1]}],l:[["0.1","1.0"],["1.1","2.0"]]}]} />

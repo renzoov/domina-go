@@ -1,0 +1,1585 @@
+@@@ io-reader-e-io-writer | 6
+P: Un archivo, una página web y un texto. ¿Por qué la misma función puede leer los tres?
+R: io.Reader da bytes e io.Writer los recibe. Son dos interfaces de un método que unen casi todo Go.
+E predice cuantos
+~~~
+func main() {
+	r := strings.NewReader("hola mundo")
+	b := make([]byte, 4)
+	n, err := r.Read(b)
+	fmt.Println(n, string(b[:n]), err)
+}
+~~~
++ `Read` llena lo que le cabe y dice cuánto puso.
+! El hueco es de 4 bytes.
+E opciones eof
+? ¿Qué significa que `Read` devuelva `io.EOF`?
+* Que no queda nada más por leer
+- Que el archivo está roto
+- Que hay que volver a intentarlo
++ No es un fallo: es el final.
+! Son las siglas de *end of file*.
+E laboratorio contar
+? Completa `contarLineas`: cuenta los saltos de línea de cualquier `io.Reader`.
+~~~
+func contarLineas(r io.Reader) (int, error) {
+	datos, err := io.ReadAll(r)
+	if err != nil {
+		return 0, err
+	}
+	_ = datos // bytes.Count(datos, []byte("\n"))
+	return 0, nil
+}
+
+func main() {
+	fmt.Println(contarLineas(strings.NewReader("uno\ndos\ntres\n")))
+	fmt.Println(contarLineas(bytes.NewReader(nil)))
+}
+~~~
+~~~
+func contarLineas(r io.Reader) (int, error) {
+	datos, err := io.ReadAll(r)
+	if err != nil {
+		return 0, err
+	}
+	return bytes.Count(datos, []byte("\n")), nil
+}
+
+func main() {
+	fmt.Println(contarLineas(strings.NewReader("uno\ndos\ntres\n")))
+	fmt.Println(contarLineas(bytes.NewReader(nil)))
+}
+~~~
+= bytes\.Count\( => Cuéntalos con `bytes.Count`.
++ Sirve igual para un archivo o una descarga.
+! `return bytes.Count(datos, []byte("\n")), nil`.
+---
+## Míralo
+
+Lectores y escritores se **enchufan** como tuberías.
+
+<Flujo etapas={[["Origen","Archivo, red o texto"],["io.Reader","Da bytes"],["io.Copy","Los mueve"],["io.Writer","Los recibe"],["Destino","Pantalla, archivo, red"]]} />
+
+## La idea
+
+<Compara lados={[{n:"io.Reader",c:"Read(p []byte) (n int, err error)",t:"Llena `p` y dice cuántos bytes puso."},{n:"io.Writer",c:"Write(p []byte) (n int, err error)",t:"Toma `p` y dice cuántos guardó."}]} />
+
+~~~ go copia
+func main() {
+	origen := strings.NewReader("Un texto que hace de archivo\n")
+	n, err := io.Copy(os.Stdout, origen)
+	fmt.Println(n, "bytes,", err)
+}
+~~~
+
+`io.Copy` va por trozos: mover 10 GB gasta la misma memoria que mover un kilobyte.
+
+## Piezas que se encajan
+
+Un lector puede envolver a otro y cambiar lo que pasa:
+
+~~~ go encaja
+func main() {
+	var copia bytes.Buffer
+	r := io.TeeReader(io.LimitReader(strings.NewReader("abcdefghij"), 4), &copia)
+	datos, _ := io.ReadAll(r)
+	fmt.Println(string(datos), copia.String())
+}
+~~~
+
+<Tarjetas datos={[["LimitReader","solo n bytes","Ponle un tope a lo ajeno"],["TeeReader","lee y copia","Como una T de fontanería"],["MultiWriter","a varios a la vez","Pantalla y archivo"]]} />
+
+<Ojo>
+`io.ReadAll` lo mete **todo** en memoria. Con datos de otros, limita antes: `io.ReadAll(io.LimitReader(r, 1<<20))`.
+</Ojo>
+
+<OtroLenguaje>
+**C# y Java:** es el papel de `Stream` e `InputStream`, pero cada interfaz tiene **un** solo método. Por eso la cumple casi cualquier cosa.
+</OtroLenguaje>
+
+## En resumen
+
+- `io.Reader` da; `io.Writer` recibe.
+- `io.Copy` los une sin llenar la memoria.
+- `io.EOF` es el final, no un error.
+@@@ leer-y-escribir-archivos | 6
+P: Guardas las notas de un curso en un archivo. ¿Qué pasa si el disco está lleno?
+R: os.ReadFile y os.WriteFile para archivos pequeños; os.Open con defer Close para el resto. Siempre se revisa el error.
+E predice existe
+~~~
+func main() {
+	_, err := os.ReadFile("no-existe.txt")
+	fmt.Println(errors.Is(err, fs.ErrNotExist))
+}
+~~~
++ Así se distingue «no está» de otros problemas.
+! El archivo no existe. ¿Qué pregunta `errors.Is`?
+E ordena abrir
+? Ordena la forma segura de abrir un archivo.
+1. `f, err := os.Open(nombre)`
+2. `if err != nil { return err }`
+3. `defer f.Close()`
+4. Leer el contenido
++ Si no se abrió, no hay nada que cerrar.
+! `defer` va después de saber que se abrió.
+E opciones agrega
+? Quieres añadir una línea al final sin borrar lo que hay. ¿Qué usas?
+* `os.OpenFile` con `os.O_APPEND`
+- `os.WriteFile`
+- `os.Create`
++ Los otros dos vacían el archivo antes.
+! Dos de las tres empiezan de cero.
+E laboratorio sumar
+? Completa `anotar`: añade una línea al final del archivo y devuelve cualquier error.
+~~~
+func anotar(nombre, linea string) error {
+	f, err := os.OpenFile(nombre, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	if err != nil {
+		return err
+	}
+	// Escribe la línea y cierra. Cerrar también puede fallar.
+	return f.Close()
+}
+
+func main() {
+	os.Remove("diario.txt")
+	fmt.Println(anotar("diario.txt", "lunes"), anotar("diario.txt", "martes"))
+	b, _ := os.ReadFile("diario.txt")
+	fmt.Print(string(b))
+}
+~~~
+~~~
+func anotar(nombre, linea string) error {
+	f, err := os.OpenFile(nombre, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	if err != nil {
+		return err
+	}
+	if _, err := fmt.Fprintln(f, linea); err != nil {
+		f.Close()
+		return err
+	}
+	return f.Close()
+}
+
+func main() {
+	os.Remove("diario.txt")
+	fmt.Println(anotar("diario.txt", "lunes"), anotar("diario.txt", "martes"))
+	b, _ := os.ReadFile("diario.txt")
+	fmt.Print(string(b))
+}
+~~~
++ Al escribir, el error de `Close` importa: puede ser el aviso de disco lleno.
+! `fmt.Fprintln(f, linea)` escribe en el archivo.
+---
+## Míralo
+
+<Camino variable="quiero" valores={["leer un archivo pequeño","guardar un texto entero","añadir al final","leer uno enorme"]} ramas={[["Todo de una vez","`os.ReadFile`",[0]],["Reemplazarlo entero","`os.WriteFile`",[1]],["Sin borrar lo que hay","`os.OpenFile` con `O_APPEND`",[2]],["Poco a poco","`os.Open` y un lector",[3]]]} />
+
+## La idea
+
+~~~ go notas
+func main() {
+	err := os.WriteFile("notas.txt", []byte("Ana 18\nBeto 15\n"), 0o644)
+	if err != nil {
+		fmt.Println("no se pudo guardar:", err)
+		return
+	}
+	datos, err := os.ReadFile("notas.txt")
+	if err != nil {
+		fmt.Println("no se pudo leer:", err)
+		return
+	}
+	fmt.Print(string(datos))
+}
+~~~
+
+`0o644` son los permisos en Linux y macOS: tú escribes, los demás leen.
+
+## Abrir, usar, cerrar
+
+Un archivo abierto se cierra siempre. `defer` lo deja apuntado:
+
+~~~ go abre
+func primera(nombre string) (string, error) {
+	f, err := os.Open(nombre)
+	if err != nil {
+		return "", fmt.Errorf("primera línea: %w", err)
+	}
+	defer f.Close()
+	b := make([]byte, 5)
+	n, err := f.Read(b)
+	return string(b[:n]), err
+}
+
+func main() {
+	os.WriteFile("saludo.txt", []byte("hola mundo"), 0o644)
+	fmt.Println(primera("saludo.txt"))
+	_, err := primera("otro.txt")
+	fmt.Println(errors.Is(err, fs.ErrNotExist))
+}
+~~~
+
+## Que nunca quede a medias
+
+Si el programa se corta mientras escribe, pierdes lo viejo y lo nuevo. Escribe aparte y **cambia el nombre** al final:
+
+<Flujo etapas={[["Escribir","datos.tmp"],["Cerrar","y mirar el error"],["os.Rename","datos.tmp → datos.txt"]]} />
+
+<Ojo>
+`os.WriteFile` y `os.Create` **vacían** el archivo si ya existía. No preguntan.
+</Ojo>
+
+<Ojo>
+Une carpetas y nombres con `filepath.Join("datos", "notas.txt")`. Pone la barra correcta en cada sistema.
+</Ojo>
+
+## En resumen
+
+- Pequeño: `os.ReadFile` y `os.WriteFile`.
+- Grande: `os.Open`, revisa el error y `defer f.Close()`.
+- Al escribir, mira también el error de `Close`.
+@@@ archivos-grandes-con-bufio | 6
+P: Un registro de 20 GB no cabe en memoria. ¿Cómo buscas una línea?
+R: bufio.Scanner lee línea a línea sin cargar el archivo; bufio.Writer junta escrituras pequeñas.
+E predice lineas
+~~~
+func main() {
+	s := bufio.NewScanner(strings.NewReader("ana\n\nbeto"))
+	n := 0
+	for s.Scan() {
+		n++
+		fmt.Printf("%d:%q ", n, s.Text())
+	}
+}
+~~~
++ La línea vacía también cuenta, y la última no necesita salto.
+! ¿Cuántas líneas hay, contando la que no tiene nada?
+E opciones flush
+? Escribes con `bufio.Writer` y el archivo queda vacío. ¿Qué olvidaste?
+* `Flush()`
+- `Scan()`
+- `Open()`
++ Lo escrito seguía esperando en memoria.
+! ¿Quién vacía lo que quedó a medias?
+E opciones err
+? Tras el bucle de `Scan`, ¿por qué se mira `s.Err()`?
+* `Scan` devuelve `false` tanto al terminar como al fallar
+- Para reiniciar la lectura
+- Es obligatorio para compilar
++ `Err` distingue el final de un problema.
+! ¿Por qué motivos puede parar el bucle?
+E laboratorio palabras
+? Cuenta cuántas líneas contienen «error», sin leer todo de una vez.
+~~~
+func contarErrores(r io.Reader) (int, error) {
+	n := 0
+	// Recorre las líneas con un bufio.Scanner
+	return n, nil
+}
+
+func main() {
+	registro := "ok\nerror: disco\nok\nerror: red\n"
+	fmt.Println(contarErrores(strings.NewReader(registro)))
+}
+~~~
+~~~
+func contarErrores(r io.Reader) (int, error) {
+	n := 0
+	s := bufio.NewScanner(r)
+	for s.Scan() {
+		if strings.Contains(s.Text(), "error") {
+			n++
+		}
+	}
+	return n, s.Err()
+}
+
+func main() {
+	registro := "ok\nerror: disco\nok\nerror: red\n"
+	fmt.Println(contarErrores(strings.NewReader(registro)))
+}
+~~~
+= bufio\.NewScanner\( => Usa un `bufio.Scanner`.
+= \.Err\(\) => Devuelve también `s.Err()`.
++ Con 20 GB gastaría la misma memoria.
+! `for s.Scan()`, `s.Text()` y al final `s.Err()`.
+---
+## Míralo
+
+<Memoria titulo="Una línea cada vez" pasos={[{t:"El archivo está en el disco. En memoria solo hay sitio para una línea.",f:[{n:"disco",c:["ana 18","beto 15","caro 20"]},{n:"memoria",c:[""]}]},{t:"`Scan` trae la primera.",f:[{n:"disco",c:["ana 18","beto 15","caro 20"],on:[0]},{n:"memoria",c:["ana 18"],on:[0]}],l:[["0.0","1.0"]]},{t:"La siguiente ocupa **el mismo sitio**.",f:[{n:"disco",c:["ana 18","beto 15","caro 20"],on:[1]},{n:"memoria",c:["beto 15"],on:[0]}],l:[["0.1","1.0"]]},{t:"Y así hasta el final. La memoria nunca crece.",f:[{n:"disco",c:["ana 18","beto 15","caro 20"],on:[2]},{n:"memoria",c:["caro 20"],on:[0]}],l:[["0.2","1.0"]]}]} />
+
+## La idea
+
+~~~ go recorre
+func main() {
+	archivo := strings.NewReader("ana 18\nbeto 15\ncaro 20\n") // o el de os.Open
+	s := bufio.NewScanner(archivo)
+	suma := 0
+	for s.Scan() {
+		_, nota, _ := strings.Cut(s.Text(), " ")
+		n, err := strconv.Atoi(nota)
+		if err != nil {
+			continue
+		}
+		suma += n
+	}
+	if err := s.Err(); err != nil {
+		fmt.Println("se cortó:", err)
+	}
+	fmt.Println("suma", suma)
+}
+~~~
+
+## Escribir mucho y poco a poco
+
+Cada escritura en disco cuesta. `bufio.Writer` las junta y las manda en bloques:
+
+~~~ go escribe
+func main() {
+	var destino bytes.Buffer // o el archivo de os.Create
+	w := bufio.NewWriter(&destino)
+	for i := range 3 {
+		fmt.Fprintf(w, "fila %d\n", i)
+	}
+	fmt.Println("antes de Flush:", destino.Len())
+	if err := w.Flush(); err != nil {
+		fmt.Println(err)
+	}
+	fmt.Println("después:", destino.Len())
+}
+~~~
+
+<Tarjetas datos={[["Por líneas","bufio.ScanLines","Lo normal"],["Por palabras","bufio.ScanWords","`s.Split(bufio.ScanWords)`"],["Por letras","bufio.ScanRunes","Una runa cada vez"]]} />
+
+<Ojo>
+Un `Scanner` se rinde si una línea pasa de **64 KB**: `token too long`. Amplía con `s.Buffer(nil, 1<<20)`.
+</Ojo>
+
+## En resumen
+
+- `Scanner` lee línea a línea con memoria fija.
+- Al terminar, mira `s.Err()`.
+- Con `bufio.Writer`, no olvides `Flush`.
+@@@ recorrer-carpetas | 5
+P: ¿Cuánto ocupan todas las fotos de una carpeta, con sus subcarpetas?
+R: os.ReadDir lista una carpeta; filepath.WalkDir baja por todas las que tiene dentro.
+E opciones cual
+? Solo quieres los archivos de **esta** carpeta, sin bajar. ¿Qué usas?
+* `os.ReadDir`
+- `filepath.WalkDir`
+- `os.ReadFile`
++ `WalkDir` bajaría por todo el árbol.
+! ¿Quieres entrar en las subcarpetas?
+E opciones salta
+? En `WalkDir`, ¿cómo evitas entrar en `node_modules`?
+* Devolviendo `filepath.SkipDir` al llegar a ella
+- Con `break`
+- Borrándola
++ Se salta esa carpeta y sigue con el resto.
+! La función le contesta a `WalkDir` con su error.
+E laboratorio peso
+? Completa `pesoFotos`: suma el tamaño de los `.jpg` de todo el árbol.
+~~~
+func pesoFotos(raiz fs.FS) (int64, error) {
+	var total int64
+	err := fs.WalkDir(raiz, ".", func(ruta string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		// Si no es carpeta y termina en .jpg, suma su tamaño: d.Info()
+		return nil
+	})
+	return total, err
+}
+
+func main() {
+	fmt.Println(pesoFotos(fstest.MapFS{
+		"playa.jpg":        {Data: make([]byte, 300)},
+		"viaje/monte.jpg":  {Data: make([]byte, 200)},
+		"viaje/gastos.txt": {Data: make([]byte, 999)},
+	}))
+}
+~~~
+~~~
+func pesoFotos(raiz fs.FS) (int64, error) {
+	var total int64
+	err := fs.WalkDir(raiz, ".", func(ruta string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() || path.Ext(ruta) != ".jpg" {
+			return nil
+		}
+		info, err := d.Info()
+		if err != nil {
+			return err
+		}
+		total += info.Size()
+		return nil
+	})
+	return total, err
+}
+
+func main() {
+	fmt.Println(pesoFotos(fstest.MapFS{
+		"playa.jpg":        {Data: make([]byte, 300)},
+		"viaje/monte.jpg":  {Data: make([]byte, 200)},
+		"viaje/gastos.txt": {Data: make([]byte, 999)},
+	}))
+}
+~~~
+= \.Info\(\) => El tamaño sale de `d.Info()`.
++ Con `os.DirFS("fotos")` funcionaría sobre una carpeta real.
+! `strings.HasSuffix(ruta, ".jpg")`, y luego `info.Size()`.
+---
+## Míralo
+
+<Arbol titulo="WalkDir baja por todo" pasos={[{t:"Empieza por la carpeta que le das.",n:"fotos*; playa.jpg<fotos; viaje<fotos; monte.jpg<viaje; lago.jpg<viaje"},{t:"Visita cada cosa, en orden alfabético.",n:"fotos; playa.jpg<fotos*; viaje<fotos; monte.jpg<viaje; lago.jpg<viaje"},{t:"Al llegar a una carpeta, **entra**.",n:"fotos; playa.jpg<fotos; viaje<fotos*; monte.jpg<viaje*; lago.jpg<viaje*"},{t:"Si tu función devuelve `SkipDir`, no entra.",n:"fotos; playa.jpg<fotos; viaje|SkipDir<fotos!; monte.jpg<viaje~; lago.jpg<viaje~"}]} />
+
+## La idea
+
+~~~ go lista
+func main() {
+	os.MkdirAll("fotos/viaje", 0o755)
+	os.WriteFile("fotos/playa.jpg", make([]byte, 300), 0o644)
+	os.WriteFile("fotos/viaje/monte.jpg", make([]byte, 200), 0o644)
+
+	entradas, err := os.ReadDir("fotos")
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	for _, e := range entradas {
+		fmt.Println(e.Name(), "¿carpeta?", e.IsDir())
+	}
+}
+~~~
+
+## Bajar por todas
+
+~~~ go baja
+func main() {
+	os.MkdirAll("musica/rock", 0o755)
+	os.WriteFile("musica/lista.txt", nil, 0o644)
+	os.WriteFile("musica/rock/tema.mp3", nil, 0o644)
+
+	err := filepath.WalkDir("musica", func(ruta string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err // sin permiso, por ejemplo
+		}
+		fmt.Println(filepath.ToSlash(ruta))
+		return nil
+	})
+	fmt.Println(err)
+}
+~~~
+
+## Por patrón
+
+`filepath.Glob("fotos/*.jpg")` devuelve los que encajan en una carpeta. No baja a las demás.
+
+<Tarjetas datos={[["Extensión","filepath.Ext","`.jpg`"],["Solo el nombre","filepath.Base","`playa.jpg`"],["La carpeta","filepath.Dir","`fotos`"]]} />
+
+<Ojo>
+El primer `if err != nil` no es de adorno: si una carpeta no se puede abrir, `d` puede ser `nil` y tu programa caería.
+</Ojo>
+
+## En resumen
+
+- `os.ReadDir`: una carpeta.
+- `filepath.WalkDir`: todas las de dentro.
+- `SkipDir` se salta una.
+@@@ encerrar-el-acceso-con-os-root | 5
+P: Un usuario pide el archivo `../../claves.txt`. ¿Se lo das?
+R: os.Root abre una carpeta y no deja salir de ella, ni con .. ni con enlaces.
+E predice fuera
+~~~
+func main() {
+	os.MkdirAll("publico", 0o755)
+	raiz, _ := os.OpenRoot("publico")
+	defer raiz.Close()
+	_, err := raiz.ReadFile("../secreto.txt")
+	fmt.Println(err != nil)
+}
+~~~
++ Da error sin mirar siquiera si existe.
+! La ruta intenta salir de `publico`.
+E opciones join
+? ¿Por qué no basta con `filepath.Join("publico", nombre)`?
+* `Join` resuelve los `..` y puede salir de la carpeta
+- Porque es más lento
+- Porque no funciona en Linux
++ `Join("publico", "../claves")` da `claves`.
+! ¿Qué ruta queda al unir `publico` y `../claves`?
+E laboratorio servir
+? Completa `leer`: que solo entregue archivos de dentro de `carpeta`.
+~~~
+func leer(carpeta, nombre string) (string, error) {
+	b, err := os.ReadFile(filepath.Join(carpeta, nombre)) // inseguro
+	return string(b), err
+}
+
+func main() {
+	os.MkdirAll("web", 0o755)
+	os.WriteFile("web/hola.txt", []byte("hola"), 0o644)
+	os.WriteFile("clave.txt", []byte("1234"), 0o644)
+	fmt.Println(leer("web", "hola.txt"))
+	texto, err := leer("web", "../clave.txt")
+	fmt.Printf("%q %t\n", texto, err != nil)
+}
+~~~
+~~~
+func leer(carpeta, nombre string) (string, error) {
+	raiz, err := os.OpenRoot(carpeta)
+	if err != nil {
+		return "", err
+	}
+	defer raiz.Close()
+	b, err := raiz.ReadFile(nombre)
+	return string(b), err
+}
+
+func main() {
+	os.MkdirAll("web", 0o755)
+	os.WriteFile("web/hola.txt", []byte("hola"), 0o644)
+	os.WriteFile("clave.txt", []byte("1234"), 0o644)
+	fmt.Println(leer("web", "hola.txt"))
+	texto, err := leer("web", "../clave.txt")
+	fmt.Printf("%q %t\n", texto, err != nil)
+}
+~~~
+= os\.OpenRoot\( => Abre la carpeta con `os.OpenRoot`.
++ La clave está a salvo, aunque el nombre venga de fuera.
+! `raiz, err := os.OpenRoot(carpeta)` y luego `raiz.ReadFile(nombre)`.
+---
+## Míralo
+
+<Arbol titulo="Una carpeta con paredes" pasos={[{t:"El servidor quiere ofrecer solo lo que hay en `publico`.",n:"disco; publico<disco*; claves.txt<disco; hola.txt<publico*"},{t:"Con `Join`, el nombre `../claves.txt` **se escapa**.",n:"disco!; publico<disco; claves.txt|robado<disco!; hola.txt<publico"},{t:"Con `os.OpenRoot(\"publico\")`, salir es un **error**.",n:"disco~; publico|Root<disco*; claves.txt<disco~; hola.txt<publico*"}]} />
+
+## La idea
+
+El ataque se llama *path traversal*: pedir un nombre con `..` para llegar a otra carpeta. `os.Root` lo impide en cada operación:
+
+~~~ go paredes
+func main() {
+	os.MkdirAll("publico", 0o755)
+	os.WriteFile("publico/hola.txt", []byte("hola"), 0o644)
+
+	raiz, err := os.OpenRoot("publico")
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	defer raiz.Close()
+
+	b, err := raiz.ReadFile("hola.txt")
+	fmt.Println(string(b), err)
+	_, err = raiz.ReadFile("../claves.txt")
+	fmt.Println(err)
+}
+~~~
+
+También vigila los **enlaces simbólicos** que apuntan fuera.
+
+<Tarjetas datos={[["Leer","raiz.Open","Y `ReadFile`"],["Escribir","raiz.Create","Y `WriteFile`"],["Como carpeta","raiz.FS()","Para `fs.WalkDir` o un servidor web"]]} />
+
+<Ojo>
+Úsalo siempre que el nombre venga **de fuera**: una petición, un archivo comprimido, un formulario.
+</Ojo>
+
+## En resumen
+
+- `os.OpenRoot(carpeta)` pone paredes.
+- Ni `..` ni los enlaces salen.
+- Con nombres ajenos, `os.Root` y no `Join`.
+@@@ json | 6
+P: Tienes un `Producto` en Go. ¿Cómo se lo envías a una página web?
+R: json.Marshal convierte un struct en texto JSON. Las etiquetas dicen el nombre de cada campo y qué omitir.
+E predice etiqueta
+~~~
+type Libro struct {
+	Titulo string `json:"titulo"`
+	Precio int    `json:"precio,omitzero"`
+	nota   string
+}
+
+func main() {
+	b, _ := json.Marshal(Libro{Titulo: "Rayuela", nota: "mía"})
+	fmt.Println(string(b))
+}
+~~~
++ El precio es cero y se omite; `nota` es privada y no se ve.
+! Hay un campo en cero con `omitzero` y otro en minúscula.
+E opciones lista
+? Una lista `nil`, ¿cómo queda en JSON con `encoding/json`?
+* `null`
+- `[]`
+- Se omite
++ Si el otro lado espera `[]`, crea la lista vacía.
+! No es lo mismo «ninguna lista» que «lista vacía».
+E detective comilla
+? El JSON sale con `Nombre` en vez de `nombre`. Toca la línea del fallo.
+~~~
+type Persona struct {
+	Edad   int    `json:"edad"`
+	Nombre string `json: "nombre"` //!
+	Ciudad string `json:"ciudad"`
+}
+
+func main() {
+	b, _ := json.Marshal(Persona{30, "Ana", "Lima"})
+	fmt.Println(string(b))
+}
+~~~
++ Sobra un espacio tras los dos puntos. `go vet` lo detecta.
+! Compara las tres etiquetas letra por letra.
+E laboratorio pedido
+? Haz que imprima `{"cliente":"Ana","articulos":["pan","té"],"urgente":true}` y que la clave interna no salga.
+~~~
+type Pedido struct {
+	Cliente   string
+	Articulos []string
+	Urgente   bool
+	Clave     string
+}
+
+func main() {
+	p := Pedido{"Ana", []string{"pan", "té"}, true, "x9"}
+	b, err := json.Marshal(p)
+	fmt.Println(string(b), err)
+}
+~~~
+~~~
+type Pedido struct {
+	Cliente   string   `json:"cliente"`
+	Articulos []string `json:"articulos"`
+	Urgente   bool     `json:"urgente"`
+	Clave     string   `json:"-"`
+}
+
+func main() {
+	p := Pedido{"Ana", []string{"pan", "té"}, true, "x9"}
+	b, err := json.Marshal(p)
+	fmt.Println(string(b), err)
+}
+~~~
++ `json:"-"` lo deja siempre fuera.
+! Una etiqueta por campo; para la clave, `json:"-"`.
+---
+## Míralo
+
+<Compara lados={[{n:"Go",c:"type Libro struct {\n\tTitulo string   `json:\"titulo\"`\n\tPrecio float64  `json:\"precio\"`\n\tTemas  []string `json:\"temas\"`\n}",t:"Tipos y nombres con mayúscula."},{n:"JSON",c:"{\n  \"titulo\": \"Rayuela\",\n  \"precio\": 12.5,\n  \"temas\": [\"novela\"]\n}",t:"Texto que entiende cualquier lenguaje."}]} />
+
+## La idea
+
+`json.Marshal` recibe un valor y devuelve bytes. La **etiqueta** entre acentos graves dice el nombre en JSON.
+
+~~~ go libro
+type Libro struct {
+	Titulo string   `json:"titulo"`
+	Precio float64  `json:"precio"`
+	Temas  []string `json:"temas"`
+}
+
+func main() {
+	l := Libro{"Rayuela", 12.5, []string{"novela"}}
+	b, err := json.MarshalIndent(l, "", "  ")
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	fmt.Println(string(b))
+}
+~~~
+
+`MarshalIndent` lo deja legible. Para enviar por red, usa `Marshal`: ocupa menos.
+
+## Lo que puede decir una etiqueta
+
+<Tarjetas datos={[["Otro nombre","json:\"titulo\"","Lo habitual"],["Sin ceros","json:\"nota,omitzero\"","Lo quita si vale cero"],["Nunca","json:\"-\"","Contraseñas y datos internos"]]} />
+
+~~~ go omite
+type Tarea struct {
+	Nombre string    `json:"nombre"`
+	Hecha  bool      `json:"hecha,omitzero"`
+	Cuando time.Time `json:"cuando,omitzero"`
+}
+
+func main() {
+	b, _ := json.Marshal([]Tarea{
+		{Nombre: "leer"},
+		{"correr", true, time.Date(2026, 12, 20, 0, 0, 0, 0, time.UTC)},
+	})
+	fmt.Println(string(b))
+}
+~~~
+
+## Directo a su destino
+
+Para escribir en un archivo o una respuesta web, `json.NewEncoder(w).Encode(v)` lo manda sin pasar por una variable.
+
+<Ojo>
+Solo salen los campos con **mayúscula**. Si tu JSON sale `{}`, casi siempre es por eso.
+</Ojo>
+
+## En resumen
+
+- `json.Marshal` convierte; las etiquetas nombran.
+- `omitzero` quita lo que está en cero; `-`, siempre.
+- Solo se ve lo **público**.
+@@@ json-leer-validar-y-casos-raros | 7
+P: Te llega un JSON sin precio. ¿El producto es gratis, o se les olvidó?
+R: json.Unmarshal rellena un struct. Lo que falta queda en cero, así que hay que validar.
+E predice falta
+~~~
+type Producto struct {
+	Nombre string   `json:"nombre"`
+	Precio *float64 `json:"precio"`
+}
+
+func main() {
+	var a, b Producto
+	json.Unmarshal([]byte(`{"nombre":"pan"}`), &a)
+	json.Unmarshal([]byte(`{"nombre":"aire","precio":0}`), &b)
+	fmt.Println(a.Precio == nil, *b.Precio)
+}
+~~~
++ El puntero distingue «no vino» de «vino un cero».
+! ¿Qué queda en un puntero si nadie lo llena?
+E opciones amper
+? ¿Por qué se escribe `json.Unmarshal(datos, &p)` con `&`?
+* Para que pueda cambiar tu variable
+- Porque es más rápido
+- Porque `p` es JSON
++ Sin `&`, llenaría una copia. De hecho, devuelve un error.
+! ¿A quién debe llenar?
+E detective tipo
+? El programa dice que no puede leer el JSON. Toca la línea culpable.
+~~~
+type Alumno struct {
+	Nombre string `json:"nombre"`
+	Edad   int    `json:"edad"` //!
+	Activo bool   `json:"activo"`
+}
+
+func main() {
+	var a Alumno
+	err := json.Unmarshal([]byte(`{"nombre":"Ana","edad":"21","activo":true}`), &a)
+	fmt.Println(err != nil)
+}
+~~~
++ `"21"` es un texto, y `Edad` espera un número. Se arregla con `json:"edad,string"`, o en quien lo envía.
+! Compara el tipo de cada campo con lo que llega entre comillas.
+E laboratorio validar
+? Completa `leer`: rechaza campos desconocidos y los nombres vacíos con `ErrNombre`.
+~~~
+type Alta struct {
+	Nombre string `json:"nombre"`
+	Edad   int    `json:"edad"`
+}
+
+var ErrNombre = errors.New("falta el nombre")
+
+func leer(r io.Reader) (Alta, error) {
+	var a Alta
+	d := json.NewDecoder(r)
+	// d.DisallowUnknownFields() antes de decodificar
+	if err := d.Decode(&a); err != nil {
+		return Alta{}, err
+	}
+	return a, nil
+}
+
+func main() {
+	fmt.Println(leer(strings.NewReader(`{"nombre":"Ana","edad":30}`)))
+	fmt.Println(leer(strings.NewReader(`{"edad":30}`)))
+	_, err := leer(strings.NewReader(`{"nombre":"Eva","edat":30}`))
+	fmt.Println(err != nil)
+}
+~~~
+~~~
+type Alta struct {
+	Nombre string `json:"nombre"`
+	Edad   int    `json:"edad"`
+}
+
+var ErrNombre = errors.New("falta el nombre")
+
+func leer(r io.Reader) (Alta, error) {
+	var a Alta
+	d := json.NewDecoder(r)
+	d.DisallowUnknownFields()
+	if err := d.Decode(&a); err != nil {
+		return Alta{}, err
+	}
+	if a.Nombre == "" {
+		return Alta{}, ErrNombre
+	}
+	return a, nil
+}
+
+func main() {
+	fmt.Println(leer(strings.NewReader(`{"nombre":"Ana","edad":30}`)))
+	fmt.Println(leer(strings.NewReader(`{"edad":30}`)))
+	_, err := leer(strings.NewReader(`{"nombre":"Eva","edat":30}`))
+	fmt.Println(err != nil)
+}
+~~~
+= DisallowUnknownFields\(\) => Rechaza lo desconocido con `d.DisallowUnknownFields()`.
+= ErrNombre\s*$|return .*ErrNombre => Devuelve `ErrNombre` si no hay nombre.
++ «edat» ya no pasa en silencio.
+! Primero `DisallowUnknownFields`, luego `Decode` y al final mira el nombre.
+---
+## Míralo
+
+<Camino variable="llega" valores={["{\"edad\": 30}","{\"edad\": \"30\"}","{}","{\"edat\": 30}","{\"edad\": 30"]} ramas={[["Todo encaja","`Edad` vale 30",[0]],["Otro tipo","Error: esperaba un número",[1]],["Falta","`Edad` queda en **0**, sin error",[2]],["Campo desconocido","Se ignora, sin error",[3]],["JSON roto","Error de escritura",[4]]]} />
+
+## La idea
+
+~~~ go lee
+type Alumno struct {
+	Nombre string `json:"nombre"`
+	Edad   int    `json:"edad"`
+}
+
+func main() {
+	var a Alumno
+	err := json.Unmarshal([]byte(`{"nombre":"Ana","edad":21}`), &a)
+	fmt.Println(a.Nombre, a.Edad, err)
+}
+~~~
+
+JSON solo comprueba la **forma**. Que los datos tengan sentido lo compruebas tú.
+
+<Flujo etapas={[["Decodificar","¿Es JSON y encaja?"],["Validar","¿Tiene sentido?"],["Usar","Ya es de fiar"]]} />
+
+## ¿Qué salió mal?
+
+~~~ go errores
+type Alumno struct {
+	Edad int `json:"edad"`
+}
+
+func main() {
+	for _, t := range []string{`{"edad":"x"}`, `{"edad":`} {
+		var a Alumno
+		err := json.Unmarshal([]byte(t), &a)
+		if e, ok := errors.AsType[*json.UnmarshalTypeError](err); ok {
+			fmt.Println("tipo equivocado en", e.Field)
+		} else if err != nil {
+			fmt.Println("no es JSON válido")
+		}
+	}
+}
+~~~
+
+## Cuando no conoces la forma
+
+Se puede leer en un `map[string]any`. Los números llegan como `float64`:
+
+~~~ go libre
+func main() {
+	var m map[string]any
+	json.Unmarshal([]byte(`{"id": 7, "etiquetas": ["a", "b"]}`), &m)
+	fmt.Printf("%T %v\n", m["id"], m["etiquetas"])
+}
+~~~
+
+<Ojo>
+Un número de más de 15 o 16 cifras pierde precisión como `float64`. Los identificadores largos van en un campo `int64` o como texto.
+</Ojo>
+
+## En resumen
+
+- `json.Unmarshal(datos, &v)`, con `&`.
+- Lo que falta queda en cero: **valida**.
+- Un puntero distingue «no vino» de «cero».
+@@@ json-v2 | 6
+P: Este JSON trae `"rol"` dos veces. ¿Con cuál te quedas?
+R: encoding/json/v2, estable desde Go 1.27, es más estricto: rechaza nombres repetidos y distingue mayúsculas.
+E predice repetido
+~~~
+import (
+	"fmt"
+
+	v1 "encoding/json"
+	v2 "encoding/json/v2"
+)
+
+type Usuario struct {
+	Rol string `json:"rol"`
+}
+
+func main() {
+	datos := []byte(`{"rol":"lector","rol":"admin"}`)
+	var a, b Usuario
+	fmt.Println(v1.Unmarshal(datos, &a) == nil, a.Rol)
+	fmt.Println(v2.Unmarshal(datos, &b) == nil)
+}
+~~~
++ v1 se queda con el último en silencio. v2 lo rechaza.
+! Una versión acepta repetidos y la otra no.
+E opciones vacia
+? Una lista `nil`, ¿cómo queda con v2?
+* `[]`
+- `null`
+- Da error
++ Es lo que esperan casi todas las páginas web.
+! Justo al contrario que con v1.
+E opciones migrar
+? ¿Hay que cambiar ya todo tu código a v2?
+* No: v1 sigue funcionando y tiene soporte
+- Sí, v1 desaparece en Go 1.28
+- Solo en Linux
++ Úsalo en código nuevo, o donde necesites su rigor.
+! Las notas de Go 1.27 dicen que nadie está obligado.
+---
+## Míralo
+
+<Compara lados={[{n:"encoding/json",c:"\"ROL\" encaja con rol\nrepetidos: gana el último\nlista nil → null",t:"Permisivo, por compatibilidad."},{n:"encoding/json/v2",c:"\"ROL\" no encaja con rol\nrepetidos: error\nlista nil → []",t:"Estricto y predecible."}]} />
+
+## La idea
+
+Dos programas que entienden **distinto** el mismo JSON son un problema de seguridad: uno revisa el permiso «lector» y el otro ejecuta como «admin». v2 cierra esa puerta.
+
+~~~ go nuevo
+import (
+	"encoding/json/v2"
+	"fmt"
+)
+
+type Carrito struct {
+	Dueno  string   `json:"dueno"`
+	Cosas  []string `json:"cosas"`
+	Nota   string   `json:"nota,omitzero"`
+}
+
+func main() {
+	b, err := json.Marshal(Carrito{Dueno: "Ana & Luis"})
+	fmt.Println(string(b), err)
+}
+~~~
+
+Fíjate: `cosas` sale `[]`, y el `&` se queda como está. Con v1 saldrían `null` y `\u0026`.
+
+## Leer y escribir directo
+
+Ya no hace falta crear un `Encoder` para lo más común:
+
+<Tarjetas datos={[["A bytes","json.Marshal","Igual que antes"],["A un destino","json.MarshalWrite","Un `io.Writer`"],["De un origen","json.UnmarshalRead","Un `io.Reader`"]]} />
+
+## Opciones en cada llamada
+
+~~~ go opciones
+import (
+	"encoding/json/v2"
+	"fmt"
+)
+
+type Alta struct {
+	Nombre string `json:"nombre"`
+}
+
+func main() {
+	var a Alta
+	datos := []byte(`{"NOMBRE":"Ana"}`)
+	fmt.Println(json.Unmarshal(datos, &a), a.Nombre == "")
+	fmt.Println(json.Unmarshal(datos, &a, json.MatchCaseInsensitiveNames(true)), a.Nombre)
+	fmt.Println(json.Unmarshal([]byte(`{"edad":3}`), &a, json.RejectUnknownMembers(true)) != nil)
+}
+~~~
+
+<Ojo>
+En v2, el orden de las claves de un **mapa** no está asegurado, y `omitempty` cambió: para números y booleanos usa `omitzero`, que se comporta igual en las dos.
+</Ojo>
+
+<PorDentro>
+Desde Go 1.27, el paquete de siempre funciona por dentro con v2 y conserva su comportamiento. Leer JSON es bastante más rápido sin tocar tu código.
+</PorDentro>
+
+<Fuentes de={[["Notas de Go 1.27","https://go.dev/doc/go1.27"],["Diferencias entre v1 y v2","https://pkg.go.dev/encoding/json#hdr-Migrating_to_v2"]]} />
+
+## En resumen
+
+- v2 rechaza repetidos y distingue mayúsculas.
+- Las listas `nil` salen como `[]`.
+- v1 sigue vivo: cambia cuando te convenga.
+@@@ csv-y-compresion | 6
+P: Un cliente te manda un Excel guardado como `.csv`, y un apellido lleva una coma. ¿Qué pasa si partes por comas?
+R: encoding/csv entiende comillas y comas dentro de un campo. gzip envuelve cualquier lector o escritor para comprimir.
+E predice coma
+~~~
+func main() {
+	r := csv.NewReader(strings.NewReader("\"Pérez, Ana\",30\n"))
+	fila, _ := r.Read()
+	fmt.Println(len(fila), fila[0])
+}
+~~~
++ Las comillas protegen la coma. Partir a mano daría tres trozos.
+! ¿Cuántos campos hay de verdad?
+E opciones close
+? Comprimes con `gzip.Writer` y el archivo sale roto. ¿Qué falta?
+* Cerrar el `gzip.Writer`
+- Cerrar el teclado
+- Usar otra extensión
++ Al cerrar escribe el final del archivo.
+! Se parece al `Flush` de `bufio`.
+E laboratorio total
+? Suma la columna «total» del CSV, saltando la cabecera.
+~~~
+func sumar(r io.Reader) (float64, error) {
+	filas, err := csv.NewReader(r).ReadAll()
+	if err != nil {
+		return 0, err
+	}
+	suma := 0.0
+	// Recorre filas[1:] y suma la segunda columna
+	_ = filas
+	return suma, nil
+}
+
+func main() {
+	fmt.Println(sumar(strings.NewReader("cliente,total\nAna,10.5\n\"Ruiz, B\",4.5\n")))
+}
+~~~
+~~~
+func sumar(r io.Reader) (float64, error) {
+	filas, err := csv.NewReader(r).ReadAll()
+	if err != nil {
+		return 0, err
+	}
+	suma := 0.0
+	for _, f := range filas[1:] {
+		n, err := strconv.ParseFloat(f[1], 64)
+		if err != nil {
+			return 0, err
+		}
+		suma += n
+	}
+	return suma, nil
+}
+
+func main() {
+	fmt.Println(sumar(strings.NewReader("cliente,total\nAna,10.5\n\"Ruiz, B\",4.5\n")))
+}
+~~~
+= filas\[1:\] => Salta la cabecera con `filas[1:]`.
+= ParseFloat\( => Convierte con `strconv.ParseFloat`.
++ Si un número está mal, avisa en vez de sumar cero.
+! `strconv.ParseFloat(f[1], 64)` en cada fila.
+---
+## Míralo
+
+<Flujo etapas={[["ventas.csv.gz","Un archivo comprimido"],["gzip.Reader","Descomprime"],["csv.Reader","Separa campos"],["Tu código","Fila a fila"]]} />
+
+## Leer CSV
+
+~~~ go lee
+func main() {
+	texto := "nombre,nota\n\"Pérez, Ana\",18\nBeto,15\n"
+	r := csv.NewReader(strings.NewReader(texto))
+	for {
+		fila, err := r.Read()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			fmt.Println("fila mala:", err)
+			return
+		}
+		fmt.Printf("%q\n", fila)
+	}
+}
+~~~
+
+Si en tu país el Excel separa con punto y coma: `r.Comma = ';'`.
+
+## Escribir CSV
+
+~~~ go escribe
+func main() {
+	w := csv.NewWriter(os.Stdout)
+	w.Write([]string{"nombre", "comentario"})
+	w.Write([]string{"Ana", "dijo \"hola\", y salió"})
+	w.Flush()
+	fmt.Println(w.Error())
+}
+~~~
+
+## Comprimir al vuelo
+
+`gzip.NewWriter` envuelve un escritor: lo que le das sale comprimido por el otro lado.
+
+~~~ go comprime
+func main() {
+	var destino bytes.Buffer
+	z := gzip.NewWriter(&destino)
+	z.Write(bytes.Repeat([]byte("hola "), 1000))
+	if err := z.Close(); err != nil {
+		fmt.Println(err)
+	}
+	fmt.Println("¿menos de 100 bytes?", destino.Len() < 100)
+
+	r, err := gzip.NewReader(&destino)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	datos, _ := io.ReadAll(r)
+	fmt.Println(len(datos))
+}
+~~~
+
+<Tarjetas datos={[["Un archivo",".gz","`compress/gzip`"],["Varios",".zip","`archive/zip`"],["Linux",".tar.gz","`archive/tar` y `gzip`"]]} />
+
+<Ojo>
+Un archivo pequeño puede descomprimirse en gigabytes a propósito. Con archivos ajenos, limita: `io.LimitReader(r, 100<<20)`.
+</Ojo>
+
+<Ojo>
+Si vas a abrir el CSV en Excel, una celda ajena que empiece por `=` puede ejecutar una fórmula. Pon una comilla simple delante.
+</Ojo>
+
+## En resumen
+
+- `encoding/csv` entiende comillas y comas. No partas a mano.
+- `gzip` **envuelve** lectores y escritores.
+- `Flush` en CSV, `Close` en gzip.
+@@@ identificadores-con-uuid | 4
+P: Dos oficinas crean clientes sin hablar entre sí. ¿Cómo evitan darles el mismo número?
+R: Un UUID es un identificador de 128 bits que se crea en cualquier sitio sin repetirse. Go lo trae desde la 1.27.
+E predice compara
+~~~
+func main() {
+	a := uuid.MustParse("6ba7b810-9dad-11d1-80b4-00c04fd430c8")
+	b, err := uuid.Parse("6BA7B810-9DAD-11D1-80B4-00C04FD430C8")
+	fmt.Println(a == b, err)
+}
+~~~
++ Es un arreglo de 16 bytes: se compara con `==`.
+! Las mayúsculas, ¿cambian el valor?
+E opciones cual
+? Vas a usarlo como clave en una tabla que crece mucho. ¿Cuál conviene?
+* `uuid.NewV7()`, porque empieza por la fecha
+- `uuid.NewV4()`, porque es al azar
+- `uuid.Nil()`
++ Los nuevos van al final de la tabla y el índice trabaja menos.
+! ¿Cuáles salen ya ordenados por fecha?
+E opciones secreto
+? ¿Sirve un UUID como contraseña o para un enlace secreto?
+* No: para secretos usa `crypto/rand` y un permiso
+- Sí, siempre
+- Solo el v7
++ Un v7 además cuenta cuándo se creó.
+! Identificar no es lo mismo que proteger.
+---
+## Míralo
+
+<Compara lados={[{n:"v4: al azar",c:"f47ac10b-58cc-4372-a567-…\n2c5ea4c0-4067-4a1b-8f3e-…\n9b1deb4d-3b7d-4bad-9bdd-…",t:"Sin orden ninguno."},{n:"v7: fecha y azar",c:"0193f1a2-7c40-7…\n0193f1a2-7c41-7…\n0193f1a2-9d05-7…",t:"Los más nuevos, al final."}]} />
+
+## La idea
+
+~~~ go crea
+func main() {
+	id := uuid.New()
+	fmt.Println(len(id.String()), "letras,", len(id), "bytes")
+
+	a, b := uuid.NewV7(), uuid.NewV7()
+	fmt.Println("¿en orden?", a.Compare(b) < 0)
+}
+~~~
+
+<Tarjetas datos={[["Para casi todo","uuid.New","Hoy, un v4"],["Claves de base de datos","uuid.NewV7","Se ordena por fecha"],["Leer","uuid.Parse","Revisa que sea válido"]]} />
+
+En JSON sale como texto, sin hacer nada:
+
+~~~ go texto
+type Cliente struct {
+	ID     uuid.UUID `json:"id"`
+	Nombre string    `json:"nombre"`
+}
+
+func main() {
+	c := Cliente{uuid.MustParse("6ba7b810-9dad-11d1-80b4-00c04fd430c8"), "Ana"}
+	b, _ := json.Marshal(c)
+	fmt.Println(string(b))
+}
+~~~
+
+## ¿Número o UUID?
+
+<Camino variable="caso" valores={["una sola base de datos","se crean en varios sitios","que no adivinen cuántos hay"]} ramas={[["Un solo sitio","Un número automático es más simple",[0]],["Varios sitios","UUID: nadie tiene que preguntar",[1]],["No dar pistas","UUID v4: el 8 no lleva al 9",[2]]]} />
+
+<Ojo>
+Antes de Go 1.27 se usaba la librería `github.com/google/uuid`. La verás en casi todos los proyectos; los identificadores son los mismos.
+</Ojo>
+
+## En resumen
+
+- `uuid.New()` para lo normal; `NewV7()` para claves ordenadas.
+- Se comparan con `==`.
+- Identifican, pero **no protegen**.
+@@@ excel-con-excelize | 6
+P: «¿Me lo pasas en Excel, con los totales y un gráfico?»
+R: Excelize crea y lee archivos .xlsx sin tener Excel: celdas, formato, fórmulas y gráficos.
+E opciones formula
+? Escribes la fórmula `SUM(B2:B4)` y otro programa lee la celda: está vacía. ¿Por qué?
+* Excelize guarda la fórmula; quien la calcula es Excel al abrir
+- La fórmula está mal
+- Falta un `=`
++ Si necesitas el valor en Go, usa `f.CalcCellValue`.
+! ¿Quién hace la cuenta?
+E opciones stream
+? Tienes que escribir 500 000 filas. ¿Qué usas?
+* `f.NewStreamWriter`
+- `SetCellValue` en un bucle
+- Un archivo por fila
++ Escribe por orden y sin guardar todo en memoria.
+! Recuerda `bufio`: poco a poco.
+E ordena crea
+? Ordena la creación de un reporte.
+1. `f := excelize.NewFile()`
+2. Escribir cabecera y filas
+3. Dar formato y añadir el gráfico
+4. `f.SaveAs("ventas.xlsx")`
++ Guardar es lo último, y puede fallar.
+! ¿Se puede dar formato a lo que no se ha escrito?
+---
+## Míralo
+
+<Memoria titulo="ventas.xlsx" pasos={[{t:"Una hoja es una cuadrícula. `A1` es columna A, fila 1.",f:[{n:"fila 1",c:["Mes","Total"],on:[0,1]},{n:"fila 2",c:["",""]},{n:"fila 3",c:["",""]}]},{t:"Los datos, fila a fila, con `SetSheetRow`.",f:[{n:"fila 1",c:["Mes","Total"]},{n:"fila 2",c:["Ene",120],on:[0,1]},{n:"fila 3",c:["Feb",95],on:[0,1]}]},{t:"Una **fórmula**, no un número: Excel la recalcula si cambian los datos.",f:[{n:"fila 1",c:["Mes","Total"]},{n:"fila 2",c:["Ene",120]},{n:"fila 3",c:["Feb",95]},{n:"fila 4",c:["Suma","=SUM(B2:B3)"],on:[1]}]}]} />
+
+## La idea
+
+~~~ go ventas
+func main() {
+	f := excelize.NewFile()
+	defer f.Close()
+	const h = "Sheet1"
+
+	filas := [][]any{{"Mes", "Total"}, {"Ene", 120}, {"Feb", 95}, {"Mar", 140}}
+	for i, fila := range filas {
+		celda, _ := excelize.CoordinatesToCellName(1, i+1)
+		if err := f.SetSheetRow(h, celda, &fila); err != nil {
+			fmt.Println(err)
+			return
+		}
+	}
+	f.SetCellValue(h, "A5", "Suma")
+	f.SetCellFormula(h, "B5", "SUM(B2:B4)")
+
+	total, err := f.CalcCellValue(h, "B5")
+	fmt.Println("total", total, err)
+	fmt.Println(f.SaveAs("ventas.xlsx"))
+}
+~~~
+
+## Formato y gráfico
+
+~~~ go formato
+func main() {
+	f := excelize.NewFile()
+	defer f.Close()
+	const h = "Sheet1"
+	f.SetSheetRow(h, "A1", &[]any{"Mes", "Total"})
+	f.SetSheetRow(h, "A2", &[]any{"Ene", 120.5})
+	f.SetSheetRow(h, "A3", &[]any{"Feb", 95})
+
+	negrita, err := f.NewStyle(&excelize.Style{
+		Font: &excelize.Font{Bold: true, Color: "FFFFFF"},
+		Fill: excelize.Fill{Type: "pattern", Pattern: 1, Color: []string{"3B4CCA"}},
+	})
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	f.SetCellStyle(h, "A1", "B1", negrita)
+	f.SetColWidth(h, "A", "B", 14)
+
+	err = f.AddChart(h, "D1", &excelize.Chart{
+		Type: excelize.Col,
+		Series: []excelize.ChartSeries{{
+			Name: "Sheet1!$B$1", Categories: "Sheet1!$A$2:$A$3", Values: "Sheet1!$B$2:$B$3",
+		}},
+	})
+	fmt.Println("gráfico:", err)
+	fmt.Println("guardar:", f.SaveAs("ventas.xlsx"))
+}
+~~~
+
+## Leer uno que te mandan
+
+~~~ go leer
+func main() {
+	f := excelize.NewFile()
+	f.SetSheetRow("Sheet1", "A1", &[]any{"Ana", 18})
+	f.SetSheetRow("Sheet1", "A2", &[]any{"Beto", 15})
+	f.SaveAs("notas.xlsx")
+	f.Close()
+
+	f, err := excelize.OpenFile("notas.xlsx")
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	defer f.Close()
+	filas, err := f.GetRows("Sheet1")
+	fmt.Println(filas, err)
+}
+~~~
+
+`GetRows` devuelve **textos**. Conviértelos con `strconv`.
+
+<Ojo>
+Las celdas vacías del final no aparecen: una fila puede traer menos columnas que otra. Mira `len(fila)` antes de usar `fila[3]`.
+</Ojo>
+
+<Fuentes de={[["Documentación de Excelize","https://xuri.me/excelize/es/"]]} />
+
+## En resumen
+
+- Crea y lee `.xlsx` **sin Excel**.
+- Las fórmulas las calcula Excel al abrir, o `CalcCellValue`.
+- Muchas filas: `NewStreamWriter`.
+@@@ reportes-en-pdf-con-tablas-y-graficos | 6
+P: Una factura tiene que verse igual en cualquier pantalla y en papel. ¿Cómo la creas?
+R: Con fpdf se dibuja un PDF celda a celda: textos, tablas con color y gráficos hechos con rectángulos.
+E opciones mide
+? ¿En qué unidad se mide si creas el PDF con `fpdf.New("P", "mm", "A4", "")`?
+* Milímetros
+- Píxeles
+- Letras
++ Una hoja A4 mide 210 por 297.
+! Mira el segundo argumento.
+E opciones tilde
+? En el PDF, «año» sale como «aÃ±o». ¿Qué falta?
+* Traducir el texto a la codificación de la letra, o usar una letra con UTF-8
+- Escribir sin tildes
+- Un papel más grande
++ Las letras que vienen incluidas no entienden UTF-8.
+! El texto de Go es UTF-8. ¿Y la letra?
+E laboratorio barras
+? Un gráfico de barras es una regla de tres. Completa `altos`: la mayor mide `tope` y las demás, en proporción.
+~~~
+func altos(valores []float64, tope float64) []float64 {
+	r := make([]float64, len(valores))
+	// Divide cada valor entre el mayor y multiplica por tope
+	return r
+}
+
+func main() {
+	fmt.Println(altos([]float64{50, 100, 25}, 40))
+}
+~~~
+~~~
+func altos(valores []float64, tope float64) []float64 {
+	r := make([]float64, len(valores))
+	mayor := slices.Max(valores)
+	for i, v := range valores {
+		r[i] = v / mayor * tope
+	}
+	return r
+}
+
+func main() {
+	fmt.Println(altos([]float64{50, 100, 25}, 40))
+}
+~~~
++ Con eso y rectángulos ya tienes un gráfico.
+! `slices.Max(valores)` da el mayor.
+---
+## Míralo
+
+Un PDF se dibuja con un **cursor** que avanza de izquierda a derecha.
+
+<Memoria titulo="La página es una cuadrícula que tú decides" pasos={[{t:"`AddPage` da una hoja en blanco. El cursor está arriba a la izquierda.",f:[{n:"línea 1",c:["cursor"],on:[0]}]},{t:"Cada celda se dibuja y **empuja** el cursor a la derecha.",f:[{n:"línea 1",c:["Producto","Precio","cursor"],on:[2]}]},{t:"`Ln` baja a la línea siguiente.",f:[{n:"línea 1",c:["Producto","Precio"]},{n:"línea 2",c:["cursor"],on:[0]}]},{t:"Una tabla son celdas con borde, fila a fila.",f:[{n:"línea 1",c:["Producto","Precio"]},{n:"línea 2",c:["Pan","2.50"]},{n:"línea 3",c:["Té","5.00"]}]}]} />
+
+## La idea
+
+~~~ go factura
+func main() {
+	pdf := fpdf.New("P", "mm", "A4", "")
+	es := pdf.UnicodeTranslatorFromDescriptor("") // tildes y ñ
+	pdf.AddPage()
+
+	pdf.SetFont("Helvetica", "B", 20)
+	pdf.CellFormat(0, 12, es("Factura n.º 128"), "", 1, "L", false, 0, "")
+
+	pdf.SetFont("Helvetica", "", 12)
+	pdf.SetFillColor(230, 233, 255)
+	filas := [][]string{{"Producto", "Precio"}, {"Pan", "2.50"}, {"Té de limón", "5.00"}}
+	for i, f := range filas {
+		pdf.CellFormat(100, 9, es(f[0]), "1", 0, "L", i == 0, 0, "")
+		pdf.CellFormat(40, 9, f[1], "1", 1, "R", i == 0, 0, "")
+	}
+	fmt.Println("páginas:", pdf.PageCount())
+	fmt.Println("guardar:", pdf.OutputFileAndClose("factura.pdf"))
+}
+~~~
+
+`CellFormat` recibe ancho, alto, texto, borde, si baja de línea, alineación y si lleva relleno.
+
+## Un gráfico de barras
+
+~~~ go grafico
+func main() {
+	pdf := fpdf.New("P", "mm", "A4", "")
+	pdf.AddPage()
+	pdf.SetFont("Helvetica", "", 11)
+
+	ventas := []float64{120, 95, 140}
+	meses := []string{"Ene", "Feb", "Mar"}
+	mayor, base := slices.Max(ventas), 100.0
+	pdf.SetFillColor(59, 76, 202)
+	for i, v := range ventas {
+		alto := v / mayor * 60
+		x := 20 + float64(i)*30
+		pdf.Rect(x, base-alto, 20, alto, "F")
+		pdf.Text(x+5, base+6, meses[i])
+	}
+	fmt.Println(pdf.OutputFileAndClose("grafico.pdf"))
+}
+~~~
+
+El eje vertical crece **hacia abajo**: por eso la barra empieza en `base-alto`.
+
+## ¿O desde una página web?
+
+<Compara lados={[{n:"Dibujarlo",c:"fpdf",t:"Rápido y sin nada instalado. Tú colocas todo."},{n:"Desde HTML",c:"chromedp",t:"Diseñas con HTML y CSS, pero necesitas un Chrome en el servidor."}]} />
+
+<Ojo>
+Para enviarlo desde un servidor no hace falta un archivo: `pdf.Output(w)` lo escribe directo en la respuesta.
+</Ojo>
+
+## En resumen
+
+- Un PDF se **dibuja**: celdas, líneas y rectángulos.
+- Una tabla son celdas con borde.
+- Tildes: traductor, o una letra con UTF-8.
+@@@ reto | 14
+P: Llega un CSV de ventas y hay que devolver un resumen en JSON. ¿Lo encadenas?
+R: Reto de la sección: leer CSV desde cualquier origen, validar, resumir y escribir JSON.
+A io-reader-e-io-writer
+? ¿Qué ventaja da recibir un `io.Reader` en vez del nombre de un archivo?
+* Sirve para archivos, red y pruebas
+- Lee más rápido
+- Cierra el archivo solo
++ Cualquier cosa que dé bytes.
+A archivos-grandes-con-bufio
+? ¿Qué se mira después de un bucle con `Scan`?
+* `s.Err()`
+- `s.Flush()`
+- Nada
++ Para saber si terminó o falló.
+A encerrar-el-acceso-con-os-root
+? El nombre del archivo viene de un usuario. ¿Qué usas?
+* `os.OpenRoot`
+- `filepath.Join`
+- `os.Open`
++ No deja salir de la carpeta.
+A json-leer-validar-y-casos-raros
+? Falta un campo en el JSON. ¿Qué hace `Unmarshal`?
+* Lo deja en su valor cero, sin error
+- Da error
+- Lo pide
++ Por eso hay que validar.
+E predice tuberia
+~~~
+func main() {
+	var b bytes.Buffer
+	w := io.MultiWriter(&b, io.Discard)
+	fmt.Fprint(w, "hola")
+	r := io.LimitReader(&b, 2)
+	datos, _ := io.ReadAll(r)
+	fmt.Println(string(datos), b.Len())
+}
+~~~
++ Se leyeron dos bytes y quedan otros dos.
+! `LimitReader` solo deja pasar 2 de los 4.
+E detective copia
+? El archivo comprimido sale roto. Toca la línea culpable.
+~~~
+func comprimir(texto string) *bytes.Buffer {
+	var b bytes.Buffer
+	z := gzip.NewWriter(&b)
+	z.Write([]byte(texto))
+	z.Flush() //!
+	return &b
+}
+
+func main() {
+	r, _ := gzip.NewReader(comprimir("hola"))
+	_, err := io.ReadAll(r)
+	fmt.Println(err)
+}
+~~~
++ `Flush` manda los datos, pero el final solo lo escribe `Close`.
+! `unexpected EOF`: falta el final del archivo.
+E laboratorio resumen
+? Completa `resumir`: lee el CSV «producto,unidades», suma por producto y escribe el JSON, por orden alfabético.
+~~~
+type Linea struct {
+	Producto string `json:"producto"`
+	Unidades int    `json:"unidades"`
+}
+
+func resumir(r io.Reader, w io.Writer) error {
+	filas, err := csv.NewReader(r).ReadAll()
+	if err != nil {
+		return err
+	}
+	total := map[string]int{}
+	for i, f := range filas[1:] {
+		// Suma f[1] en total[f[0]]. Si no es un número: «fila N: …», contando desde 2.
+		_, _ = i, f
+	}
+	lineas := []Linea{}
+	// Una Linea por producto, ordenadas
+	_ = total
+	return json.NewEncoder(w).Encode(lineas)
+}
+
+func main() {
+	fmt.Println(resumir(strings.NewReader("producto,unidades\nté,3\npan,2\nté,1\n"), os.Stdout))
+	fmt.Println(resumir(strings.NewReader("producto,unidades\npan,dos\n"), os.Stdout))
+}
+~~~
+~~~
+type Linea struct {
+	Producto string `json:"producto"`
+	Unidades int    `json:"unidades"`
+}
+
+func resumir(r io.Reader, w io.Writer) error {
+	filas, err := csv.NewReader(r).ReadAll()
+	if err != nil {
+		return err
+	}
+	total := map[string]int{}
+	for i, f := range filas[1:] {
+		n, err := strconv.Atoi(f[1])
+		if err != nil {
+			return fmt.Errorf("fila %d: %w", i+2, err)
+		}
+		total[f[0]] += n
+	}
+	lineas := []Linea{}
+	for _, p := range slices.Sorted(maps.Keys(total)) {
+		lineas = append(lineas, Linea{p, total[p]})
+	}
+	return json.NewEncoder(w).Encode(lineas)
+}
+
+func main() {
+	fmt.Println(resumir(strings.NewReader("producto,unidades\nté,3\npan,2\nté,1\n"), os.Stdout))
+	fmt.Println(resumir(strings.NewReader("producto,unidades\npan,dos\n"), os.Stdout))
+}
+~~~
+= Atoi\( => Convierte las unidades con `strconv.Atoi`.
+= %w => Envuelve el error con `%w` y el número de fila.
++ Un lector, un escritor y nada de archivos: así se prueba y se reutiliza.
+! `fmt.Errorf("fila %d: %w", i+2, err)` y `slices.Sorted(maps.Keys(total))`.
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["io.Reader","De donde venga"],["csv","Filas"],["map","Suma por producto"],["json","Al io.Writer"]]} />

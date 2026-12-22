@@ -1,0 +1,49 @@
+---
+minutos: 6
+pregunta: "Escribes `go` delante de una llamada y el programa no imprime nada. ¿Qué pasó?"
+resumen: "go lanza una función y sigue sin esperarla. Cuando main termina, terminan todas las goroutines."
+ejercicios:
+  - {"tipo":"predice","id":"nada","ejemplo":"goroutines-y-canales/tu-primera-goroutine/nada","bien":"Aquí `main` dio tiempo a la otra. Sin la pausa, podría no verse.","mal":"`main` duerme una décima de segundo. A la goroutine le sobra.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"fin","opciones":["Se cortan: el programa acabó","El programa las espera","Siguen corriendo solas"],"enunciado":"`main` termina y quedan tres goroutines a medias. ¿Qué les pasa?","correcta":0,"bien":"Nadie las espera, salvo que tú lo escribas.","mal":"Si no quedó nada en pantalla, ¿alguien las esperó?"}
+  - {"tipo":"opciones","id":"valor","opciones":["1","2","Depende"],"enunciado":"¿Qué imprime la goroutine en `n := 1; go fmt.Println(n); n = 2`?","correcta":0,"bien":"Los argumentos se calculan **al lanzarla**, igual que con `defer`.","mal":"¿Cuándo se evalúa `n`: al lanzar o al imprimir?"}
+  - {"tipo":"ordena","id":"lanza","enunciado":"Ordena `main`: lanza una goroutine, recibe su resultado e imprímelo.","bien":"Lanzar, recibir y usar.","mal":"Antes de lanzar tiene que existir el canal.","lineas":["canal := make(chan int)","go func() { canal <- 7 * 6 }()","r := <-canal","fmt.Println(r)"]}
+---
+## Míralo
+
+`go` no espera. `main` sigue de largo.
+
+<Carriles archivo="goroutines-y-canales/tu-primera-goroutine/pierde" nombres={["main","saludar"]} pasos={[
+  [[14,0],"`main` está a punto de lanzar `saludar`.",["corre","no"]],
+  [[15,9],"Las dos corren. `main` **no** espera.",["corre","corre"]],
+  [[0,0],"`main` termina y el programa se cierra. `saludar` nunca imprimió.",["fin","fin"]],
+]} />
+
+## La idea
+
+<Compara lados={[{n:"Llamada normal",c:"saludar()\nfmt.Println(\"fin\")",t:"Espera a que `saludar` termine."},{n:"Con go",c:"go saludar()\nfmt.Println(\"fin\")",t:"La lanza y sigue enseguida."}]} />
+
+También se lanza una función sin nombre. Los paréntesis del final la **llaman**:
+
+<Ejemplo archivo="goroutines-y-canales/tu-primera-goroutine/anonima" />
+
+## Son muy ligeras
+
+Lanzar diez mil es normal:
+
+<Ejemplo archivo="goroutines-y-canales/tu-primera-goroutine/muchas" />
+
+<Tarjetas datos={[["Goroutine","2 KB","Su pila empieza pequeña y crece"],["Hilo del sistema","1 a 8 MB","Lo que suele reservar para su pila"]]} />
+
+<Ojo>
+`time.Sleep` **no** es una forma de esperar: si la tarea tarda más, la pierdes. Aquí sirve para verlo. En la próxima lección, la forma correcta.
+</Ojo>
+
+<Ojo>
+Un resultado no se puede guardar con `x := go f()`: no compila. La goroutine entrega su resultado por un **canal**.
+</Ojo>
+
+## En resumen
+
+- `go f()` lanza `f` y **no espera**.
+- Los argumentos se calculan al lanzarla.
+- Si `main` termina, terminan **todas**.

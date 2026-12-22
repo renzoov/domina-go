@@ -1,0 +1,38 @@
+---
+minutos: 6
+pregunta: "El arreglo está lleno y llega uno más. ¿Dónde lo mete Go?"
+resumen: "Cuando no cabe, append crea un arreglo mayor, copia los datos y devuelve un slice nuevo."
+ejercicios:
+  - {"tipo":"opciones","id":"guardar","opciones":["Porque `append` devuelve un *slice* que puede ser otro","Porque queda más bonito","Para que `x` no se borre"],"enunciado":"¿Por qué se escribe `s = append(s, x)` y no solo `append(s, x)`?","correcta":0,"bien":"Si hubo mudanza, el nuevo está en otro lugar.","mal":"¿Qué pasa con la dirección cuando no cabe?"}
+  - {"tipo":"detective","id":"pierde","enunciado":"Toca la línea que no compila.","ejemplo":"arreglos-y-slices/append-y-la-mudanza/pierde.falla","bien":"Go te obliga a guardar el resultado.","mal":"Una de las llamadas no usa lo que devuelve.","linea":8}
+  - {"tipo":"predice","id":"largo","ejemplo":"arreglos-y-slices/append-y-la-mudanza/largo","bien":"`a` sigue con sus 3. El *slice* de 4 es `b`.","mal":"`append` no cambia la longitud de `a`.","enunciado":"¿Qué imprime este programa?"}
+---
+## Míralo
+
+Empieza con sitio para dos. Pulsa `append` y espera a que no quepa.
+
+<Juega modo="crece" />
+
+## La idea
+
+Mientras hay sitio, `append` solo escribe. Cuando se acaba, hace una **mudanza**: pide un arreglo mayor, copia todo y añade el nuevo.
+
+<Memoria pasos={[{t:"`s` está lleno: 2 de 2.",f:[{n:"viejo",c:["a","b"]}]},{t:"No cabe otro. Go pide un arreglo más grande.",f:[{n:"viejo",c:["a","b"]},{n:"nuevo",c:["","","",""]}]},{t:"Copia los que había.",f:[{n:"viejo",c:["a","b"]},{n:"nuevo",c:["a","b","",""]}],l:[["0.0","1.0"],["0.1","1.1"]]},{t:"Y añade el nuevo. `append` te devuelve **este**.",f:[{n:"viejo",c:["a","b"]},{n:"nuevo",c:["a","b","c",""],on:[2]}]}]} />
+
+<Ejemplo archivo="arreglos-y-slices/append-y-la-mudanza/mudanzas" />
+
+## Por qué crece de más
+
+Si reservara de uno en uno, se mudaría **en cada append**. Al crecer de más, las mudanzas son pocas.
+
+<Tarjetas datos={[["Pequeño","el doble","Mientras tiene pocos elementos"],["Grande","menos","Crece en menor proporción"],["Exacto","no prometido","Puede cambiar entre versiones"]]} />
+
+<Ojo>
+No escribas código que dependa del número exacto de `cap` tras un `append`. Go lo ajusta entre versiones.
+</Ojo>
+
+## En resumen
+
+- Si cabe, escribe; si no, **se muda**.
+- Guarda siempre el resultado: `s = append(s, x)`.
+- Si sabes el tamaño, resérvalo y evita mudanzas.

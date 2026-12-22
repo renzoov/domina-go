@@ -1,0 +1,37 @@
+---
+minutos: 4
+pregunta: "La prueba falla a las dos de la mañana y pone «error». ¿Te sirve?"
+resumen: "Un buen mensaje dice qué llamaste, qué salió y qué esperabas."
+ejercicios:
+  - {"tipo":"opciones","id":"mejor","opciones":["`Descuento(100, true) = 100, quería 90`","`error en descuento`","`no son iguales`"],"enunciado":"¿Qué mensaje te ahorra abrir el código?","correcta":0,"bien":"Dice la llamada, lo que salió y lo que debía salir.","mal":"¿Con cuál sabrías ya dónde mirar?"}
+  - {"tipo":"opciones","id":"orden","opciones":["Lo que salió, y después lo que querías","Lo que querías, y después lo que salió","Da igual, si es constante"],"enunciado":"En Go, ¿qué se escribe primero?","correcta":0,"bien":"Es la costumbre: `= got, quería want`.","mal":"La costumbre de Go es *got* antes que *want*."}
+  - {"tipo":"opciones","id":"comillas","opciones":["Porque se ven los espacios y saltos de línea","Porque es más rápido","Porque traduce"],"enunciado":"Comparas textos. ¿Por qué `%q` en vez de `%s`?","correcta":0,"bien":"`\"pan \"` y `\"pan\"` parecen iguales sin comillas.","mal":"¿Cómo verías un espacio al final?"}
+  - {"tipo":"laboratorio","id":"mensaje","enunciado":"Mejora el mensaje. Al fallar debe decir: `Recortar(\" pan \") = \"pan \", quería \"pan\"`. La función está mal a propósito: no la toques.","inicio":"pruebas-con-testing/mensajes-de-fallo-que-ayudan/mensaje_inicio","solucion":"pruebas-con-testing/mensajes-de-fallo-que-ayudan/mensaje_solucion","exige":[{"patron":"%q","mensaje":"Usa `%q` para ver los espacios."}],"bien":"Solo con leerlo ya sabes que sobra un espacio al final.","mal":"`\"Recortar(%q) = %q, quería %q\"`."}
+---
+## Míralo
+
+<Compara lados={[{n:"No ayuda",c:"--- FAIL: TestPrecio\n    precio_test.go:12: error",t:"Hay que abrir el código, y quizá depurar."},{n:"Ayuda",c:"--- FAIL: TestPrecio\n    precio_test.go:12:\n    Precio(\"té\", 3) = 15, quería 13",t:"Falla el descuento por tres unidades. Ya sabes dónde ir."}]} />
+
+## La fórmula
+
+**Función(entrada) = lo que salió, quería lo que esperabas.**
+
+<Ejemplo archivo="pruebas-con-testing/mensajes-de-fallo-que-ayudan/formula.prueba.falla" />
+
+`got` y `want` son los nombres que verás en casi todo el código de Go, también en el de la propia librería estándar.
+
+<Tarjetas datos={[["Textos","%q","Con comillas"],["Structs","%+v","Con el nombre de los campos"],["Tipos","%T","Cuando «son iguales» y no lo son"],["Errores","%v","Y `errors.Is` para comparar"]]} />
+
+## Comparar errores
+
+<Ejemplo archivo="pruebas-con-testing/mensajes-de-fallo-que-ayudan/errores.prueba" />
+
+<Ojo>
+No compares el **texto** de un error. El día que alguien mejore la frase, fallará una prueba que no debía.
+</Ojo>
+
+## En resumen
+
+- `Función(entrada) = got, quería want`.
+- `%q` para textos y `%+v` para structs.
+- Los errores, con `errors.Is`.

@@ -1,0 +1,40 @@
+---
+minutos: 6
+pregunta: "Quieres usar una librería. ¿Cómo la añades, y cómo la quitas?"
+resumen: "go get añade o cambia una dependencia; go mod tidy deja go.mod exactamente con lo que tu código usa."
+ejercicios:
+  - {"tipo":"ordena","id":"usar","enunciado":"Vas a usar una librería nueva. Ordena los pasos.","lineas":["`go mod init` crea el módulo","`go get` descarga la librería","La importas y escribes código","`go mod tidy` ordena `go.mod`","Guardas `go.mod` y `go.sum` en git"],"titulo":"Ordena los hechos","bien":"Los dos archivos van siempre al repositorio.","mal":"Sin módulo no hay dónde apuntar dependencias."}
+  - {"tipo":"opciones","id":"tidy","opciones":["`go mod tidy`","Borrando la carpeta de descargas","`go get -u`"],"enunciado":"Borras el código que usaba una librería. ¿Cómo la quitas de `go.mod`?","correcta":0,"bien":"Mira tu código y quita lo que ya nadie importa.","mal":"¿Qué orden compara `go.mod` con tu código?"}
+  - {"tipo":"opciones","id":"indirecta","opciones":["No la importas tú: la necesita otra dependencia","Está sin descargar","Es peligrosa"],"enunciado":"¿Qué significa `// indirect` en `go.mod`?","correcta":0,"bien":"Es una dependencia de tu dependencia.","mal":"¿Aparece en algún `import` tuyo?"}
+---
+## Míralo
+
+<Arbol titulo="Tu programa y lo que arrastra" pasos={[{t:"Tu módulo, sin dependencias.",n:"tienda*"},{t:"`go get rsc.io/quote`: una librería que da frases.",n:"tienda; quote|v1.5.2<tienda*"},{t:"Pero ella **necesita otras dos**. Llegan solas, como indirectas.",n:"tienda; quote|v1.5.2<tienda; sampler|v1.3.0<quote*; text|indirecta<sampler*"}]} />
+
+## La idea
+
+Un **módulo** es tu proyecto con su lista de dependencias: el archivo `go.mod`.
+
+<Archivo texto={"$ go mod init ejemplo.com/tienda\ngo: creating new go.mod: module ejemplo.com/tienda\n$ go get rsc.io/quote\ngo: added golang.org/x/text v0.0.0-20170915032832-14c0d48ead0c\ngo: added rsc.io/quote v1.5.2\ngo: added rsc.io/sampler v1.3.0"} />
+
+<Archivo nombre={"go.mod"} texto={"module ejemplo.com/tienda\n\ngo 1.27.3\n\nrequire rsc.io/quote v1.5.2\n\nrequire (\n\tgolang.org/x/text v0.0.0-20170915032832-14c0d48ead0c // indirect\n\trsc.io/sampler v1.3.0 // indirect\n)"} />
+
+## Las órdenes de cada día
+
+<Tarjetas datos={[["Añadir o cambiar","go get x@v1.2.0","También `@latest`"],["Quitar","go get x@none","O borra el `import` y `tidy`"],["Poner en orden","go mod tidy","Justo lo que usas"],["Ver novedades","go list -m -u all","Qué se puede subir"],["Saber por qué","go mod why x","Quién la necesita"],["Ver versiones","go list -m -versions x","Todas las publicadas"]]} />
+
+<Archivo texto={"$ go list -m -versions rsc.io/quote\nrsc.io/quote v0.9.9-pre1 v1.0.0 v1.1.0 v1.2.0 v1.2.1 v1.3.0 v1.4.0 v1.5.0 v1.5.1 v1.5.2 v1.5.3-pre1"} />
+
+<OtroLenguaje>
+**JavaScript:** `go.mod` hace de `package.json`, y no hay `node_modules`: todo se guarda en una caché común del equipo. **C#:** es el papel de NuGet. **Java:** el de Maven.
+</OtroLenguaje>
+
+<Ojo>
+Cada librería es código ajeno dentro de tu programa. Antes de añadir una, mira si la biblioteca estándar ya lo hace. En Go, muchas veces sí.
+</Ojo>
+
+## En resumen
+
+- `go get` añade o cambia; `go mod tidy` ordena.
+- Guarda en git `go.mod` **y** `go.sum`.
+- `// indirect` es la dependencia de otra dependencia.

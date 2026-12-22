@@ -1,0 +1,47 @@
+---
+minutos: 6
+pregunta: "Ya encontraste lo que buscabas. ¿Para qué seguir dando vueltas?"
+resumen: "break termina un bucle y continue salta a la vuelta siguiente. Con una etiqueta actúan sobre el bucle de fuera."
+ejercicios:
+  - {"tipo":"predice","id":"salta","ejemplo":"control-de-flujo/break-continue-y-etiquetas/salta","bien":"`continue` se salta los pares.","mal":"¿Qué números llegan al `Print`?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"predice","id":"corta","ejemplo":"control-de-flujo/break-continue-y-etiquetas/corta","bien":"1 + 2 + 3, y al llegar a 4 sale.","mal":"El 4 ya no se suma.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"switch","opciones":["Solo del `switch`","Del `for`","Del programa"],"enunciado":"Un `for` sin fin tiene dentro un `switch`, y en un caso escribes `break`. ¿De qué sales?","correcta":0,"bien":"Para salir del `for` hace falta una etiqueta.","mal":"`break` sale de lo más cercano."}
+  - {"tipo":"laboratorio","id":"busca","enunciado":"Haz que el bucle se detenga en cuanto encuentre un número negativo.","inicio":"control-de-flujo/break-continue-y-etiquetas/busca_inicio","solucion":"control-de-flujo/break-continue-y-etiquetas/busca_solucion","bien":"El -5 ya no se revisa.","mal":"Falta una palabra después del `Println`."}
+---
+## Míralo
+
+<Traza archivo="control-de-flujo/break-continue-y-etiquetas/dos_saltos" pasos={[
+  [6, "Primera vuelta.", {"i":"0"}],
+  [13, "No es 1 ni 3: se imprime.", undefined, "0"],
+  [6, "Segunda vuelta.", {"i":"1"}],
+  [8, "`continue`: se acabó **esta vuelta**. Lo de abajo no se ejecuta."],
+  [6, "Tercera vuelta.", {"i":"2"}],
+  [13, "Se imprime.", undefined, "2"],
+  [6, "Cuarta vuelta.", {"i":"3"}],
+  [11, "`break`: se acabó **el bucle entero**."],
+  [15, "Las otras seis vueltas no ocurren.", {}, "fuera"],
+]} />
+
+## La idea
+
+<Tarjetas datos={[["Esta vuelta sobra","continue","Pasa a la siguiente"],["Ya terminé","break","Sale del bucle"],["Ya tengo la respuesta","return","Sale de la función"]]} />
+
+## Bucles dentro de bucles
+
+`break` sale solo del bucle **más cercano**. Para salir de los dos, ponle nombre al de fuera:
+
+<Ejemplo archivo="control-de-flujo/break-continue-y-etiquetas/etiqueta" />
+
+`buscar:` es una **etiqueta**. `break buscar` termina el bucle que la lleva.
+
+<Ojo>
+Dentro de un `switch`, `break` sale del `switch`, no del `for`. Es un fallo muy común en bucles sin fin. La solución es la etiqueta o un `return`.
+</Ojo>
+
+Si necesitas varias etiquetas, suele ser más claro mover los bucles a una **función** y salir con `return`.
+
+## En resumen
+
+- `continue` salta a la **siguiente vuelta**.
+- `break` termina el bucle **más cercano**.
+- Una etiqueta permite salir del bucle de fuera.

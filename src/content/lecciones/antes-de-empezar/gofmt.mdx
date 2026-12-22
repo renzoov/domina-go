@@ -1,0 +1,40 @@
+---
+minutos: 4
+pregunta: "¿Tabuladores o espacios? En Go nadie discute eso."
+resumen: "gofmt da a todo el código de Go el mismo formato. Los editores lo aplican al guardar."
+ejercicios:
+  - {"tipo":"opciones","id":"que-hace","opciones":["Solo su aspecto: espacios, saltos y sangrías","Los nombres de las variables","Los fallos de lógica"],"enunciado":"¿Qué cambia `gofmt` en tu código?","correcta":0,"bien":"El programa hace exactamente lo mismo.","mal":"Compara las dos versiones: ¿hacen algo distinto?"}
+  - {"tipo":"opciones","id":"cuando","opciones":["Cada vez que guardas, y que lo haga el editor","Una vez al año","Solo antes de publicar"],"enunciado":"¿Cuándo conviene aplicarlo?","correcta":0,"bien":"Con la extensión de Go ya viene activado en VS Code.","mal":"Cuanto más automático, mejor."}
+  - {"tipo":"opciones","id":"por-que","opciones":["Todo el código de Go se lee igual, sea de quien sea","El programa corre más rápido","El ejecutable pesa menos"],"enunciado":"¿Qué se gana con un formato único?","correcta":0,"bien":"Y nadie pierde tiempo en discutirlo.","mal":"El formato no llega al ejecutable."}
+---
+## Míralo
+
+El mismo programa, antes y después de `gofmt`.
+
+<Compara lados={[{n:"Antes",c:"package main\nimport \"fmt\"\nfunc main() {\nx:=3\n  fmt.Println( \"Hola\",x )\n}"},{n:"Después",c:"package main\n\nimport \"fmt\"\n\nfunc main() {\n\tx := 3\n\tfmt.Println(\"Hola\", x)\n}"}]} />
+
+## La idea
+
+Go trae un solo estilo y una herramienta que lo aplica. **No hay opciones** que elegir.
+
+<Tarjetas datos={[["Sangría","tabulador","Cada quien lo ve del ancho que quiera"],["Llave","al final","De la línea que la abre"],["Alineado","solo","`gofmt` se encarga"]]} />
+
+## Cómo se usa
+
+<Compara lados={[{n:"Ver el resultado",c:"gofmt main.go"},{n:"Aplicarlo a todo",c:"go fmt ./...",t:"`./...` significa esta carpeta y las de dentro."}]} />
+
+En el editor ni lo notarás: guardas y el código se acomoda. Este programa ya está formateado:
+
+<Ejemplo archivo="antes-de-empezar/gofmt/alineado" />
+
+Fíjate en los comentarios: `gofmt` los alineó.
+
+<Ojo>
+`gofmt` no arregla un programa que no compila por sintaxis. Si al guardar no pasa nada, busca un error.
+</Ojo>
+
+## En resumen
+
+- `gofmt` da a todo el código **el mismo aspecto**.
+- Solo cambia el formato, nunca lo que hace.
+- Deja que el editor lo aplique al guardar.

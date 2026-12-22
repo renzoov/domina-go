@@ -1,0 +1,45 @@
+---
+minutos: 6
+pregunta: "El promedio de 10, 20 y 30 sale 16. ¿Dónde se torció?"
+resumen: "Delve detiene el programa en una línea y te deja mirar las variables y avanzar paso a paso."
+ejercicios:
+  - {"tipo":"detective","id":"promedio","enunciado":"El promedio de 10, 20 y 30 da 16 y debería dar 20. Toca la línea del fallo.","ejemplo":"las-herramientas-de-go/depurar-con-delve/promedio","bien":"Empieza en 1 y se salta el primero. `for _, n := range notas` no tendría ese problema.","mal":"16 × 3 es casi 50: falta sumar un 10. ¿Cuál?","linea":7}
+  - {"tipo":"opciones","id":"next","opciones":["`next`: pasa a la línea siguiente sin entrar","`step`: entra en ella","`continue`: sigue hasta otro punto"],"enunciado":"Estás detenido en una llamada a una función que sabes que va bien. ¿Qué usas?","correcta":0,"bien":"`step` solo si quieres ver lo de dentro.","mal":"¿Quieres entrar en la función o pasar por encima?"}
+  - {"tipo":"opciones","id":"punto","opciones":["Justo antes de donde ves el valor malo","En la primera línea de `main`","En todas las líneas"],"enunciado":"¿Dónde conviene poner el primer punto de parada?","correcta":0,"bien":"Desde ahí se mira hacia atrás.","mal":"¿Dónde aparece la primera señal de que algo va mal?"}
+---
+## Míralo
+
+<Traza archivo="las-herramientas-de-go/depurar-con-delve/malo" pasos={[
+  [8, "Nos detenemos en el bucle. `i` empieza en **1**: ya huele raro.", {"i":"1","suma":"0"}],
+  [9, "Se suma `notas[1]`. ¿Y `notas[0]`?", {"i":"1","suma":"20"}],
+  [9, "Otra vuelta.", {"i":"2","suma":"50"}],
+  [11, "50 entre 3: el **10** nunca se sumó.", {"suma":"50"}, "16"],
+]} />
+
+## La idea
+
+Un **depurador** detiene el programa y te deja mirar. En Go se usa **Delve**, y es el que hay detrás del botón de depurar de VS Code y GoLand.
+
+<Archivo texto={"$ go install github.com/go-delve/delve/cmd/dlv@latest\n$ dlv debug\n(dlv) break main.go:10\n(dlv) continue\n(dlv) print suma\n50\n(dlv) print notas\n[]int len: 3, cap: 3, [10,20,30]"} />
+
+<Tarjetas datos={[["Parar en","break main.go:10","Un punto de parada"],["Seguir","continue","Hasta la próxima parada"],["Una línea","next","Sin entrar en funciones"],["Entrar","step","Dentro de la llamada"],["Mirar","print suma","Un valor"],["¿Cómo llegué?","stack","Las llamadas abiertas"]]} />
+
+## Paradas con condición
+
+En un bucle de mil vueltas, para solo cuando importe:
+
+<Archivo texto={"(dlv) break vuelta main.go:8\n(dlv) condition vuelta i == 999"} />
+
+También ve goroutines: `goroutines` las lista y `goroutine 7` cambia a esa.
+
+<Compara lados={[{n:"Println",c:"fmt.Println(\"aquí\", suma)",t:"Rápido para una duda pequeña."},{n:"Delve",c:"break, print, next",t:"Cuando no sabes qué mirar todavía."}]} />
+
+<Ojo>
+Muchos fallos se encuentran antes escribiendo una **prueba** que los repita. Y se queda para siempre; el paseo por el depurador, no.
+</Ojo>
+
+## En resumen
+
+- `break`, `continue`, `print`, `next`: con eso basta casi siempre.
+- El editor usa Delve por debajo.
+- Encontrado el fallo, escribe su prueba.

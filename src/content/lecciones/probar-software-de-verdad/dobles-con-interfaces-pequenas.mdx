@@ -1,0 +1,33 @@
+---
+minutos: 6
+pregunta: "Tu función envía un correo. ¿Cada prueba le escribe a alguien?"
+resumen: "Si pides una interfaz pequeña, en la prueba pones un doble que apunta lo que le pidieron."
+ejercicios:
+  - {"tipo":"opciones","id":"quien","opciones":["En el paquete que la **usa**","En el que envía correos","En uno llamado `interfaces`"],"enunciado":"¿Dónde se declara la interfaz `Correo`?","correcta":0,"bien":"Con solo los métodos que necesita.","mal":"¿Quién sabe qué métodos hacen falta?"}
+  - {"tipo":"predice","id":"doble","ejemplo":"probar-software-de-verdad/dobles-con-interfaces-pequenas/doble","bien":"Con un reloj de mentira, pruebas las 12 en punto cuando quieras.","mal":"`Hour() < 12`: ¿son las 12 menos que 12?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"muchos","opciones":["Que esa función depende de demasiadas cosas","Que está muy bien probada","Que falta una librería"],"enunciado":"Tu prueba tiene 40 líneas preparando dobles y 2 comprobando. ¿Qué te dice?","correcta":0,"bien":"Separa las decisiones de los efectos.","mal":"¿Es un problema de la prueba o del código?"}
+  - {"tipo":"laboratorio","id":"espia","enunciado":"Escribe el doble `espia`: apunta a quién se envió y devuelve el error que tenga guardado.","inicio":"probar-software-de-verdad/dobles-con-interfaces-pequenas/espia_inicio","solucion":"probar-software-de-verdad/dobles-con-interfaces-pequenas/espia_solucion","bien":"Sin red, y puedes provocar fallos que en la vida real cuestan de ver.","mal":"Si `e.err` no es `nil`, devuélvelo; si no, `append` en `enviados`."}
+---
+## Míralo
+
+<Arbol titulo="Cada pieza real se cambia por un doble" pasos={[{t:"En producción, tu función usa piezas de verdad.",n:"Comprar*; base de datos<Comprar*; correo<Comprar*; reloj<Comprar*"},{t:"En la prueba, cada una se cambia por un **doble**.",n:"Comprar*; un mapa<Comprar*; un espía<Comprar*; hora fija<Comprar*"},{t:"`Comprar` no nota la diferencia: pide interfaces.",n:"Comprar|igual*; un mapa<Comprar; un espía<Comprar; hora fija<Comprar"}]} />
+
+## La idea
+
+<Ejemplo archivo="probar-software-de-verdad/dobles-con-interfaces-pequenas/pedido.prueba" />
+
+## Clases de dobles
+
+<Tarjetas datos={[["Fijo","stub","Contesta siempre lo mismo"],["Espía","spy","Apunta lo que le piden"],["Falso","fake","Funciona de verdad, en memoria"],["Simulado","mock","Falla si no lo llaman como dijiste"]]} />
+
+En Go se escriben a mano: son cinco líneas. Los *mocks* generados atan la prueba a **cómo** lo haces, y se rompen con cada mejora.
+
+<Ojo>
+No hagas dobles de todo. Si la pieza real es rápida y no sale de tu programa, úsala.
+</Ojo>
+
+## En resumen
+
+- Interfaz pequeña, declarada por quien la **usa**.
+- Un struct de cinco líneas hace de doble.
+- Doble para lo lento, lo ajeno y lo que no controlas.

@@ -1,0 +1,35 @@
+---
+minutos: 6
+pregunta: "La conexión lleva dos horas abierta. ¿Sigue teniendo permiso quien la abrió?"
+resumen: "Comprueba quién es y de qué web viene al abrir; el permiso, en cada mensaje; y pon límites de tamaño y de ritmo."
+ejercicios:
+  - {"tipo":"opciones","id":"origen","opciones":["Sí: por eso hay que comprobar el origen","No, nunca","Solo con permiso"],"enunciado":"Otra web abre un WebSocket contra la tuya desde el navegador de Ana. ¿Van sus cookies?","correcta":0,"bien":"CORS **no** protege los WebSockets.","mal":"El saludo es un `GET` normal. ¿Qué lleva un `GET`?"}
+  - {"tipo":"opciones","id":"cuando","opciones":["En su siguiente mensaje, si lo compruebas cada vez","Cuando cierre sesión","Nunca"],"enunciado":"Ana pierde el permiso con la conexión abierta. ¿Cuándo se nota?","correcta":0,"bien":"Y para lo delicado, corta su conexión al momento.","mal":"¿Basta con comprobarlo al entrar?"}
+  - {"tipo":"opciones","id":"limite","opciones":["`SetReadLimit`","El recolector","El navegador"],"enunciado":"Alguien envía un mensaje de 2 GB. ¿Qué te protege?","correcta":0,"bien":"Por defecto, coder/websocket ya limita a 32 KB.","mal":"¿Quién corta al que habla demasiado?"}
+  - {"tipo":"laboratorio","id":"ritmo","enunciado":"Limita el ritmo: `Deja` permite 3 mensajes seguidos y recupera uno por segundo.","inicio":"websockets/sesion-permisos-y-limites/ritmo_inicio","solucion":"websockets/sesion-permisos-y-limites/ritmo_solucion","bien":"Es el cubo de fichas. En producción, `golang.org/x/time/rate`.","mal":"Suma los segundos pasados, sin superar 3; si queda al menos una ficha, gástala."}
+---
+## Míralo
+
+<Charla entre={["Web ajena","Navegador de Ana","Tu servidor"]} pasos={[{t:"Ana visita una web con mala idea.",m:"0>1 abre un WebSocket a tienda.com"},{t:"El navegador lo hace… **con las cookies de Ana**.",m:"1>2 GET /chat · Origin: ajena.com"},{t:"El servidor mira el origen: no es su web.",m:"2: ¿ajena.com?"},{t:"Rechazado. Sin esa comprobación, leerían su chat.",m:"2>1 403!"}]} />
+
+## Al abrir
+
+<Archivo nombre={"chat.go"} texto={"func (s *servidor) chat(w http.ResponseWriter, r *http.Request) {\n\tusuario, ok := s.sesion(r) // la misma cookie de siempre\n\tif !ok {\n\t\thttp.Error(w, \"entra primero\", http.StatusUnauthorized)\n\t\treturn\n\t}\n\tc, err := websocket.Accept(w, r, &websocket.AcceptOptions{\n\t\tOriginPatterns: []string{\"tienda.com\"}, // además de la propia web\n\t})\n\tif err != nil {\n\t\treturn // origen ajeno: ya contestó 403\n\t}\n\tdefer c.CloseNow()\n\tc.SetReadLimit(4 << 10) // 4 KB por mensaje\n\t// …\n}"} />
+
+La sesión se comprueba **antes** de `Accept`: después ya no puedes contestar 401.
+
+## En cada mensaje
+
+<Ejemplo archivo="websockets/sesion-permisos-y-limites/permiso" />
+
+<Tarjetas datos={[["Tamaño","SetReadLimit","Por mensaje"],["Ritmo","rate.Limiter","Por persona"],["Cuántas","conexiones","Por persona y en total"],["Duración","unas horas","Y que vuelva a entrar"]]} />
+
+<Ojo>
+Verás ejemplos con `InsecureSkipVerify: true` «porque si no, no funciona». Eso apaga la comprobación del origen. Pon tu dirección en `OriginPatterns`.
+</Ojo>
+
+## En resumen
+
+- Sesión y **origen** antes de aceptar.
+- Permiso en **cada** mensaje.
+- Límite de tamaño, de ritmo y de conexiones.

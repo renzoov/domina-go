@@ -1,0 +1,36 @@
+---
+minutos: 5
+pregunta: "¿Qué hace un equipo de Google mientras espera 45 minutos a que compile un programa?"
+resumen: "Go nació en Google en 2007, mientras Rob Pike esperaba una compilación de C++ de unos 45 minutos."
+ejercicios:
+  - {"tipo":"opciones","id":"espera","opciones":["Un programa enorme de Google, escrito en C++","El primer compilador de Go","El sistema operativo Unix"],"enunciado":"¿Qué estaba compilando Rob Pike cuando surgió la idea?","correcta":0,"bien":"Tardaba unos 45 minutos, y eso en un grupo de máquinas.","mal":"Mira la primera fecha de la línea de tiempo."}
+  - {"tipo":"opciones","id":"reaccion","opciones":["Que a un lenguaje también se le puede mejorar quitando cosas","Que hacían falta todavía más","Que Google debía volver a C"],"enunciado":"En la charla sobre el futuro C++ se anunciaron unas 35 novedades. ¿Qué pensó Pike?","correcta":0,"bien":"De ahí viene el gusto de Go por tener pocas piezas.","mal":"Vuelve a «La idea»."}
+  - {"tipo":"ordena","id":"orden","enunciado":"Pulsa los hechos en el orden en que ocurrieron.","lineas":["Una charla cuenta las novedades de C++","Pike, Griesemer y Thompson hablan de un lenguaje nuevo","Los tres dibujan sus metas en una pizarra","Go se publica como código abierto"],"titulo":"Ordena los hechos","bien":"Entre la charla y la publicación pasaron unos dos años.","mal":"Todo empieza con la charla y termina con la publicación."}
+---
+## Míralo
+
+Pulsa cada fecha y mira cómo pasó de una espera a un lenguaje.
+
+<Linea hitos={[["Sep 2007","45 minutos de espera","Rob Pike compila un programa enorme de C++. En medio, va a una charla sobre lo que traerá el próximo C++."],["Ese día","Tres personas y una pregunta","Pike vuelve, lanza otra compilación y gira la silla hacia Robert Griesemer. Antes de que termine, Ken Thompson ya está dentro."],["21 sep","La pizarra","Los tres empiezan a escribir las metas de un lenguaje nuevo. En pocos días hay un plan."],["2008","De idea a proyecto","Thompson empieza un compilador para probar ideas. A mitad de año, Go ya es trabajo a tiempo completo."],["10 nov 2009","Código abierto","Google publica Go para todo el mundo."]]} />
+
+## La idea
+
+En 2007, los servidores de Google eran programas gigantes. Compilarlos tardaba **minutos y a veces horas**.
+
+En la charla se anunciaron unas 35 novedades para C++. Pike se hizo la pregunta contraria: ¿y si el problema no era que faltaran cosas?
+
+<Tarjetas datos={[["Compilar","rápido","Esperar rompe el trabajo"],["Leer","fácil","Muchas personas tocan el mismo código"],["Hacer varias cosas","a la vez","Un servidor atiende a miles"]]} />
+
+## Por qué tardaba tanto
+
+En C y C++, cada archivo pide otros, y esos piden otros más. El compilador podía leer lo mismo miles de veces.
+
+<Flujo etapas={[["Un archivo","Pide sus dependencias"],["Cientos más","Que piden otras"],["Miles de lecturas","Muchas, repetidas"],["Go","Lee un resumen de cada paquete, una vez"]]} />
+
+<Fuentes de={[["Rob Pike, «Less is exponentially more»","https://commandcenter.blogspot.com/2012/06/less-is-exponentially-more.html"],["Preguntas frecuentes de Go","https://go.dev/doc/faq#history"],["«Go at Google»","https://go.dev/talks/2012/splash.article"]]} />
+
+## En resumen
+
+- Go nació en Google en **septiembre de 2007**.
+- Buscaba compilar rápido, leerse fácil y hacer varias cosas a la vez.
+- Se publicó el **10 de noviembre de 2009**.

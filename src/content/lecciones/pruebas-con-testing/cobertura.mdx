@@ -1,0 +1,36 @@
+---
+minutos: 4
+pregunta: "Tienes un 100 % de cobertura. ¿Está tu programa libre de errores?"
+resumen: "La cobertura dice qué líneas se ejecutaron, no si alguien comprobó su resultado. Sirve para encontrar olvidos."
+ejercicios:
+  - {"tipo":"opciones","id":"cien","opciones":["La misma que si comprobara","Cero","La mitad"],"enunciado":"Una prueba llama a la función y no comprueba nada. ¿Qué cobertura da?","correcta":0,"bien":"Por eso el número solo no significa nada.","mal":"La cobertura mira qué se **ejecuta**."}
+  - {"tipo":"opciones","id":"uso","opciones":["Para ver qué parte importante nadie ha probado","Para poner nota al equipo","Para llegar al 100 %"],"enunciado":"¿Para qué sirve mejor?","correcta":0,"bien":"Mira lo que está en rojo y decide si importa.","mal":"¿Qué te enseña que no supieras?"}
+  - {"tipo":"laboratorio","id":"falta","enunciado":"Las pruebas de `Envio` no pasan por todas las ramas. Añade el caso que falta.","inicio":"pruebas-con-testing/cobertura/falta_inicio.prueba","solucion":"pruebas-con-testing/cobertura/falta_solucion.prueba","exige":[{"patron":"\\{\\s*\\d{3,}\\s*,\\s*false\\s*,\\s*0\\s*\\}","mensaje":"Falta un envío normal de 100 o más, que cuesta 0."}],"bien":"Nadie había probado el envío gratis.","mal":"¿Qué `return` no se ejecuta nunca? `{100, false, 0}`."}
+---
+## Míralo
+
+<Compara lados={[{n:"Lo que se ejecutó",c:"func Nota(n int) string {\n\tif n >= 11 {\n\t\treturn \"aprobado\" // sí\n\t}\n\treturn \"suspenso\" // no\n}",t:"La prueba solo usó `Nota(15)`."},{n:"Lo que te dice",c:"coverage: 66.7% of statements",t:"Nadie ha probado el suspenso."}]} />
+
+## La idea
+
+<Archivo texto={"$ go test -cover ./...\nok  \ttienda\t0.294s\tcoverage: 50.0% of statements\n\n$ go test -coverprofile=c.out ./...\n$ go tool cover -func=c.out\ntienda/nota.go:3:\tNota\t\t50.0%\ntotal:\t\t(statements)\t50.0%\n\n$ go tool cover -html=c.out"} />
+
+La última abre tu código en el navegador: en **rojo**, lo que ninguna prueba tocó. Es la vista que de verdad ayuda.
+
+## Una mentira del 100 %
+
+<Ejemplo archivo="pruebas-con-testing/cobertura/mentira.prueba" />
+
+Pasa, y con cobertura completa.
+
+<Tarjetas datos={[["Bajar mucho","aviso","Alguien añadió código sin probar"],["Un número redondo","mala meta","Se cumple con pruebas vacías"],["Lo rojo","tu lista","Decide qué importa"]]} />
+
+<Ojo>
+En la sección 26 verás las pruebas de **mutación**: rompen tu código a propósito y miran si alguna prueba se entera.
+</Ojo>
+
+## En resumen
+
+- Dice qué se **ejecutó**, no qué se comprobó.
+- `-html` enseña lo olvidado en rojo.
+- El 100 % no es la meta.

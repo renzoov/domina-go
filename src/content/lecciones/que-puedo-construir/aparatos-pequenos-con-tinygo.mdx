@@ -1,0 +1,44 @@
+---
+minutos: 4
+pregunta: "Una placa de cinco euros con 264 KB de memoria. ¿Cabe Go?"
+resumen: "Con TinyGo, sí: el mismo lenguaje, otro compilador, y tu programa enciende luces y lee sensores."
+ejercicios:
+  - {"tipo":"opciones","id":"diferencia","opciones":["Otro compilador para el mismo lenguaje","Otro lenguaje","Una placa"],"enunciado":"¿Qué es TinyGo?","correcta":0,"bien":"Tu código de Go, en sitios donde el normal no cabe.","mal":"Cambia quién traduce, no lo que escribes."}
+  - {"tipo":"opciones","id":"sin","opciones":["No hay sistema operativo al que volver","Por error","Para gastar menos"],"enunciado":"¿Por qué el programa de una placa es un `for` sin fin?","correcta":0,"bien":"Si `main` acabara, la placa no haría nada más.","mal":"¿Quién hay detrás cuando `main` termina?"}
+  - {"tipo":"laboratorio","id":"media","enunciado":"Los sensores tiemblan. Completa `Media`: la de las últimas 3 lecturas, sin pedir memoria nueva en cada una.","inicio":"que-puedo-construir/aparatos-pequenos-con-tinygo/media_inicio","solucion":"que-puedo-construir/aparatos-pequenos-con-tinygo/media_solucion","bien":"Un array fijo que da vueltas: justo lo que conviene con poca memoria.","mal":"Guarda en `m.datos[m.n%3]`, suma 1 a `n` y divide entre las que haya, como mucho 3."}
+---
+## Míralo
+
+<Flujo etapas={[["main.go","Go de siempre"],["tinygo flash","Compila y copia por USB"],["La placa","Arranca sola"],["LED","Encendido, apagado…"]]} />
+
+## La idea
+
+El «hola, mundo» de las placas es una luz que parpadea:
+
+<Archivo nombre={"main.go"} texto={"package main\n\nimport (\n\t\"machine\" // los pines de la placa: solo en TinyGo\n\t\"time\"\n)\n\nfunc main() {\n\tled := machine.LED\n\tled.Configure(machine.PinConfig{Mode: machine.PinOutput})\n\tfor {\n\t\tled.High()\n\t\ttime.Sleep(500 * time.Millisecond)\n\t\tled.Low()\n\t\ttime.Sleep(500 * time.Millisecond)\n\t}\n}"} />
+
+<Archivo texto={"$ tinygo flash -target=pico ."} />
+
+Las goroutines y los canales también funcionan: una lee el sensor y otra maneja la pantalla.
+
+<Tarjetas datos={[["Raspberry Pi Pico","264 KB de memoria","Barata y fácil de encontrar"],["Arduino","varios modelos","Mucho material para aprender"],["ESP32","con wifi","Cada vez mejor soportada"]]} />
+
+## Qué cambia
+
+Casi todo el lenguaje está. Falta parte de la librería estándar, y conviene pedir poca memoria: arrays de tamaño fijo y reutilizar.
+
+<OtroLenguaje>
+Lo habitual aquí es C o C++. MicroPython es más cómodo pero más lento. TinyGo queda en medio: compilado, con tipos y sin gestionar la memoria a mano.
+</OtroLenguaje>
+
+<Ojo>
+Antes de comprar una placa, mira su página en tinygo.org: dice qué funciona en cada una, como el wifi o la pantalla.
+</Ojo>
+
+<Fuentes de={[["Placas compatibles","https://tinygo.org/docs/reference/microcontrollers/"]]} />
+
+## En resumen
+
+- TinyGo: el mismo lenguaje en **muy poca** memoria.
+- El paquete `machine` maneja los pines.
+- Un bucle sin fin y memoria fija.

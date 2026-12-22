@@ -1,0 +1,49 @@
+---
+minutos: 6
+pregunta: "Vas recibiendo pedidos. ¿Cómo sabes que ya no vendrán más?"
+resumen: "close avisa de que no habrá más envíos. range recibe hasta que el canal se cierra y se vacía."
+ejercicios:
+  - {"tipo":"predice","id":"rango","ejemplo":"goroutines-y-canales/cerrar-un-canal-y-recorrerlo/rango","bien":"Lo guardado se recibe aunque esté cerrado. Luego el bucle termina.","mal":"Cerrar no borra lo que ya estaba dentro.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"predice","id":"cerrado","ejemplo":"goroutines-y-canales/cerrar-un-canal-y-recorrerlo/cerrado","bien":"Un canal cerrado entrega el valor cero y `false`, sin esperar.","mal":"¿Cuál es el valor cero de `int`? ¿Llegó de verdad un dato?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"quien","opciones":["Quien envía, cuando ya no enviará más","Quien recibe, cuando se cansa","Los dos"],"enunciado":"¿Quién debe cerrar el canal?","correcta":0,"bien":"Solo quien envía sabe que terminó.","mal":"Si cierra quien recibe, ¿qué le pasa al que va a enviar?"}
+  - {"tipo":"laboratorio","id":"pares","enunciado":"Completa `pares`: envía 2, 4 … hasta `n` y cierra el canal.","inicio":"goroutines-y-canales/cerrar-un-canal-y-recorrerlo/pares_inicio","solucion":"goroutines-y-canales/cerrar-un-canal-y-recorrerlo/pares_solucion","exige":[{"patron":"close\\(\\s*salida\\s*\\)","mensaje":"Cierra el canal con `close(salida)`."},{"patron":"range\\s+canal","mensaje":"Recórrelo con `for v := range canal`."}],"bien":"Quien envía cierra, y `range` sabe cuándo parar.","mal":"`defer close(salida)` al empezar, y quita el comentario del `for`."}
+---
+## Míralo
+
+<Carriles archivo="goroutines-y-canales/cerrar-un-canal-y-recorrerlo/pedidos" nombres={["main","tienda"]} pasos={[
+  [[13,6],"`main` lanza la tienda.",["corre","corre"]],
+  [[14,6],"`range` recibe el primero.",["corre","corre"],[1,0,"pan"]],
+  [[14,7],"Da otra vuelta y recibe el segundo.",["corre","corre"],[1,0,"té"]],
+  [[14,8],"`close`: no habrá más. El bucle **se entera** y sale.",["corre","corre"]],
+  [[17,0],"`main` sigue después del bucle.",["corre","fin"]],
+]} />
+
+## La idea
+
+`close(canal)` no borra nada. Solo dice: **«no enviaré más»**.
+
+<Tarjetas datos={[["range","for v := range c","Recibe hasta que se cierra"],["Con aviso","v, ok := <-c","`ok` es `false` si se cerró y está vacío"]]} />
+
+<Ejemplo archivo="goroutines-y-canales/cerrar-un-canal-y-recorrerlo/aviso" />
+
+## Cerrar avisa a todos
+
+Un canal cerrado responde **enseguida y siempre**. Por eso sirve como señal de salida para muchas goroutines a la vez:
+
+<Ejemplo archivo="goroutines-y-canales/cerrar-un-canal-y-recorrerlo/salida" />
+
+<Ojo>
+Enviar por un canal cerrado, o cerrarlo dos veces, provoca un `panic`:
+
+<Ejemplo archivo="goroutines-y-canales/cerrar-un-canal-y-recorrerlo/roto.falla" />
+
+Si hay **varios** que envían, ninguno puede cerrar por su cuenta. Espera a todos con un `WaitGroup` y cierra una vez.
+</Ojo>
+
+No hace falta cerrar todos los canales. Se cierran cuando alguien **necesita saber** que terminó.
+
+## En resumen
+
+- Cierra **quien envía**, una sola vez.
+- `for v := range c` recibe hasta el cierre.
+- Recibir de un canal cerrado da el valor cero y `ok` falso.

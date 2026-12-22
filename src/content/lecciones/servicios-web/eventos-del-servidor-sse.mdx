@@ -1,0 +1,36 @@
+---
+minutos: 5
+pregunta: "Quieres que la página se entere sola de que el pedido salió. ¿Tiene que preguntar cada segundo?"
+resumen: "Con SSE, el servidor deja abierta la respuesta y va escribiendo líneas. El navegador las recibe al momento."
+ejercicios:
+  - {"tipo":"opciones","id":"direccion","opciones":["Solo el servidor","Los dos","Solo el navegador"],"enunciado":"¿Quién puede enviar mensajes por SSE?","correcta":0,"bien":"Si necesitas ida y vuelta, WebSockets: la sección 28.","mal":"Es una respuesta que no se acaba."}
+  - {"tipo":"opciones","id":"flush","opciones":["`Flush`, para enviarlo ya","Otra goroutine","Un `return`"],"enunciado":"Escribes el evento y no llega hasta mucho después. ¿Qué falta?","correcta":0,"bien":"Sin él, Go junta datos antes de enviar.","mal":"Igual que con `bufio.Writer`."}
+  - {"tipo":"detective","id":"linea","enunciado":"El navegador nunca recibe el evento completo. Toca la línea que lo escribe mal.","ejemplo":"servicios-web/eventos-del-servidor-sse/linea","bien":"Cada evento termina con una línea **vacía**: `\"data: 30\\n\\n\"`.","mal":"¿Cómo sabe el navegador que el evento acabó?","linea":12}
+---
+## Míralo
+
+<Charla entre={["Navegador","Servidor"]} pasos={[{t:"El navegador abre **una** petición normal.",m:"0>1 GET /avisos"},{t:"El servidor contesta, pero no termina.",m:"1>0 200 text/event-stream"},{t:"Cuando pasa algo, escribe unas líneas.",m:"1>0 data: preparando"},{t:"Y otra vez, por la misma respuesta.",m:"1>0 data: en camino"},{t:"Si se corta, el navegador vuelve a llamar **solo**.",m:"0>1 GET /avisos"}]} />
+
+## La idea
+
+<Ejemplo archivo="servicios-web/eventos-del-servidor-sse/avisos" />
+
+En la página, tres líneas de JavaScript y ninguna librería:
+
+<Archivo nombre={"pagina.js"} texto={"const avisos = new EventSource('/avisos');\navisos.onmessage = (e) => { estado.textContent = e.data; };"} />
+
+<Tarjetas datos={[["El dato","data: …","Una línea vacía lo termina"],["Un nombre","event: precio","Para distinguir tipos"],["Un número","id: 42","Al reconectar llega en `Last-Event-ID`"]]} />
+
+<Ojo>
+La función termina cuando se va la persona: mira `r.Context()`. Si no, tendrás una fuga por cada pestaña cerrada.
+</Ojo>
+
+<Ojo>
+Manda un comentario `: sigo aquí` cada 15 segundos. Muchos servidores intermedios cortan las conexiones calladas.
+</Ojo>
+
+## En resumen
+
+- Una respuesta que **no termina**, en una dirección.
+- `data: …` y una línea vacía; luego `Flush`.
+- El navegador se reconecta solo.

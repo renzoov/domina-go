@@ -1,0 +1,42 @@
+---
+minutos: 6
+pregunta: "Empiezas un proyecto. ¿Qué carpetas creas el primer día?"
+resumen: "Empieza con pocos archivos en una carpeta. Divide en paquetes cuando algo tenga nombre y uso propios."
+ejercicios:
+  - {"tipo":"opciones","id":"nombre","opciones":["`facturas`","`utils`","`common`"],"enunciado":"¿Qué nombre de paquete explica mejor lo que contiene?","correcta":0,"bien":"Dice de qué trata. `utils` acaba siendo un cajón de sastre.","mal":"¿Cuál te dice qué hay dentro sin abrirlo?"}
+  - {"tipo":"opciones","id":"repite","opciones":["`factura.Datos` o `factura.Nueva()`","`factura.FacturaStruct`","`factura.FacturaDatosFactura`"],"enunciado":"En el paquete `factura`, ¿cómo llamarías al tipo principal para usarlo como `factura.…`?","correcta":0,"bien":"El nombre del paquete ya da contexto: no lo repitas.","mal":"Léelo en voz alta con el paquete delante."}
+  - {"tipo":"ordena","id":"crece","enunciado":"Un proyecto crece. ¿En qué orden conviene cambiarlo?","lineas":["Un `main.go` con todo","Varios archivos en la misma carpeta","Un paquete aparte para lo que tiene nombre propio","Una carpeta `cmd/` cuando hay más de un programa"],"titulo":"Ordena los hechos","bien":"Se divide cuando duele, no antes.","mal":"De lo más simple a lo más repartido."}
+---
+## Míralo
+
+<Arbol titulo="Crece cuando hace falta" pasos={[{t:"**Primer día.** Una carpeta basta.",n:"tienda; go.mod<tienda; main.go<tienda*"},{t:"**Más código.** Varios archivos, el mismo paquete.",n:"tienda; main.go<tienda; caja.go<tienda*; stock.go<tienda*"},{t:"**Algo tiene vida propia.** Se va a su paquete.",n:"tienda; main.go<tienda; factura<tienda*; stock<tienda*"},{t:"**Dos programas.** Cada uno en `cmd/`, y lo común dentro de `internal`.",n:"tienda; cmd<tienda*; internal<tienda*; web<cmd; admin<cmd; factura<internal; stock<internal"}]} />
+
+## La idea
+
+Go no impone una estructura. Lo recomendado es **empezar plano** y dividir cuando una parte tenga nombre, uso y pruebas propias.
+
+<Tarjetas datos={[["Un programa","main.go","Todo en la raíz"],["Una librería","tienda.go","El paquete en la raíz del módulo"],["Varios programas","cmd/web","Un `main` por carpeta"]]} />
+
+## Por tema, no por capa
+
+<Compara lados={[{n:"Por capa",c:"models/\n  factura.go\ncontrollers/\n  factura.go\nservices/\n  factura.go",t:"Un cambio toca tres carpetas."},{n:"Por tema",c:"factura/\n  factura.go\n  guardar.go\n  http.go",t:"Un cambio, una carpeta."}]} />
+
+## Nombres de paquete
+
+- Cortos, en minúscula y sin guiones: `factura`, `correo`.
+- Una palabra que diga **qué da**, no qué es.
+- Sin repetir: `http.Server`, no `http.HTTPServer`.
+
+<Ejemplo archivo="paquetes-y-modulos/organizar-un-proyecto/nombres" />
+
+<Ojo>
+Verás proyectos que copian una «estructura estándar» con muchas carpetas vacías. No es oficial. La guía de Go propone justo lo contrario: solo las carpetas que uses.
+</Ojo>
+
+<Fuentes de={[["Organizar un módulo","https://go.dev/doc/modules/layout"],["Nombres de paquetes","https://go.dev/blog/package-names"]]} />
+
+## En resumen
+
+- Empieza **plano**; divide cuando haga falta.
+- Agrupa por **tema**.
+- El nombre del paquete es parte del nombre: no lo repitas.

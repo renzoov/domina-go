@@ -1,0 +1,44 @@
+---
+minutos: 5
+pregunta: "Quieres revisar el correo cada minuto y avisar una sola vez dentro de una hora. ¿Es lo mismo?"
+resumen: "Un Timer suena una vez; un Ticker, una y otra vez. Los dos avisan por un canal."
+ejercicios:
+  - {"tipo":"predice","id":"veces","ejemplo":"tiempo-y-registros/temporizadores-y-tickers/veces","bien":"Da un aviso cada 10 ms, y al tercero salimos.","mal":"El bucle recibe hasta que algo lo corte.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"uno","opciones":["Un `Timer` y `Reset` en cada tecla","Un `Ticker`","`time.Sleep`"],"enunciado":"Quieres guardar un documento 2 segundos después de la **última** tecla. ¿Qué usas?","correcta":0,"bien":"Cada tecla vuelve a empezar la cuenta.","mal":"Suena una sola vez, cuando dejas de escribir."}
+  - {"tipo":"opciones","id":"afterfunc","opciones":["Llama a `limpiar` una vez, dentro de un minuto, en su goroutine","Para el programa un minuto","Llama a `limpiar` cada minuto"],"enunciado":"¿Qué hace `time.AfterFunc(time.Minute, limpiar)`?","correcta":0,"bien":"Tu código sigue mientras tanto.","mal":"El nombre dice «después», no «cada»."}
+---
+## Míralo
+
+<Carriles archivo="tiempo-y-registros/temporizadores-y-tickers/tictac" nombres={["main","reloj"]} pasos={[
+  [[9,0],"`NewTicker` pone en marcha un reloj.",["corre","corre"]],
+  [[12,0],"`main` espera el próximo aviso.",["espera","corre"]],
+  [[12,0],"Pasa un segundo: llega por el canal `C`.",["corre","corre"],[1,0,"tic"]],
+  [[12,0],"Otra vuelta, otra espera.",["espera","corre"]],
+  [[12,0],"Y otro aviso. Así hasta que hagas `Stop`.",["corre","corre"],[1,0,"tic"]],
+]} />
+
+## La idea
+
+<Compara lados={[{n:"Una vez",c:"t := time.NewTimer(time.Hour)\n<-t.C\nfmt.Println(\"¡hora!\")",t:"Como una alarma de cocina."},{n:"Muchas veces",c:"t := time.NewTicker(time.Minute)\nfor range t.C {\n\trevisar()\n}",t:"Como un metrónomo."}]} />
+
+## Cancelar una alarma
+
+<Ejemplo archivo="tiempo-y-registros/temporizadores-y-tickers/cancela" />
+
+## Trabajo periódico que sabe parar
+
+<Ejemplo archivo="tiempo-y-registros/temporizadores-y-tickers/periodico" />
+
+<Ojo>
+Si una revisión tarda más que el intervalo, los avisos **no se acumulan**: el `Ticker` se salta los que nadie recogió.
+</Ojo>
+
+<Ojo>
+Para «todos los días a las 3» no sirve un `Ticker` de 24 horas. Calcula la próxima fecha con `AddDate` y usa un `Timer`.
+</Ojo>
+
+## En resumen
+
+- `Timer`: una vez. `Ticker`: cada cierto tiempo.
+- Avisan por el canal `C`.
+- `Stop` cuando ya no lo necesites.

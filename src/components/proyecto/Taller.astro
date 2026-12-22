@@ -1,0 +1,47 @@
+---
+// El cuadro de un proyecto: los pasos, sus pruebas y un editor con todos los archivos.
+import type { CollectionEntry } from 'astro:content';
+import { enNavegador } from '../../lib/ejemplos';
+import { enLinea, resaltar } from '../../lib/resaltar';
+import verificados from '../../data/proyectos-verificados.json';
+interface Props { slug: string; pasos: CollectionEntry<'proyectos'>['data']['pasos'] }
+const { slug, pasos } = Astro.props;
+const fuentes = import.meta.glob<string>('../../../proyectos/**/*.go', { query: '?raw', import: 'default', eager: true });
+const lee = (f: string) => { const t = fuentes[`../../../proyectos/${slug}/${f}`]; if (t === undefined) throw new Error(`Proyecto «${slug}»: falta ${f}`); return t.replace(/\r\n/g, '\n'); };
+const hechos = verificados[slug as keyof typeof verificados]; if (!hechos) throw new Error(`Proyecto «${slug}» sin verificar. Ejecuta «npm run proyectos».`);
+if (hechos.pasos.length !== pasos.length) throw new Error(`Proyecto «${slug}»: la guía tiene ${pasos.length} pasos y sus pruebas, ${hechos.pasos.length}`);
+const orden = [...new Set(pasos.map((p) => p.archivo)), 'main.go'], archivos = Object.fromEntries(orden.map((f) => [f, lee(`inicio/${f}`)])), prueba = lee('prueba.go');
+if (!enNavegador(Object.values(archivos).join('\n')) || !enNavegador(prueba)) throw new Error(`Proyecto «${slug}»: usa un paquete que el navegador no tiene`);
+const cod = (t: string) => resaltar(t).map((l) => `<span class="l">${l || ' '}</span>`).join('');
+const solucion = (p: (typeof pasos)[number]) => { const t = lee(`solucion/${p.archivo}`); return p.funciones.map((f) => { const m = t.match(new RegExp(`^func (?:\\([^)]*\\) )?${f}\\([\\s\\S]*?^\\}`, 'm')); if (!m) throw new Error(`Proyecto «${slug}»: ${p.archivo} no tiene ${f}`); return m[0]; }).join('\n\n'); };
+---
+<aside class="pr-c ta" aria-label="Tu proyecto" data-taller={slug}>
+  <script type="application/json" data-datos set:html={JSON.stringify({ archivos, prueba, abre: pasos.map((p) => p.archivo) }).replace(/</g, '\\u003c')} />
+  <div class="pr-cab"><h2 style="color:var(--a2)">¡A construir!</h2><span data-cuenta aria-live="polite">0 de {pasos.length}</span></div>
+  <div class="pr-pasos" role="tablist" aria-label="Pasos">
+    {pasos.map((_, i) => <>{i > 0 && <svg viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true"><path class="b" d="M0 13H100" /><path class="z" pathLength="100" d="M0 13L14 6 25 19 39 4 52 21 66 7 79 18 89 9 100 13" /></svg>}<button type="button" role="tab" id={`tab-${i + 1}`} aria-controls={`pn-${i + 1}`} aria-selected={i === 0 ? 'true' : 'false'} aria-label={`Paso ${i + 1}`} disabled={i > 0}>{i + 1}</button></>)}
+  </div>
+  {pasos.map((p, i) => (
+    <div role="tabpanel" id={`pn-${i + 1}`} aria-labelledby={`tab-${i + 1}`} hidden={i > 0} data-paso={i} data-bien={enLinea(p.bien)} data-pista={enLinea(p.pista)}>
+      <p class="pr-tipo">Paso {i + 1}, en <code>{p.archivo}</code></p>
+      <p class="pr-e" set:html={enLinea(p.enunciado)} />
+      <ul class="ta-p" aria-label="Pruebas">{hechos.pasos[i].map((n) => <li data-prueba={n}><i aria-hidden="true"></i><span>{n}</span></li>)}</ul>
+    </div>
+  ))}
+  <div class="ta-f" role="group" aria-label="Archivos">{orden.map((f, i) => <button type="button" data-f={f} aria-pressed={i === 0 ? 'true' : 'false'}>{f}</button>)}</div>
+  <div class="pr-ed" data-editor><pre class="cod"><code set:html={cod(archivos[orden[0]].trimEnd())} /></pre></div>
+  <div class="pr-bs"><button type="button" class="bt" data-probar>Comprobar</button><button type="button" class="bt d" data-correr>Ejecutar el programa</button><button type="button" class="bt d" data-ver hidden>Ver una solución</button></div>
+  <div class="ej-s" hidden aria-live="polite"></div>
+  <p class="pr-n" role="status"></p>
+  {pasos.map((p, i) => <div class="ta-s" data-sol={i} hidden><p>Una solución. Escríbela con tus manos: se aprende más que al copiarla.{p.importa.length > 0 && <> Importa {p.importa.map((x, k) => <>{k > 0 && ', '}<code>{x}</code></>)}.</>}</p><pre class="cod" tabindex="0"><code set:html={cod(solucion(p))} /></pre></div>)}
+  <button type="button" class="bt pr-sig" disabled>Pasa las pruebas para continuar</button>
+  <p class="ta-r"><span>Tu código se guarda en este navegador.</span> <button type="button" data-cero>Volver al código inicial</button></p>
+</aside>
+<style is:global>
+  .ta .ta-f+.pr-ed{margin-top:0;border-radius:0 0 11px 11px}.ta .cm-editor{max-height:40vh}.ta .cm-scroller{overflow:auto}
+  .ta-p{list-style:none;margin:14px 0 16px;padding:0;display:grid;gap:6px}.ta-p li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:0 10px;align-items:start;font-size:.98rem;line-height:1.4}.ta-p i{display:grid;place-items:center;width:21px;height:21px;border:2px solid #7a8bff90;border-radius:50%;font:700 .82rem/1 var(--ft);font-style:normal}.ta-p .si i{background:var(--a2);border-color:var(--a2);color:#05060f;box-shadow:0 0 12px #ffe14d88}.ta-p .si i::before{content:"✓"}.ta-p .no i{background:var(--a3);border-color:var(--a3);color:#14060d}.ta-p .no i::before{content:"✕"}.ta-p .no{color:#ffb3d3}.ta-p small{grid-column:2;color:#fff;font:14px/1.45 var(--fm);overflow-wrap:anywhere}
+  .ta-f{display:flex;overflow-x:auto;scrollbar-width:thin;border:1px solid var(--borde);border-bottom:0;border-radius:11px 11px 0 0;background:#0a0c18}.ta-f button{flex:1 0 auto;min-height:42px;padding:6px 9px;border:0;border-right:1px solid var(--borde);background:none;font:600 .86rem var(--fm);color:var(--texto2)}.ta-f button:hover{background:#7a8bff2b;color:#fff}.ta-f [aria-pressed=true]{background:#05060f;color:var(--a2);box-shadow:inset 0 3px var(--a2)}.ta-f button:focus-visible{outline-offset:-3px}
+  .ta-s{margin-top:14px;padding:14px;border:1px solid var(--a3);border-radius:12px;background:#ff5fa812}.ta-s p{color:var(--texto2)}.ta-r{margin-top:14px;font-size:.94rem;color:var(--texto2)}.ta-r button{padding:4px 0;border:0;background:none;color:#ff9cc6;font-weight:600;text-decoration:underline;text-underline-offset:3px}.ta-r button:hover{color:#fff}
+  @media(max-width:520px){.ta .pr-pasos button{width:38px;height:38px}}
+</style>
+<script>import '../../scripts/taller';</script>

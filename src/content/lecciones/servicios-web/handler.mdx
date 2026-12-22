@@ -1,0 +1,36 @@
+---
+minutos: 5
+pregunta: "Una función, un enrutador y un servidor de archivos. ¿Qué tienen en común?"
+resumen: "Todos son un Handler: un método ServeHTTP. Como encajan igual, se pueden meter unos dentro de otros."
+ejercicios:
+  - {"tipo":"predice","id":"tipo","ejemplo":"servicios-web/handler/tipo","bien":"Hasta un `string` puede ser un `Handler`: basta el método.","mal":"El cuerpo es el texto y luego el método de la petición.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"detective","id":"despues","enunciado":"La respuesta sale con código 200 y quería 404. Toca la línea mal colocada.","ejemplo":"servicios-web/handler/despues","bien":"Al escribir el cuerpo ya se envió el 200. El código va **antes**.","mal":"¿Qué se envía primero: el código o el cuerpo?","linea":11}
+  - {"tipo":"laboratorio","id":"contador","enunciado":"Haz que `Contador` sea un `Handler` que contesta cuántas visitas lleva, seguro con muchas a la vez.","inicio":"servicios-web/handler/contador_inicio","solucion":"servicios-web/handler/contador_solucion","bien":"El mismo `Contador` atiende todas las peticiones: por eso es atómico.","mal":"`c.n.Add(1)` suma y devuelve el nuevo valor."}
+---
+## Míralo
+
+<Arbol titulo="Todo es un Handler" pasos={[{t:"`http.Handler` pide **un** método: `ServeHTTP`.",n:"Handler*; tu función<Handler; tu struct<Handler; ServeMux<Handler; FileServer<Handler"},{t:"El enrutador también lo es: recibe y pasa a otro.",n:"Handler; tu función<Handler; tu struct<Handler; ServeMux<Handler*; FileServer<Handler; GET /hola<ServeMux*; GET /fotos<ServeMux*"}]} />
+
+## La idea
+
+<Archivo nombre={"net/http"} texto={"type Handler interface {\n\tServeHTTP(ResponseWriter, *Request)\n}"} />
+
+Una función suelta se convierte con `http.HandlerFunc`. Un struct sirve cuando necesita **datos**, como una base de datos:
+
+<Ejemplo archivo="servicios-web/handler/tienda" />
+
+Es la forma más usada: un struct `Servidor` con sus dependencias y un método por ruta. Nada de variables globales.
+
+## El orden de la respuesta
+
+<Flujo etapas={[["1. Cabeceras","w.Header().Set(…)"],["2. Código","w.WriteHeader(201)"],["3. Cuerpo","w.Write(…)"]]} />
+
+<Ojo>
+Después de contestar un error, escribe `return`. `http.Error` **no** detiene tu función.
+</Ojo>
+
+## En resumen
+
+- `Handler` es un método: `ServeHTTP`.
+- Un struct lleva las dependencias; sus métodos, las rutas.
+- Cabeceras, código y cuerpo, **en ese orden**.

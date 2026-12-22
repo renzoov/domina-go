@@ -1,0 +1,36 @@
+---
+minutos: 6
+pregunta: "El mismo producto ocupa 36 bytes en JSON y 10 en Protocol Buffers. ¿Dónde está el truco?"
+resumen: "No envía los nombres, solo números; y los números pequeños ocupan un solo byte."
+ejercicios:
+  - {"tipo":"opciones","id":"nombre","opciones":["Sí: el nombre no viaja","No","Solo en Go"],"enunciado":"Cambias `nombre` por `titulo` en el `.proto` y dejas el número. ¿Se entienden una versión vieja y otra nueva?","correcta":0,"bien":"Por eso el número es sagrado y el nombre, no.","mal":"¿Qué va dentro del mensaje?"}
+  - {"tipo":"opciones","id":"leer","opciones":["Ves números y valores, pero no qué significan","Sí, como un JSON","No, van cifrados"],"enunciado":"Recibes estos bytes sin tener el `.proto`. ¿Puedes leerlos?","correcta":0,"bien":"Pequeño, a cambio de necesitar el contrato.","mal":"¿Dónde está escrito que el 2 es el nombre?"}
+  - {"tipo":"laboratorio","id":"varint","enunciado":"Escribe `varint`: 7 bits por byte, empezando por los de abajo; si quedan más, el byte lleva `0x80`.","inicio":"grpc/protocol-buffers/varint_inicio","solucion":"grpc/protocol-buffers/varint_solucion","bien":"Lo mismo que hace `binary.AppendUvarint`, de la librería estándar.","mal":"Mientras `n >= 0x80`: añade `byte(n)|0x80` y haz `n >>= 7`. Al final, `byte(n)`."}
+---
+## Míralo
+
+<Memoria titulo="Producto{id: 7, nombre: «té», precio: 250}" pasos={[{t:"`08`: campo 1, un número. `07`: su valor.",f:[{n:"id",c:["08","07"],on:[0,1]},{n:"nombre",c:["12","03","74","c3","a9"]},{n:"precio",c:["18","fa","01"]}]},{t:"`12`: campo 2, con largo. `03`: tres bytes, que son «té».",f:[{n:"id",c:["08","07"]},{n:"nombre",c:["12","03","74","c3","a9"],on:[0,1,2,3,4]},{n:"precio",c:["18","fa","01"]}]},{t:"`18`: campo 3. `fa 01` es 250, en dos bytes.",f:[{n:"id",c:["08","07"]},{n:"nombre",c:["12","03","74","c3","a9"]},{n:"precio",c:["18","fa","01"],on:[0,1,2]}]}]} />
+
+Diez bytes. En JSON, `{"id":7,"nombre":"té","precio":250}` son 36.
+
+## Comprobarlo
+
+<Ejemplo archivo="grpc/protocol-buffers/tamano" />
+
+## Dos trucos
+
+<Tarjetas datos={[["Etiqueta","número × 8 + tipo","Campo 1 → `08`, campo 2 → `12`"],["Números","7 bits por byte","Del 0 al 127, un solo byte"],["Lo vacío","no se envía","Un 0 o un texto vacío: cero bytes"]]} />
+
+Los campos del 1 al 15 gastan **un** byte de etiqueta. Resérvalos para lo que más se usa.
+
+<Ojo>
+Comprimido con gzip, un JSON se acerca bastante. Lo que más se nota es el trabajo de leerlo: Protocol Buffers no busca comillas ni comas.
+</Ojo>
+
+<Fuentes de={[["Cómo se codifica","https://protobuf.dev/programming-guides/encoding/"]]} />
+
+## En resumen
+
+- Viajan **números**, no nombres.
+- Números pequeños, un byte; lo vacío, ninguno.
+- Sin el `.proto` no se entiende.

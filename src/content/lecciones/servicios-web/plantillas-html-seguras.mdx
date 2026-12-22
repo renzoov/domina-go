@@ -1,0 +1,42 @@
+---
+minutos: 5
+pregunta: "Alguien se registra con el nombre `<script>robar()</script>`. ¿Qué pasa al mostrarlo?"
+resumen: "html/template cambia los caracteres peligrosos según el sitio donde caen. No se ejecuta nada."
+ejercicios:
+  - {"tipo":"predice","id":"escapa","ejemplo":"servicios-web/plantillas-html-seguras/escapa","bien":"Se ve como texto, no como una etiqueta.","mal":"Cada `<` se convierte en algo que el navegador no interpreta.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"paquete","opciones":["`html/template`","`text/template`","Da igual"],"enunciado":"Hay dos paquetes: `text/template` y `html/template`. ¿Cuál usas para una web?","correcta":0,"bien":"Se usan igual, pero el otro no protege.","mal":"¿Cuál sabe lo que es una etiqueta?"}
+  - {"tipo":"laboratorio","id":"lista","enunciado":"Completa la plantilla: un `<li>` por producto, y «nada» si la lista está vacía.","inicio":"servicios-web/plantillas-html-seguras/lista_inicio","solucion":"servicios-web/plantillas-html-seguras/lista_solucion","exige":[{"patron":"\\{\\{\\s*else\\s*\\}\\}","mensaje":"`range` admite un `{{else}}` para la lista vacía."}],"bien":"`range` con `else` ahorra un `if`.","mal":"`{{range .}}<li>{{.}}</li>{{else}}nada{{end}}`."}
+---
+## Míralo
+
+<Compara lados={[{n:"Pegando textos",c:"\"<p>\" + nombre + \"</p>\"\n\n<p><script>robar()</script></p>",t:"El navegador **ejecuta** lo que escribió otra persona."},{n:"html/template",c:"<p>{{.Nombre}}</p>\n\n<p>&lt;script&gt;robar()&lt;/script&gt;</p>",t:"Se ve el texto. No pasa nada."}]} />
+
+## La idea
+
+Lo que va entre llaves dobles se rellena con tus datos:
+
+<Ejemplo archivo="servicios-web/plantillas-html-seguras/perfil" />
+
+Mira el enlace: sabe que está en un `href` y anula la dirección peligrosa.
+
+<Tarjetas datos={[["Un dato","{{.Nombre}}","Un campo"],["Una lista","{{range .Notas}}","Hasta `{{end}}`"],["Una condición","{{if .Web}}","Con `{{else}}`"],["Un trozo común","{{template \"menu\"}}","Cabecera y pie"]]} />
+
+## Dentro del ejecutable
+
+Las plantillas se cargan **al arrancar**, no en cada petición. Con `embed` viajan dentro del programa:
+
+<Archivo nombre={"main.go"} texto={"//go:embed plantillas/*.html\nvar archivos embed.FS\n\nvar paginas = template.Must(template.ParseFS(archivos, \"plantillas/*.html\"))"} />
+
+<Ojo>
+`template.HTML(texto)` apaga la protección. Úsalo solo con HTML que has escrito **tú**.
+</Ojo>
+
+<Ojo>
+Si la plantilla falla a mitad, ya se envió media página. Ejecuta sobre un `bytes.Buffer` y envíalo al final.
+</Ojo>
+
+## En resumen
+
+- `html/template`, nunca `text/template` ni sumar textos.
+- Protege según el sitio: texto, enlace o script.
+- Cárgalas una vez, al arrancar.

@@ -1,0 +1,41 @@
+---
+minutos: 6
+pregunta: "Quieres una tabla con columnas alineadas y dos decimales. ¿Cómo se lo dices a Go?"
+resumen: "Printf usa verbos: %d para enteros, %s para textos, %.2f para decimales, %v para cualquier cosa."
+ejercicios:
+  - {"tipo":"predice","id":"precio","ejemplo":"texto/dar-formato-con-fmt/precio","bien":"Un decimal con redondeo y tres cifras rellenas con ceros.","mal":"`%03d` significa: ancho 3, relleno de ceros.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"verbo","opciones":["`%q`","`%s`","`%t`"],"enunciado":"¿Qué verbo muestra un texto **entre comillas**?","correcta":0,"bien":"Muy útil para ver espacios escondidos.","mal":"Piensa en *quoted*."}
+  - {"tipo":"predice","id":"error","ejemplo":"texto/dar-formato-con-fmt/error","bien":"Go avisa dentro del propio texto. `go vet` lo detecta antes.","mal":"El verbo es para enteros y llega un texto. El aviso empieza por `%!d`.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"laboratorio","id":"tabla","enunciado":"Imprime cada producto en 8 columnas a la izquierda y el precio en 7 a la derecha con dos decimales.","inicio":"texto/dar-formato-con-fmt/tabla_inicio","solucion":"texto/dar-formato-con-fmt/tabla_solucion","exige":[{"patron":"Printf","mensaje":"Usa `fmt.Printf`."}],"bien":"Columnas rectas sin contar espacios.","mal":"`%-8s` alinea a la izquierda y `%7.2f` a la derecha con dos decimales."}
+---
+## Míralo
+
+<Flujo etapas={[["%","Aquí va un valor"],["-8","Ancho 8, a la izquierda"],[".2","Dos decimales"],["f","Es un decimal"]]} />
+
+<Ejemplo archivo="texto/dar-formato-con-fmt/ticket" />
+
+## La idea
+
+`Printf` toma un molde y lo rellena. Cada **verbo**, que empieza por `%`, espera un valor, en orden.
+
+<Tarjetas datos={[["Cualquier cosa","%v","Como `Println`"],["Con campos","%+v","Para structs"],["Como código","%#v","Para depurar"],["Entero","%d","`%x` en hexadecimal"],["Texto","%s","`%q` con comillas"],["Decimal","%.2f","Con dos decimales"],["Tipo","%T","Qué tipo es"],["Verdadero o falso","%t","Para `bool`"],["Un %","%%","El signo tal cual"]]} />
+
+<Ejemplo archivo="texto/dar-formato-con-fmt/depurar" />
+
+## Tres destinos
+
+<Compara lados={[{n:"Pantalla",c:"fmt.Printf(\"%d\\n\", n)"},{n:"Un texto",c:"s := fmt.Sprintf(\"%d\", n)"},{n:"Un archivo, una respuesta…",c:"fmt.Fprintf(destino, \"%d\\n\", n)"}]} />
+
+<Ojo>
+`Printf` **no** salta de línea: añade `\n`. Y si te equivocas de verbo no falla, sino que escribe algo como `%!d(string=hola)`.
+</Ojo>
+
+<OtroLenguaje>
+Go no tiene plantillas como `${nombre}` o `$"{nombre}"`. Se usa `Sprintf`.
+</OtroLenguaje>
+
+## En resumen
+
+- `%v` sirve para **todo**; `%+v`, para ver los campos.
+- `%-8s` y `%8.2f` alinean columnas.
+- `Sprintf` devuelve el texto en vez de imprimirlo.

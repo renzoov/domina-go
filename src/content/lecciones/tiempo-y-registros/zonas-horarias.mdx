@@ -1,0 +1,41 @@
+---
+minutos: 6
+pregunta: "La reunión es a las 9 en Lima. ¿A qué hora se conecta quien vive en Madrid?"
+resumen: "Un instante es el mismo en todo el mundo; cambia la hora del reloj. Guarda en UTC y muestra en la zona de cada persona."
+ejercicios:
+  - {"tipo":"predice","id":"igual","ejemplo":"tiempo-y-registros/zonas-horarias/igual","bien":"Es el mismo instante, pero `==` también compara la zona. Usa `Equal`.","mal":"Las 9 en Lima son las 14 en UTC.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"guarda","opciones":["En UTC","En la hora del servidor","Como texto «ayer a las 9»"],"enunciado":"¿Cómo guardas en la base de datos la hora de una compra?","correcta":0,"bien":"Y al mostrarla, la pasas a la zona del cliente.","mal":"El servidor puede mudarse de país."}
+  - {"tipo":"opciones","id":"manana","opciones":["Un día de calendario, con `AddDate(0, 0, 1)`","`24 * time.Hour`","86400 segundos"],"enunciado":"Un recordatorio diario a las 8 de la mañana en Madrid. ¿Qué sumas cada día?","correcta":0,"bien":"El día del cambio de hora, 24 horas te llevarían a las 7 o a las 9.","mal":"¿Todos los días duran 24 horas?"}
+  - {"tipo":"laboratorio","id":"reunion","enunciado":"Completa `en`: devuelve la hora del instante en esa zona, como `15:04`.","inicio":"tiempo-y-registros/zonas-horarias/reunion_inicio","solucion":"tiempo-y-registros/zonas-horarias/reunion_solucion","exige":[{"patron":"\\.In\\(","mensaje":"Cambia de zona con `t.In(lugar)`."}],"bien":"Un instante, tres relojes.","mal":"`t.In(lugar).Format(\"15:04\")`."}
+---
+## Míralo
+
+<Memoria titulo="El mismo instante en tres ciudades" pasos={[{t:"Una llamada empieza en **un** instante.",f:[{n:"UTC",c:["14:00"],on:[0]}]},{t:"En cada ciudad, el reloj de la pared marca otra cosa.",f:[{n:"UTC",c:["14:00"]},{n:"Lima",c:["09:00"],on:[0]},{n:"Madrid",c:["16:00"],on:[0]},{n:"Tokio",c:["23:00"],on:[0]}],l:[["0.0","1.0"]]},{t:"Dos horas después cambian **todas**. En Tokio ya es mañana.",f:[{n:"UTC",c:["16:00"],on:[0]},{n:"Lima",c:["11:00"],on:[0]},{n:"Madrid",c:["18:00"],on:[0]},{n:"Tokio",c:["01:00"],on:[0]}]}]} />
+
+## La idea
+
+<Ejemplo archivo="tiempo-y-registros/zonas-horarias/ciudades" />
+
+Usa el **nombre** de la zona, no su diferencia: Madrid es +01:00 en invierno y +02:00 en verano.
+
+<Flujo etapas={[["Recibir","Con su zona"],["Guardar","En UTC"],["Mostrar","En la zona de quien mira"]]} />
+
+## El día que dura 23 horas
+
+<Ejemplo archivo="tiempo-y-registros/zonas-horarias/cambio" />
+
+Esa noche España adelanta el reloj. `Add` suma **tiempo**; `AddDate` suma **calendario**.
+
+<Ojo>
+`time.Parse` sin zona entiende UTC. Si el texto es hora local, usa `time.ParseInLocation`.
+</Ojo>
+
+<Ojo>
+Un contenedor mínimo puede no tener la lista de zonas y `LoadLocation` falla. Inclúyela en tu programa con `import _ "time/tzdata"`.
+</Ojo>
+
+## En resumen
+
+- Guarda en **UTC**, muestra en la zona de cada uno.
+- `t.In(lugar)` cambia el reloj, no el instante.
+- Compara con `Equal`, no con `==`.

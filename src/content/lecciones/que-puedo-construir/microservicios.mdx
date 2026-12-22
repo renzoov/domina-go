@@ -1,0 +1,32 @@
+---
+minutos: 4
+pregunta: "¿Hay que partir la aplicación en veinte servicios para que sea «moderna»?"
+resumen: "No. Empieza con uno bien ordenado por dentro. Parte cuando dos equipos se estorben o una pieza necesite crecer sola."
+ejercicios:
+  - {"tipo":"opciones","id":"cuando","opciones":["Necesita cien copias, y el resto solo dos","Está de moda","El archivo tiene 500 líneas"],"enunciado":"¿Cuál es buena razón para separar un servicio?","correcta":0,"bien":"También si otro equipo lo publica a su ritmo.","mal":"¿Qué ganas de verdad al separarlo?"}
+  - {"tipo":"opciones","id":"cuesta","opciones":["Una llamada a función ahora puede fallar o tardar","El formato del código","Los nombres"],"enunciado":"¿Qué se complica al separar?","correcta":0,"bien":"Y hacen falta trazas, plazos y reintentos.","mal":"¿Qué hay ahora entre las dos piezas?"}
+  - {"tipo":"opciones","id":"datos","opciones":["Uno solo, partido en dos y más frágil","Dos microservicios","Más seguridad"],"enunciado":"Dos servicios escriben en las mismas tablas. ¿Qué tienes?","correcta":0,"bien":"Cada servicio, dueño de sus datos.","mal":"¿Puedes cambiar una tabla sin avisar al otro?"}
+---
+## Míralo
+
+<Compara lados={[{n:"Uno, ordenado",c:"tienda/\n  pedidos/\n  inventario/\n  pagos/\n  main.go",t:"Una publicación, una base de datos y llamadas que no fallan."},{n:"Varios",c:"pedidos   → su base\ninventario → su base\npagos     → su base",t:"Cada uno a su ritmo. Y con la red en medio."}]} />
+
+## La idea
+
+En Go, los **paquetes** ya separan. Si `pedidos` solo usa `inventario` a través de una interfaz pequeña, el día que lo saques cambiarás una línea:
+
+<Ejemplo archivo="que-puedo-construir/microservicios/frontera" />
+
+## Qué necesitas si separas
+
+<Tarjetas datos={[["Hablar","gRPC o HTTP","Sección 30"],["Avisar","colas: NATS, Kafka","Sin esperar respuesta"],["Seguir","trazas","Sección 27"],["Resistir","plazos y reintentos","Sección 14"]]} />
+
+<Ojo>
+Un sistema repartido mal hecho tiene lo peor de los dos mundos: si uno cae, caen todos, y además cuesta saber cuál fue.
+</Ojo>
+
+## En resumen
+
+- Empieza con **un** servicio bien ordenado.
+- Separa por necesidad, no por moda.
+- Cada servicio, dueño de sus datos.

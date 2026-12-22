@@ -1,0 +1,36 @@
+---
+minutos: 5
+pregunta: "Tu programa necesita una columna nueva. ¿Cómo la añades en tu equipo, en el de otra persona y en producción, igual en los tres?"
+resumen: "Cada cambio de la base de datos es un archivo numerado. El programa aplica, en orden, los que falten."
+ejercicios:
+  - {"tipo":"opciones","id":"edita","opciones":["Escribir otra nueva que lo corrija","Editar el archivo","Borrar la tabla"],"enunciado":"Una migración ya aplicada tiene un error. ¿Qué haces?","correcta":0,"bien":"La vieja ya se ejecutó en otros sitios: no volverá a correr.","mal":"¿Se volverá a ejecutar en producción?"}
+  - {"tipo":"ordena","id":"columna","enunciado":"Quieres renombrar una columna **sin parar** el servicio. Ordena.","lineas":["Añadir la columna nueva","Escribir en las dos y copiar lo antiguo","Leer solo de la nueva","Borrar la vieja"],"titulo":"Ordena los hechos","bien":"Durante un rato conviven la versión vieja y la nueva de tu programa.","mal":"Se borra lo último, cuando ya nadie lo usa."}
+  - {"tipo":"laboratorio","id":"pendientes","enunciado":"Completa `pendientes`: qué archivos faltan por aplicar, en orden.","inicio":"bases-de-datos/migraciones/pendientes_inicio","solucion":"bases-de-datos/migraciones/pendientes_solucion","bien":"Es el corazón de cualquier herramienta de migraciones. Y no toca la lista original.","mal":"Junta los que no están en `hechos` y ordena esa lista nueva con `slices.Sort`."}
+---
+## Míralo
+
+<Memoria titulo="Solo lo que falta" pasos={[{t:"En tu carpeta hay tres cambios numerados.",f:[{n:"carpeta",c:["0001","0002","0003"]},{n:"producción",c:["0001","",""]}]},{t:"La base de datos recuerda cuáles ya tiene. Falta el 0002…",f:[{n:"carpeta",c:["0001","0002","0003"],on:[1]},{n:"producción",c:["0001","0002",""],on:[1]}],l:[["0.1","1.1"]]},{t:"…y el 0003. Siempre en orden y una sola vez.",f:[{n:"carpeta",c:["0001","0002","0003"],on:[2]},{n:"producción",c:["0001","0002","0003"],on:[2]}],l:[["0.2","1.2"]]}]} />
+
+## La idea
+
+<Archivo nombre={"migraciones/0002_telefono.sql"} texto={"ALTER TABLE clientes ADD COLUMN telefono TEXT;"} />
+
+Este programa cabe en una pantalla y hace lo esencial:
+
+<Ejemplo archivo="bases-de-datos/migraciones/migra" />
+
+## Con una herramienta
+
+En un equipo, usa una hecha. Añade bloqueo, para que dos copias no migren a la vez, y vuelta atrás.
+
+<Tarjetas datos={[["goose","SQL o Go","Se puede usar dentro del programa"],["golang-migrate","SQL","Muchas bases de datos"],["Atlas","esquema final","Calcula él los cambios"]]} />
+
+<Ojo>
+Antes de tocar producción, prueba la migración con una **copia** de los datos reales. Una tabla grande puede quedarse bloqueada minutos.
+</Ojo>
+
+## En resumen
+
+- Un cambio, un archivo **numerado**.
+- La base recuerda los que ya tiene.
+- Lo aplicado no se edita: se corrige con otro.

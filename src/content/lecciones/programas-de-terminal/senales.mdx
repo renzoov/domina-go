@@ -1,0 +1,43 @@
+---
+minutos: 5
+pregunta: "Pulsas Ctrl+C mientras tu programa guarda un archivo. ¿Queda a medias?"
+resumen: "signal.NotifyContext convierte Ctrl+C en un aviso: dejas de aceptar trabajo, terminas lo que hay y sales."
+ejercicios:
+  - {"tipo":"opciones","id":"por","opciones":["Se corta al instante, sin ejecutar los `defer`","Termina la función actual","Pregunta si estás seguro"],"enunciado":"¿Qué pasa con Ctrl+C si tu programa no hace nada especial?","correcta":0,"bien":"Por eso hay que pedir el aviso.","mal":"Sin preparación, ¿quién decide?"}
+  - {"tipo":"ordena","id":"cierra","enunciado":"Ordena un cierre elegante.","lineas":["Llega la señal","Dejar de aceptar trabajo nuevo","Terminar lo empezado, con un límite de tiempo","Cerrar archivos y conexiones","Salir"],"titulo":"Ordena los hechos","bien":"Si algo no acaba, el límite evita esperar para siempre.","mal":"Primero se deja de aceptar."}
+  - {"tipo":"opciones","id":"servidor","opciones":["`SIGTERM`, y unos segundos después lo matan","Ctrl+C","Ninguna"],"enunciado":"Kubernetes o Docker van a parar tu programa. ¿Qué señal mandan primero?","correcta":0,"bien":"Tienes esos segundos para cerrar bien.","mal":"Es la petición amable de terminar."}
+---
+## Míralo
+
+<Carriles archivo="programas-de-terminal/senales/cierre" nombres={["main","trabajo"]} pasos={[
+  [[15,0],"`main` prepara un aviso de cierre.",["corre","no"]],
+  [[17,9],"El trabajo corre y espera el aviso.",["corre","espera"]],
+  [[18,9],"Llega el aviso (aquí lo damos a mano).",["corre","corre"],[0,1,"cierra"]],
+  [[19,10],"`main` **espera** a que termine de guardar.",["espera","corre"]],
+  [[19,11],"El trabajo dice que ya está.",["corre","corre"],[1,0,"listo"]],
+  [[20,0],"Ahora sí: salir.",["corre","fin"]],
+]} />
+
+## La idea
+
+`signal.NotifyContext` da un `context` que se cancela al llegar la señal:
+
+<Ejemplo archivo="programas-de-terminal/senales/real.compila" />
+
+<Tarjetas datos={[["Ctrl+C","os.Interrupt","Una persona"],["Parada amable","SIGTERM","Docker, Kubernetes, systemd"],["Parada en seco","SIGKILL","No se puede capturar"]]} />
+
+## Con un límite
+
+Si guardar se cuelga, no puedes esperar siempre:
+
+<Ejemplo archivo="programas-de-terminal/senales/limite" />
+
+<Ojo>
+Llama a `parar()` en cuanto empieces a cerrar. Así un **segundo** Ctrl+C corta de verdad, si la persona no quiere esperar.
+</Ojo>
+
+## En resumen
+
+- `signal.NotifyContext` cambia la señal por un `ctx.Done()`.
+- Deja de aceptar, termina, cierra y sal.
+- Todo con un **límite de tiempo**.

@@ -1,0 +1,40 @@
+---
+minutos: 4
+pregunta: "No sabes qué te van a dar: un número, un texto, una lista. ¿Qué tipo pones?"
+resumen: "any es la interfaz sin métodos: acepta cualquier valor. A cambio, no puedes hacer casi nada con él sin averiguar su tipo."
+ejercicios:
+  - {"tipo":"detective","id":"suma","enunciado":"Toca la línea que no compila.","ejemplo":"interfaces/any/suma.falla","bien":"Aunque dentro haya un `int`, para Go es `any`.","mal":"¿Sabe el compilador que ahí hay un número?","linea":9}
+  - {"tipo":"opciones","id":"que","opciones":["Otro nombre de `interface{}`","Un tipo que se convierte solo a lo que haga falta","Un puntero a cualquier cosa"],"enunciado":"¿Qué es `any`?","correcta":0,"bien":"Se añadió en Go 1.18 para escribir menos.","mal":"En código antiguo verás `interface{}`."}
+  - {"tipo":"predice","id":"mezcla","ejemplo":"interfaces/any/mezcla","bien":"Caben valores de cualquier tipo, también `nil`.","mal":"Cuenta los elementos.","enunciado":"¿Qué imprime este programa?"}
+---
+## Míralo
+
+<Memoria titulo="var x any" pasos={[{t:"Sirve para un entero…",f:[{n:"tipo",c:["int"]},{n:"valor",c:[42]}]},{t:"…para un texto…",f:[{n:"tipo",c:["string"],on:[0]},{n:"valor",c:["hola"],on:[0]}]},{t:"…o para una lista. **Todo encaja**, porque no pide ningún método.",f:[{n:"tipo",c:["[]int"],on:[0]},{n:"valor",c:["[1 2]"],on:[0]}]}]} />
+
+## La idea
+
+Una interfaz con cero métodos la cumplen **todos los tipos**. Eso es `any`.
+
+<Ejemplo archivo="interfaces/any/describe" />
+
+Así funciona `fmt.Println`: recibe `...any`.
+
+## El precio
+
+Pierdes la ayuda del compilador. Los fallos que él vería pasan a aparecer **al ejecutar**.
+
+<Compara lados={[{n:"Con any",c:"func primero(l []any) any",t:"¿Qué devuelve? Hay que averiguarlo."},{n:"Con genéricos",c:"func primero[T any](l []T) T",t:"Devuelve lo mismo que metiste. Sección 12."}]} />
+
+<Tarjetas datos={[["Tiene sentido","datos sin forma fija","Un JSON desconocido, imprimir"],["Mejor no","«por si acaso»","Usa el tipo concreto"]]} />
+
+<Ejemplo archivo="interfaces/any/json" />
+
+<Ojo>
+Un `[]int` no vale donde piden `[]any`: son listas distintas por dentro. Hay que pasar los elementos uno a uno.
+</Ojo>
+
+## En resumen
+
+- `any` acepta **cualquier valor**.
+- Es otro nombre de `interface{}`.
+- Úsalo solo cuando de verdad **no sepas** qué llega.

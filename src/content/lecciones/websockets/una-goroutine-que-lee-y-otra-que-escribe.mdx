@@ -1,0 +1,37 @@
+---
+minutos: 6
+pregunta: "Tienes que escuchar al cliente y, a la vez, enviarle lo que digan otros. ¿Con una sola goroutine?"
+resumen: "Dos por conexión: una lee sin parar y otra escribe lo que llega por un canal. Si una acaba, acaba la otra."
+ejercicios:
+  - {"tipo":"opciones","id":"una","opciones":["Mientras espera leyendo, no puede escribir","Porque Go lo prohíbe","Por velocidad"],"enunciado":"¿Por qué no basta una goroutine?","correcta":0,"bien":"`Read` se queda parada hasta que llegue algo.","mal":"¿Qué hace la goroutine dentro de `Read`?"}
+  - {"tipo":"opciones","id":"canal","opciones":["Solo la goroutine que escribe; los demás le mandan por su canal","Cualquiera","El que lee"],"enunciado":"¿Quién escribe en la conexión?","correcta":0,"bien":"Un solo sitio que escribe: sin mezclas y con un orden.","mal":"¿Qué pasa si dos escriben a la vez?"}
+  - {"tipo":"ordena","id":"acaba","enunciado":"El cliente cierra su pestaña. Ordena lo que pasa.","lineas":["`Read` devuelve un error","La lectora termina y cancela el contexto","La escritora ve el contexto cancelado y sale","Se cierra la conexión"],"titulo":"Ordena los hechos","bien":"Ninguna goroutine se queda colgada.","mal":"¿Quién se entera primero?"}
+  - {"tipo":"laboratorio","id":"pareja","enunciado":"Completa `escribir`: envía lo que llegue por `salida` hasta que se cancele el contexto. Al salir, imprime `adiós`.","inicio":"websockets/una-goroutine-que-lee-y-otra-que-escribe/pareja_inicio","solucion":"websockets/una-goroutine-que-lee-y-otra-que-escribe/pareja_solucion","exige":[{"patron":"ctx\\.Done\\(\\)","mensaje":"Sal cuando se cancele: `case <-ctx.Done():`."}],"bien":"Es el bucle que lleva cada conexión de un chat.","mal":"Un `for` con `select`: `case m := <-salida:` imprime `→ ` y el mensaje; `case <-ctx.Done():` sale."}
+---
+## Míralo
+
+<Carriles archivo="websockets/una-goroutine-que-lee-y-otra-que-escribe/pareja" nombres={["main","lectora","escritora"]} pasos={[
+  [[20,9,15],"La lectora espera a la red. La escritora, a su canal.",["corre","espera","espera"]],
+  [[20,9,15],"Llega un mensaje.",["corre","corre","espera"],[0,1,"hola"]],
+  [[21,10,15],"La lectora se lo pasa a la escritora.",["corre","corre","corre"],[1,2,"eco: hola"]],
+  [[21,9,16],"La escritora escribe. Nadie más lo hace.",["corre","espera","corre"]],
+  [[22,12,15],"El cliente se va: la lectora acaba y avisa.",["espera","corre","corre"]],
+  [[22,0,18],"La escritora también termina.",["espera","fin","corre"],[2,0,"fin"]],
+  [[22,0,0],"No queda nadie colgado.",["corre","fin","fin"]],
+]} />
+
+## La idea
+
+<Archivo nombre={"cliente.go"} texto={"type cliente struct {\n\tconn   *websocket.Conn\n\tsalida chan []byte // lo que hay que enviarle\n}\n\nfunc (c *cliente) atender(ctx context.Context, recibido func([]byte)) error {\n\tctx, cancelar := context.WithCancel(ctx)\n\tdefer cancelar() // al salir la lectora, la escritora también\n\n\tgo c.escribir(ctx)\n\tfor {\n\t\t_, m, err := c.conn.Read(ctx)\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n\t\trecibido(m)\n\t}\n}\n\nfunc (c *cliente) escribir(ctx context.Context) {\n\tdefer c.conn.CloseNow() // y al revés: si escribir falla, Read también\n\tfor {\n\t\tselect {\n\t\tcase m := <-c.salida:\n\t\t\tplazo, cancelar := context.WithTimeout(ctx, 5*time.Second)\n\t\t\terr := c.conn.Write(plazo, websocket.MessageText, m)\n\t\t\tcancelar()\n\t\t\tif err != nil {\n\t\t\t\treturn\n\t\t\t}\n\t\tcase <-ctx.Done():\n\t\t\treturn\n\t\t}\n\t}\n}"} />
+
+<Tarjetas datos={[["Lectora","Read en bucle","Detecta que se fue"],["Escritora","canal salida","La única que escribe"],["Plazo","5 segundos","Para quien no recibe"]]} />
+
+<Ojo>
+La lectora no debe hacer nada lento, como una consulta larga: mientras, no atiende ni pings ni el cierre.
+</Ojo>
+
+## En resumen
+
+- **Dos** goroutines por conexión.
+- Todo lo que sale pasa por un canal.
+- Un `context` común: acaba una, acaban las dos.

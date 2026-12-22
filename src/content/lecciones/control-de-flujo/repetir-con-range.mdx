@@ -1,0 +1,46 @@
+---
+minutos: 6
+pregunta: "Tienes una lista de nombres. ¿Cómo pasas por todos sin contar a mano?"
+resumen: "for range recorre listas, textos y mapas. En cada vuelta entrega la posición y una copia del valor."
+ejercicios:
+  - {"tipo":"predice","id":"posiciones","ejemplo":"control-de-flujo/repetir-con-range/posiciones","bien":"Con una sola variable, `range` da la posición.","mal":"Hay una sola variable: ¿es la posición o el valor?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"predice","id":"copia","ejemplo":"control-de-flujo/repetir-con-range/copia","bien":"`p` es una copia. La lista no se entera.","mal":"¿`p` es la casilla de la lista o una copia?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"laboratorio","id":"mayor","enunciado":"Encuentra la temperatura más alta de la lista.","inicio":"control-de-flujo/repetir-con-range/mayor_inicio","solucion":"control-de-flujo/repetir-con-range/mayor_solucion","exige":[{"patron":"range","mensaje":"Recorre la lista con `range`."}],"bien":"Un clásico: quedarse con el mejor hasta ahora.","mal":"Si la temperatura de la vuelta supera a `mayor`, guárdala."}
+---
+## Míralo
+
+<Traza archivo="control-de-flujo/repetir-con-range/lista" pasos={[
+  [6, "Una lista de tres textos. Las posiciones van de 0 a 2."],
+  [7, "`range` entrega la posición y el valor.", {"i":"0","nombre":"\"Ana\""}],
+  [8, "Se usan.", undefined, "0 Ana"],
+  [7, "Siguiente elemento.", {"i":"1","nombre":"\"Beto\""}],
+  [8, "Se usan.", undefined, "1 Beto"],
+  [7, "El último.", {"i":"2","nombre":"\"Caro\""}],
+  [8, "Y termina solo: no hay que contar.", undefined, "2 Caro"],
+]} />
+
+## La idea
+
+`range` te da **dos cosas** por vuelta: posición y valor. Si no quieres una, descártala con `_`.
+
+<Compara lados={[{n:"Las dos",c:"for i, v := range lista {"},{n:"Solo el valor",c:"for _, v := range lista {"},{n:"Solo la posición",c:"for i := range lista {"}]} />
+
+<Ejemplo archivo="control-de-flujo/repetir-con-range/total" />
+
+`[]int` es una lista de enteros, un *slice*. Los verás a fondo en la sección 5.
+
+## Sirve para más cosas
+
+<Tarjetas datos={[["Lista","posición, valor","En orden"],["Texto","posición, letra","Letra a letra"],["Mapa","clave, valor","Sin orden fijo"]]} />
+
+<Ojo>
+El valor es una **copia**. Para cambiar la lista, usa la posición:
+
+<Ejemplo archivo="control-de-flujo/repetir-con-range/cambia" />
+</Ojo>
+
+## En resumen
+
+- `for i, v := range lista` da **posición y valor**.
+- Con `_` descartas lo que no uses.
+- El valor es una **copia**: cambia la lista con `lista[i]`.

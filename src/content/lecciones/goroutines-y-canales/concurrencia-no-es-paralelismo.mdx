@@ -1,0 +1,44 @@
+---
+minutos: 5
+pregunta: "Cocinas pasta mientras hierve el agua. ¿Haces dos cosas a la vez, o te organizas bien?"
+resumen: "Concurrencia es organizar varias tareas; paralelismo es ejecutarlas en el mismo instante. Go te da la primera y aprovecha la segunda."
+ejercicios:
+  - {"tipo":"opciones","id":"dif","opciones":["Organizar un programa en tareas que avanzan por separado","Ejecutar dos instrucciones en el mismo instante","Tener más de un procesador"],"enunciado":"¿Qué es la concurrencia?","correcta":0,"bien":"Es una forma de organizar. El paralelismo es una forma de ejecutar.","mal":"Una sola persona puede llevar dos recetas a medias."}
+  - {"tipo":"opciones","id":"uno","opciones":["Avanzan por turnos: hay concurrencia, no paralelismo","Solo corre la primera","No compila"],"enunciado":"Un programa con 1000 goroutines corre en un equipo de **un** núcleo. ¿Qué pasa?","correcta":0,"bien":"Go reparte los turnos entre todas.","mal":"Un núcleo ejecuta una cosa en cada instante. ¿Y las demás?"}
+  - {"tipo":"predice","id":"maxprocs","ejemplo":"goroutines-y-canales/concurrencia-no-es-paralelismo/maxprocs","bien":"Un núcleo permitido y una goroutine: `main`.","mal":"`GOMAXPROCS(0)` no cambia nada: solo pregunta.","enunciado":"¿Qué imprime este programa?"}
+---
+## Míralo
+
+<Compara lados={[{n:"Una tras otra",c:"hervir agua ....... 8 min\ncortar tomate ..... 3 min\ntotal ............. 11 min",t:"Miras el agua sin hacer nada."},{n:"Concurrente",c:"hervir agua ....... 8 min\n  cortar tomate ... 3 min\ntotal ............. 8 min",t:"Una sola persona, mejor organizada."},{n:"Paralelo",c:"tú: cortar tomate . 3 min\nAna: cortar queso . 3 min\ntotal ............. 3 min",t:"Dos personas a la vez."}]} />
+
+## La idea
+
+<Tarjetas datos={[["Concurrencia","organizar","Varias tareas a medias, cada una por su lado"],["Paralelismo","ejecutar","Varias tareas en el mismo instante"]]} />
+
+Los programas esperan mucho: a la red, al disco, a una persona. La concurrencia **aprovecha esas esperas**.
+
+En Go, cada tarea es una **goroutine**. Tú las organizas y Go las reparte entre los núcleos que haya.
+
+## Cuántos núcleos usa
+
+<Ejemplo archivo="goroutines-y-canales/concurrencia-no-es-paralelismo/nucleos" />
+
+`runtime.GOMAXPROCS` dice cuántas goroutines pueden correr **en el mismo instante**. Go lo ajusta solo.
+
+<Camino variable="tarea" valores={["descargar 50 fotos","sumar mil millones de números","leer un archivo pequeño"]} ramas={[["Espera a otros","Concurrencia: gana aunque haya un núcleo",[0]],["Calcula sin parar","Paralelismo: gana con más núcleos",[1]],["Es rápida","Ninguna: una tras otra es más simple",[2]]]} />
+
+<Ojo>
+Más goroutines no es más rápido. Repartir también cuesta, y un programa con tareas a medias es más difícil de entender. Úsalas cuando haya **esperas** o mucho cálculo.
+</Ojo>
+
+<OtroLenguaje>
+**JavaScript:** tiene concurrencia con un solo hilo. **Java y C#:** reparten hilos del sistema. Go reparte goroutines, mucho más ligeras, sobre esos hilos.
+</OtroLenguaje>
+
+<Fuentes de={[["«Concurrency is not parallelism», Rob Pike","https://go.dev/blog/waza-talk"]]} />
+
+## En resumen
+
+- **Concurrencia:** organizar tareas que avanzan por separado.
+- **Paralelismo:** ejecutarlas a la vez, si hay núcleos.
+- Se gana sobre todo donde hay **esperas**.

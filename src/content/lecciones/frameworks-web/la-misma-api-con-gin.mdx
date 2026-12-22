@@ -1,0 +1,32 @@
+---
+minutos: 5
+pregunta: "Gin es el framework web de Go más usado. ¿Qué te da a cambio de atarte a él?"
+resumen: "Un gin.Context que lee, valida y contesta en una línea. Las reglas de validación van en las etiquetas."
+ejercicios:
+  - {"tipo":"opciones","id":"binding","opciones":["`ShouldBindJSON` da error si falta o es demasiado corto","Pone un valor por defecto","Recorta el texto"],"enunciado":"¿Qué hace `binding:\"required,min=3\"`?","correcta":0,"bien":"La validación viaja con el tipo.","mal":"Se comprueba al leer el JSON."}
+  - {"tipo":"opciones","id":"return","opciones":["No: hace falta `return`","Sí, siempre","Solo si es un error"],"enunciado":"`c.JSON(404, …)` y debajo sigue el código. ¿Se detiene la función?","correcta":0,"bien":"Igual que con `http.Error`.","mal":"Es una llamada normal de Go."}
+  - {"tipo":"detective","id":"gorutina","enunciado":"Este código usa mal el contexto de Gin. Toca la línea peligrosa.","ejemplo":"frameworks-web/la-misma-api-con-gin/gorutina","bien":"Gin **recicla** el contexto al terminar. En otra goroutine, usa `c.Copy()`.","mal":"¿Qué pasa con `c` cuando la petición ya acabó?","linea":17}
+---
+## Míralo
+
+<Compara lados={[{n:"net/http",c:"var l Libro\nd := json.NewDecoder(r.Body)\nif err := d.Decode(&l); err != nil {\n\t…\n}\nif l.Titulo == \"\" {\n\t…\n}",t:"Leer y validar, por separado."},{n:"Gin",c:"var l Libro\nif err := c.ShouldBindJSON(&l); err != nil {\n\tc.JSON(400, …)\n\treturn\n}",t:"Las dos cosas en una."}]} />
+
+## La idea
+
+<Ejemplo archivo="frameworks-web/la-misma-api-con-gin/libros" />
+
+Fíjate en las rutas: aquí el comodín es `:id`, no `{id}`.
+
+<Tarjetas datos={[["Leer","c.ShouldBindJSON","También formulario y URL"],["Contestar","c.JSON","Con su cabecera"],["Agrupar","r.Group(\"/v1\")","Con su middleware"],["Seguir","c.Next, c.Abort","En lugar de `sigue.ServeHTTP`"]]} />
+
+<Ojo>
+`gin.Default()` añade registro y recuperación de `panic`; `gin.New()` viene vacío. Elige a sabiendas.
+</Ojo>
+
+<Fuentes de={[["Gin","https://gin-gonic.com/es/docs/"]]} />
+
+## En resumen
+
+- `gin.Context` lee, valida y contesta.
+- Las reglas van en `binding`.
+- Tus funciones solo sirven dentro de Gin.

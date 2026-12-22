@@ -1,0 +1,43 @@
+---
+minutos: 5
+pregunta: "¿Escribes el esquema y luego otra vez lo mismo en Go?"
+resumen: "Con gqlgen escribes solo el esquema. Él genera los tipos, el servidor y una interfaz con lo que te falta por escribir."
+ejercicios:
+  - {"tipo":"ordena","id":"pasos","enunciado":"Ordena el trabajo con gqlgen.","lineas":["Escribir el esquema","Ejecutar `go tool gqlgen generate`","Rellenar los resolvers","Servir en `/graphql`"],"titulo":"Ordena los hechos","bien":"Cambias el esquema, generas otra vez, y el compilador te dice qué falta.","mal":"El esquema manda."}
+  - {"tipo":"opciones","id":"signo","opciones":["Siempre hay lista, y ninguno de dentro es nulo","Una lista urgente","Dos libros como mínimo"],"enunciado":"¿Qué significa `[Libro!]!`?","correcta":0,"bien":"Puede estar vacía.","mal":"El `!` significa «nunca nulo»."}
+  - {"tipo":"opciones","id":"nulo","opciones":["`*int`","`int`","`string`"],"enunciado":"`precio: Int` sin `!`. ¿Qué tipo tiene en Go?","correcta":0,"bien":"Un puntero, que puede ser `nil`.","mal":"¿Cómo distingue Go «no hay» de 0?"}
+  - {"tipo":"opciones","id":"editar","opciones":["No: la próxima vez se borra","Sí, es tu código","Solo los comentarios"],"enunciado":"¿Se puede editar `generated.go`?","correcta":0,"bien":"Lo tuyo va en los resolvers.","mal":"¿Quién escribe ese archivo?"}
+---
+## Míralo
+
+<Flujo etapas={[["esquema.graphqls","Lo que escribes tú"],["gqlgen","Genera"],["models.go","Tipos de Go"],["generated.go","El servidor"],["Tus resolvers","Lo que falta"]]} />
+
+## El esquema
+
+<Archivo nombre={"esquema.graphqls"} texto={"type Query {\n  libro(id: ID!): Libro\n  libros(maxPrecio: Int): [Libro!]!\n}\n\ntype Mutation {\n  crearLibro(datos: NuevoLibro!): Libro!\n}\n\ntype Libro {\n  id: ID!\n  titulo: String!\n  precio: Int!\n  autor: Autor!\n}\n\ntype Autor {\n  id: ID!\n  nombre: String!\n}\n\ninput NuevoLibro {\n  titulo: String!\n  precio: Int!\n  autorId: ID!\n}"} />
+
+Los `input` son para lo que **entra**, y los `type` para lo que sale.
+
+## Generar
+
+<Archivo texto={"$ go get -tool github.com/99designs/gqlgen@latest\n$ go tool gqlgen init\n$ go tool gqlgen generate"} />
+
+Y aparece esta interfaz: tu lista de tareas.
+
+<Archivo nombre={"generated.go"} texto={"type QueryResolver interface {\n\tLibro(ctx context.Context, id string) (*Libro, error)\n\tLibros(ctx context.Context, maxPrecio *int) ([]*Libro, error)\n}"} />
+
+<OtroLenguaje>
+En otros lenguajes es habitual escribir las clases y sacar de ahí el esquema. gqlgen va al revés: primero el esquema, y todo con tipos, sin `map[string]any`.
+</OtroLenguaje>
+
+<Ojo>
+Guarda en git también lo generado: así el proyecto compila sin pasos previos, y en la revisión se ve qué cambió.
+</Ojo>
+
+<Fuentes de={[["gqlgen","https://gqlgen.com/"]]} />
+
+## En resumen
+
+- El **esquema** es la única verdad.
+- `go tool gqlgen generate` tras cada cambio.
+- `!` es «nunca nulo»; sin él, puntero.

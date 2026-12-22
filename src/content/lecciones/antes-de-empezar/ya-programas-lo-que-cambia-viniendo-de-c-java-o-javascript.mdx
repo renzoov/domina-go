@@ -1,0 +1,40 @@
+---
+minutos: 7
+pregunta: "Si ya programas en otro lenguaje, ¿qué te va a sorprender de Go?"
+resumen: "Go no tiene clases, excepciones ni herencia. Los errores se devuelven y las mayúsculas deciden qué es público."
+ejercicios:
+  - {"tipo":"opciones","id":"publico","opciones":["Llamándola `Sumar`","Escribiendo `public sumar`","Con `export sumar`"],"enunciado":"¿Cómo haces que otro paquete pueda usar tu función `sumar`?","correcta":0,"bien":"La primera letra decide.","mal":"En Go no hay palabras como `public`."}
+  - {"tipo":"opciones","id":"errores","opciones":["Devuelve un error junto al resultado","Lanza una excepción","Devuelve siempre `null`"],"enunciado":"Una función de Go puede fallar. ¿Cómo suele avisar?","correcta":0,"bien":"Lo verás a fondo en la sección 11.","mal":"Mira el ejemplo de `Atoi`."}
+  - {"tipo":"predice","id":"bucle","ejemplo":"antes-de-empezar/ya-programas-lo-que-cambia-viniendo-de-c-java-o-javascript/bucle","bien":"Es un `while`, pero en Go todos los bucles se escriben con `for`.","mal":"El bucle se detiene cuando `i < 3` deja de cumplirse.","enunciado":"¿Qué imprime este programa?"}
+---
+## Míralo
+
+La misma idea en tres lenguajes.
+
+<Compara lados={[{n:"C#",c:"public int Sumar(int a, int b)\n{\n    return a + b;\n}"},{n:"JavaScript",c:"export function sumar(a, b) {\n  return a + b;\n}"},{n:"Go",c:"func Sumar(a, b int) int {\n\treturn a + b\n}",t:"La mayúscula de `Sumar` la hace pública."}]} />
+
+## Lo que no vas a encontrar
+
+<Tarjetas datos={[["Clases","struct","Datos y funciones, por separado"],["Excepciones","error","Es un valor que se devuelve"],["Herencia","composición","Se juntan piezas pequeñas"],["while y do","for","El único bucle"],["public y private","Mayúscula","Decide la primera letra"],["null en textos",'""',"Un `string` nunca es nulo"]]} />
+
+## Los errores, a la vista
+
+En vez de un `try`, la función te entrega dos valores y tú decides:
+
+<Ejemplo archivo="antes-de-empezar/ya-programas-lo-que-cambia-viniendo-de-c-java-o-javascript/errores" />
+
+## Y lo que sí cambia de verdad
+
+- No hay punto y coma al final de la línea. Go lo pone solo.
+- El tipo va **después** del nombre: `edad int`.
+- La concurrencia es parte del lenguaje: `go tarea()` y ya corre aparte.
+
+<Ojo>
+No intentes copiar tus clases y capas de siempre. Un programa de Go suele tener menos piezas: empieza con funciones y añade lo demás cuando haga falta.
+</Ojo>
+
+## En resumen
+
+- Sin clases, sin excepciones y sin herencia.
+- **Mayúscula** es público, minúscula es del paquete.
+- Los errores son valores que se devuelven.

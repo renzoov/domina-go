@@ -1,0 +1,17 @@
+---
+minutos: 14
+pregunta: "¿Puedes hacer un informe con diez veces menos trabajo?"
+resumen: "Reto de la sección: el informe lento del principio, arreglado y medido."
+autoevaluacion:
+  - {"repasa":"perfil-de-cpu-con-pprof","opciones":["Lo que tarda una función con todo lo que llama","Lo suyo, sin contar lo demás","El número de llamadas"],"enunciado":"¿Qué es `cum`?","correcta":0,"bien":"Y `flat`, solo lo suyo."}
+  - {"repasa":"comparar-con-benchstat","opciones":["No se puede afirmar que haya diferencia","Mejora","Error"],"enunciado":"¿Qué significa `~` en `benchstat`?","correcta":0,"bien":"Más medidas, o más diferencia."}
+  - {"repasa":"trazas-de-ejecucion","opciones":["Las esperas","Las líneas de código","La memoria"],"enunciado":"¿Qué ve una traza que no ve un perfil de CPU?","correcta":0,"bien":"Canales, candados y red."}
+  - {"repasa":"caches-del-procesador-y-falsa-comparticion","opciones":["64 bytes","1 byte","8 KB"],"enunciado":"¿De cuánto en cuánto viaja la memoria?","correcta":0,"bien":"Una línea de caché."}
+ejercicios:
+  - {"tipo":"opciones","id":"primero","opciones":["Por no repetir la consulta","Por los textos, que es más fácil","Por PGO"],"enunciado":"El perfil dice: 60 % en una consulta repetida, 5 % en convertir textos. ¿Por dónde empiezas?","correcta":0,"bien":"Lo más ancho primero.","mal":"¿Dónde hay más que ganar?"}
+  - {"tipo":"detective","id":"pool","enunciado":"A veces un usuario ve datos de otro. Toca la línea.","ejemplo":"rendimiento/reto/pool","bien":"Devuelve la memoria del buffer, que ya puede estar usando otro. `bytes.Clone(b.Bytes())` o `b.String()`.","mal":"Tras el `Put`, ¿de quién es esa memoria?","linea":16}
+  - {"tipo":"laboratorio","id":"informe","enunciado":"Misma salida, muchas menos reservas: `Informe` debe hacer **3 o menos**, sin cambiar el slice que recibe de orden.","inicio":"rendimiento/reto/informe_inicio","solucion":"rendimiento/reto/informe_solucion","bien":"De cientos de reservas a tres: la copia, los bytes y el texto final.","mal":"`slices.SortFunc` en vez de `sort.Slice`; un `[]byte` con capacidad; `append` y `strconv.AppendInt`."}
+---
+## Lo que vas a usar
+
+<Llamas titulo="El culpable" barras="Informe 100; unir textos 82<Informe; Sprintf 8<Informe; ordenar 2<Informe; copiar 47<unir textos; reservar 33<unir textos" pasos={[{t:"Dentro de `Informe`, casi todo es unir textos.",on:["unir textos"]},{t:"Copiar y reservar: las dos cosas desaparecen con un solo `[]byte`.",on:["copiar","reservar"]}]} />

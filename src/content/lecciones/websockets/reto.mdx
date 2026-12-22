@@ -1,0 +1,17 @@
+---
+minutos: 16
+pregunta: "Un chat con salas, gente que va lenta y quien se marcha sin avisar. ¿Aguanta el tuyo?"
+resumen: "Reto de la sección: el corazón de un chat, con salas, límites y despedida."
+autoevaluacion:
+  - {"repasa":"preguntar-cada-rato-eventos-del-servidor-o-websockets","opciones":["Eventos del servidor","WebSocket","Nada"],"enunciado":"Solo avisa el servidor. ¿Qué basta?","correcta":0,"bien":"Más simple, y reconecta solo."}
+  - {"repasa":"una-goroutine-que-lee-y-otra-que-escribe","opciones":["Dos","Una","Cien"],"enunciado":"¿Cuántas goroutines por conexión?","correcta":0,"bien":"Una lee y otra escribe."}
+  - {"repasa":"clientes-lentos-y-conexiones-muertas","opciones":["Desconectarlo","Esperar","Parar el chat"],"enunciado":"El canal de alguien está lleno. ¿Qué haces?","correcta":0,"bien":"Los demás no tienen culpa."}
+  - {"repasa":"sesion-permisos-y-limites","opciones":["El origen","El idioma","La hora"],"enunciado":"¿Qué compruebas al abrir, además de la sesión?","correcta":0,"bien":"CORS no protege aquí."}
+ejercicios:
+  - {"tipo":"opciones","id":"copias","opciones":["Cada copia reparte solo a los suyos","Falta memoria","El navegador los filtra"],"enunciado":"Pasas de una copia a tres y la mitad de los mensajes no llegan. ¿Por qué?","correcta":0,"bien":"Falta un repartidor común.","mal":"¿A qué copia está conectado cada uno?"}
+  - {"tipo":"detective","id":"candado","enunciado":"Un cliente lento deja a **todos** sin poder entrar ni salir. Toca la línea culpable.","ejemplo":"websockets/reto/candado","bien":"Si el canal se llena, se queda esperando… con el candado cogido.","mal":"¿Dónde puede quedarse parada, sin soltar el candado?","linea":17}
+  - {"tipo":"laboratorio","id":"chat","enunciado":"Completa el hub: `Entrar` apunta en una sala, `Publicar` numera el mensaje y lo reparte sin esperar (el lento, fuera), y `Desde` devuelve lo que se perdió quien vuelve.","inicio":"websockets/reto/chat_inicio","solucion":"websockets/reto/chat_solucion","exige":[{"patron":"default:","mensaje":"Reparte con `select` y `default`, sin esperar."},{"patron":"Lock\\(\\)","mensaje":"Protege la sala con el candado."}],"bien":"Ponle delante una conexión por cliente y ya es un chat de verdad.","mal":"El número es `len(s.historia) + 1`; `Desde(n)` es `s.historia[n:]`."}
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["Entrar","Un canal con sitio"],["Publicar","Numerar y repartir"],["¿Lleno?","Fuera"],["Al volver","Desde el último número"]]} />

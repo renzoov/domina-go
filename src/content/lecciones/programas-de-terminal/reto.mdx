@@ -1,0 +1,17 @@
+---
+minutos: 14
+pregunta: "Un programa de terminal completo: órdenes, opciones, entrada, salida y códigos. ¿Lo montas?"
+resumen: "Reto de la sección: una herramienta que filtra líneas, con opciones, errores y código de salida."
+autoevaluacion:
+  - {"repasa":"argumentos-y-flag","opciones":["`Parse`","`Args`","`Exit`"],"enunciado":"¿Qué hay que llamar antes de leer una opción?","correcta":0,"bien":"Hasta entonces vale su valor por defecto."}
+  - {"repasa":"entrada-salida-y-codigos-de-salida","opciones":["0","1","200"],"enunciado":"¿Qué código dice «todo bien»?","correcta":0,"bien":"Cualquier otro es un fallo."}
+  - {"repasa":"configuracion-y-variables-de-entorno","opciones":["En una variable de entorno","En una constante","En el README"],"enunciado":"¿Dónde pones una contraseña?","correcta":0,"bien":"Fuera del código y fuera de git."}
+  - {"repasa":"senales","opciones":["Un `context` que se cancela con la señal","Un archivo","Un código de salida"],"enunciado":"¿Qué da `signal.NotifyContext`?","correcta":0,"bien":"Escuchas `ctx.Done()`."}
+ejercicios:
+  - {"tipo":"predice","id":"conjunto","ejemplo":"programas-de-terminal/reto/conjunto","bien":"Al llegar a `a.txt`, `flag` deja de buscar opciones.","mal":"¿Qué pasa con lo que va después del primer nombre?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"exec","opciones":["`exec.Command(\"git\", \"commit\", \"-m\", \"hola mundo\")`","`exec.Command(\"git commit -m hola mundo\")`","`exec.Command(\"git\", \"commit -m\", \"hola\", \"mundo\")`"],"enunciado":"¿Cuál lanza bien `git commit -m \"hola mundo\"`?","correcta":0,"bien":"Las comillas eran para la terminal, y aquí no hay.","mal":"Un trozo por argumento."}
+  - {"tipo":"laboratorio","id":"grep","enunciado":"Completa `ejecutar`, un pequeño `grep`: `-i` ignora mayúsculas y `-n` numera. Devuelve 0 si encuentra, 1 si no, y 2 si falta el texto.","inicio":"programas-de-terminal/reto/grep_inicio","solucion":"programas-de-terminal/reto/grep_solucion","exige":[{"patron":"Fprint","mensaje":"Escribe en `salida` con `fmt.Fprintf` o `Fprintln`."}],"bien":"Compara en minúsculas, pero muestra la línea **original**.","mal":"Con `-i`, pasa a minúsculas los dos lados antes de `strings.Contains`."}
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["flag","-i, -n y el texto"],["Scanner","Línea a línea"],["Fprintln","A la salida"],["return","0, 1 o 2"]]} />

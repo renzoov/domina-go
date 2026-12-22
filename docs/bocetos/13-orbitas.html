@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Órbitas · domina-go</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="comun/familia.css">
+<style>
+:root{--fondo:#07060b;--a1:#ff5a4a;--a2:#ffc857;--a3:#4fd8c4;--a4:#c9a2ff;--sobre:#2b0500;--fh:'Syne',sans-serif;--ft:'DM Sans',sans-serif;--fm:'Space Mono',monospace}
+.nodo{outline:1px solid color-mix(in srgb,var(--a2) 60%,transparent);outline-offset:3px;width:8px;height:8px;background:var(--a1);border:0}.cod{font-size:14px}.dos .cod{font-size:12.5px}
+</style></head><body><script src="comun/temario.js"></script><script src="comun/familia.js"></script><script>
+const C=["#ff5a4a","#ffc857","#4fd8c4","#c9a2ff"],F="800 $ 'Syne'";
+boceto({col:C,fuente:F,nom:'ola',aut:'B',logo:"<ellipse cx=\"22\" cy=\"22\" rx=\"20\" ry=\"8\" fill=\"none\" stroke=\"#ffc857\" stroke-width=\"1.8\" transform=\"rotate(-28 22 22)\"/><ellipse cx=\"22\" cy=\"22\" rx=\"20\" ry=\"8\" fill=\"none\" stroke=\"#4fd8c4\" stroke-width=\"1.8\" transform=\"rotate(38 22 22)\"/><circle cx=\"22\" cy=\"22\" r=\"7.5\" fill=\"#ff5a4a\"/><circle cx=\"39\" cy=\"12\" r=\"3.2\" fill=\"#ffc857\"/><circle cx=\"36\" cy=\"35\" r=\"3.2\" fill=\"#4fd8c4\"/>",lema:"Todo gira en orden",titulo:"Un programa, <em>mil órbitas</em>",bajada:"Aprende Go desde cero y mira cómo el planificador mantiene a miles de goroutines en movimiento.",panel:"El planificador y sus goroutines",pie:"En el centro, el planificador. Cada satélite es una goroutine.",mas:"Lanzar 12 más",
+escena(fondo){
+const p=[];const add=n=>{for(let i=0;i<n;i++){const o=p.length%7;p.push({o,a:Math.random()*TAU,v:(.95-o*.1)*az(1.08,.92),r:az(5,2.2),n:0,c:C[(o+(Math.random()<.2?1:0))%4]})}};add(fondo?70:84);const E=[...Array(120)].map(()=>[Math.random(),Math.random(),Math.random()*TAU]);
+return{n:()=>p.length,lanza(){add(12);while(p.length>300)p.shift()},dibuja(x,w,h,t,dt){const m=Math.min(w*.5,h*.86),cx=w/2,cy=h/2;x.globalCompositeOperation='lighter';for(const[a,b,c]of E)luz(x,a*w,b*h,2.4,'#ffffff',.3+.3*Math.sin(t*1.4+c));
+const O=o=>[m*(.22+o*.118),(o%2?-1:1)*(.18+o*.07)+Math.sin(t*.12+o)*.08,.36+.05*(o%3)],pos=(o,a)=>{const[R,g,k]=O(o),X=Math.cos(a)*R,Y=Math.sin(a)*R*k;return[cx+X*Math.cos(g)-Y*Math.sin(g),cy+X*Math.sin(g)+Y*Math.cos(g),Math.sin(a)]};
+for(let o=0;o<7;o++){const[R,g,k]=O(o);x.beginPath();x.ellipse(cx,cy,R,R*k,g,0,TAU);x.strokeStyle=C[o%4]+'44';x.lineWidth=1.3;x.stroke()}const dib=f=>{for(const g of p){if((Math.sin(g.a)>0)!==f)continue;for(let k=6;k>=0;k--){const[X,Y,z]=pos(g.o,g.a-k*.045);luz(x,X,Y,(g.r*2.7+z*3)*(1-k*.1),g.c,(k?.34-k*.045:1)*(.7+z*.3)*g.n)}}};for(const g of p){g.a+=g.v*dt;g.n=Math.min(1,g.n+dt*1.4)}dib(false);const q=m*(.3+.015*Math.sin(t*2));luz(x,cx,cy,q,C[0],.95);luz(x,cx,cy,q*.5,C[1],.9);dib(true)}}
+},
+anio(pts){
+const P=pts(13,F);return(x,w,h,t)=>{const s=escala(P,w,h,.74);x.globalCompositeOperation='lighter';const O=[[.62,.2,.1],[.7,.27,-.09],[.56,.33,.03]],W=P.ancho*s;const arc=f=>O.forEach(([a,b,g],i)=>{const v=t*(.7+i*.17)+i*2;x.beginPath();x.ellipse(w/2,h/2,W*a,h*b*1.3,g,f?0:Math.PI,f?Math.PI:TAU);x.strokeStyle=C[i]+'88';x.lineWidth=1.6;x.stroke();for(let n=0;n<3;n++)for(let k=8;k>=0;k--){const u=v+n*TAU/3-k*.035;if((Math.sin(u)>0)!==f)continue;const X=Math.cos(u)*W*a,Y=Math.sin(u)*h*b*1.3;luz(x,w/2+X*Math.cos(g)-Y*Math.sin(g),h/2+X*Math.sin(g)+Y*Math.cos(g),k?8:17,C[i],k?.3-k*.03:1)}});arc(false);P.forEach(([a,b],i)=>luz(x,w/2+a*s,h/2+b*s,s*.05,a<-.4?C[0]:a<.55?C[1]:C[2],.72+.28*Math.sin(t*2+a*4+b*3)));arc(true)}
+}});
+</script></body></html>

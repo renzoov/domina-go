@@ -1,0 +1,52 @@
+---
+minutos: 6
+pregunta: "range recorre listas y mapas. ¿Y si pudiera recorrer una función tuya?"
+resumen: "Desde Go 1.23, range acepta funciones que entregan valores con yield. Se recorren sin crear una lista."
+ejercicios:
+  - {"tipo":"predice","id":"pares","ejemplo":"genericos-e-iteradores/iterar-sobre-funciones/pares","bien":"Cada `yield` es una vuelta del bucle.","mal":"Va de dos en dos y no llega a 7.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"yield","opciones":["Que el bucle terminó y hay que parar","Que el valor no gustó","Que hubo un error"],"enunciado":"¿Qué significa que `yield` devuelva `false`?","correcta":0,"bien":"Un `break` en el bucle hace que devuelva `false`.","mal":"¿Qué pasa cuando el bucle hace `break`?"}
+  - {"tipo":"laboratorio","id":"cuenta","enunciado":"Completa `cuentaAtras` para que entregue n, n-1, … 1.","inicio":"genericos-e-iteradores/iterar-sobre-funciones/cuenta_inicio","solucion":"genericos-e-iteradores/iterar-sobre-funciones/cuenta_solucion","exige":[{"patron":"yield\\(","mensaje":"Entrega cada valor con `yield`."}],"bien":"Y respeta el `break` de quien lo usa.","mal":"Dentro: un `for` de `n` a 1 y `if !yield(i) { return }`."}
+---
+## Míralo
+
+La función y el bucle se pasan el turno.
+
+<Traza archivo="genericos-e-iteradores/iterar-sobre-funciones/turnos" pasos={[
+  [13, "`range` llama a la función `dos`."],
+  [6, "`yield(\"uno\")` entrega un valor y **espera**.", {"x":"\"uno\""}],
+  [14, "Se ejecuta el cuerpo del bucle.", undefined, "uno"],
+  [9, "Vuelve a la función, que entrega el siguiente.", {"x":"\"dos\""}],
+  [14, "Otra vuelta.", undefined, "dos"],
+  [10, "La función termina: se acabó el bucle.", {}],
+  [16, "Y `main` continúa.", undefined, "fin"],
+]} />
+
+## La idea
+
+`yield` es una función que te da Go. Llamarla significa **«toma este valor y ejecuta el cuerpo del bucle»**.
+
+<Flujo etapas={[["Tu función","Calcula un valor"],["yield(valor)","Lo entrega"],["El cuerpo del bucle","Lo usa"],["true o false","¿Sigo o paro?"]]} />
+
+## Sin crear la lista
+
+Se calcula **de uno en uno**. Puede incluso no tener fin:
+
+<Ejemplo archivo="genericos-e-iteradores/iterar-sobre-funciones/fibonacci" />
+
+## Ya los has usado
+
+`maps.Keys`, `slices.Values` y `strings.SplitSeq` son iteradores. Por eso `maps.Keys` necesitaba `slices.Sorted` para volverse una lista.
+
+<Ejemplo archivo="genericos-e-iteradores/iterar-sobre-funciones/hechos" />
+
+<Ojo>
+Si `yield` devuelve `false`, **deja de llamarla**. Si sigues, el programa se detiene.
+</Ojo>
+
+<Fuentes de={[["«Range Over Function Types»","https://go.dev/blog/range-functions"]]} />
+
+## En resumen
+
+- `range` puede recorrer una **función** que llama a `yield`.
+- Los valores se calculan **cuando hacen falta**.
+- Si `yield` da `false`, termina.

@@ -1,0 +1,34 @@
+---
+minutos: 5
+pregunta: "Un equipo escribe en Go y el otro en Python. ¿Cómo se ponen de acuerdo?"
+resumen: "Con un archivo .proto: dice qué funciones hay y qué mensajes van y vienen. De él sale el código de los dos."
+ejercicios:
+  - {"tipo":"opciones","id":"numero","opciones":["El número con el que viaja ese campo","Su valor","Su tamaño"],"enunciado":"En `string nombre = 2;`, ¿qué es el 2?","correcta":0,"bien":"El nombre no viaja: solo el número.","mal":"No es una asignación."}
+  - {"tipo":"opciones","id":"repetido","opciones":["`repeated string etiquetas = 4;`","`string[] etiquetas = 4;`","`list<string> etiquetas = 4;`"],"enunciado":"¿Cómo se escribe una lista de textos?","correcta":0,"bien":"En Go será `[]string`.","mal":"En inglés, «repetido»."}
+  - {"tipo":"detective","id":"numero","enunciado":"Este código imita un `.proto`: cada campo tiene su número. Hay uno mal. Toca la línea.","ejemplo":"grpc/el-contrato/numero","bien":"Dos campos con el mismo número: no se sabría cuál es cuál. buf y protoc no lo permiten.","mal":"¿Hay algún número repetido?","linea":12}
+---
+## Míralo
+
+<Arbol titulo="Un contrato, dos extremos" pasos={[{t:"El contrato no es de Go ni de Python.",n:"inventario.proto*; Go<inventario.proto; Python<inventario.proto; servidor<Go; cliente<Go; otro cliente<Python"},{t:"De él se genera el código de cada lenguaje.",n:"inventario.proto; Go<inventario.proto*; Python<inventario.proto*; servidor<Go; cliente<Go; otro cliente<Python"},{t:"Y todos se entienden.",n:"inventario.proto; Go<inventario.proto; Python<inventario.proto; servidor<Go*; cliente<Go*; otro cliente<Python*"}]} />
+
+## La idea
+
+<Archivo nombre={"proto/inventario/v1/inventario.proto"} texto={"syntax = \"proto3\";\n\npackage inventario.v1;\n\noption go_package = \"ejemplos/inventario\";\n\nservice Inventario {\n  // Una pregunta, una respuesta\n  rpc Buscar(BuscarRequest) returns (BuscarResponse);\n}\n\nmessage BuscarRequest {\n  int64 id = 1;\n}\n\nmessage BuscarResponse {\n  Producto producto = 1;\n}\n\nmessage Producto {\n  int64 id = 1;\n  string nombre = 2;\n  int64 precio = 3;\n  repeated string etiquetas = 4;\n}"} />
+
+`service` son las funciones y `message`, los datos.
+
+## Costumbres que ahorran problemas
+
+<Tarjetas datos={[["La versión","package inventario.v1","Podrá haber un `v2` al lado"],["Un mensaje propio","BuscarRequest","Aunque hoy lleve un solo campo"],["Nombres","precio_total","En Go será `PrecioTotal`"]]} />
+
+¿Por qué no devolver `Producto` directamente? Porque mañana querrás añadir algo más a la respuesta, y con su propio mensaje puedes.
+
+<Ojo>
+En proto3 un número sin poner vale 0, y no se distingue de un 0 de verdad. Si importa, escribe `optional int64 precio = 3;` y en Go será un puntero.
+</Ojo>
+
+## En resumen
+
+- `service` con funciones y `message` con datos.
+- Cada campo, un **número** que no cambia nunca.
+- Un mensaje de pregunta y otro de respuesta por función.

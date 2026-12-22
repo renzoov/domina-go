@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Colmena · domina-go</title>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito+Sans:wght@400;700&family=Fragment+Mono&display=swap" rel="stylesheet"><link rel="stylesheet" href="comun/base.css">
+<style>
+:root{--fondo:#120b02;--panel:#241603;--borde:#8a5a0a;--texto2:#fff1d6;--p:#ffae00;--sp:#1c1000;--s2:#ff6a3d;--s3:#c6f04a;--ft:'Lilita One';--fx:'Nunito Sans';--fc:'Fragment Mono';--r:16px;--hex:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+h1,h2,h3{font-weight:400}.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);min-height:calc(100vh - 74px)}.hero .tx{align-self:center;padding:20px clamp(18px,3vw,44px)}.hero .c{order:2;position:relative;min-height:420px;clip-path:polygon(16% 0,100% 0,100% 100%,16% 100%,0 50%)}.hero h1{font-size:clamp(2.6rem,4.9vw,4.9rem);color:var(--p)}.hero p{font-size:1.25rem;margin:20px 0 26px}
+.aut li{aspect-ratio:1.155;clip-path:var(--hex);background:#a35c00;display:grid;align-content:center;text-align:center;padding:0 19%;animation:late 6s infinite}.aut li:nth-child(2){animation-delay:2s;margin-top:60px}.aut li:nth-child(3){animation-delay:4s}@keyframes late{0%,34%,100%{background:#7a4500}14%{background:#c22f05}}.aut h3{font-size:clamp(1.6rem,2.5vw,2.3rem);margin-bottom:8px}
+.cam{grid-template-columns:13fr 19fr 8fr}.cam li{border-top:4px solid var(--p);padding-top:16px}.cam h3{font-size:1.9rem}.hx{display:flex;flex-wrap:wrap;gap:5px;margin:14px 0}.hx i{width:34px;height:30px;clip-path:var(--hex);background:var(--p)}.cam li:nth-child(2) .hx i{background:var(--s2)}.cam li:nth-child(3) .hx i{background:var(--s3)}.obr h3{font-size:2.2rem;color:var(--p)}
+@media(max-width:860px){.cam{grid-template-columns:minmax(0,1fr)}.hero{grid-template-columns:minmax(0,1fr)}.hero .c{clip-path:none}.aut{justify-items:center}.aut li{width:min(100%,400px)}.aut li:nth-child(2){margin-top:0}}
+.mk,.ico{clip-path:var(--hex)}.mk{width:19px;height:16px}
+</style></head><body><script src="comun/temario.js"></script><script src="comun/base.js"></script><script>
+const HX=(cx,cy,r)=>[0,1,2,3,4,5].map(k=>`${(cx+r*Math.cos(k*Math.PI/3)).toFixed(1)},${(cy+r*Math.sin(k*Math.PI/3)).toFixed(1)}`).join(' ');
+const Z=(s,q,x)=>{const e=s[q],f={corre:'#a35c00',espera:'#7a2408',fin:'#3f5708',no:'none'}[e],b={corre:'#ffae00',espera:'#ff6a3d',fin:'#c6f04a',no:'#8a5a0a'}[e];return `<polygon points="${HX(x,150,102)}" fill="${f}" stroke="${b}" stroke-width="6" ${e==='no'?'stroke-dasharray="12 9"':''}/><text x="${x}" y="196" text-anchor="middle" font-size="22" fill="#fff">${q==='main'?'main':'saludar'}</text><text x="${x}" y="221" text-anchor="middle" font-size="17" fill="#fff1d6">${ESTADO[e]}</text>`};
+boceto({lema:'Entre todas se puede',hero:`<section class="hero"><div class="c"></div><div class="tx"><h1>Miles trabajan sin estorbarse</h1><p>Aprende Go desde cero y mira cómo sus goroutines se reparten el trabajo.</p><div class="btns"><a class="btn" href="#leccion">Empezar</a><a class="btn b2" href="#camino">Ver el temario</a></div></div></section>`,
+linea:a=>`<h3>${a.n}</h3><div class="hx">${'<i></i>'.repeat(a.s)}</div><p>${a.t}</p><p>${a.l} lecciones</p>`,
+jugador:s=>`<path d="M196 150H284" stroke="#ffae00" stroke-width="44"/><path d="M196 150H284" stroke="#120b02" stroke-width="34"/><text x="240" y="106" text-anchor="middle" font-size="17" fill="#fff">canal ch</text>`+Z(s,'sal',108)+Z(s,'main',372),
+donde:{sal:[108,135],tubo:[240,150],main:[372,135]},ficha:`<polygon points="-46,0 -28,-21 28,-21 46,0 28,21 -28,21" fill="#fff"/><text y="6" text-anchor="middle" font-size="18" fill="#1c1000">"Hola"</text>`,
+listo:$=>lienzo($('.hero .c'),(x,w,h,t)=>{
+ // celdas que se llenan y se vacían cuando pasa una obrera
+ const r=innerWidth<860?30:46,dx=r*1.5,dy=r*1.732,ob=[...Array(12)].map((_,i)=>[(.5+.56*Math.sin(t*(.13+i*.011)+i*2.1))*w,(.5+.56*Math.cos(t*(.17+i*.009)+i*1.3))*h]);
+ for(let c=-1;c<w/dx+1;c++)for(let f=-1;f<h/dy+1;f++){const X=c*dx,Y=f*dy+(c&1?dy/2:0);let d=1e9;for(const o of ob)d=Math.min(d,Math.hypot(o[0]-X,o[1]-Y));const k=Math.max(0,1-d/(r*3.6));x.beginPath();for(let i=0;i<6;i++)x.lineTo(X+(r-3)*Math.cos(i*Math.PI/3),Y+(r-3)*Math.sin(i*Math.PI/3));x.closePath();x.fillStyle=`rgb(${48+207*k},${28+146*k},${4*(1-k)})`;x.fill()}
+ for(const o of ob){x.fillStyle='#fff';x.beginPath();x.arc(o[0],o[1],7,0,7);x.fill()}})});
+</script></body></html>

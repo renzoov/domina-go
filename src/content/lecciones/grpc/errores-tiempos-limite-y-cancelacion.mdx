@@ -1,0 +1,35 @@
+---
+minutos: 6
+pregunta: "La llamada falló. ¿No existe, no tienes permiso o el otro servicio está caído?"
+resumen: "gRPC tiene 16 códigos de error. Con ellos decides si reintentar, avisar o arreglar tu petición."
+ejercicios:
+  - {"tipo":"opciones","id":"reintenta","opciones":["`Unavailable`","`InvalidArgument`","`NotFound`"],"enunciado":"¿Cuál merece un reintento?","correcta":0,"bien":"El servicio no contestó: quizá en un segundo sí.","mal":"¿Cuál puede salir bien si repites **lo mismo**?"}
+  - {"tipo":"opciones","id":"dosveces","opciones":["No lo sabes","No","Sí"],"enunciado":"`Cobrar` agota el plazo. ¿Se cobró?","correcta":0,"bien":"Por eso se envía una clave única: repetirla no cobra dos veces.","mal":"¿Se perdió la pregunta o la respuesta?"}
+  - {"tipo":"opciones","id":"comun","opciones":["`Unknown`","`NotFound`","`OK`"],"enunciado":"Devuelves `errors.New(\"no hay\")` desde el servidor. ¿Qué código recibe el cliente?","correcta":0,"bien":"Usa `status.Error(codes.NotFound, \"…\")`.","mal":"gRPC no puede adivinar qué quisiste decir."}
+  - {"tipo":"laboratorio","id":"reintenta","enunciado":"Completa `Llamar`: reintenta hasta 3 veces solo si el error es `Caido`; con otro, vuelve enseguida. Entre intentos, espera respetando el `ctx`.","inicio":"grpc/errores-tiempos-limite-y-cancelacion/reintenta_inicio","solucion":"grpc/errores-tiempos-limite-y-cancelacion/reintenta_solucion","exige":[{"patron":"ctx\\.Done\\(\\)","mensaje":"Espera con `select` y `ctx.Done()`."}],"bien":"Tres intentos, y ninguno inútil.","mal":"Un `for i := range 3`; si `errors.Is(err, Caido)` es falso, `return err`."}
+---
+## Míralo
+
+<Camino variable="el código" valores={["InvalidArgument","NotFound","PermissionDenied","Unavailable","DeadlineExceeded"]} ramas={[["Arregla la petición","Repetir no sirve",[0]],["Dilo a quien pregunta","No existe, o no puede",[1,2]],["Reintenta con pausa","Puede que en un momento funcione",[3]],["Cuidado","Quizá sí se hizo",[4]]]} />
+
+## La idea
+
+<Ejemplo archivo="grpc/errores-tiempos-limite-y-cancelacion/codigos" />
+
+`status.Code(err)` da el código, y `status.Convert(err).Message()`, el texto.
+
+## Reintentos sin escribirlos
+
+<Archivo nombre={"cliente.go"} texto={"const politica = `{\"methodConfig\": [{\n  \"name\": [{\"service\": \"inventario.v1.Inventario\"}],\n  \"retryPolicy\": {\n    \"maxAttempts\": 3,\n    \"initialBackoff\": \"0.1s\", \"maxBackoff\": \"1s\", \"backoffMultiplier\": 2,\n    \"retryableStatusCodes\": [\"UNAVAILABLE\"]\n  }\n}]}`\n\nconn, err := grpc.NewClient(direccion, grpc.WithDefaultServiceConfig(politica), …)"} />
+
+<Ojo>
+Sin plazo, una llamada espera **para siempre**. Pon uno en todas, aunque sea largo.
+</Ojo>
+
+<Fuentes de={[["Códigos de gRPC","https://grpc.io/docs/guides/status-codes/"]]} />
+
+## En resumen
+
+- `status.Error(codes.X, …)`, nunca un error a secas.
+- Reintenta solo `Unavailable`, con pausa.
+- Plazo agotado no significa que no se hiciera.

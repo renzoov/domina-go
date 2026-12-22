@@ -1,0 +1,38 @@
+---
+minutos: 5
+pregunta: "Tu programa necesita saber la versión de git instalada. ¿Cómo se lo pregunta?"
+resumen: "os/exec lanza otro programa, le pasa argumentos y recoge su salida, con un límite de tiempo."
+ejercicios:
+  - {"tipo":"opciones","id":"comando","opciones":["`exec.Command(\"git\", \"log\", \"--oneline\")`","`exec.Command(\"git log --oneline\")`","`exec.Command(\"git\", \"log --oneline\")`"],"enunciado":"¿Cómo ejecutas `git log --oneline`?","correcta":0,"bien":"Cada argumento por separado.","mal":"El segundo buscaría un programa llamado «git log --oneline»."}
+  - {"tipo":"opciones","id":"seguro","opciones":["`exec.Command(\"convert\", \"--\", nombre)`","`exec.Command(\"sh\", \"-c\", \"convert \"+nombre)`","Ninguna de las dos se puede escribir"],"enunciado":"El nombre del archivo lo escribe un usuario. ¿Qué forma es segura?","correcta":0,"bien":"Sin pasar por `sh`, un `; rm -rf` es solo un nombre raro. `--` evita que parezca una opción.","mal":"¿En cuál se mezcla el texto ajeno con una orden de terminal?"}
+  - {"tipo":"ordena","id":"lanza","enunciado":"Ordena cómo se ejecuta un programa sin sustos.","lineas":["Crear un `context` con tiempo límite","`cmd := exec.CommandContext(ctx, \"git\", \"status\")`","`salida, err := cmd.Output()`","Revisar `err`"],"titulo":"Ordena los hechos","bien":"Un programa ajeno puede quedarse colgado: siempre con límite.","mal":"El límite va antes que el comando."}
+---
+## Míralo
+
+<Charla entre={["Tu programa","git"]} pasos={[{t:"Tu programa lanza otro y le pasa **argumentos**.",m:"0>1 git --version"},{t:"El otro trabaja por su cuenta.",m:"1: busca"},{t:"Escribe en su salida, que tú recoges.",m:"1>0 git version 2.x"},{t:"Y termina con un **código**. Si no es 0, Go te da un error.",m:"1>0 código 0"}]} />
+
+## La idea
+
+<Ejemplo archivo="programas-de-terminal/ejecutar-otros-programas/version" />
+
+<Tarjetas datos={[["Solo esperar","Run","Mira si fue bien"],["Recoger","Output","Lo que escribió"],["Con errores","CombinedOutput","También sus avisos"]]} />
+
+## ¿No está, o falló?
+
+<Ejemplo archivo="programas-de-terminal/ejecutar-otros-programas/falla" />
+
+## Darle datos
+
+Su entrada es un `io.Reader`; su salida, un `io.Writer`. Se enchufa como todo en Go:
+
+<Archivo nombre={"main.go"} texto={"cmd := exec.Command(\"sort\")\ncmd.Stdin = strings.NewReader(\"té\\npan\\n\")\ncmd.Stdout = os.Stdout\nerr := cmd.Run()"} />
+
+<Ojo>
+`exec.Command` **no** usa una terminal: `*.txt`, `|` y `>` no significan nada. Haz ese trabajo en Go, que además funciona igual en Windows.
+</Ojo>
+
+## En resumen
+
+- Programa y argumentos, **por separado**.
+- `CommandContext` para que no se cuelgue.
+- `*exec.ExitError` trae el código de salida.

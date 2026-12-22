@@ -1,0 +1,48 @@
+---
+minutos: 6
+pregunta: "Descargas código de internet. ¿Cómo sabes que nadie lo cambió por el camino?"
+resumen: "go.sum guarda la huella de cada módulo. Si lo que llega no coincide, Go se detiene."
+ejercicios:
+  - {"tipo":"opciones","id":"que","opciones":["La huella del contenido de cada versión","La lista de lo que importas","Las contraseñas del repositorio"],"enunciado":"¿Qué guarda `go.sum`?","correcta":0,"bien":"Un cambio de un solo byte daría otra huella.","mal":"Empieza por `h1:` y parece un texto al azar."}
+  - {"tipo":"opciones","id":"borra","opciones":["Casi nunca: el *proxy* guarda una copia","Sí, al instante","Solo en Windows"],"enunciado":"El autor de una librería borra su repositorio. ¿Tu programa deja de compilar?","correcta":0,"bien":"La copia del *proxy* permite seguir compilando.","mal":"¿De dónde descarga Go los módulos?"}
+  - {"tipo":"laboratorio","id":"huella","enunciado":"Completa `coincide`: calcula la huella SHA-256 del contenido, en hexadecimal, y compárala.","inicio":"paquetes-y-modulos/go-sum-proxy-y-seguridad/huella_inicio","solucion":"paquetes-y-modulos/go-sum-proxy-y-seguridad/huella_solucion","exige":[{"patron":"EncodeToString","mensaje":"Pasa la suma a texto con `hex.EncodeToString`."}],"bien":"Una letra distinta, otra huella. Eso mismo hace Go con cada módulo.","mal":"`return hex.EncodeToString(suma[:]) == huella`."}
+---
+## Míralo
+
+<Charla entre={["Tu PC","Proxy","Registro de huellas"]} pasos={[{t:"Pides una versión. Go pregunta primero al **proxy**, una copia pública de módulos.",m:"0>1 quote v1.5.2"},{t:"El *proxy* la entrega, aunque el repositorio original haya desaparecido.",m:"1>0 quote.zip"},{t:"Go calcula la huella de lo que llegó.",m:"0: calcula h1:…"},{t:"La primera vez, pregunta cuál es la correcta a un registro público.",m:"0>2 ¿huella?"},{t:"Si coincide, la apunta en `go.sum`. Las próximas veces compara con ese archivo.",m:"2>0 h1:w5fcys…"}]} />
+
+## La idea
+
+<Archivo nombre={"go.sum"} texto={"rsc.io/quote v1.5.2 h1:w5fcysjrx7yqtD/aO+QwRjYZOKnaM9Uh2b40tElTs3Y=\nrsc.io/quote v1.5.2/go.mod h1:LzX7hefJvL54yjefDEDHNONDjII0t9xZLPXsUe+TKr0="} />
+
+Hay dos líneas por módulo: una para **el código** y otra para su `go.mod`. No se edita a mano.
+
+<Archivo texto={"$ go mod verify\nall modules verified"} />
+
+`go mod verify` comprueba que nadie tocó las copias guardadas en tu equipo.
+
+## Módulos privados
+
+El *proxy* no puede ver el código de tu empresa. Dile a Go qué rutas son privadas:
+
+<Archivo texto={"$ go env -w GOPRIVATE=git.miempresa.com"} />
+
+Esas rutas se piden **directamente** a tu servidor y no se consultan en el registro público.
+
+## ¿Y si no quiero depender de internet?
+
+`go mod vendor` copia todas las dependencias en la carpeta `vendor/` de tu proyecto. Go la usa sola si existe.
+
+<Ojo>
+`go.sum` detecta **cambios**, no malas intenciones. Una librería puede ser dañina desde su primer día. Para fallos conocidos usa `govulncheck`, en la sección 14.
+</Ojo>
+
+<Ojo>
+Mira bien el nombre antes de un `go get`. Hay copias maliciosas con una letra cambiada.
+</Ojo>
+
+## En resumen
+
+- `go.sum` guarda **huellas**: súbelo a git.
+- El *proxy* conserva copias y acelera las descargas.
+- `GOPRIVATE` marca lo que no debe salir de casa.

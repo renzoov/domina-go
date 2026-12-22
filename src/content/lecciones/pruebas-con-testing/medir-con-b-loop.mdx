@@ -1,0 +1,40 @@
+---
+minutos: 5
+pregunta: "«Esta versión es más rápida». ¿Lo sabes, o te lo parece?"
+resumen: "Un Benchmark repite el código miles de veces y calcula cuánto tarda cada una y cuánta memoria pide."
+ejercicios:
+  - {"tipo":"opciones","id":"leer","opciones":["Lo que tarda cada vuelta","El total","Las veces que se repitió"],"enunciado":"`BenchmarkUnir-4  2610025  87.56 ns/op  8 B/op  1 allocs/op`. ¿Qué es `87.56 ns/op`?","correcta":0,"bien":"Se repitió 2 610 025 veces.","mal":"*op* es una operación: una vuelta."}
+  - {"tipo":"opciones","id":"loop","opciones":["La preparación no cuenta, y el compilador no borra tu código","Es más corto","Mide en segundos"],"enunciado":"¿Qué ventaja tiene `for b.Loop()` sobre `for i := 0; i < b.N; i++`?","correcta":0,"bien":"Con `b.N` hay que recordar `b.ResetTimer` y guardar el resultado.","mal":"¿Qué dos trampas tenía la forma antigua?"}
+  - {"tipo":"detective","id":"prepara","enunciado":"Esta medida incluye algo que no debería. Toca la línea.","ejemplo":"pruebas-con-testing/medir-con-b-loop/prepara","bien":"La espera cuenta en cada vuelta. Lo que no se mide, fuera del bucle.","mal":"Todo lo que está dentro de `b.Loop` se mide.","linea":13}
+---
+## Míralo
+
+<Flujo etapas={[["Preparar","Fuera del bucle"],["b.Loop()","Miles de vueltas"],["Parar","Tras un segundo"],["Dividir","Tiempo entre vueltas"]]} />
+
+## La idea
+
+<Archivo nombre={"unir_test.go"} texto={"func BenchmarkUnir(b *testing.B) {\n\tpalabras := []string{\"a\", \"b\", \"c\", \"d\"} // no cuenta\n\tfor b.Loop() {\n\t\tstrings.Join(palabras, \",\")\n\t}\n}\n\nfunc BenchmarkSumar(b *testing.B) {\n\tpalabras := []string{\"a\", \"b\", \"c\", \"d\"}\n\tfor b.Loop() {\n\t\ts := \"\"\n\t\tfor _, p := range palabras {\n\t\t\ts += p + \",\"\n\t\t}\n\t}\n}"} />
+
+<Archivo texto={"$ go test -bench . -benchmem\ncpu: Intel(R) Core(TM) i5-7400 CPU @ 3.00GHz\nBenchmarkUnir-4    \t 2610025\t        87.56 ns/op\t       8 B/op\t       1 allocs/op\nBenchmarkSumar-4   \t 1207051\t       193.7 ns/op\t      24 B/op\t       4 allocs/op"} />
+
+`Join` es el doble de rápido y pide memoria una vez, no cuatro.
+
+<Tarjetas datos={[["Vueltas","2610025","Cuántas hizo"],["Tiempo","ns/op","De cada vuelta"],["Memoria","B/op","Bytes pedidos"],["Peticiones","allocs/op","Menos es mejor"]]} />
+
+## Comparar de verdad
+
+Una sola medida engaña: el equipo hace otras cosas. Repite y compara con `benchstat`:
+
+<Archivo texto={"$ go test -bench . -count=10 > antes.txt\n$ go test -bench . -count=10 > despues.txt\n$ benchstat antes.txt despues.txt"} />
+
+Si pone `~`, la diferencia es **ruido**.
+
+<Ojo>
+Ahorrar 100 nanosegundos en algo que ocurre diez veces al día no sirve de nada. Primero mira qué va lento de verdad: es la sección 34.
+</Ojo>
+
+## En resumen
+
+- `BenchmarkAlgo(b *testing.B)` y `for b.Loop()`.
+- `-benchmem` enseña la memoria.
+- Repite 10 veces y compara con `benchstat`.

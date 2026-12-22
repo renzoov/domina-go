@@ -1,0 +1,44 @@
+---
+minutos: 6
+pregunta: "Una librería pide la versión 1.2 de otra, y tú pides la 1.4. ¿Cuál se usa?"
+resumen: "Go toma la versión más alta entre las mínimas pedidas, y nada más nuevo que eso."
+ejercicios:
+  - {"tipo":"opciones","id":"cual","opciones":["v1.5","v1.2","v1.9"],"enunciado":"Tu módulo pide `log` v1.2. Una dependencia pide v1.5. Existe v1.9. ¿Cuál se usa?","correcta":0,"bien":"La más alta de las **pedidas**. Nadie pidió la 1.9.","mal":"No busca la más nueva que existe, sino la que alguien pidió."}
+  - {"tipo":"opciones","id":"parche","opciones":["Novedades, sin romper lo que ya funciona","Que haya que reescribir código","Solo un arreglo"],"enunciado":"¿Qué cambio espera la gente al pasar de v1.4.2 a v1.5.0?","correcta":0,"bien":"El número del medio: novedades compatibles.","mal":"mayor.menor.parche: ¿cuál subió?"}
+  - {"tipo":"laboratorio","id":"elegir","enunciado":"Escribe `elegir`: recibe las versiones que cada uno pide y devuelve la que usa Go.","inicio":"paquetes-y-modulos/como-elige-go-las-versiones/elegir_inicio","solucion":"paquetes-y-modulos/como-elige-go-las-versiones/elegir_solucion","exige":[{"patron":"range\\s+pedidas","mensaje":"Recorre todas las pedidas."}],"bien":"10 es más que 9: se comparan números, no letras.","mal":"Si `slices.Compare(p[:], elegida[:]) > 0`, esa es mayor."}
+---
+## Míralo
+
+<Arbol titulo="¿Qué versión de log se usa?" pasos={[{t:"`app` usa dos librerías. Cada una necesita `log`.",n:"app; web|v1.0<app; datos|v2.1<app"},{t:"`web` pide **al menos** la v1.2.",n:"app; web|v1.0<app; log|v1.2<web*; datos|v2.1<app"},{t:"`datos` pide **al menos** la v1.5.",n:"app; web|v1.0<app; log|v1.2<web; datos|v2.1<app; log 2|v1.5<datos*"},{t:"Gana la mayor de las pedidas: **v1.5**. Existe una v1.9, pero nadie la pidió.",n:"app; web|v1.0<app; log|v1.2<web~; datos|v2.1<app; log 2|v1.5<datos*"}]} />
+
+## La idea
+
+Go usa la **selección de versión mínima**: la versión más vieja que contenta a todos. No busca lo último.
+
+<Compara lados={[{n:"Otros gestores",c:"log: ^1.2\n→ la más nueva compatible\n→ hoy 1.9, mañana 1.10",t:"Hace falta un archivo de bloqueo."},{n:"Go",c:"log v1.2 y log v1.5\n→ v1.5\n→ mañana, también v1.5",t:"El mismo resultado siempre."}]} />
+
+Nada cambia solo. Subir una versión es **decisión tuya**:
+
+<Archivo texto={"$ go list -m -u all\nejemplo.com/tienda\ngolang.org/x/text v0.0.0-20170915032832-14c0d48ead0c [v0.45.0]\nrsc.io/quote v1.3.0 [v1.5.2]\n$ go get rsc.io/quote@latest"} />
+
+Entre corchetes sale la que está disponible.
+
+## Los tres números
+
+<Tarjetas datos={[["Mayor","2.0.0","Puede romper tu código"],["Menor","1.5.0","Añade sin romper"],["Parche","1.4.3","Arregla fallos"]]} />
+
+## La línea `go`
+
+`go 1.27.3` en `go.mod` dice la versión **mínima de Go** del módulo. Si la tuya es más vieja, Go descarga la que hace falta. También enciende las novedades del lenguaje.
+
+<Ojo>
+`go get -u ./...` sube **todo**, también lo indirecto. Hazlo con pruebas a mano y en un cambio aparte, para saber qué rompió qué.
+</Ojo>
+
+<Fuentes de={[["Selección de versión mínima","https://research.swtch.com/vgo-mvs"],["Referencia de módulos","https://go.dev/ref/mod"]]} />
+
+## En resumen
+
+- Gana **la mayor de las mínimas pedidas**.
+- Mismo `go.mod`, mismo resultado.
+- Subir versiones lo decides tú.

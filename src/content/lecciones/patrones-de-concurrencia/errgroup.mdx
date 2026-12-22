@@ -1,0 +1,36 @@
+---
+minutos: 5
+pregunta: "De cinco descargas falla la segunda. ¿Cómo te enteras y paras las otras?"
+resumen: "errgroup lanza goroutines que pueden fallar, espera a todas y devuelve el primer error."
+ejercicios:
+  - {"tipo":"opciones","id":"que","opciones":["El primer error que ocurrió","Los tres juntos","El último"],"enunciado":"¿Qué devuelve `g.Wait()` si fallan tres goroutines?","correcta":0,"bien":"Los demás se pierden. Si los necesitas todos, júntalos tú con `errors.Join`.","mal":"Guarda uno y cancela el resto."}
+  - {"tipo":"opciones","id":"contexto","opciones":["Se cancela en cuanto una falla","Para poner un plazo","Para guardar valores"],"enunciado":"¿Para qué sirve el `ctx` que devuelve `errgroup.WithContext`?","correcta":0,"bien":"Pásaselo a cada tarea y pararán pronto.","mal":"¿Cómo se enteran las demás de que ya no hace falta seguir?"}
+  - {"tipo":"laboratorio","id":"mio","enunciado":"Hazlo tú con la librería estándar: `todas` ejecuta las tareas a la vez y devuelve el **primer** error.","inicio":"patrones-de-concurrencia/errgroup/mio_inicio","solucion":"patrones-de-concurrencia/errgroup/mio_solucion","exige":[{"patron":"wg\\.Wait\\(\\)","mensaje":"Espera a todas con `wg.Wait()`."},{"patron":"sync\\.Once|sync\\.Mutex","mensaje":"Protege `primero` con `sync.Once` o un `Mutex`."}],"bien":"Así, más o menos, es `errgroup` por dentro.","mal":"`una.Do(func() { primero = err })`, y `wg.Wait()` antes de devolver."}
+---
+## Míralo
+
+<Arbol titulo="Una falla y las demás paran" pasos={[{t:"Tres descargas en el mismo grupo.",n:"grupo; foto<grupo*; video<grupo*; texto<grupo*"},{t:"Una falla.",n:"grupo; foto<grupo*; video|sin red<grupo!; texto<grupo*"},{t:"El `ctx` del grupo se cancela: las otras dejan de trabajar.",n:"grupo; foto<grupo~; video|sin red<grupo!; texto<grupo~"},{t:"`Wait` espera a que todas acaben y devuelve ese error.",n:"grupo|Wait: sin red!; foto<grupo~; video<grupo!; texto<grupo~"}]} />
+
+## La idea
+
+`errgroup` es del equipo de Go, pero se instala aparte: `go get golang.org/x/sync`.
+
+<Ejemplo archivo="patrones-de-concurrencia/errgroup/descargas" />
+
+## Con un tope
+
+`SetLimit` convierte el grupo en un equipo de trabajadores, sin escribir canales:
+
+<Ejemplo archivo="patrones-de-concurrencia/errgroup/limite" />
+
+<Compara lados={[{n:"sync.WaitGroup",c:"wg.Go(func() { … })\nwg.Wait()",t:"Si nada puede fallar."},{n:"errgroup.Group",c:"g.Go(func() error { … })\nerr := g.Wait()",t:"Si puede fallar, o quieres un tope."}]} />
+
+<Ojo>
+El `ctx` del grupo queda **cancelado** al terminar `Wait`, también si todo fue bien. No lo uses para lo que viene después.
+</Ojo>
+
+## En resumen
+
+- `g.Go` acepta funciones que devuelven error.
+- `g.Wait` espera a todas y da el **primero**.
+- `SetLimit` pone un tope sin canales.

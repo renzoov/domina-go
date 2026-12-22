@@ -1,0 +1,988 @@
+@@@ argumentos-y-flag | 6
+P: Quieres ejecutar `saludar -veces 3 Ana`. ¿Cómo lee tu programa el 3 y el nombre?
+R: os.Args trae todo como texto. El paquete flag convierte, da valores por defecto y escribe la ayuda.
+E predice resto
+~~~
+func main() {
+	fs := flag.NewFlagSet("saludar", flag.ContinueOnError)
+	veces := fs.Int("veces", 1, "cuántas veces")
+	fs.Parse([]string{"-veces", "3", "Ana", "Beto"})
+	fmt.Println(*veces, fs.Args())
+}
+~~~
++ Las opciones primero; lo que sobra queda en `Args`.
+! ¿Qué palabras no pertenecen a ninguna opción?
+E opciones asterisco
+? ¿Por qué se escribe `*veces` y no `veces`?
+* `flag.Int` devuelve un puntero, que se rellena en `Parse`
+- Porque es obligatorio
+- Para multiplicar
++ El valor no se conoce hasta leer los argumentos.
+! ¿Qué devuelve `flag.Int`?
+E detective parse
+? Da igual lo que escribas: siempre sale 8080. Toca la línea que está fuera de sitio.
+~~~
+func main() {
+	fs := flag.NewFlagSet("servidor", flag.ContinueOnError)
+	puerto := fs.Int("puerto", 8080, "dónde escucha")
+	fmt.Println("puerto", *puerto) //!
+	fs.Parse([]string{"-puerto", "9000"})
+}
+~~~
++ Lee el valor **antes** de `Parse`.
+! ¿En qué momento se rellena `puerto`?
+E laboratorio repite
+? Completa `ejecutar`: acepta `-veces` y `-grito`, y saluda a cada nombre.
+~~~
+func ejecutar(args []string, w io.Writer) error {
+	fs := flag.NewFlagSet("saludar", flag.ContinueOnError)
+	veces := fs.Int("veces", 1, "cuántas veces")
+	// Añade la opción booleana «grito»
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	for _, nombre := range fs.Args() {
+		_ = nombre
+		_ = veces
+	}
+	return nil
+}
+
+func main() {
+	ejecutar([]string{"-veces", "2", "Ana"}, os.Stdout)
+	ejecutar([]string{"-grito", "Beto"}, os.Stdout)
+}
+~~~
+~~~
+func ejecutar(args []string, w io.Writer) error {
+	fs := flag.NewFlagSet("saludar", flag.ContinueOnError)
+	veces := fs.Int("veces", 1, "cuántas veces")
+	grito := fs.Bool("grito", false, "en mayúsculas")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	for _, nombre := range fs.Args() {
+		texto := "Hola, " + nombre
+		if *grito {
+			texto = strings.ToUpper(texto)
+		}
+		for range *veces {
+			fmt.Fprintln(w, texto)
+		}
+	}
+	return nil
+}
+
+func main() {
+	ejecutar([]string{"-veces", "2", "Ana"}, os.Stdout)
+	ejecutar([]string{"-grito", "Beto"}, os.Stdout)
+}
+~~~
+= \.Bool\( => Crea la opción con `fs.Bool`.
++ Recibe los argumentos y dónde escribir: se puede probar sin terminal.
+! `grito := fs.Bool("grito", false, "…")`. Con mayúsculas: «HOLA, BETO».
+---
+## Míralo
+
+<Memoria titulo="saludar -veces 3 Ana" pasos={[{t:"La terminal parte la línea por espacios. Todo son **textos**.",f:[{n:"os.Args",c:["saludar","-veces","3","Ana"]}]},{t:"`flag` reconoce `-veces` y convierte su valor a número.",f:[{n:"os.Args",c:["saludar","-veces","3","Ana"],on:[1,2]},{n:"*veces",c:[3],on:[0]}],l:[["0.2","1.0"]]},{t:"Lo que no es una opción queda en `flag.Args()`.",f:[{n:"os.Args",c:["saludar","-veces","3","Ana"],on:[3]},{n:"*veces",c:[3]},{n:"Args()",c:["Ana"],on:[0]}],l:[["0.3","2.0"]]}]} />
+
+## La idea
+
+~~~ archivo main.go
+func main() {
+	veces := flag.Int("veces", 1, "cuántas veces saluda")
+	flag.Parse()
+	for range *veces {
+		fmt.Println("Hola,", flag.Arg(0))
+	}
+}
+~~~
+
+~~~ consola
+$ go run . -veces 2 Ana
+Hola, Ana
+Hola, Ana
+$ go run . -h
+Usage of saludar:
+  -veces int
+    	cuántas veces saluda (default 1)
+~~~
+
+La ayuda se escribe sola con tus textos.
+
+<Tarjetas datos={[["Número","flag.Int","`-veces 3`"],["Sí o no","flag.Bool","`-grito`"],["Tiempo","flag.Duration","`-espera 2s`"],["Texto","flag.String","`-salida a.txt`"]]} />
+
+## Una función que se puede probar
+
+Un `FlagSet` propio recibe los argumentos que tú le des:
+
+~~~ go propio
+func ejecutar(args []string) error {
+	fs := flag.NewFlagSet("esperar", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	d := fs.Duration("espera", time.Second, "cuánto espera")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	fmt.Println("esperaría", *d)
+	return nil
+}
+
+func main() {
+	fmt.Println(ejecutar([]string{"-espera", "250ms"}))
+	fmt.Println(ejecutar([]string{"-espera", "mucho"}))
+}
+~~~
+
+<Ojo>
+Las opciones van **antes** que los nombres. En `saludar Ana -veces 3`, `flag` se detiene en «Ana» y no mira el resto.
+</Ojo>
+
+## En resumen
+
+- `flag` convierte, pone valores por defecto y escribe la ayuda.
+- Llama a `Parse` antes de leer los valores.
+- `flag.Args()` son los nombres sueltos.
+@@@ entrada-salida-y-codigos-de-salida | 6
+P: Tu programa falla dentro de un script y el script sigue como si nada. ¿Cómo le avisas?
+R: Con el código de salida: 0 si fue bien y otro número si falló. Los errores se escriben en stderr.
+E opciones donde
+? ¿Dónde se escriben los mensajes de error?
+* En `os.Stderr`
+- En `os.Stdout`
+- En un archivo oculto
++ Así no ensucian el resultado que otro programa va a leer.
+! Si alguien guarda tu salida en un archivo, ¿quiere ver ahí los errores?
+E predice defer
+~~~
+func ejecutar() int {
+	defer fmt.Println("cerrando")
+	fmt.Println("trabajando")
+	return 0
+}
+
+func main() {
+	os.Exit(ejecutar())
+}
+~~~
++ El `defer` vive en `ejecutar`, así que se cumple antes de salir.
+! `os.Exit` no ejecuta los `defer` de **su** función. ¿Dónde está este?
+E opciones cero
+? Un programa termina con código 3. ¿Qué entiende el sistema?
+* Que falló
+- Que fue bien tres veces
+- Nada
++ Solo el 0 es «bien».
+! ¿Qué número significa que todo fue bien?
+E laboratorio mayusculas
+? Completa `ejecutar`: pasa a mayúsculas cada línea de `entrada`. Si no hay ninguna, avisa por `errores` y devuelve 1.
+~~~
+func ejecutar(entrada io.Reader, salida, errores io.Writer) int {
+	s := bufio.NewScanner(entrada)
+	lineas := 0
+	for s.Scan() {
+		lineas++
+	}
+	return 0
+}
+
+func main() {
+	fmt.Println(ejecutar(strings.NewReader("hola\nadiós\n"), os.Stdout, os.Stdout))
+	fmt.Println(ejecutar(strings.NewReader(""), os.Stdout, os.Stdout))
+}
+~~~
+~~~
+func ejecutar(entrada io.Reader, salida, errores io.Writer) int {
+	s := bufio.NewScanner(entrada)
+	lineas := 0
+	for s.Scan() {
+		lineas++
+		fmt.Fprintln(salida, strings.ToUpper(s.Text()))
+	}
+	if lineas == 0 {
+		fmt.Fprintln(errores, "error: no hay nada que leer")
+		return 1
+	}
+	return 0
+}
+
+func main() {
+	fmt.Println(ejecutar(strings.NewReader("hola\nadiós\n"), os.Stdout, os.Stdout))
+	fmt.Println(ejecutar(strings.NewReader(""), os.Stdout, os.Stdout))
+}
+~~~
+= Fprintln\(\s*errores => Escribe el aviso en `errores`.
++ Tres tuberías y un número: así hablan los programas de terminal.
+! El aviso exacto es «error: no hay nada que leer».
+---
+## Míralo
+
+Los programas se encadenan: la **salida** de uno es la **entrada** del siguiente.
+
+<Flujo etapas={[["cat ventas.txt","Escribe en stdout"],["filtrar","Lee stdin, escribe stdout"],["sort","Lee stdin"]]} />
+
+## La idea
+
+Todo programa nace con tres canales:
+
+<Tarjetas datos={[["Entrada","os.Stdin","El teclado u otro programa"],["Salida","os.Stdout","El resultado"],["Errores","os.Stderr","Los avisos"]]} />
+
+~~~ archivo main.go
+func main() {
+	if err := ejecutar(os.Args[1:], os.Stdin, os.Stdout); err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		os.Exit(1)
+	}
+}
+~~~
+
+`main` queda pequeña: llama, muestra el error y pone el **código de salida**. Lo demás está en una función normal, que se puede probar.
+
+~~~ consola
+$ go run . datos.txt > resultado.txt
+error: open datos.txt: no such file or directory
+$ echo $?
+1
+~~~
+
+El error se ve en pantalla aunque la salida vaya a un archivo.
+
+## Qué códigos usar
+
+<Compara lados={[{n:"0",c:"os.Exit(0)",t:"Todo bien. Es lo que pasa si `main` termina."},{n:"1",c:"os.Exit(1)",t:"Algo falló."},{n:"2",c:"os.Exit(2)",t:"Se usó mal: opciones equivocadas."}]} />
+
+<Ojo>
+`os.Exit` corta **en seco**: no ejecuta los `defer` pendientes. Úsalo solo en `main`, al final.
+</Ojo>
+
+~~~ go corte falla
+func main() {
+	defer fmt.Println("esto no se verá")
+	fmt.Println("salgo")
+	os.Exit(3)
+}
+~~~
+
+## En resumen
+
+- Resultado a `Stdout`, avisos a `Stderr`.
+- 0 es «bien»; cualquier otro, «mal».
+- `os.Exit` solo en `main`.
+@@@ configuracion-y-variables-de-entorno | 5
+P: La clave de la base de datos no puede ir en el código. ¿Dónde la pones?
+R: En variables de entorno. El programa las lee al arrancar, comprueba que estén y las guarda en un struct.
+E predice vacia
+~~~
+func main() {
+	os.Setenv("PUERTO", "")
+	v, ok := os.LookupEnv("PUERTO")
+	_, otra := os.LookupEnv("NO_EXISTE_ESTA")
+	fmt.Printf("%q %t %t\n", v, ok, otra)
+}
+~~~
++ `LookupEnv` distingue «vacía» de «no existe».
+! `PUERTO` existe, aunque no tenga nada dentro.
+E opciones cuando
+? Falta una variable obligatoria. ¿Cuándo debe fallar el programa?
+* Al arrancar
+- La primera vez que la necesite
+- Nunca: que use otra
++ Mejor un fallo claro al empezar que uno raro a las 3 de la mañana.
+! ¿Cuándo prefieres enterarte?
+E laboratorio carga
+? Completa `cargar`: `PUERTO` es 8080 si falta, y `CLAVE` es obligatoria.
+~~~
+type Config struct {
+	Puerto int
+	Clave  string
+}
+
+func cargar(leer func(string) string) (Config, error) {
+	c := Config{Puerto: 8080}
+	// Si leer("PUERTO") trae algo, conviértelo a número.
+	// Si leer("CLAVE") está vacía: errors.New("falta CLAVE")
+	return c, nil
+}
+
+func main() {
+	entorno := map[string]string{"CLAVE": "x1", "PUERTO": "9000"}
+	fmt.Println(cargar(func(k string) string { return entorno[k] }))
+	fmt.Println(cargar(func(string) string { return "" }))
+}
+~~~
+~~~
+type Config struct {
+	Puerto int
+	Clave  string
+}
+
+func cargar(leer func(string) string) (Config, error) {
+	c := Config{Puerto: 8080}
+	if v := leer("PUERTO"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil {
+			return Config{}, fmt.Errorf("PUERTO: %w", err)
+		}
+		c.Puerto = n
+	}
+	c.Clave = leer("CLAVE")
+	if c.Clave == "" {
+		return Config{}, errors.New("falta CLAVE")
+	}
+	return c, nil
+}
+
+func main() {
+	entorno := map[string]string{"CLAVE": "x1", "PUERTO": "9000"}
+	fmt.Println(cargar(func(k string) string { return entorno[k] }))
+	fmt.Println(cargar(func(string) string { return "" }))
+}
+~~~
+= Atoi\( => El puerto llega como texto: usa `strconv.Atoi`.
++ En el programa real le pasas `os.Getenv`; en las pruebas, un mapa.
+! Con error, devuelve `Config{}` vacío.
+---
+## Míralo
+
+<Camino variable="PUERTO llega por" valores={["-puerto 9000","PUERTO=8081","config.json","nada"]} ramas={[["Opción de la orden","Gana siempre: la escribiste ahora",[0]],["Variable de entorno","Lo propio de cada servidor",[1]],["Archivo","Lo común de la aplicación",[2]],["Valor por defecto","8080",[3]]]} />
+
+## La idea
+
+~~~ go entorno
+type Config struct {
+	Puerto string
+	Datos  string
+}
+
+func cargar() (Config, error) {
+	c := Config{
+		Puerto: cmp.Or(os.Getenv("PUERTO"), "8080"),
+		Datos:  os.Getenv("BASE_DE_DATOS"),
+	}
+	if c.Datos == "" {
+		return Config{}, errors.New("falta BASE_DE_DATOS")
+	}
+	return c, nil
+}
+
+func main() {
+	os.Setenv("BASE_DE_DATOS", "tienda.db")
+	fmt.Println(cargar())
+}
+~~~
+
+`cmp.Or` devuelve el **primer** valor que no esté vacío: justo lo que pide un valor por defecto.
+
+<Flujo etapas={[["Leer","Una vez, al arrancar"],["Comprobar","¿Falta algo?"],["Struct","Se pasa a quien lo use"]]} />
+
+## Cómo se ponen
+
+<Compara lados={[{n:"Linux y macOS",c:"PUERTO=9000 ./tienda",t:"Solo para esa ejecución."},{n:"PowerShell",c:"$env:PUERTO=\"9000\"; ./tienda",t:"Hasta cerrar la ventana."}]} />
+
+<Ojo>
+No subas a git un archivo `.env` con claves. Ponlo en `.gitignore` y comparte uno de ejemplo, sin valores.
+</Ojo>
+
+<Ojo>
+No leas `os.Getenv` por todo el código. Hazlo en **un** sitio y pasa el resultado: sabrás de qué depende tu programa.
+</Ojo>
+
+## En resumen
+
+- Secretos y datos del servidor: **variables de entorno**.
+- Un struct `Config`, cargado y comprobado al inicio.
+- `cmp.Or` pone los valores por defecto.
+@@@ cobra-y-subcomandos | 6
+P: `git commit`, `git push`, `git log`… ¿Cómo se hace un programa con órdenes dentro?
+R: Cada subcomando es una función con sus propias opciones. Cobra las organiza y escribe la ayuda.
+E opciones run
+? ¿Por qué conviene `RunE` en vez de `Run` en Cobra?
+* Porque puede devolver un error
+- Porque es más rápido
+- Porque acepta más argumentos
++ La `E` es de *error*.
+! ¿Qué significa esa `E`?
+E opciones args
+? ¿Qué hace `Args: cobra.ExactArgs(1)`?
+* Rechaza la orden si no recibe exactamente un argumento
+- Lee solo el primero
+- Repite la orden una vez
++ Y muestra cómo se usa.
+! Es una comprobación previa.
+E laboratorio sin
+? Sin librerías: completa `ejecutar` para que elija la orden según el primer argumento.
+~~~
+func ejecutar(args []string) error {
+	ordenes := map[string]func([]string) error{
+		"agregar": func(a []string) error { fmt.Println("agrego", a); return nil },
+		"listar":  func(a []string) error { fmt.Println("listo todo"); return nil },
+	}
+	// Sin argumentos: errors.New("falta la orden")
+	// Desconocida: fmt.Errorf("no conozco %q", …)
+	_ = ordenes
+	return nil
+}
+
+func main() {
+	fmt.Println(ejecutar([]string{"agregar", "pan", "té"}))
+	fmt.Println(ejecutar([]string{"borrar"}))
+	fmt.Println(ejecutar(nil))
+}
+~~~
+~~~
+func ejecutar(args []string) error {
+	ordenes := map[string]func([]string) error{
+		"agregar": func(a []string) error { fmt.Println("agrego", a); return nil },
+		"listar":  func(a []string) error { fmt.Println("listo todo"); return nil },
+	}
+	if len(args) == 0 {
+		return errors.New("falta la orden")
+	}
+	orden, ok := ordenes[args[0]]
+	if !ok {
+		return fmt.Errorf("no conozco %q", args[0])
+	}
+	return orden(args[1:])
+}
+
+func main() {
+	fmt.Println(ejecutar([]string{"agregar", "pan", "té"}))
+	fmt.Println(ejecutar([]string{"borrar"}))
+	fmt.Println(ejecutar(nil))
+}
+~~~
+= args\[1:\] => A la orden le llega el resto: `args[1:]`.
++ Para dos o tres órdenes, no hace falta más.
+! Primero `len(args) == 0`, luego busca en el mapa con `ok`.
+---
+## Míralo
+
+<Arbol titulo="tareas: un árbol de órdenes" pasos={[{t:"La raíz es el programa.",n:"tareas*; agregar<tareas; listar<tareas; exportar<tareas; csv<exportar; json<exportar"},{t:"`tareas agregar «pan»` baja por una rama.",n:"tareas*; agregar<tareas*; listar<tareas; exportar<tareas; csv<exportar; json<exportar"},{t:"Una orden puede tener otras dentro: `tareas exportar csv`.",n:"tareas*; agregar<tareas; listar<tareas; exportar<tareas*; csv<exportar*; json<exportar"}]} />
+
+## La idea
+
+**Cobra** es la librería que usan Kubernetes, Hugo y la herramienta de GitHub. Cada orden es un `*cobra.Command`:
+
+~~~ go tareas
+func nueva() *cobra.Command {
+	raiz := &cobra.Command{Use: "tareas", Short: "Apunta lo que tienes que hacer"}
+
+	var urgente bool
+	agregar := &cobra.Command{
+		Use:   "agregar TEXTO",
+		Short: "Añade una tarea",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			fmt.Fprintln(cmd.OutOrStdout(), "agregada:", args[0], "urgente:", urgente)
+			return nil
+		},
+	}
+	agregar.Flags().BoolVarP(&urgente, "urgente", "u", false, "va primero")
+	raiz.AddCommand(agregar)
+	return raiz
+}
+
+func main() {
+	raiz := nueva()
+	raiz.SetArgs([]string{"agregar", "comprar pan", "--urgente"}) // en la vida real, sobra
+	raiz.SetOut(os.Stdout)
+	if err := raiz.Execute(); err != nil {
+		os.Exit(1)
+	}
+}
+~~~
+
+`SetArgs` finge lo que escribirías en la terminal. Es lo mismo que se hace en las **pruebas**.
+
+## La ayuda sale gratis
+
+~~~ go ayuda
+func main() {
+	raiz := &cobra.Command{Use: "tareas", Short: "Apunta lo que tienes que hacer"}
+	raiz.CompletionOptions.DisableDefaultCmd = true
+	raiz.AddCommand(
+		&cobra.Command{Use: "agregar", Short: "Añade una tarea", Run: func(*cobra.Command, []string) {}},
+		&cobra.Command{Use: "listar", Short: "Muestra las pendientes", Run: func(*cobra.Command, []string) {}},
+	)
+	raiz.SetArgs([]string{"--help"})
+	raiz.SetOut(os.Stdout)
+	raiz.Execute()
+}
+~~~
+
+<Tarjetas datos={[["Opciones largas","--urgente","Y cortas: `-u`"],["Autocompletar","completion","Con la tecla Tab"],["Sugerencias","did you mean","Si escribes mal la orden"]]} />
+
+<Ojo>
+Para un programa con una sola orden, `flag` basta. Cobra compensa a partir de **varias**.
+</Ojo>
+
+## En resumen
+
+- Un subcomando es una función con sus opciones.
+- Cobra: `Use`, `Args`, `RunE` y `AddCommand`.
+- Se prueba con `SetArgs` y `SetOut`.
+@@@ ejecutar-otros-programas | 5
+P: Tu programa necesita saber la versión de git instalada. ¿Cómo se lo pregunta?
+R: os/exec lanza otro programa, le pasa argumentos y recoge su salida, con un límite de tiempo.
+E opciones comando
+? ¿Cómo ejecutas `git log --oneline`?
+* `exec.Command("git", "log", "--oneline")`
+- `exec.Command("git log --oneline")`
+- `exec.Command("git", "log --oneline")`
++ Cada argumento por separado.
+! El segundo buscaría un programa llamado «git log --oneline».
+E opciones seguro
+? El nombre del archivo lo escribe un usuario. ¿Qué forma es segura?
+* `exec.Command("convert", "--", nombre)`
+- `exec.Command("sh", "-c", "convert "+nombre)`
+- Ninguna de las dos se puede escribir
++ Sin pasar por `sh`, un `; rm -rf` es solo un nombre raro. `--` evita que parezca una opción.
+! ¿En cuál se mezcla el texto ajeno con una orden de terminal?
+E ordena lanza
+? Ordena cómo se ejecuta un programa sin sustos.
+1. Crear un `context` con tiempo límite
+2. `cmd := exec.CommandContext(ctx, "git", "status")`
+3. `salida, err := cmd.Output()`
+4. Revisar `err`
++ Un programa ajeno puede quedarse colgado: siempre con límite.
+! El límite va antes que el comando.
+---
+## Míralo
+
+<Charla entre={["Tu programa","git"]} pasos={[{t:"Tu programa lanza otro y le pasa **argumentos**.",m:"0>1 git --version"},{t:"El otro trabaja por su cuenta.",m:"1: busca"},{t:"Escribe en su salida, que tú recoges.",m:"1>0 git version 2.x"},{t:"Y termina con un **código**. Si no es 0, Go te da un error.",m:"1>0 código 0"}]} />
+
+## La idea
+
+~~~ go version
+func main() {
+	ctx, cancelar := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancelar()
+
+	salida, err := exec.CommandContext(ctx, "go", "env", "GOVERSION").Output()
+	if err != nil {
+		fmt.Println("no se pudo:", err)
+		return
+	}
+	fmt.Println(strings.HasPrefix(string(salida), "go1."))
+}
+~~~
+
+<Tarjetas datos={[["Solo esperar","Run","Mira si fue bien"],["Recoger","Output","Lo que escribió"],["Con errores","CombinedOutput","También sus avisos"]]} />
+
+## ¿No está, o falló?
+
+~~~ go falla
+func main() {
+	_, err := exec.LookPath("programa-que-no-existe")
+	fmt.Println("¿no está?", errors.Is(err, exec.ErrNotFound))
+
+	err = exec.Command("go", "orden-inventada").Run()
+	if e, ok := errors.AsType[*exec.ExitError](err); ok {
+		fmt.Println("terminó con código", e.ExitCode())
+	}
+}
+~~~
+
+## Darle datos
+
+Su entrada es un `io.Reader`; su salida, un `io.Writer`. Se enchufa como todo en Go:
+
+~~~ archivo main.go
+cmd := exec.Command("sort")
+cmd.Stdin = strings.NewReader("té\npan\n")
+cmd.Stdout = os.Stdout
+err := cmd.Run()
+~~~
+
+<Ojo>
+`exec.Command` **no** usa una terminal: `*.txt`, `|` y `>` no significan nada. Haz ese trabajo en Go, que además funciona igual en Windows.
+</Ojo>
+
+## En resumen
+
+- Programa y argumentos, **por separado**.
+- `CommandContext` para que no se cuelgue.
+- `*exec.ExitError` trae el código de salida.
+@@@ senales | 5
+P: Pulsas Ctrl+C mientras tu programa guarda un archivo. ¿Queda a medias?
+R: signal.NotifyContext convierte Ctrl+C en un aviso: dejas de aceptar trabajo, terminas lo que hay y sales.
+E opciones por
+? ¿Qué pasa con Ctrl+C si tu programa no hace nada especial?
+* Se corta al instante, sin ejecutar los `defer`
+- Termina la función actual
+- Pregunta si estás seguro
++ Por eso hay que pedir el aviso.
+! Sin preparación, ¿quién decide?
+E ordena cierra
+? Ordena un cierre elegante.
+1. Llega la señal
+2. Dejar de aceptar trabajo nuevo
+3. Terminar lo empezado, con un límite de tiempo
+4. Cerrar archivos y conexiones
+5. Salir
++ Si algo no acaba, el límite evita esperar para siempre.
+! Primero se deja de aceptar.
+E opciones servidor
+? Kubernetes o Docker van a parar tu programa. ¿Qué señal mandan primero?
+* `SIGTERM`, y unos segundos después lo matan
+- Ctrl+C
+- Ninguna
++ Tienes esos segundos para cerrar bien.
+! Es la petición amable de terminar.
+---
+## Míralo
+
+~~~ carriles cierre | main, trabajo
+func trabajo(ctx context.Context, listo chan<- bool) {
+	<-ctx.Done() //#d
+	fmt.Println("guardo lo que falta") //#g
+	listo <- true //#l
+}
+
+func main() {
+	ctx, avisar := context.WithCancel(context.Background()) //#c
+	listo := make(chan bool)
+	go trabajo(ctx, listo) //#t
+	avisar() //#a
+	<-listo //#w
+	fmt.Println("adiós") //#z
+}
+::
+c,- | `main` prepara un aviso de cierre. | corre; no
+t,d | El trabajo corre y espera el aviso. | corre; espera
+a,d | Llega el aviso (aquí lo damos a mano). | corre; corre | 0>1 cierra
+w,g | `main` **espera** a que termine de guardar. | espera; corre
+w,l | El trabajo dice que ya está. | corre; corre | 1>0 listo
+z,- | Ahora sí: salir. | corre; fin
+~~~
+
+## La idea
+
+`signal.NotifyContext` da un `context` que se cancela al llegar la señal:
+
+~~~ go real compila
+func main() {
+	ctx, parar := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer parar()
+
+	reloj := time.NewTicker(time.Second)
+	defer reloj.Stop()
+	for {
+		select {
+		case <-reloj.C:
+			fmt.Println("trabajando…")
+		case <-ctx.Done():
+			fmt.Println("cerrando con calma")
+			return
+		}
+	}
+}
+~~~
+
+<Tarjetas datos={[["Ctrl+C","os.Interrupt","Una persona"],["Parada amable","SIGTERM","Docker, Kubernetes, systemd"],["Parada en seco","SIGKILL","No se puede capturar"]]} />
+
+## Con un límite
+
+Si guardar se cuelga, no puedes esperar siempre:
+
+~~~ go limite
+func cerrar(guardar func()) string {
+	hecho := make(chan struct{})
+	go func() { guardar(); close(hecho) }()
+	select {
+	case <-hecho:
+		return "guardado"
+	case <-time.After(100 * time.Millisecond):
+		return "no dio tiempo"
+	}
+}
+
+func main() {
+	fmt.Println(cerrar(func() {}))
+	fmt.Println(cerrar(func() { time.Sleep(time.Minute) }))
+}
+~~~
+
+<Ojo>
+Llama a `parar()` en cuanto empieces a cerrar. Así un **segundo** Ctrl+C corta de verdad, si la persona no quiere esperar.
+</Ojo>
+
+## En resumen
+
+- `signal.NotifyContext` cambia la señal por un `ctx.Done()`.
+- Deja de aceptar, termina, cierra y sal.
+- Todo con un **límite de tiempo**.
+@@@ interfaces-de-terminal-con-bubble-tea | 6
+P: ¿Cómo se hace un menú con flechas dentro de la terminal?
+R: Bubble Tea separa tres cosas: el estado, cómo cambia con cada tecla y cómo se ve.
+E ordena ciclo
+? Pulsas una flecha. ¿Qué ocurre, en orden?
+1. Bubble Tea recibe la tecla
+2. Llama a `Update` con ese mensaje
+3. `Update` devuelve el estado nuevo
+4. Llama a `View` y dibuja
++ Siempre la misma vuelta, para cualquier evento.
+! Primero cambia el estado y después se dibuja.
+E opciones view
+? ¿Qué debe hacer `View`?
+* Solo convertir el estado en texto
+- Cambiar el estado
+- Leer el teclado
++ Con el mismo estado, siempre el mismo dibujo.
+! Es una función que solo mira.
+E laboratorio modelo
+? Escribe el corazón de un menú: `actualizar` mueve el cursor sin salirse de la lista.
+~~~
+type Menu struct {
+	Cursor   int
+	Opciones []string
+}
+
+func actualizar(m Menu, tecla string) Menu {
+	switch tecla {
+	case "up":
+	case "down":
+	}
+	return m
+}
+
+func main() {
+	m := Menu{Opciones: []string{"pan", "té", "café"}}
+	for _, t := range []string{"up", "down", "down", "down", "up"} {
+		m = actualizar(m, t)
+		fmt.Print(m.Opciones[m.Cursor], " ")
+	}
+}
+~~~
+~~~
+type Menu struct {
+	Cursor   int
+	Opciones []string
+}
+
+func actualizar(m Menu, tecla string) Menu {
+	switch tecla {
+	case "up":
+		m.Cursor = max(m.Cursor-1, 0)
+	case "down":
+		m.Cursor = min(m.Cursor+1, len(m.Opciones)-1)
+	}
+	return m
+}
+
+func main() {
+	m := Menu{Opciones: []string{"pan", "té", "café"}}
+	for _, t := range []string{"up", "down", "down", "down", "up"} {
+		m = actualizar(m, t)
+		fmt.Print(m.Opciones[m.Cursor], " ")
+	}
+}
+~~~
++ Recibe un estado y devuelve otro. Se prueba sin abrir una terminal.
+! `max(m.Cursor-1, 0)` y `min(m.Cursor+1, len(m.Opciones)-1)`.
+---
+## Míralo
+
+<Flujo etapas={[["Mensaje","Tecla, reloj, datos"],["Update","Estado nuevo"],["View","Estado a texto"],["Pantalla","Y a esperar otro mensaje"]]} />
+
+## La idea
+
+Un programa de Bubble Tea es un tipo con **tres métodos**. Aquí le damos las teclas a mano para ver el resultado:
+
+~~~ go menu
+type menu struct {
+	cursor   int
+	opciones []string
+}
+
+func (m menu) Init() tea.Cmd { return nil }
+
+func (m menu) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if t, ok := msg.(tea.KeyPressMsg); ok {
+		switch t.String() {
+		case "up":
+			m.cursor = max(m.cursor-1, 0)
+		case "down":
+			m.cursor = min(m.cursor+1, len(m.opciones)-1)
+		case "q":
+			return m, tea.Quit
+		}
+	}
+	return m, nil
+}
+
+func (m menu) View() tea.View {
+	var b strings.Builder
+	for i, o := range m.opciones {
+		marca := "  "
+		if i == m.cursor {
+			marca = "> "
+		}
+		b.WriteString(marca + o + "\n")
+	}
+	return tea.NewView(b.String())
+}
+
+func main() {
+	var m tea.Model = menu{opciones: []string{"pan", "té", "café"}}
+	m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+	fmt.Print(m.View().Content)
+}
+~~~
+
+En tu programa real, `main` solo lo pone en marcha:
+
+~~~ archivo main.go
+func main() {
+	if _, err := tea.NewProgram(menu{opciones: lista}).Run(); err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		os.Exit(1)
+	}
+}
+~~~
+
+## Trabajo lento: `Cmd`
+
+`Update` tiene que volver enseguida, o la pantalla se congela. Lo lento se devuelve como un `tea.Cmd`: Bubble Tea lo ejecuta aparte y te trae el resultado como **otro mensaje**.
+
+<Tarjetas datos={[["Colores y cajas","lipgloss","Bordes, márgenes y color"],["Piezas hechas","bubbles","Listas, tablas, campos"],["Formularios","huh","Preguntas ya montadas"]]} />
+
+<Ojo>
+Comprueba si la salida es una terminal. En un script o en un servidor no hay quien pulse teclas: ofrece también opciones normales con `flag`.
+</Ojo>
+
+<Fuentes de={[["Bubble Tea","https://github.com/charmbracelet/bubbletea"]]} />
+
+## En resumen
+
+- **Estado**, `Update` y `View`: nada más.
+- `View` solo dibuja; nunca cambia nada.
+- Lo lento va en un `Cmd`.
+@@@ reto | 14
+P: Un programa de terminal completo: órdenes, opciones, entrada, salida y códigos. ¿Lo montas?
+R: Reto de la sección: una herramienta que filtra líneas, con opciones, errores y código de salida.
+A argumentos-y-flag
+? ¿Qué hay que llamar antes de leer una opción?
+* `Parse`
+- `Args`
+- `Exit`
++ Hasta entonces vale su valor por defecto.
+A entrada-salida-y-codigos-de-salida
+? ¿Qué código dice «todo bien»?
+* 0
+- 1
+- 200
++ Cualquier otro es un fallo.
+A configuracion-y-variables-de-entorno
+? ¿Dónde pones una contraseña?
+* En una variable de entorno
+- En una constante
+- En el README
++ Fuera del código y fuera de git.
+A senales
+? ¿Qué da `signal.NotifyContext`?
+* Un `context` que se cancela con la señal
+- Un archivo
+- Un código de salida
++ Escuchas `ctx.Done()`.
+E predice conjunto
+~~~
+func main() {
+	fs := flag.NewFlagSet("x", flag.ContinueOnError)
+	n := fs.Int("n", 5, "")
+	v := fs.Bool("v", false, "")
+	fs.Parse([]string{"-v", "a.txt", "-n", "9"})
+	fmt.Println(*n, *v, fs.NArg())
+}
+~~~
++ Al llegar a `a.txt`, `flag` deja de buscar opciones.
+! ¿Qué pasa con lo que va después del primer nombre?
+E opciones exec
+? ¿Cuál lanza bien `git commit -m "hola mundo"`?
+* `exec.Command("git", "commit", "-m", "hola mundo")`
+- `exec.Command("git commit -m hola mundo")`
+- `exec.Command("git", "commit -m", "hola", "mundo")`
++ Las comillas eran para la terminal, y aquí no hay.
+! Un trozo por argumento.
+E laboratorio grep
+? Completa `ejecutar`, un pequeño `grep`: `-i` ignora mayúsculas y `-n` numera. Devuelve 0 si encuentra, 1 si no, y 2 si falta el texto.
+~~~
+func ejecutar(args []string, entrada io.Reader, salida io.Writer) int {
+	fs := flag.NewFlagSet("buscar", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	ignora := fs.Bool("i", false, "ignora mayúsculas")
+	numera := fs.Bool("n", false, "numera las líneas")
+	if err := fs.Parse(args); err != nil || fs.NArg() != 1 {
+		return 2
+	}
+	busca := fs.Arg(0)
+	encontradas := 0
+	s := bufio.NewScanner(entrada)
+	for i := 1; s.Scan(); i++ {
+		// Compara, respetando -i. Escribe la línea, con «N: » delante si hay -n.
+		_, _, _ = ignora, numera, busca
+	}
+	if encontradas == 0 {
+		return 1
+	}
+	return 0
+}
+
+func main() {
+	texto := "Pan\nté\npan duro\n"
+	fmt.Println(ejecutar([]string{"-i", "-n", "PAN"}, strings.NewReader(texto), os.Stdout))
+	fmt.Println(ejecutar([]string{"pan"}, strings.NewReader(texto), os.Stdout))
+	fmt.Println(ejecutar([]string{"sal"}, strings.NewReader(texto), os.Stdout))
+	fmt.Println(ejecutar(nil, strings.NewReader(texto), os.Stdout))
+}
+~~~
+~~~
+func ejecutar(args []string, entrada io.Reader, salida io.Writer) int {
+	fs := flag.NewFlagSet("buscar", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	ignora := fs.Bool("i", false, "ignora mayúsculas")
+	numera := fs.Bool("n", false, "numera las líneas")
+	if err := fs.Parse(args); err != nil || fs.NArg() != 1 {
+		return 2
+	}
+	busca := fs.Arg(0)
+	if *ignora {
+		busca = strings.ToLower(busca)
+	}
+	encontradas := 0
+	s := bufio.NewScanner(entrada)
+	for i := 1; s.Scan(); i++ {
+		linea := s.Text()
+		if *ignora {
+			linea = strings.ToLower(linea)
+		}
+		if !strings.Contains(linea, busca) {
+			continue
+		}
+		encontradas++
+		if *numera {
+			fmt.Fprintf(salida, "%d: ", i)
+		}
+		fmt.Fprintln(salida, s.Text())
+	}
+	if encontradas == 0 {
+		return 1
+	}
+	return 0
+}
+
+func main() {
+	texto := "Pan\nté\npan duro\n"
+	fmt.Println(ejecutar([]string{"-i", "-n", "PAN"}, strings.NewReader(texto), os.Stdout))
+	fmt.Println(ejecutar([]string{"pan"}, strings.NewReader(texto), os.Stdout))
+	fmt.Println(ejecutar([]string{"sal"}, strings.NewReader(texto), os.Stdout))
+	fmt.Println(ejecutar(nil, strings.NewReader(texto), os.Stdout))
+}
+~~~
+= Fprint => Escribe en `salida` con `fmt.Fprintf` o `Fprintln`.
++ Compara en minúsculas, pero muestra la línea **original**.
+! Con `-i`, pasa a minúsculas los dos lados antes de `strings.Contains`.
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["flag","-i, -n y el texto"],["Scanner","Línea a línea"],["Fprintln","A la salida"],["return","0, 1 o 2"]]} />

@@ -1,0 +1,44 @@
+---
+minutos: 7
+pregunta: "Cinco líneas bastan para saludar. ¿Qué hace cada palabra?"
+resumen: "Todo programa de Go empieza en package main y ejecuta la función main. fmt.Println escribe en pantalla."
+ejercicios:
+  - {"tipo":"opciones","id":"empieza","opciones":["Por la función `main` del paquete `main`","Por la primera línea del archivo","Por la función que esté más arriba"],"enunciado":"¿Por dónde empieza a ejecutarse un programa de Go?","correcta":0,"bien":"No importa dónde esté escrita `main`.","mal":"Mira qué línea se enciende primero."}
+  - {"tipo":"predice","id":"dos-lineas","ejemplo":"antes-de-empezar/tu-primer-programa-palabra-por-palabra/dos_lineas","bien":"Cada `Println` salta de línea, y entre dos valores pone un espacio.","mal":"Son dos líneas, sin comillas.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"ordena","id":"armar","enunciado":"Arma el programa.","bien":"Paquete, importaciones y después las funciones.","mal":"El paquete siempre va primero.","lineas":["package main","import \"fmt\"","func main() {","    fmt.Println(\"Hola\")","}"]}
+  - {"tipo":"laboratorio","id":"dos-saludos","enunciado":"Haz que el programa salude a Ana y, en otra línea, a Luis.","inicio":"antes-de-empezar/tu-primer-programa-palabra-por-palabra/dos_saludos_inicio","solucion":"antes-de-empezar/tu-primer-programa-palabra-por-palabra/dos_saludos_solucion","bien":"Tu primer programa.","mal":"Compara letra por letra con lo que debe imprimir."}
+---
+## Míralo
+
+Avanza y mira qué hace cada línea.
+
+<Traza archivo="antes-de-empezar/tu-primer-programa-palabra-por-palabra/saludo" pasos={[
+  [1, "Este archivo pertenece al paquete `main`: el de los programas que se ejecutan."],
+  [3, "Pide prestado `fmt`, el paquete que da formato y escribe en pantalla."],
+  [5, "Aquí empieza todo. Go busca la función `main` y entra."],
+  [6, "`Println` escribe el texto y salta de línea.", undefined, "Hola, mundo"],
+  [7, "Después sigue la línea de abajo.", undefined, "Ya programo en Go"],
+  [8, "Se acabó `main`, se acabó el programa."],
+]} />
+
+## Palabra por palabra
+
+<Tarjetas datos={[["Un grupo de código","package","`main` es el paquete que se ejecuta"],["Traer otro paquete","import","`fmt` ya viene con Go"],["Una función","func","`main` se llama sola al empezar"]]} />
+
+## La idea
+
+El punto de `fmt.Println` se lee «el `Println` de `fmt`». La **mayúscula** no es adorno: en Go, lo que un paquete ofrece a los demás empieza con mayúscula.
+
+<Ejemplo archivo="antes-de-empezar/tu-primer-programa-palabra-por-palabra/varios" />
+
+<Ojo>
+La llave `{` va en la misma línea que `func main()`. Si la bajas, no compila:
+
+<Ejemplo archivo="antes-de-empezar/tu-primer-programa-palabra-por-palabra/llave.falla" />
+</Ojo>
+
+## En resumen
+
+- Un programa vive en `package main` y empieza en `func main()`.
+- `import` trae otros paquetes.
+- `fmt.Println` escribe y salta de línea.

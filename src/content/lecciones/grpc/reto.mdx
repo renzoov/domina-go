@@ -1,0 +1,17 @@
+---
+minutos: 14
+pregunta: "¿Sabrías escribir y leer un mensaje de Protocol Buffers a mano?"
+resumen: "Reto de la sección: codifica un producto byte a byte y léelo ignorando lo que no conoces."
+autoevaluacion:
+  - {"repasa":"que-es-y-cuando-conviene","opciones":["Entre servicios tuyos","En webs públicas","En hojas de cálculo"],"enunciado":"¿Dónde brilla gRPC?","correcta":0,"bien":"Controlas los dos extremos."}
+  - {"repasa":"errores-tiempos-limite-y-cancelacion","opciones":["`Unavailable`","`InvalidArgument`","`PermissionDenied`"],"enunciado":"¿Qué código se reintenta?","correcta":0,"bien":"Los demás darán lo mismo."}
+  - {"repasa":"un-cliente-y-context-de-punta-a-punta","opciones":["El plazo y la cancelación","Los valores de `WithValue`","Las variables globales"],"enunciado":"¿Qué viaja solo al otro servicio?","correcta":0,"bien":"Los metadatos los pones tú."}
+  - {"repasa":"cambiar-el-contrato-sin-romper-a-nadie-y-probarlo","opciones":["El número de un campo","El nombre de una función","El puerto"],"enunciado":"¿Qué no se reutiliza nunca?","correcta":0,"bien":"`reserved`."}
+ejercicios:
+  - {"tipo":"opciones","id":"etiqueta","opciones":["`0x12`","`0x02`","`0x22`"],"enunciado":"La etiqueta es `número << 3 | tipo`, y un texto es del tipo 2. ¿Cuál es la del campo 2?","correcta":0,"bien":"2 × 8 + 2 = 18, que es `0x12`.","mal":"Calcula 2 × 8 + 2 y pásalo a hexadecimal."}
+  - {"tipo":"ordena","id":"llamada","enunciado":"Ordena lo que ocurre en una llamada.","lineas":["El cliente convierte la pregunta en bytes","Pasa por los interceptores del servidor","Se ejecuta tu función","Vuelve la respuesta, o un código de error"],"titulo":"Ordena los hechos","bien":"Y el plazo corre durante todo el camino.","mal":"¿Qué hay entre la red y tu función?"}
+  - {"tipo":"laboratorio","id":"mensaje","enunciado":"Completa `leer`: recorre los bytes y rellena `Id` (campo 1) y `Nombre` (campo 2). Los campos que no conozcas, sáltalos.","inicio":"grpc/reto/mensaje_inicio","solucion":"grpc/reto/mensaje_solucion","exige":[{"patron":"Uvarint\\(","mensaje":"Lee las etiquetas y los números con `binary.Uvarint`."}],"bien":"Saltó el campo 9 sin conocerlo: así conviven versiones distintas.","mal":"`binary.Uvarint(b)` da el valor y cuántos bytes ocupó. Campo: `etiqueta>>3`; tipo: `etiqueta&7`. Si faltan bytes, el error es `mensaje cortado`."}
+---
+## Lo que vas a usar
+
+<Memoria titulo="El mensaje del reto" pasos={[{t:"Etiqueta y valor, uno detrás de otro.",f:[{n:"campo 1",c:["08","ac","02"],on:[0]},{n:"campo 9",c:["4a","08","…"]},{n:"campo 2",c:["12","03","…"]}]},{t:"El 9 no lo conoces: lee su largo y **sáltalo**.",f:[{n:"campo 1",c:["08","ac","02"]},{n:"campo 9",c:["4a","08","…"],on:[1]},{n:"campo 2",c:["12","03","…"]}]}]} />

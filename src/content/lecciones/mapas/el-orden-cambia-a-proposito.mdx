@@ -1,0 +1,40 @@
+---
+minutos: 5
+pregunta: "Recorres el mismo mapa dos veces y sale distinto. ¿Está roto?"
+resumen: "Go cambia el orden de los mapas a propósito para que nadie dependa de él. Para un orden fijo, ordena las claves."
+ejercicios:
+  - {"tipo":"opciones","id":"porque","opciones":["Para que nadie escriba código que dependa de él","Por un fallo que no se ha corregido","Para ordenar mejor los datos"],"enunciado":"¿Por qué Go cambia el orden en cada recorrido?","correcta":0,"bien":"Mejor notarlo hoy que en la próxima versión.","mal":"Lo hace a propósito."}
+  - {"tipo":"opciones","id":"fijo","opciones":["Ordenar las claves y recorrerlas","Crear el mapa en orden alfabético","Recorrer el mapa dos veces"],"enunciado":"Quieres mostrar una tabla siempre igual. ¿Qué haces?","correcta":0,"bien":"El orden de creación no se guarda.","mal":"El mapa no recuerda en qué orden escribiste."}
+  - {"tipo":"laboratorio","id":"tabla","enunciado":"Imprime los precios en orden alfabético, uno por línea: «café 350».","inicio":"mapas/el-orden-cambia-a-proposito/tabla_inicio","solucion":"mapas/el-orden-cambia-a-proposito/tabla_solucion","exige":[{"patron":"Sort","mensaje":"Ordena las claves: `slices.Sorted(maps.Keys(precios))`."}],"bien":"Una línea y siempre sale igual.","mal":"Importa `maps` y `slices`, y recorre `slices.Sorted(maps.Keys(precios))`."}
+---
+## Míralo
+
+El mismo mapa, varias veces.
+
+<Juega modo="baraja" />
+
+## La idea
+
+Un mapa **no tiene orden**. Go lo hace evidente: empieza cada recorrido en un lugar al azar.
+
+<Flujo etapas={[["maps.Keys(m)","Todas las claves"],["slices.Sorted","En orden"],["for … range","Siempre igual"]]} />
+
+<Ejemplo archivo="mapas/el-orden-cambia-a-proposito/en_orden" />
+
+## Ordenar por valor
+
+Pasa las claves a una lista y compara por lo que valen:
+
+<Ejemplo archivo="mapas/el-orden-cambia-a-proposito/por_valor" />
+
+Con `b` antes que `a`, sale de mayor a menor.
+
+<Ojo>
+`fmt.Println(m)` sí imprime las claves en orden. Es una ayuda de `fmt`; un `range` sobre el mapa no lo hace.
+</Ojo>
+
+## En resumen
+
+- El orden de un mapa **cambia** en cada recorrido.
+- Es a propósito, para que no dependas de él.
+- Para fijarlo: `slices.Sorted(maps.Keys(m))`.

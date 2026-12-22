@@ -1,0 +1,41 @@
+---
+minutos: 7
+pregunta: "Te llega un JSON sin precio. ¿El producto es gratis, o se les olvidó?"
+resumen: "json.Unmarshal rellena un struct. Lo que falta queda en cero, así que hay que validar."
+ejercicios:
+  - {"tipo":"predice","id":"falta","ejemplo":"archivos-y-datos/json-leer-validar-y-casos-raros/falta","bien":"El puntero distingue «no vino» de «vino un cero».","mal":"¿Qué queda en un puntero si nadie lo llena?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"amper","opciones":["Para que pueda cambiar tu variable","Porque es más rápido","Porque `p` es JSON"],"enunciado":"¿Por qué se escribe `json.Unmarshal(datos, &p)` con `&`?","correcta":0,"bien":"Sin `&`, llenaría una copia. De hecho, devuelve un error.","mal":"¿A quién debe llenar?"}
+  - {"tipo":"detective","id":"tipo","enunciado":"El programa dice que no puede leer el JSON. Toca la línea culpable.","ejemplo":"archivos-y-datos/json-leer-validar-y-casos-raros/tipo","bien":"`\"21\"` es un texto, y `Edad` espera un número. Se arregla con `json:\"edad,string\"`, o en quien lo envía.","mal":"Compara el tipo de cada campo con lo que llega entre comillas.","linea":10}
+  - {"tipo":"laboratorio","id":"validar","enunciado":"Completa `leer`: rechaza campos desconocidos y los nombres vacíos con `ErrNombre`.","inicio":"archivos-y-datos/json-leer-validar-y-casos-raros/validar_inicio","solucion":"archivos-y-datos/json-leer-validar-y-casos-raros/validar_solucion","exige":[{"patron":"DisallowUnknownFields\\(\\)","mensaje":"Rechaza lo desconocido con `d.DisallowUnknownFields()`."},{"patron":"ErrNombre\\s*$|return .*ErrNombre","mensaje":"Devuelve `ErrNombre` si no hay nombre."}],"bien":"«edat» ya no pasa en silencio.","mal":"Primero `DisallowUnknownFields`, luego `Decode` y al final mira el nombre."}
+---
+## Míralo
+
+<Camino variable="llega" valores={["{\"edad\": 30}","{\"edad\": \"30\"}","{}","{\"edat\": 30}","{\"edad\": 30"]} ramas={[["Todo encaja","`Edad` vale 30",[0]],["Otro tipo","Error: esperaba un número",[1]],["Falta","`Edad` queda en **0**, sin error",[2]],["Campo desconocido","Se ignora, sin error",[3]],["JSON roto","Error de escritura",[4]]]} />
+
+## La idea
+
+<Ejemplo archivo="archivos-y-datos/json-leer-validar-y-casos-raros/lee" />
+
+JSON solo comprueba la **forma**. Que los datos tengan sentido lo compruebas tú.
+
+<Flujo etapas={[["Decodificar","¿Es JSON y encaja?"],["Validar","¿Tiene sentido?"],["Usar","Ya es de fiar"]]} />
+
+## ¿Qué salió mal?
+
+<Ejemplo archivo="archivos-y-datos/json-leer-validar-y-casos-raros/errores" />
+
+## Cuando no conoces la forma
+
+Se puede leer en un `map[string]any`. Los números llegan como `float64`:
+
+<Ejemplo archivo="archivos-y-datos/json-leer-validar-y-casos-raros/libre" />
+
+<Ojo>
+Un número de más de 15 o 16 cifras pierde precisión como `float64`. Los identificadores largos van en un campo `int64` o como texto.
+</Ojo>
+
+## En resumen
+
+- `json.Unmarshal(datos, &v)`, con `&`.
+- Lo que falta queda en cero: **valida**.
+- Un puntero distingue «no vino» de «cero».

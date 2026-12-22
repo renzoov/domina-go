@@ -1,0 +1,1003 @@
+@@@ un-ejecutable-con-su-version-dentro | 5
+P: Alguien te escribe: «no funciona». ¿Con qué versión?
+R: Go guarda dentro del ejecutable la versión, el cambio de git y las librerías. Solo hay que mostrarlo.
+E opciones quien
+? ¿Dónde lee `go version -m app` la información?
+* Dentro del propio ejecutable
+- En internet
+- En la carpeta del código
++ Funciona con cualquier programa hecho en Go, aunque no tengas su código.
+! ¿Qué le has dado, además del archivo?
+E opciones ldflags
+? ¿Qué hace `-ldflags="-X main.version=v1.4.0"`?
+* Cambia el texto de la variable `version` al enlazar
+- Descarga la versión 1.4.0
+- Crea una etiqueta en git
++ Solo sirve con variables `string` de paquete.
+! `-X` es «pon este valor en esta variable».
+E laboratorio muestra
+? Completa `texto`: si `version` está vacía devuelve `desarrollo`; si no, la versión. Y añade el sistema: `v1.4.0 (linux/amd64)`.
+~~~
+func texto(version, so, arq string) string {
+	return version
+}
+
+func main() {
+	fmt.Println(texto("v1.4.0", "linux", "amd64"))
+	fmt.Println(texto("", "windows", "arm64"))
+}
+~~~
+~~~
+func texto(version, so, arq string) string {
+	return fmt.Sprintf("%s (%s/%s)", cmp.Or(version, "desarrollo"), so, arq)
+}
+
+func main() {
+	fmt.Println(texto("v1.4.0", "linux", "amd64"))
+	fmt.Println(texto("", "windows", "arm64"))
+}
+~~~
++ En tu programa, el sistema sale de `runtime.GOOS` y `runtime.GOARCH`.
+! `cmp.Or(version, "desarrollo")` da el primero que no esté vacío.
+---
+## Míralo
+
+<Flujo etapas={[["git tag v1.4.0","Marcas la versión"],["go build","La guarda dentro"],["app version","La enseña"],["«No funciona»","Ya sabes cuál es"]]} />
+
+## Lo que Go guarda solo
+
+~~~ consola
+$ go version -m app
+app: go1.27.3
+	path	ejemplo.com/hola
+	mod	ejemplo.com/hola	v1.4.0
+	build	CGO_ENABLED=0
+	build	GOARCH=amd64
+	build	GOOS=linux
+	build	vcs.revision=9736772…
+	build	vcs.modified=false
+~~~
+
+`vcs.modified=true` avisa de que se compiló con cambios sin guardar en git.
+
+## Leerlo desde el programa
+
+~~~ go info
+func main() {
+	i, ok := debug.ReadBuildInfo()
+	if !ok {
+		fmt.Println("sin información")
+		return
+	}
+	fmt.Println(strings.HasPrefix(i.GoVersion, "go1."))
+	for _, s := range i.Settings {
+		if s.Key == "GOARCH" {
+			fmt.Println("tengo la arquitectura:", s.Value != "")
+		}
+	}
+}
+~~~
+
+Si lo ejecutas aquí, en el navegador, verás «sin información»: este compilador de prueba no la guarda. En tu equipo sale lo de arriba.
+
+## Ponerla tú
+
+~~~ archivo main.go
+var version = "desarrollo" // se cambia al compilar
+~~~
+
+~~~ consola
+$ go build -ldflags="-X main.version=v1.4.0" -o app .
+$ ./app version
+v1.4.0
+~~~
+
+<Ojo>
+Si la compilas dentro de Docker sin copiar `.git`, los datos de git no estarán. Ahí hace falta `-X`.
+</Ojo>
+
+## En resumen
+
+- `go version -m` mira dentro de cualquier programa Go.
+- `debug.ReadBuildInfo` lo lee desde dentro.
+- `-ldflags "-X main.version=…"` lo pone a mano.
+@@@ reducir-el-tamano-del-ejecutable | 4
+P: Un «hola» con internet ocupa 9 MB. ¿Por qué, y se puede bajar?
+R: Dentro va todo: tu código, las librerías y el motor de Go. Quitar los datos de depuración ahorra un tercio.
+E opciones quita
+? ¿Qué pierdes con `-ldflags="-s -w"`?
+* Datos para depuradores; los `panic` siguen mostrando la línea
+- Velocidad
+- Los mensajes de error
++ Es seguro para casi todos.
+! Se quitan símbolos y datos DWARF. ¿Quién los usa?
+E opciones mas
+? Ya usas `-s -w`. ¿Qué suele ahorrar más?
+* Quitar una librería enorme que apenas usas
+- Nombres de variables más cortos
+- Menos comentarios
++ Ni los nombres ni los comentarios llegan al ejecutable.
+! ¿Qué ocupa de verdad?
+E ordena baja
+? Ordena de más cómodo y seguro a más arriesgado.
+1. `-ldflags="-s -w"`
+2. Quitar librerías que no usas
+3. Comprimir con UPX
++ UPX tarda en arrancar y algunos antivirus lo bloquean.
+! ¿Cuál no cambia nada de tu código?
+---
+## Míralo
+
+<Memoria titulo="El mismo programa, en megas" pasos={[{t:"Un programa que habla por HTTPS, en Windows.",f:[{n:"normal",c:["8,9 MB"],on:[0]},{n:"-s -w",c:[""]},{n:"linux",c:[""]}]},{t:"Sin datos de depuración: un tercio menos.",f:[{n:"normal",c:["8,9 MB"]},{n:"-s -w",c:["6,1 MB"],on:[0]},{n:"linux",c:[""]}]},{t:"Para Linux, algo menos todavía.",f:[{n:"normal",c:["8,9 MB"]},{n:"-s -w",c:["6,1 MB"]},{n:"linux",c:["5,9 MB"],on:[0]}]}]} />
+
+## La idea
+
+~~~ consola
+$ go build -trimpath -ldflags="-s -w" -o app .
+~~~
+
+<Tarjetas datos={[["Sin símbolos","-s","No hay tabla de nombres"],["Sin depuración","-w","No hay datos DWARF"],["Sin rutas","-trimpath","No aparece `C:/Users/tu-nombre`"]]} />
+
+`-trimpath` casi no ahorra, pero quita **tus carpetas** de los mensajes. Úsalo siempre al publicar.
+
+## Buscar qué ocupa
+
+~~~ consola
+$ go list -deps . | find /c /v ""      # Windows
+$ go list -deps . | wc -l              # Linux y macOS
+$ go run github.com/Zxilly/go-size-analyzer/cmd/gsa@latest app
+~~~
+
+La primera cuenta los paquetes que arrastras. La última abre un mapa con lo que pesa cada uno.
+
+<Ojo>
+¿Merece la pena? Para un servidor, 9 MB no son nada. Sí importa en una herramienta que se descarga mucho, en un aparato pequeño o en el navegador.
+</Ojo>
+
+## En resumen
+
+- `-s -w`: un tercio menos sin perder nada importante.
+- `-trimpath` quita tus rutas.
+- Lo que más pesa son las **librerías**.
+@@@ go-en-contenedores-minimos | 6
+P: ¿Hace falta un Linux entero para ejecutar un solo archivo?
+R: Compilas en una imagen grande y copias el ejecutable a una casi vacía: de 1300 MB a menos de 15.
+E ordena etapas
+? Ordena un `Dockerfile` de dos etapas.
+1. Partir de la imagen con Go
+2. Descargar las librerías
+3. Copiar el código y compilar
+4. Partir de una imagen mínima
+5. Copiar solo el ejecutable
++ Todo lo anterior se queda fuera.
+! Las librerías, antes que el código: así Docker las recuerda.
+E opciones cgo
+? El programa no arranca en la imagen mínima: «no such file or directory». ¿Qué faltó?
+* `CGO_ENABLED=0`
+- Permisos de administración
+- Más memoria
++ Con C, busca librerías del sistema que ahí no están.
+! El archivo sí está. ¿Qué busca él?
+E opciones scratch
+? En `scratch`, vacía del todo, falla `https://`. ¿Por qué?
+* No hay certificados
+- No hay red
+- Go no sabe HTTPS
++ `distroless/static` ya trae certificados, zonas horarias y un usuario normal.
+! ¿Cómo sabe tu programa en quién confiar?
+E opciones usuario
+? ¿Para qué sirve `USER nonroot`?
+* Si alguien entra por un fallo, no manda en el contenedor
+- Para ir más rápido
+- Para poder escribir en disco
++ Una línea, y mucho menos daño posible.
+! ¿Con qué permisos corre si no pones nada?
+---
+## Míralo
+
+<Arbol titulo="Dos etapas" pasos={[{t:"**El taller**: Go, git y un Linux completo. 1310 MB.",n:"Dockerfile; taller|1310 MB<Dockerfile*; final<Dockerfile~; tu código<taller*; ejecutable|6 MB<taller*"},{t:"**La final** empieza casi vacía: certificados y poco más.",n:"Dockerfile; taller<Dockerfile~; final<Dockerfile*; ejecutable<taller; certificados<final*"},{t:"Se copia **solo** el ejecutable. El taller se tira.",n:"Dockerfile; taller<Dockerfile~; final|menos de 15 MB<Dockerfile*; certificados<final; app<final*"}]} />
+
+## La idea
+
+~~~ archivo Dockerfile
+FROM golang:1.27 AS taller
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.version=v1.4.0" -o /app .
+
+FROM gcr.io/distroless/static-debian12:nonroot
+COPY --from=taller /app /app
+ENTRYPOINT ["/app"]
+~~~
+
+~~~ consola
+$ docker build -t hola .
+$ docker run --rm hola
+hola v1.4.0
+zona: <nil>
+https: 200 OK
+~~~
+
+Este programa de prueba enseña su versión, busca una zona horaria y pide una página por HTTPS: las tres cosas funcionan ahí dentro.
+
+`go.mod` se copia **antes**: si solo cambias tu código, Docker no vuelve a descargar nada.
+
+<Tarjetas datos={[["scratch","vacía","Ni certificados ni zonas horarias"],["distroless/static","unos 2 MB","Lo justo. La mejor para empezar"],["alpine","unos 8 MB","Con terminal, para mirar dentro"]]} />
+
+## El tamaño no es lo único
+
+Lo que no está no se puede atacar: ni terminal, ni gestor de paquetes, ni nada que actualizar.
+
+Y Go respeta los límites del contenedor: si le das medio procesador, ajusta `GOMAXPROCS` solo.
+
+<Ojo>
+Crea un `.dockerignore` con `.git` y `.env`. Si no, tus claves pueden acabar dentro del taller y de su caché.
+</Ojo>
+
+## En resumen
+
+- Dos etapas: compilar y **copiar**.
+- `CGO_ENABLED=0` y `distroless/static:nonroot`.
+- `go.mod` primero, el código después.
+@@@ publicar-con-goreleaser | 4
+P: Windows, Linux y Mac, con dos procesadores cada uno, comprimidos y con su suma. ¿Lo haces a mano en cada versión?
+R: GoReleaser lo hace con una orden: lee la etiqueta de git, compila para todos y sube los archivos.
+E ordena publica
+? Ordena una publicación.
+1. Todas las pruebas en verde
+2. Crear la etiqueta `v1.4.0`
+3. Subir la etiqueta
+4. GoReleaser compila y sube los archivos
++ A partir de ahí, publicar es poner una etiqueta.
+! ¿Qué pone en marcha todo?
+E opciones snapshot
+? ¿Cómo lo pruebas sin publicar nada?
+* `goreleaser release --snapshot --clean`
+- Publicando y borrando después
+- No se puede
++ Lo deja todo en `dist/`, para que lo mires.
+! Una «instantánea» no sale de tu equipo.
+E opciones version
+? Cambias el nombre de una opción y rompes los guiones de quien lo usa. Vas por la v1.4.0. ¿Cuál es la siguiente?
+* v2.0.0
+- v1.5.0
+- v1.4.1
++ Mayor: rompe. Menor: añade. Parche: arregla.
+! ¿Qué número avisa de que algo se rompe?
+---
+## Míralo
+
+<Flujo etapas={[["git tag v1.4.0","Solo esto"],["Compila","6 combinaciones"],["Comprime","zip y tar.gz"],["Publica","Con sus sumas"]]} />
+
+## La idea
+
+~~~ archivo .goreleaser.yaml
+version: 2
+builds:
+  - env: [CGO_ENABLED=0]
+    goos: [linux, windows, darwin]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags: ["-s -w -X main.version={{.Version}}"]
+archives:
+  - formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+checksum:
+  name_template: sumas.txt
+~~~
+
+~~~ consola
+$ goreleaser check                        # ¿está bien escrito?
+$ goreleaser release --snapshot --clean   # ensayo, sin publicar
+$ git tag v1.4.0
+$ git push origin v1.4.0                  # el resto lo hace GitHub Actions
+~~~
+
+## Qué más sabe hacer
+
+<Tarjetas datos={[["Instalar fácil","Homebrew, Scoop, winget","Con una orden"],["Contenedores","imágenes de Docker","Para cada procesador"],["Confianza","firmas y sumas","Que nadie lo cambie"],["Novedades","la lista de cambios","Sacada de git"]]} />
+
+<Ojo>
+¿Tu herramienta es para gente que programa en Go? Con `go install ejemplo.com/app@latest` les basta: no necesitas nada de esto.
+</Ojo>
+
+<Fuentes de={[["GoReleaser","https://goreleaser.com/"]]} />
+
+## En resumen
+
+- Una **etiqueta** publica para todos los sistemas.
+- Ensaya con `--snapshot`.
+- Mayor rompe, menor añade, parche arregla.
+@@@ metricas-y-trazas-con-opentelemetry | 6
+P: La página tarda tres segundos. ¿En cuál de los cinco servicios se van?
+R: Los registros cuentan qué pasó, las métricas cuánto y las trazas dónde se fue el tiempo. OpenTelemetry las envía a cualquier herramienta.
+E opciones cual
+? «¿Cuántas peticiones por segundo fallan?» ¿Qué necesitas?
+* Una métrica
+- Una traza
+- Un registro
++ Un número que sube y baja, barato de guardar.
+! La respuesta es un número.
+E opciones donde
+? «¿Por qué tardó **esta** compra?» ¿Qué miras?
+* Su traza
+- La media del día
+- El procesador
++ Ves cada tramo, uno debajo de otro.
+! Quieres el recorrido de una sola petición.
+E opciones contexto
+? ¿Qué une los tramos de una misma petición?
+* El `ctx` que pasas de función en función
+- La hora
+- El nombre
++ Si lo olvidas en un sitio, la traza se parte ahí.
+! ¿Qué viaja por todas las funciones?
+E opciones etiqueta
+? Guardas una métrica con el `id` de cada cliente como etiqueta. ¿Qué pasa?
+* Millones de series: caro y lento
+- Nada
+- Es más precisa
++ Etiquetas de pocos valores: ruta, método, código.
+! ¿Cuántos valores distintos tendrá?
+---
+## Míralo
+
+<Charla entre={["Web","Pedidos","Base de datos"]} pasos={[{t:"Empieza la traza `4bf9`. Primer tramo: la web.",m:"0>1 POST /pedidos (4bf9)"},{t:"El número viaja en una cabecera. Segundo tramo.",m:"1>2 SELECT… (4bf9)"},{t:"La base de datos tarda 2,8 segundos. Aquí está.",m:"2>1 2800 ms!"},{t:"Total: 2,9. Sin la traza, habrías mirado en la web.",m:"1>0 2900 ms"}]} />
+
+## Tres preguntas distintas
+
+<Tarjetas datos={[["Registros","¿qué pasó?","`slog`, con sus campos"],["Métricas","¿cuánto?","Peticiones, errores, tiempos"],["Trazas","¿dónde?","El recorrido de una petición"]]} />
+
+## Un tramo
+
+~~~ go tramo
+import (
+	"context"
+	"fmt"
+
+	"go.opentelemetry.io/otel/attribute"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+	"go.opentelemetry.io/otel/sdk/trace/tracetest"
+)
+
+func main() {
+	memoria := tracetest.NewInMemoryExporter() // en producción, tu herramienta
+	tp := sdktrace.NewTracerProvider(sdktrace.WithSyncer(memoria))
+	tracer := tp.Tracer("tienda")
+
+	ctx, compra := tracer.Start(context.Background(), "comprar")
+	_, cobro := tracer.Start(ctx, "cobrar") // hija: recibe el ctx
+	cobro.SetAttributes(attribute.Int("total", 250))
+	cobro.End()
+	compra.End()
+
+	for _, s := range memoria.GetSpans() {
+		fmt.Println(s.Name, "tiene madre:", s.Parent.IsValid(), s.Attributes)
+	}
+}
+~~~
+
+`tracer.Start` devuelve otro `ctx` con el tramo dentro. Quien lo reciba cuelga de él.
+
+## Casi todo ya está hecho
+
+~~~ archivo main.go
+srv := &http.Server{Handler: otelhttp.NewHandler(rutas(), "tienda")} // lo que entra
+cliente := &http.Client{Transport: otelhttp.NewTransport(http.DefaultTransport)} // lo que sale
+~~~
+
+Con esas dos líneas tienes un tramo por petición, y el número de traza viaja solo entre servicios.
+
+<Ojo>
+Empieza por cuatro medidas: cuántas peticiones, cuántas fallan, cuánto tardan y cómo de lleno está el equipo. Lo demás, cuando lo eches de menos.
+</Ojo>
+
+<Fuentes de={[["OpenTelemetry para Go","https://opentelemetry.io/docs/languages/go/"]]} />
+
+## En resumen
+
+- Registros, métricas y trazas contestan cosas **distintas**.
+- El `ctx` une los tramos: pásalo siempre.
+- Etiquetas con pocos valores.
+@@@ seguridad | 7
+P: ¿Qué es lo primero que probaría alguien que quiere entrar en tu servicio?
+R: Desconfía de todo lo que entra, saca los secretos del código y usa el cifrado que ya viene hecho.
+E opciones secreto
+? Subiste una clave a git y la borraste en el siguiente cambio. ¿Estás a salvo?
+* No: sigue en la historia. Cámbiala
+- Sí, ya no está
+- Sí, si el proyecto es privado
++ Un secreto que salió ya no es secreto.
+! ¿Se puede ver un cambio antiguo?
+E opciones contra
+? ¿Cómo guardas las contraseñas?
+* Con bcrypt o Argon2id
+- Con SHA-256
+- Cifradas con AES
++ Son lentas a propósito: probar millones sale carísimo.
+! ¿Quieres poder recuperarlas? ¿Y que se prueben deprisa?
+E detective azar
+? Esta clave de sesión se puede adivinar. Toca la línea.
+~~~
+func clave() string {
+	n := rand.IntN(1_000_000) //!
+	return fmt.Sprintf("sesion-%06d", n)
+}
+
+func main() {
+	fmt.Println(len(clave()))
+}
+~~~
++ Solo hay un millón, y ese azar no es para secretos. Usa `crypto/rand.Text()`.
+! ¿Cuántas claves distintas hay?
+E laboratorio oculta
+? Haz que `Clave` nunca se imprima: ni con `Println` ni con `%v`. Debe salir `***`.
+~~~
+type Clave string
+
+type Config struct {
+	Usuario string
+	Clave   Clave
+}
+
+func main() {
+	c := Config{"ana", "s3creta"}
+	fmt.Println(c)
+	fmt.Printf("%v %s\n", c.Clave, c.Clave)
+	fmt.Println(string(c.Clave) == "s3creta")
+}
+~~~
+~~~
+type Clave string
+
+func (Clave) String() string { return "***" }
+
+type Config struct {
+	Usuario string
+	Clave   Clave
+}
+
+func main() {
+	c := Config{"ana", "s3creta"}
+	fmt.Println(c)
+	fmt.Printf("%v %s\n", c.Clave, c.Clave)
+	fmt.Println(string(c.Clave) == "s3creta")
+}
+~~~
+= func \(\w* ?Clave\) String\(\) string => Escribe el método `String` de `Clave`.
++ Un tipo propio y un método: ya no se cuela en un registro.
+! `func (Clave) String() string { return "***" }`.
+---
+## Míralo
+
+<Flujo etapas={[["Entrada","Límite y validación"],["Tu código","Permiso, en cada acción"],["Base de datos","Valores con `?`"],["Salida","Sin detalles internos"]]} />
+
+## 1. Todo lo que entra es sospechoso
+
+<Tarjetas datos={[["Tamaño","http.MaxBytesReader","Que no llenen tu memoria"],["SQL","parámetros","Nunca juntar textos"],["HTML","html/template","Escapa solo"],["Archivos","os.Root","No sale de la carpeta"],["Órdenes","exec sin terminal","Argumentos separados"]]} />
+
+Y pregunta en cada acción: **¿esta persona puede ver este pedido?** El fallo más común es cambiar `/pedidos/7` por `/pedidos/8` y que funcione.
+
+## 2. Los secretos, fuera
+
+Ni en el código ni en git. En variables de entorno o en un gestor de secretos.
+
+~~~ go compara
+func main() {
+	firma := func(clave, texto string) []byte {
+		h := hmac.New(sha256.New, []byte(clave))
+		h.Write([]byte(texto))
+		return h.Sum(nil)
+	}
+	buena := firma("secreto", "total=250")
+	fmt.Println(hmac.Equal(buena, firma("secreto", "total=250")))
+	fmt.Println(hmac.Equal(buena, firma("secreto", "total=1")))
+}
+~~~
+
+`hmac.Equal` tarda siempre lo mismo. Con `==`, medir el tiempo daría pistas.
+
+## 3. Cifrar sin inventar
+
+~~~ go cifra
+func main() {
+	clave := make([]byte, 32)
+	rand.Read(clave) // de crypto/rand
+	bloque, err := aes.NewCipher(clave)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	gcm, err := cipher.NewGCMWithRandomNonce(bloque)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	cerrado := gcm.Seal(nil, nil, []byte("mi secreto"), nil)
+	abierto, err := gcm.Open(nil, nil, cerrado, nil)
+	fmt.Println(string(abierto), err)
+
+	cerrado[20] ^= 1 // alguien toca un bit
+	_, err = gcm.Open(nil, nil, cerrado, nil)
+	fmt.Println(err != nil)
+}
+~~~
+
+Cifra y además **detecta cambios**.
+
+## 4. Lo que usas de otros
+
+~~~ consola
+$ go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+~~~
+
+Avisa solo si tu programa **llama** a la parte vulnerable. Y mantén Go al día: muchos arreglos llegan ahí.
+
+<Ojo>
+No enseñes el error interno a quien usa tu servicio: guárdalo en el registro y contesta «algo ha fallado» con un número para buscarlo.
+</Ojo>
+
+## En resumen
+
+- Límite, validación y permiso en **cada** petición.
+- Secretos fuera del código, y con un tipo que no se imprime.
+- `crypto/rand`, bcrypt y AES-GCM: nada casero.
+@@@ codigo-que-parece-go | 5
+P: Tu código funciona. ¿Por qué quien lo revisa dice que «no parece Go»?
+R: Go tiene costumbres: nombres cortos, errores primero, el camino feliz a la izquierda y nada de capas por si acaso.
+E opciones nombre
+? El paquete se llama `pedido`. ¿Cómo llamas a su función de crear?
+* `pedido.Nuevo`
+- `pedido.NuevoPedido`
+- `pedido.PedidoFactory`
++ Quien lo usa ya escribe `pedido.` delante.
+! Lee en voz alta cómo queda la llamada.
+E opciones interfaz
+? Tienes un solo `Almacen` y nadie más lo cumple. ¿Haces una interfaz?
+* Todavía no
+- Sí, por si acaso
+- Sí, siempre una por struct
++ Nacerá donde se use, el día que haga falta.
+! ¿Quién la necesita hoy?
+E laboratorio plano
+? Aplana `Precio`: errores primero y sin `else`. Debe hacer lo mismo.
+~~~
+func Precio(n int, socio bool) (int, error) {
+	if n > 0 {
+		if socio {
+			return n * 9, nil
+		} else {
+			return n * 10, nil
+		}
+	} else {
+		return 0, errors.New("cantidad no válida")
+	}
+}
+
+func main() {
+	fmt.Println(Precio(2, true))
+	fmt.Println(Precio(2, false))
+	fmt.Println(Precio(0, true))
+}
+~~~
+~~~
+func Precio(n int, socio bool) (int, error) {
+	if n <= 0 {
+		return 0, errors.New("cantidad no válida")
+	}
+	if socio {
+		return n * 9, nil
+	}
+	return n * 10, nil
+}
+
+func main() {
+	fmt.Println(Precio(2, true))
+	fmt.Println(Precio(2, false))
+	fmt.Println(Precio(0, true))
+}
+~~~
+= if n (<= 0|< 1) => Empieza por el error: `if n <= 0`.
++ Se lee de arriba abajo, sin volver atrás.
+! Da la vuelta a la primera condición y sal pronto.
+---
+## Míralo
+
+<Compara lados={[{n:"Traído de otro lenguaje",c:"type IUserService interface {\n\tGetUserById(userId int) (*User, error)\n}\ntype UserServiceImpl struct{ … }\nfunc (this *UserServiceImpl) …",t:"Interfaz por costumbre, *Impl*, *this*, *Get*."},{n:"Go",c:"package usuario\n\ntype Almacen struct{ db *sql.DB }\n\nfunc (a *Almacen) Buscar(\n\tctx context.Context, id int) (Usuario, error)",t:"Un struct, nombres cortos y `ctx` primero."}]} />
+
+## Las costumbres que más se notan
+
+<Tarjetas datos={[["Nombres","cortos si viven poco","`i`, `r`, `ctx`; largos si van lejos"],["Siglas","enteras","`ID`, `URL`, `HTTP`"],["Paquetes","una palabra","Nunca `utils` ni `common`"],["Errores","minúscula y sin punto","`abrir config: %w`"],["Leer","sin Get","`p.Nombre()`"]]} />
+
+## El camino feliz, a la izquierda
+
+~~~ go feliz
+func Registrar(nombre string, edad int) (string, error) {
+	if nombre == "" {
+		return "", errors.New("falta el nombre")
+	}
+	if edad < 18 {
+		return "", fmt.Errorf("%s es menor de edad", nombre)
+	}
+	return "bienvenida, " + nombre, nil
+}
+
+func main() {
+	fmt.Println(Registrar("Ana", 30))
+	fmt.Println(Registrar("Beto", 12))
+}
+~~~
+
+Los problemas salen pronto. Lo normal se lee recto, sin escalones.
+
+## Que te ayuden las herramientas
+
+~~~ consola
+$ gofmt -l .                # formato: no se discute
+$ go vet ./...              # errores probables
+$ go fix ./...              # pasa tu código a las formas nuevas
+$ staticcheck ./...         # muchas costumbres
+~~~
+
+`go fix` cambia, por ejemplo, un `for i := 0; i < n; i++` por `for i := range n`. Mira la diferencia antes de guardarla.
+
+<Ojo>
+**Un poco de copia es mejor que un poco de dependencia.** Tres líneas repetidas no piden una librería ni una abstracción.
+</Ojo>
+
+<Fuentes de={[["Go Code Review Comments","https://go.dev/wiki/CodeReviewComments"],["Effective Go","https://go.dev/doc/effective_go"]]} />
+
+## En resumen
+
+- El nombre del paquete ya **dice** la mitad.
+- Errores primero; lo normal, a la izquierda.
+- Ni interfaces ni capas «por si acaso».
+@@@ errores-clasicos-de-go | 6
+P: ¿Cuáles son las trampas en las que cae todo el mundo?
+R: Un mapa nil, un slice compartido, un error tapado, un nil que no es nil y una goroutine que nadie espera.
+E predice tapa
+~~~
+func leer() (int, error) { return 0, errors.New("sin datos") }
+
+func main() {
+	var err error
+	if true {
+		n, err := leer()
+		_, _ = n, err
+	}
+	fmt.Println(err)
+}
+~~~
++ `:=` creó **otro** `err` dentro del bloque.
+! ¿Es el mismo `err` dentro y fuera de las llaves?
+E predice comparte
+~~~
+func main() {
+	a := []int{1, 2, 3, 4}
+	b := a[:2]
+	b = append(b, 99)
+	fmt.Println(a)
+}
+~~~
++ `b` tenía sitio libre… que era de `a`. Usa `a[:2:2]` o `slices.Clone`.
+! `b` tiene longitud 2 y capacidad 4.
+E detective mapa falla
+? Este programa se rompe al ejecutarse. Toca la línea.
+~~~
+type Cuenta struct {
+	votos map[string]int
+}
+
+func main() {
+	var c Cuenta
+	fmt.Println(c.votos["ana"])
+	c.votos["ana"]++ //!
+	fmt.Println(c.votos)
+}
+~~~
++ Leer de un mapa `nil` vale; escribir, no. Falta `make`.
+! ¿Quién creó el mapa?
+E laboratorio nil
+? `Validar(5)` debería dar un error `nil`, y no lo es. Arréglala.
+~~~
+type ErrRango struct{ N int }
+
+func (e *ErrRango) Error() string { return fmt.Sprint("fuera de rango: ", e.N) }
+
+func Validar(n int) error {
+	var e *ErrRango
+	if n > 10 {
+		e = &ErrRango{n}
+	}
+	return e
+}
+
+func main() {
+	fmt.Println(Validar(5) == nil)
+	fmt.Println(Validar(50))
+}
+~~~
+~~~
+type ErrRango struct{ N int }
+
+func (e *ErrRango) Error() string { return fmt.Sprint("fuera de rango: ", e.N) }
+
+func Validar(n int) error {
+	if n > 10 {
+		return &ErrRango{n}
+	}
+	return nil
+}
+
+func main() {
+	fmt.Println(Validar(5) == nil)
+	fmt.Println(Validar(50))
+}
+~~~
+= return nil => Devuelve `nil` a secas cuando todo va bien.
++ Una interfaz con un tipo dentro no es `nil`, aunque su puntero lo sea.
+! No guardes el error en una variable de tipo `*ErrRango`: devuelve `nil`.
+---
+## Míralo
+
+<Memoria titulo="El error que no es nil" pasos={[{t:"Una interfaz guarda dos cosas: el tipo y el valor. Vacía de verdad:",f:[{n:"tipo",c:["nil"]},{n:"valor",c:["nil"]},{n:"== nil",c:["true"],on:[0]}]},{t:"Si metes un puntero `nil` **con tipo**, el tipo queda guardado…",f:[{n:"tipo",c:["*ErrRango"],on:[0]},{n:"valor",c:["nil"]},{n:"== nil",c:[""]}]},{t:"…y ya no es igual a `nil`. Tu `if err != nil` entra.",f:[{n:"tipo",c:["*ErrRango"]},{n:"valor",c:["nil"]},{n:"== nil",c:["false"],on:[0]}]}]} />
+
+## Los de siempre
+
+<Tarjetas datos={[["Mapa sin crear","panic al escribir","`make(map[…]…)`"],["append sobre un trozo","pisa al otro","`slices.Clone`"],["err := dentro","tapa al de fuera","Usa `=`"],["defer en un bucle","no cierra hasta el final","Sácalo a una función"],["Body sin cerrar","agota conexiones","`defer resp.Body.Close()`"]]} />
+
+## defer en un bucle
+
+~~~ go bucle
+func abrir(n int) func() {
+	fmt.Println("abro", n)
+	return func() { fmt.Println("cierro", n) }
+}
+
+func main() {
+	for i := range 2 {
+		func() { // una función por vuelta
+			defer abrir(i)()
+			fmt.Println("uso", i)
+		}()
+	}
+}
+~~~
+
+Sin esa función, los cierres esperarían al final de `main`: con mil archivos, te quedas sin sitio.
+
+## Con goroutines
+
+<Compara lados={[{n:"Nadie la espera",c:"go guardar(pedido)\nreturn nil",t:"Si el programa acaba, se pierde. Si falla, nadie se entera."},{n:"Con dueño",c:"var wg sync.WaitGroup\nwg.Go(func() { guardar(pedido) })\nwg.Wait()",t:"Toda goroutine necesita saber cuándo termina."}]} />
+
+<Ojo>
+Uno que **ya no** pasa: desde Go 1.22, la variable del `for` es nueva en cada vuelta. Si ves `i := i` en código antiguo, era por eso.
+</Ojo>
+
+## En resumen
+
+- Mapas: créalos antes de escribir.
+- Un trozo de slice **comparte** memoria.
+- Devuelve `nil` a secas, y no tapes `err`.
+@@@ revisar-codigo-escrito-con-ia | 5
+P: Le pides una función a una IA y compila a la primera. ¿Está bien?
+R: Compilar no es acertar. Revísalo como el de otra persona: errores ignorados, casos límite, goroutines y librerías inventadas.
+E opciones primero
+? Te da una función de 60 líneas. ¿Qué haces primero?
+* Entenderla y escribir pruebas con los bordes
+- Usarla: compila
+- Pedirle que diga si está bien
++ Si no la entiendes, no podrás arreglarla.
+! ¿Quién responde si falla?
+E detective ia
+? Parece correcta. Hay una línea que oculta un problema. Tócala.
+~~~
+func Sumar(lineas []string) int {
+	total := 0
+	for _, l := range lineas {
+		n, _ := strconv.Atoi(l) //!
+		total += n
+	}
+	return total
+}
+
+func main() {
+	fmt.Println(Sumar([]string{"10", "2O", "5"}))
+}
+~~~
++ «2O» lleva una letra O. El total sale mal y nadie se entera.
+! ¿Qué pasa si una línea no es un número?
+E opciones libreria
+? Te propone `github.com/fast-utils/gojson`, que no conoces. ¿Qué haces?
+* Mirar si existe, quién la mantiene y si hace falta
+- `go get` y a probar
+- Confiar: la conocerá
++ A veces inventa nombres, y hay quien los registra con código malicioso.
+! ¿Y si ese nombre no existía hasta ayer?
+E laboratorio arregla
+? Este código «funciona» con el ejemplo. Arregla dos fallos: con una lista vacía revienta, y **cambia** la lista de quien llama.
+~~~
+func Mediana(ns []int) (int, error) {
+	slices.Sort(ns)
+	return ns[len(ns)/2], nil
+}
+
+func main() {
+	datos := []int{9, 1, 5}
+	fmt.Println(Mediana(datos))
+	fmt.Println(datos)
+	fmt.Println(Mediana(nil))
+}
+~~~
+~~~
+func Mediana(ns []int) (int, error) {
+	if len(ns) == 0 {
+		return 0, errors.New("lista vacía")
+	}
+	copia := slices.Sorted(slices.Values(ns))
+	return copia[len(copia)/2], nil
+}
+
+func main() {
+	datos := []int{9, 1, 5}
+	fmt.Println(Mediana(datos))
+	fmt.Println(datos)
+	fmt.Println(Mediana(nil))
+}
+~~~
+= len\(ns\) (== 0|< 1) => Comprueba primero si la lista está vacía.
++ Los dos pasaban el ejemplo. Los bordes, no.
+! Un `if len(ns) == 0` con el error «lista vacía», y ordena una copia con `slices.Clone`.
+---
+## Míralo
+
+<Flujo etapas={[["Léelo","¿Lo entiendes entero?"],["Herramientas","vet, -race, govulncheck"],["Tus pruebas","Con los bordes"],["Recorta","Lo que sobra, fuera"]]} />
+
+## Dónde mirar
+
+<Tarjetas datos={[["Errores","n, _ :=","¿Se ignora alguno?"],["Bordes","vacío, nil, enorme","¿Los contempla?"],["Goroutines","go func()","¿Quién la espera? ¿Y si se cancela?"],["Librerías","import","¿Existe? ¿Hace falta?"],["Edad","ioutil, i := i","¿Usa formas antiguas?"]]} />
+
+## Las herramientas no se cansan
+
+~~~ consola
+$ gofmt -l . && go vet ./...
+$ go fix ./...              # formas antiguas a nuevas
+$ go test -race ./...
+$ go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+~~~
+
+Go ayuda mucho aquí: tipos, formato único y un compilador estricto atrapan buena parte de los inventos. Lo que no atrapan es una **regla mal entendida**.
+
+## Pedir mejor
+
+- Dale tu versión de Go y tus costumbres.
+- Escribe **tú** las pruebas, o al menos la tabla de casos: es donde dices qué quieres.
+- Pide cambios pequeños: 40 líneas se revisan, 600 se aceptan.
+
+<Ojo>
+Nunca pegues claves, datos de clientes ni código que no puedas compartir.
+</Ojo>
+
+## En resumen
+
+- Compilar no es **acertar**.
+- Errores, bordes, goroutines y librerías.
+- Si no lo entiendes, no lo subas.
+@@@ reto | 14
+P: Te llega un cambio para revisar antes de publicar. ¿Qué dejarías pasar?
+R: Reto de la sección: encuentra las trampas, protege el secreto y deja el código como lo escribiría alguien de Go.
+A go-en-contenedores-minimos
+? ¿Qué se copia a la imagen final?
+* Solo el ejecutable
+- Todo el proyecto
+- Go
++ Menos tamaño y menos que atacar.
+A metricas-y-trazas-con-opentelemetry
+? ¿Qué enseña dónde se fue el tiempo?
+* Una traza
+- Una métrica
+- Un `Println`
++ Tramo a tramo.
+A seguridad
+? ¿De dónde sale una clave de sesión?
+* De `crypto/rand`
+- De `math/rand/v2`
+- De la hora
++ `rand.Text()`.
+A codigo-que-parece-go
+? ¿Dónde va el camino normal?
+* A la izquierda, tras salir pronto con los errores
+- Dentro de tres `if`
+- En un `else`
++ Se lee recto.
+E predice trampas
+~~~
+func main() {
+	base := make([]int, 2, 4)
+	x := append(base, 7)
+	y := append(base, 8)
+	fmt.Println(x, y)
+}
+~~~
++ Los dos escribieron en el mismo hueco de `base`.
+! `base` tiene dos sitios libres. ¿Quién escribe el último?
+E ordena entrega
+? Ordena una entrega completa.
+1. Pruebas, `vet` y `govulncheck` en verde
+2. Etiqueta de versión
+3. Compilar con la versión dentro
+4. Copiar el ejecutable a una imagen mínima
+5. Mirar métricas y trazas tras publicar
++ Y si algo va mal, sabes qué versión es.
+! ¿Qué harías antes de poner la etiqueta?
+E laboratorio revisa
+? Revisa este cambio. Tiene cuatro fallos: el mapa sin crear, el error ignorado, la clave que se imprime y las líneas vacías, que no deben contar como error.
+~~~
+type Clave string
+
+type Informe struct {
+	Clave Clave
+	Suma  map[string]int
+}
+
+func Leer(clave Clave, lineas []string) (Informe, error) {
+	inf := Informe{Clave: clave}
+	for i, l := range lineas {
+		nombre, valor, _ := strings.Cut(l, "=")
+		n, _ := strconv.Atoi(valor)
+		inf.Suma[nombre] += n
+		_ = i
+	}
+	return inf, nil
+}
+
+func main() {
+	fmt.Println(Leer("s3creta", []string{"té=3", "", "pan=2", "té=4"}))
+	_, err := Leer("s3creta", []string{"té=3", "pan=dos"})
+	fmt.Println(err)
+}
+~~~
+~~~
+type Clave string
+
+func (Clave) String() string { return "***" }
+
+type Informe struct {
+	Clave Clave
+	Suma  map[string]int
+}
+
+func Leer(clave Clave, lineas []string) (Informe, error) {
+	inf := Informe{Clave: clave, Suma: map[string]int{}}
+	for i, l := range lineas {
+		if l == "" {
+			continue
+		}
+		nombre, valor, _ := strings.Cut(l, "=")
+		n, err := strconv.Atoi(valor)
+		if err != nil {
+			return Informe{}, fmt.Errorf("línea %d: %w", i+1, err)
+		}
+		inf.Suma[nombre] += n
+	}
+	return inf, nil
+}
+
+func main() {
+	fmt.Println(Leer("s3creta", []string{"té=3", "", "pan=2", "té=4"}))
+	_, err := Leer("s3creta", []string{"té=3", "pan=dos"})
+	fmt.Println(err)
+}
+~~~
+= String\(\) string => La clave no debe imprimirse: dale un método `String`.
+= %w => Envuelve el error con el número de línea: `línea %d: %w`.
++ Compilaba, y tenía cuatro trampas. Así se revisa.
+! El error debe quedar como `línea 2: strconv.Atoi: …`.
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["Mapa","Creado antes de escribir"],["Error","Con su línea"],["Clave","Que no se imprima"],["Vacías","Se saltan"]]} />

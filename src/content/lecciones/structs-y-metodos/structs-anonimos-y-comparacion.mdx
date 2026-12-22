@@ -1,0 +1,40 @@
+---
+minutos: 4
+pregunta: "Necesitas agrupar dos datos una sola vez. ¿Hace falta ponerle nombre al tipo?"
+resumen: "Un struct anónimo sirve para usos de una sola vez. Dos structs se comparan con == si sus campos lo permiten."
+ejercicios:
+  - {"tipo":"predice","id":"iguales","ejemplo":"structs-y-metodos/structs-anonimos-y-comparacion/iguales","bien":"Los valores son iguales; las direcciones, no.","mal":"El primero compara campos y el segundo, direcciones.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"detective","id":"lista","enunciado":"Toca la línea que no compila.","ejemplo":"structs-y-metodos/structs-anonimos-y-comparacion/lista.falla","bien":"Tiene un *slice* dentro, y los *slices* no se comparan con `==`.","mal":"¿Qué campo no admite `==`?","linea":13}
+  - {"tipo":"laboratorio","id":"casos","enunciado":"Añade a la tabla el caso: entrada `-4`, espera `4`.","inicio":"structs-y-metodos/structs-anonimos-y-comparacion/casos_inicio","solucion":"structs-y-metodos/structs-anonimos-y-comparacion/casos_solucion","bien":"Así se escriben las pruebas en Go: una tabla de casos.","mal":"Es una línea como las otras: `{-4, 4},`."}
+---
+## Míralo
+
+<Compara lados={[{n:"Con nombre",c:"type Punto struct{ X, Y int }\np := Punto{3, 4}",t:"Lo usarás en varios sitios."},{n:"Anónimo",c:"p := struct{ X, Y int }{3, 4}",t:"El tipo se escribe ahí mismo. Un solo uso."}]} />
+
+## La idea
+
+Donde más se ven es en **tablas de casos**, muy comunes en las pruebas:
+
+<Ejemplo archivo="structs-y-metodos/structs-anonimos-y-comparacion/tabla" />
+
+Primero van los campos y después, los valores.
+
+## Comparar
+
+`==` compara **campo a campo**. Son iguales si lo son todos:
+
+<Memoria pasos={[{t:"`a == b`: mismos valores en cada campo.",f:[{n:"a",c:["Ana",31]},{n:"b",c:["Ana",31]}],l:[["0.0","1.0"],["0.1","1.1"]]},{t:"Un solo campo distinto basta: ahora es `false`.",f:[{n:"a",c:["Ana",31]},{n:"b",c:["Ana",32],on:[1]}],l:[["0.0","1.0"],["0.1","1.1"]]}]} />
+
+<Ejemplo archivo="structs-y-metodos/structs-anonimos-y-comparacion/comparar" />
+
+`p == (Persona{})` pregunta si está **vacío**. En un `if` hacen falta esos paréntesis.
+
+<Ojo>
+Si algún campo es un *slice*, un mapa o una función, `==` no compila. Compara campo a campo, o usa `reflect.DeepEqual` en pruebas.
+</Ojo>
+
+## En resumen
+
+- Un *struct* anónimo es para **un solo uso**.
+- `==` compara todos los campos.
+- Con *slices* o mapas dentro, no se puede.

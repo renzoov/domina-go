@@ -1,0 +1,47 @@
+---
+minutos: 6
+pregunta: "Casi todos los lenguajes escriben `YYYY-MM-DD`. ¿Por qué Go escribe `2006-01-02`?"
+resumen: "Go usa una fecha de ejemplo como molde: 2 de enero de 2006, 15:04:05. Escribes esa fecha como la quieres ver."
+ejercicios:
+  - {"tipo":"predice","id":"formato","ejemplo":"tiempo-y-registros/fechas-y-el-formato-2006-01-02/formato","bien":"Cada pieza de la fecha de ejemplo se cambia por la tuya.","mal":"En el molde, 01 es el mes y 02 el día.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"molde","opciones":["`2 Jan 06`","`9 Mar 26`","`d MMM yy`"],"enunciado":"¿Qué molde da «9 Mar 26»?","correcta":0,"bien":"Siempre la fecha de ejemplo, nunca la tuya.","mal":"Usa las piezas del 2 de enero de 2006."}
+  - {"tipo":"detective","id":"mes","enunciado":"Quería «2026-12-05» y sale otra cosa. Toca la línea.","ejemplo":"tiempo-y-registros/fechas-y-el-formato-2006-01-02/mes","bien":"Están cambiados: `01` es el mes y `02` el día.","mal":"Repasa el orden 1, 2, 3, 4, 5, 6.","linea":10}
+  - {"tipo":"laboratorio","id":"dias","enunciado":"Completa `faltan`: días enteros entre dos fechas escritas como `2026-12-31`.","inicio":"tiempo-y-registros/fechas-y-el-formato-2006-01-02/dias_inicio","solucion":"tiempo-y-registros/fechas-y-el-formato-2006-01-02/dias_solucion","exige":[{"patron":"time\\.Parse[\\s\\S]*time\\.Parse","mensaje":"Lee las dos fechas con `time.Parse`."}],"bien":"`time.DateOnly` es el molde `2006-01-02` con nombre.","mal":"Otro `time.Parse` para `fin`, y luego `b.Sub(a)`."}
+---
+## Míralo
+
+La fecha de ejemplo cuenta **1, 2, 3, 4, 5, 6**:
+
+<Memoria titulo="Mon Jan 2 15:04:05 2006" pasos={[{t:"Cada pieza tiene su número: mes 1, día 2, hora 3, minuto 4, segundo 5, año 6.",f:[{n:"molde",c:["01","02","03","04","05","06"]},{n:"es",c:["mes","día","hora","min","seg","año"]}]},{t:"Para el 9 de marzo, `01` se vuelve 03 y `02` se vuelve 09.",f:[{n:"molde",c:["01","02","2006"],on:[0,1]},{n:"sale",c:["03","09","2026"],on:[0,1]}]},{t:"La hora de 24 es `15`: las tres de la tarde. Con `03` sale de 12.",f:[{n:"molde",c:["15",":","04"],on:[0]},{n:"sale",c:["08",":","05"],on:[0]}]}]} />
+
+## La idea
+
+<Ejemplo archivo="tiempo-y-registros/fechas-y-el-formato-2006-01-02/moldes" />
+
+<Tarjetas datos={[["Solo fecha","time.DateOnly","`2006-01-02`"],["Fecha y hora","time.DateTime","`2006-01-02 15:04:05`"],["Para APIs","time.RFC3339","Con su zona horaria"]]} />
+
+## De texto a fecha
+
+El mismo molde sirve para leer. Si no encaja, hay error:
+
+<Ejemplo archivo="tiempo-y-registros/fechas-y-el-formato-2006-01-02/lee" />
+
+## Sumar y comparar
+
+<Ejemplo archivo="tiempo-y-registros/fechas-y-el-formato-2006-01-02/suma" />
+
+El 31 de enero más un mes da **3 de marzo**: febrero no tiene 31 y Go sigue contando.
+
+<Ojo>
+Los meses y días salen en inglés. Para español, usa una lista propia: `meses[f.Month()-1]`.
+</Ojo>
+
+<Ojo>
+Una fecha sin valor no es `nil`: es el año 1. Se pregunta con `f.IsZero()`.
+</Ojo>
+
+## En resumen
+
+- El molde es **siempre** 2 de enero de 2006, 15:04:05.
+- `Format` escribe y `Parse` lee.
+- `AddDate` suma días, meses y años.

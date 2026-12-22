@@ -1,0 +1,47 @@
+---
+minutos: 6
+pregunta: "Quieres cambiar una letra de un texto. Go no te deja. ¿Por qué?"
+resumen: "Una cadena es una fila de bytes de solo lectura. Para cambiarla se crea otra. len cuenta bytes, no letras."
+ejercicios:
+  - {"tipo":"predice","id":"largo","ejemplo":"texto/cadenas/largo","bien":"La ñ ocupa 2 bytes.","mal":"`len` cuenta bytes, y la ñ no cabe en uno.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"detective","id":"cambia","enunciado":"Toca la línea que no compila.","ejemplo":"texto/cadenas/cambia.falla","bien":"Los bytes de una cadena se leen, pero no se cambian.","mal":"Leer está permitido. ¿Y escribir?","linea":8}
+  - {"tipo":"predice","id":"junta","ejemplo":"texto/cadenas/junta","bien":"`a` pasó a ser otra cadena. La antigua sigue en `b`.","mal":"Sumar textos crea uno nuevo.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"laboratorio","id":"pato","enunciado":"Convierte «gato» en «pato» sin escribir la palabra entera.","inicio":"texto/cadenas/pato_inicio","solucion":"texto/cadenas/pato_solucion","exige":[{"patron":"palabra\\[1:\\]|Replace","mensaje":"Aprovecha el resto de `palabra`."}],"bien":"Una cadena nueva hecha con un trozo de la vieja.","mal":"`palabra[1:]` es «ato»."}
+---
+## Míralo
+
+Escribe algo y mira de qué está hecho.
+
+<Juega modo="texto" valor="año" />
+
+## La idea
+
+Una cadena, o `string`, es una fila de **bytes de solo lectura**. Un byte guarda un número de 0 a 255.
+
+<Tarjetas datos={[["Cuánto mide","len(s)","En bytes"],["Un byte","s[0]","Un número, no una letra"],["Un trozo","s[1:3]","Otra cadena"]]} />
+
+<Ejemplo archivo="texto/cadenas/partes" />
+
+`s[0]` es 104: el número que corresponde a la `h`.
+
+## No cambia, se reemplaza
+
+<Memoria pasos={[{t:"`s` mira a los bytes de «gato».",f:[{n:"s",c:["→"]},{n:"bytes",c:["g","a","t","o"]}],l:[["0.0","1.0"]]},{t:"`s = \"p\" + s[1:]` crea **otra** fila de bytes.",f:[{n:"s",c:["→"]},{n:"bytes",c:["g","a","t","o"]},{n:"nuevos",c:["p","a","t","o"],on:[0]}],l:[["0.0","1.0"]]},{t:"Y `s` pasa a mirar la nueva. La vieja no se tocó.",f:[{n:"s",c:["→"]},{n:"nuevos",c:["p","a","t","o"]}],l:[["0.0","1.0"]]}]} />
+
+Como nadie puede cambiarla, compartir una cadena **es seguro**: pasarla a una función no copia su contenido.
+
+## Dos formas de escribirla
+
+<Ejemplo archivo="texto/cadenas/comillas" />
+
+Entre comillas normales, `\n` salta de línea. Entre acentos graves todo se toma **tal cual**, incluso los saltos.
+
+<Ojo>
+Las comillas simples no son para textos: `'a'` es **una letra**, un número por dentro. `'hola'` no compila.
+</Ojo>
+
+## En resumen
+
+- Una cadena son **bytes** que no cambian.
+- `len` cuenta bytes, no letras.
+- Para modificarla, crea otra.

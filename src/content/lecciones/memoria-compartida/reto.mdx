@@ -1,0 +1,17 @@
+---
+minutos: 14
+pregunta: "Un marcador que miles de personas votan a la vez. ¿Lo haces sin perder ni un voto?"
+resumen: "Reto de la sección: proteger datos compartidos, elegir la herramienta y evitar los bloqueos."
+autoevaluacion:
+  - {"repasa":"carreras-de-datos","opciones":["Acceso a la vez, sin acuerdo, y que alguien escriba","Dos lecturas a la vez","Más de un núcleo"],"enunciado":"¿Qué hace falta para que haya carrera?","correcta":0,"bien":"Solo leer nunca es carrera."}
+  - {"repasa":"el-detector","opciones":["Solo el código que se ejecuta","Todo el código escrito","Solo los mapas"],"enunciado":"¿Qué ve `-race`?","correcta":0,"bien":"Por eso importan las pruebas."}
+  - {"repasa":"mutex-y-rwmutex","opciones":["Sí","No","Solo si es un número"],"enunciado":"¿Hay que cerrar el candado para leer?","correcta":0,"bien":"Leer mientras otro escribe es una carrera."}
+  - {"repasa":"canal-o-candado","opciones":["Un canal","Un `Mutex`","`sync.Pool`"],"enunciado":"El dato pasa de una goroutine a otra. ¿Qué usas?","correcta":0,"bien":"El dato viaja."}
+ejercicios:
+  - {"tipo":"predice","id":"once","ejemplo":"memoria-compartida/reto/once","bien":"`Do` corre solo la primera vez y suma 5. Luego, tres unos.","mal":"La función de `Do` se ejecuta con `i` igual a 0, y nada más.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"detective","id":"cerrado","enunciado":"El programa se bloquea. Toca la línea donde se queda esperando.","ejemplo":"memoria-compartida/reto/cerrado.falla","bien":"Con el voto vacío, `continue` se salta `Unlock`. La vuelta siguiente espera para siempre.","mal":"¿Qué camino sale del bucle sin soltar el candado?","linea":12}
+  - {"tipo":"laboratorio","id":"marcador","enunciado":"Completa `Marcador`: votos seguros y `Primero`, que devuelve quien va ganando (en empate, el primero por orden alfabético).","inicio":"memoria-compartida/reto/marcador_inicio","solucion":"memoria-compartida/reto/marcador_solucion","exige":[{"patron":"sync\\.(RW)?Mutex","mensaje":"El mapa necesita un `sync.Mutex`."},{"patron":"defer \\w+\\.\\w*\\.?R?Unlock\\(\\)|defer m\\.","mensaje":"Suelta con `defer`."}],"bien":"Ni un voto perdido, y un empate con regla clara.","mal":"Recorre `slices.Sorted(maps.Keys(m.votos))` y quédate con el mayor usando `>`."}
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["Mutex","Junto al mapa"],["defer Unlock","En cada método"],["slices.Sorted","Orden fijo"],["El mayor","Con `>`, gana el primero"]]} />

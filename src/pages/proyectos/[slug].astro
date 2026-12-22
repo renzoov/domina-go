@@ -1,0 +1,31 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Paso from '../../components/proyecto/Paso.astro';
+import Taller from '../../components/proyecto/Taller.astro';
+import Contador from '../../components/proyecto/Contador.astro';
+import Tienda from '../../components/proyecto/Tienda.astro';
+import Ojo from '../../components/leccion/Ojo.astro';
+import Archivo from '../../components/leccion/Archivo.astro';
+import Compara from '../../components/grafico/Compara.astro';
+import Flujo from '../../components/grafico/Flujo.astro';
+import Tarjetas from '../../components/grafico/Tarjetas.astro';
+import Memoria from '../../components/grafico/Memoria.astro';
+import { NIVELES, PROYECTOS } from '../../data/proyectos';
+import { enLinea } from '../../lib/resaltar';
+export async function getStaticPaths() { return (await getCollection('proyectos')).map((guia) => ({ params: { slug: guia.id }, props: { guia } })); }
+const { guia } = Astro.props, d = guia.data, p = PROYECTOS.find((x) => x.slug === guia.id);
+if (!p || p.n !== d.n) throw new Error(`El proyecto «${guia.id}» no coincide con src/data/proyectos.ts`);
+const { Content } = await render(guia);
+---
+<Base proyectos titulo={`${p.titulo} · domina.go`} descripcion={d.resumen}>
+  <main id="contenido" class="leccion">
+    <header>
+      <p class="donde"><b>Proyecto {p.n}</b><span>{NIVELES[p.nivel]}</span><span>{d.pasos.length} pasos</span><span>{d.horas}</span></p>
+      <h1>{p.titulo}</h1>
+      <p class="pre" set:html={enLinea(d.pregunta)} />
+    </header>
+    <article class="prosa"><Content components={{ Paso, Contador, Tienda, Ojo, Archivo, Compara, Flujo, Tarjetas, Memoria }} /></article>
+    <Taller slug={guia.id} pasos={d.pasos} />
+  </main>
+</Base>

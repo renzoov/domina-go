@@ -1,0 +1,13 @@
+---
+// Un archivo que no se ejecuta aquí (go.mod, .proto, Dockerfile, SQL) o, sin nombre, una terminal con órdenes y respuestas.
+import { escapar, resaltar } from '../../lib/resaltar';
+interface Props { nombre?: string; texto: string }
+const { nombre, texto } = Astro.props;
+const CLAVES = /\b(module|go|require|replace|use|tool|toolchain|retract|indirect|FROM|AS|WORKDIR|COPY|RUN|ENTRYPOINT|CMD|EXPOSE|USER|SELECT|INSERT|INTO|VALUES|UPDATE|SET|DELETE|WHERE|ORDER BY|LIMIT|RETURNING|CREATE|TABLE|INDEX|JOIN|ON|PRIMARY KEY|NOT NULL|REFERENCES|syntax|package|option|message|service|rpc|returns|stream|import|repeated|optional|type|input|extend|query|mutation|subscription)\b/g;
+const otra = (l: string) => { const m = l.match(/^(.*?)((?:^|\s)(?:#|\/\/|--)\s.*)?$/s)!; return escapar(m[1]).split(/("[^"]*"|'[^']*')/).map((x, i) => (i % 2 ? `<span class="s">${x}</span>` : x.replace(CLAVES, '<span class="k">$1</span>'))).join('') + (m[2] ? `<span class="c">${escapar(m[2])}</span>` : ''); };
+const html = !nombre ? texto.split('\n').map((l) => (l.startsWith('$ ') ? `<b class="ar-o"><i>$</i> ${escapar(l.slice(2))}</b>` : escapar(l))) : nombre.endsWith('.go') ? resaltar(texto) : texto.split('\n').map(otra);
+---
+<figure class:list={['ar', { con: !nombre }]}><figcaption>{nombre ?? 'Terminal'}</figcaption><pre class="cod" tabindex="0"><code set:html={html.map((l) => `<span class="l">${l || ' '}</span>`).join('')} /></pre></figure>
+<style is:global>
+  .ar{margin:4px 0 22px;border:1px solid #7a8bff70;border-radius:12px;overflow:hidden;background:#0b0e20}.ar figcaption{padding:8px 16px;font:700 .95rem var(--fm);color:#b3bcff;background:#7a8bff1f;border-bottom:1px solid #7a8bff40}.ar .cod{margin:0!important;border:0!important;border-radius:0!important;background:none!important;font-size:14px}.ar.con{border-color:#ffe14d70;background:#000}.ar.con figcaption{color:var(--a2);background:#ffe14d17;border-color:#ffe14d40}.ar-o{color:#fff}.ar-o i{color:var(--a2);font-style:normal}.ej-n{padding:12px 16px;border-top:1px solid var(--borde);color:var(--a2)!important;font-size:.98rem}
+</style>

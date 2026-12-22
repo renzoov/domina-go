@@ -1,0 +1,38 @@
+---
+minutos: 6
+pregunta: "«¿Me lo pasas en Excel, con los totales y un gráfico?»"
+resumen: "Excelize crea y lee archivos .xlsx sin tener Excel: celdas, formato, fórmulas y gráficos."
+ejercicios:
+  - {"tipo":"opciones","id":"formula","opciones":["Excelize guarda la fórmula; quien la calcula es Excel al abrir","La fórmula está mal","Falta un `=`"],"enunciado":"Escribes la fórmula `SUM(B2:B4)` y otro programa lee la celda: está vacía. ¿Por qué?","correcta":0,"bien":"Si necesitas el valor en Go, usa `f.CalcCellValue`.","mal":"¿Quién hace la cuenta?"}
+  - {"tipo":"opciones","id":"stream","opciones":["`f.NewStreamWriter`","`SetCellValue` en un bucle","Un archivo por fila"],"enunciado":"Tienes que escribir 500 000 filas. ¿Qué usas?","correcta":0,"bien":"Escribe por orden y sin guardar todo en memoria.","mal":"Recuerda `bufio`: poco a poco."}
+  - {"tipo":"ordena","id":"crea","enunciado":"Ordena la creación de un reporte.","lineas":["`f := excelize.NewFile()`","Escribir cabecera y filas","Dar formato y añadir el gráfico","`f.SaveAs(\"ventas.xlsx\")`"],"titulo":"Ordena los hechos","bien":"Guardar es lo último, y puede fallar.","mal":"¿Se puede dar formato a lo que no se ha escrito?"}
+---
+## Míralo
+
+<Memoria titulo="ventas.xlsx" pasos={[{t:"Una hoja es una cuadrícula. `A1` es columna A, fila 1.",f:[{n:"fila 1",c:["Mes","Total"],on:[0,1]},{n:"fila 2",c:["",""]},{n:"fila 3",c:["",""]}]},{t:"Los datos, fila a fila, con `SetSheetRow`.",f:[{n:"fila 1",c:["Mes","Total"]},{n:"fila 2",c:["Ene",120],on:[0,1]},{n:"fila 3",c:["Feb",95],on:[0,1]}]},{t:"Una **fórmula**, no un número: Excel la recalcula si cambian los datos.",f:[{n:"fila 1",c:["Mes","Total"]},{n:"fila 2",c:["Ene",120]},{n:"fila 3",c:["Feb",95]},{n:"fila 4",c:["Suma","=SUM(B2:B3)"],on:[1]}]}]} />
+
+## La idea
+
+<Ejemplo archivo="archivos-y-datos/excel-con-excelize/ventas" />
+
+## Formato y gráfico
+
+<Ejemplo archivo="archivos-y-datos/excel-con-excelize/formato" />
+
+## Leer uno que te mandan
+
+<Ejemplo archivo="archivos-y-datos/excel-con-excelize/leer" />
+
+`GetRows` devuelve **textos**. Conviértelos con `strconv`.
+
+<Ojo>
+Las celdas vacías del final no aparecen: una fila puede traer menos columnas que otra. Mira `len(fila)` antes de usar `fila[3]`.
+</Ojo>
+
+<Fuentes de={[["Documentación de Excelize","https://xuri.me/excelize/es/"]]} />
+
+## En resumen
+
+- Crea y lee `.xlsx` **sin Excel**.
+- Las fórmulas las calcula Excel al abrir, o `CalcCellValue`.
+- Muchas filas: `NewStreamWriter`.

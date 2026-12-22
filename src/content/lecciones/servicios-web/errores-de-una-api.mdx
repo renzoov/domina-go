@@ -1,0 +1,36 @@
+---
+minutos: 6
+pregunta: "La base de datos falla y tu API contesta con la consulta SQL entera. ¿Quién lo está leyendo?"
+resumen: "Por dentro, el error completo al registro. Por fuera, un código y un mensaje sin detalles, siempre con la misma forma."
+ejercicios:
+  - {"tipo":"opciones","id":"fuera","opciones":["500 y «algo falló»","El texto de `err.Error()`","200 con una lista vacía"],"enunciado":"Falla la conexión a la base de datos. ¿Qué ve quien llama?","correcta":0,"bien":"El detalle va a tu registro.","mal":"¿Qué podría aprender un atacante del mensaje?"}
+  - {"tipo":"opciones","id":"codigo","opciones":["404","500","200 con `null`"],"enunciado":"El libro pedido no existe. ¿Qué código?","correcta":0,"bien":"Tu programa funciona bien: lo que no está es el libro.","mal":"¿De quién es la culpa?"}
+  - {"tipo":"laboratorio","id":"traduce","enunciado":"Completa `estado`: traduce cada error a su código HTTP. Lo desconocido es un 500.","inicio":"servicios-web/errores-de-una-api/traduce_inicio","solucion":"servicios-web/errores-de-una-api/traduce_solucion","exige":[{"patron":"errors\\.Is\\(","mensaje":"Compara con `errors.Is`: el error puede venir envuelto."}],"bien":"Tu lógica no sabe nada de HTTP: solo aquí se traduce.","mal":"404, 409, 403 y, por defecto, 500."}
+---
+## Míralo
+
+<Flujo etapas={[["Tu lógica","ErrNoExiste"],["Un solo sitio","¿Qué código le toca?"],["Registro","El error completo"],["Respuesta","404 y un mensaje claro"]]} />
+
+## La idea
+
+Go no permite que un `Handler` devuelva error. Con un tipo propio, sí:
+
+<Ejemplo archivo="servicios-web/errores-de-una-api/ruta" />
+
+Ahora cada ruta hace `return err`, como cualquier función de Go, y se acabaron los `return` olvidados.
+
+## Una forma para todos los errores
+
+Hay un estándar, el RFC 9457, con el tipo `application/problem+json`:
+
+<Archivo nombre={"respuesta.json"} texto={"{\n  \"title\": \"Sin existencias\",\n  \"status\": 409,\n  \"detail\": \"Quedan 2 unidades y pediste 5\"\n}"} />
+
+<Ojo>
+Añade un identificador de la petición al registro **y** a la respuesta. Cuando alguien te lo mande, encontrarás su error al momento.
+</Ojo>
+
+## En resumen
+
+- Dentro, todo el detalle; fuera, **solo lo útil**.
+- Un único sitio traduce errores a códigos.
+- La misma forma en toda la API.

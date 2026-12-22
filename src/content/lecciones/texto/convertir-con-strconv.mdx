@@ -1,0 +1,38 @@
+---
+minutos: 5
+pregunta: "El usuario escribe «42». Es un texto. ¿Cómo sumas uno?"
+resumen: "strconv convierte entre textos y números. Como el texto puede no ser un número, devuelve también un error."
+ejercicios:
+  - {"tipo":"predice","id":"suma","ejemplo":"texto/convertir-con-strconv/suma","bien":"Ya es un número, y no hubo error.","mal":"¿Qué vale `err` cuando todo va bien?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"detective","id":"suelto","enunciado":"Toca la línea que no compila.","ejemplo":"texto/convertir-con-strconv/suelto.falla","bien":"No se puede sumar un texto y un entero.","mal":"Uno de los dos `Println` mezcla tipos.","linea":12}
+  - {"tipo":"laboratorio","id":"sumar","enunciado":"Suma los números de la lista y salta lo que no sea un número.","inicio":"texto/convertir-con-strconv/sumar_inicio","solucion":"texto/convertir-con-strconv/sumar_solucion","exige":[{"patron":"strconv","mensaje":"Convierte con `strconv.Atoi`."}],"bien":"El error decide qué se salta.","mal":"`n, err := strconv.Atoi(d)`, y si `err != nil`, `continue`."}
+---
+## Míralo
+
+Elige lo que escribió el usuario.
+
+<Camino variable="texto" valores={["42","-7","12.5","hola"," 42"]} ramas={[["Es un entero","Devuelve el número y `err` es `nil`",[0,1]],["No lo es","Devuelve 0 y un error que lo explica",[2,3,4]]]} />
+
+## La idea
+
+De número a texto siempre se puede. De texto a número **puede fallar**, y por eso hay un segundo valor.
+
+<Compara lados={[{n:"Texto a número",c:"n, err := strconv.Atoi(\"42\")\nf, err := strconv.ParseFloat(\"2.5\", 64)\nb, err := strconv.ParseBool(\"true\")"},{n:"Número a texto",c:"s := strconv.Itoa(42)\ns := fmt.Sprint(2.5)"}]} />
+
+<Ejemplo archivo="texto/convertir-con-strconv/errores" />
+
+Los errores dicen **qué** llegó y **por qué** no vale.
+
+## Otras bases
+
+<Ejemplo archivo="texto/convertir-con-strconv/bases" />
+
+<Ojo>
+`string(65)` no da «65»: da la letra **A**, la que tiene ese número. `go vet` te avisa. Para «65», usa `strconv.Itoa(65)`.
+</Ojo>
+
+## En resumen
+
+- `Atoi` pasa de texto a entero; `Itoa`, al revés.
+- Mira **siempre** el error.
+- `ParseFloat`, `ParseBool` y `ParseInt` para lo demás.

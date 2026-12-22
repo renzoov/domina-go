@@ -1,0 +1,34 @@
+---
+minutos: 4
+pregunta: "Dos de tus servicios hablan miles de veces por segundo. ¿Hace falta escribirse cartas en JSON?"
+resumen: "gRPC llama a una función de otro equipo como si fuera tuya, con tipos comprobados y mensajes pequeños."
+ejercicios:
+  - {"tipo":"opciones","id":"donde","opciones":["Entre servicios tuyos, en tu red","En una web abierta por cualquiera","En un correo"],"enunciado":"¿Dónde brilla gRPC?","correcta":0,"bien":"Los dos lados comparten el contrato y se generan solos.","mal":"¿Dónde controlas los dos extremos?"}
+  - {"tipo":"opciones","id":"navegador","opciones":["No: necesita un intermediario o Connect","Sí","Solo Chrome"],"enunciado":"¿Puede un navegador hablar gRPC tal cual?","correcta":0,"bien":"Los navegadores no dan acceso a todo lo que gRPC usa de HTTP/2.","mal":"¿Qué lenguaje habla `fetch`?"}
+  - {"tipo":"opciones","id":"cuesta","opciones":["Poder mirarla con cualquier herramienta y sin preparar nada","Los tipos","Velocidad"],"enunciado":"¿Qué pierdes frente a una API con JSON?","correcta":0,"bien":"Los mensajes no se leen a simple vista.","mal":"¿Qué ves si abres un mensaje de 8 bytes?"}
+---
+## Míralo
+
+<Charla entre={["Pedidos","Inventario"]} pasos={[{t:"En tu código parece una llamada normal.",m:"0: r, err := inv.Buscar(ctx, …)"},{t:"Por debajo viajan unos pocos bytes.",m:"0>1 Buscar(id: 7)"},{t:"En el otro equipo se ejecuta una función de Go.",m:"1: func (s) Buscar(ctx, r)"},{t:"Y vuelve con sus tipos.",m:"1>0 Producto{té, 250}"}]} />
+
+## La idea
+
+RPC significa «llamar a un procedimiento remoto». gRPC le pone tres cosas:
+
+<Tarjetas datos={[["Un contrato","archivo .proto","Qué se puede llamar, y con qué"],["Mensajes pequeños","Protocol Buffers","Números en vez de nombres"],["Una conexión","HTTP/2","Muchas llamadas a la vez"]]} />
+
+<Compara lados={[{n:"HTTP con JSON",c:"resp, err := http.Get(url + \"/productos/7\")\nif resp.StatusCode != 200 { … }\nvar p Producto\njson.NewDecoder(resp.Body).Decode(&p)",t:"La dirección, el código, el JSON: todo puede no cuadrar."},{n:"gRPC",c:"p, err := inventario.Buscar(ctx,\n\t&pb.BuscarRequest{Id: 7})",t:"Si no cuadra, **no compila**."}]} />
+
+## ¿Lo necesitas?
+
+<Camino variable="quién llama" valores={["servicios tuyos","cualquier persona","tu web"]} ramas={[["gRPC","Contrato y velocidad",[0]],["REST","Se usa con `curl`",[1]],["REST o Connect","Llega al navegador",[2]]]} />
+
+<Ojo>
+Una llamada remota se escribe como una local, pero **no lo es**: puede tardar, cortarse o llegar dos veces.
+</Ojo>
+
+## En resumen
+
+- Llamar a otro servicio como a una función.
+- Contrato con tipos y mensajes pequeños.
+- Entre servicios tuyos; para el público, REST.

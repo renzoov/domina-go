@@ -1,0 +1,20 @@
+---
+minutos: 15
+pregunta: "Último reto de la ruta. ¿Construyes una pequeña librería que sirva para cualquier tipo?"
+resumen: "Reto de la sección: funciones, tipos y métodos genéricos con iteradores para crear una caché con memoria."
+autoevaluacion:
+  - {"repasa":"restricciones-y-comparable","opciones":["`comparable`","`any`","`cmp.Ordered`"],"enunciado":"¿Qué restricción necesita una clave de mapa?","correcta":0,"bien":"Un mapa compara sus claves con `==`."}
+  - {"repasa":"conjuntos-de-tipos-y","opciones":["`string` y los tipos basados en él","Solo `string`","Cualquiera que tenga `String()`"],"enunciado":"¿Qué tipos entran en `~string`?","correcta":0,"bien":"`type Nombre string` también entra."}
+  - {"repasa":"metodos-genericos","opciones":["Go 1.27","Go 1.18","Todavía no puede"],"enunciado":"¿Desde cuándo un método puede tener sus propios parámetros de tipo?","correcta":0,"bien":"Antes había que usar una función suelta."}
+  - {"repasa":"crear-tus-iteradores","opciones":["Terminar","Volver a intentarlo","Entregar el valor cero"],"enunciado":"¿Qué debe hacer un iterador si `yield` devuelve `false`?","correcta":0,"bien":"El bucle ya no quiere más valores."}
+ejercicios:
+  - {"tipo":"predice","id":"suma","ejemplo":"genericos-e-iteradores/reto/suma","bien":"`T` es `string` y `R` es `int`: 1 + 2 + 3.","mal":"Se van sumando las longitudes.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"predice","id":"perezoso","ejemplo":"genericos-e-iteradores/reto/perezoso","bien":"Solo se calcularon los que hicieron falta.","mal":"El 3 llega a calcularse antes del `break`.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"detective","id":"promesa","enunciado":"Toca la línea que no compila.","ejemplo":"genericos-e-iteradores/reto/promesa.falla","bien":"Un `bool` no se puede ordenar con `>`.","mal":"¿Cuál de los tipos no admite `>`?","linea":18}
+  - {"tipo":"laboratorio","id":"cache","enunciado":"Completa `Cache`: `Pedir` devuelve el valor guardado o lo calcula una sola vez, y `All` recorre los pares **en orden de llegada**.","inicio":"genericos-e-iteradores/reto/cache_inicio","solucion":"genericos-e-iteradores/reto/cache_solucion","bien":"Mapas, slices, cierres, métodos, genéricos e iteradores en un solo programa. Ya sabes Go.","mal":"En `Pedir`, mira primero con `v, ok := c.datos[k]`. Si no está, calcula, guarda en `datos` y apunta la clave en `orden`."}
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["Pedir(k)","¿Está en el mapa?"],["No: calcular","Y guardarlo"],["orden","Recuerda quién llegó antes"],["All()","Los recorre con `yield`"]]} />
+
+Con este reto terminas la ruta **El lenguaje**. Todo lo que viene se apoya en lo que ya sabes.

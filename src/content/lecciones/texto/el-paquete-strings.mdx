@@ -1,0 +1,40 @@
+---
+minutos: 6
+pregunta: "Limpiar espacios, separar por comas, buscar una palabra. ¿Quién lo trae hecho?"
+resumen: "El paquete strings busca, separa, une, recorta y reemplaza textos. Siempre devuelve uno nuevo."
+ejercicios:
+  - {"tipo":"predice","id":"separa","ejemplo":"texto/el-paquete-strings/separa","bien":"Tres partes; la posición 1 es la segunda.","mal":"¿Cuántos trozos quedan al cortar por las comas?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"predice","id":"igual","ejemplo":"texto/el-paquete-strings/igual","bien":"`ToUpper` devolvió un texto nuevo y nadie lo guardó.","mal":"Una cadena no cambia.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"laboratorio","id":"correo","enunciado":"Completa `limpiar`: sin espacios alrededor y en minúsculas.","inicio":"texto/el-paquete-strings/correo_inicio","solucion":"texto/el-paquete-strings/correo_solucion","exige":[{"patron":"strings\\.","mensaje":"Usa el paquete `strings`."}],"bien":"Una función dentro de otra, de dentro afuera.","mal":"`strings.TrimSpace` quita los espacios y `strings.ToLower` pasa a minúsculas."}
+---
+## Míralo
+
+<Flujo etapas={[["\" pan, café ,té \"","Lo que llega"],["Split","[\" pan\" \" café \" \"té \"]"],["TrimSpace","[\"pan\" \"café\" \"té\"]"],["Join","\"pan / café / té\""]]} />
+
+<Ejemplo archivo="texto/el-paquete-strings/limpia" />
+
+## La idea
+
+<Tarjetas datos={[["¿Lo contiene?","Contains","También `HasPrefix` y `HasSuffix`"],["Separar","Split","`Fields` separa por espacios"],["Unir","Join","Lo contrario de `Split`"],["Recortar","TrimSpace","`TrimPrefix`, `TrimSuffix`"],["Cambiar","ReplaceAll","Todas las veces"],["Mayúsculas","ToUpper","Y `ToLower`"]]} />
+
+<Ejemplo archivo="texto/el-paquete-strings/varias" />
+
+## Cortar en dos
+
+`Cut` parte por la primera aparición y dice si la encontró. Ideal para `clave=valor`:
+
+<Ejemplo archivo="texto/el-paquete-strings/cortar" />
+
+<Ojo>
+`Trim(s, "abc")` quita **cualquiera de esas letras** en los bordes, no la palabra «abc». Para una palabra, usa `TrimPrefix` o `TrimSuffix`.
+</Ojo>
+
+<OtroLenguaje>
+No hay métodos en los textos: en vez de `s.toUpperCase()` se escribe `strings.ToUpper(s)`.
+</OtroLenguaje>
+
+## En resumen
+
+- `strings` trae lo de todos los días.
+- Siempre **devuelve** un texto nuevo: guárdalo.
+- `Cut` es lo mejor para `clave=valor`.

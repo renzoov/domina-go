@@ -1,0 +1,35 @@
+---
+minutos: 6
+pregunta: "Un registro de 20 GB no cabe en memoria. ¿Cómo buscas una línea?"
+resumen: "bufio.Scanner lee línea a línea sin cargar el archivo; bufio.Writer junta escrituras pequeñas."
+ejercicios:
+  - {"tipo":"predice","id":"lineas","ejemplo":"archivos-y-datos/archivos-grandes-con-bufio/lineas","bien":"La línea vacía también cuenta, y la última no necesita salto.","mal":"¿Cuántas líneas hay, contando la que no tiene nada?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"flush","opciones":["`Flush()`","`Scan()`","`Open()`"],"enunciado":"Escribes con `bufio.Writer` y el archivo queda vacío. ¿Qué olvidaste?","correcta":0,"bien":"Lo escrito seguía esperando en memoria.","mal":"¿Quién vacía lo que quedó a medias?"}
+  - {"tipo":"opciones","id":"err","opciones":["`Scan` devuelve `false` tanto al terminar como al fallar","Para reiniciar la lectura","Es obligatorio para compilar"],"enunciado":"Tras el bucle de `Scan`, ¿por qué se mira `s.Err()`?","correcta":0,"bien":"`Err` distingue el final de un problema.","mal":"¿Por qué motivos puede parar el bucle?"}
+  - {"tipo":"laboratorio","id":"palabras","enunciado":"Cuenta cuántas líneas contienen «error», sin leer todo de una vez.","inicio":"archivos-y-datos/archivos-grandes-con-bufio/palabras_inicio","solucion":"archivos-y-datos/archivos-grandes-con-bufio/palabras_solucion","exige":[{"patron":"bufio\\.NewScanner\\(","mensaje":"Usa un `bufio.Scanner`."},{"patron":"\\.Err\\(\\)","mensaje":"Devuelve también `s.Err()`."}],"bien":"Con 20 GB gastaría la misma memoria.","mal":"`for s.Scan()`, `s.Text()` y al final `s.Err()`."}
+---
+## Míralo
+
+<Memoria titulo="Una línea cada vez" pasos={[{t:"El archivo está en el disco. En memoria solo hay sitio para una línea.",f:[{n:"disco",c:["ana 18","beto 15","caro 20"]},{n:"memoria",c:[""]}]},{t:"`Scan` trae la primera.",f:[{n:"disco",c:["ana 18","beto 15","caro 20"],on:[0]},{n:"memoria",c:["ana 18"],on:[0]}],l:[["0.0","1.0"]]},{t:"La siguiente ocupa **el mismo sitio**.",f:[{n:"disco",c:["ana 18","beto 15","caro 20"],on:[1]},{n:"memoria",c:["beto 15"],on:[0]}],l:[["0.1","1.0"]]},{t:"Y así hasta el final. La memoria nunca crece.",f:[{n:"disco",c:["ana 18","beto 15","caro 20"],on:[2]},{n:"memoria",c:["caro 20"],on:[0]}],l:[["0.2","1.0"]]}]} />
+
+## La idea
+
+<Ejemplo archivo="archivos-y-datos/archivos-grandes-con-bufio/recorre" />
+
+## Escribir mucho y poco a poco
+
+Cada escritura en disco cuesta. `bufio.Writer` las junta y las manda en bloques:
+
+<Ejemplo archivo="archivos-y-datos/archivos-grandes-con-bufio/escribe" />
+
+<Tarjetas datos={[["Por líneas","bufio.ScanLines","Lo normal"],["Por palabras","bufio.ScanWords","`s.Split(bufio.ScanWords)`"],["Por letras","bufio.ScanRunes","Una runa cada vez"]]} />
+
+<Ojo>
+Un `Scanner` se rinde si una línea pasa de **64 KB**: `token too long`. Amplía con `s.Buffer(nil, 1<<20)`.
+</Ojo>
+
+## En resumen
+
+- `Scanner` lee línea a línea con memoria fija.
+- Al terminar, mira `s.Err()`.
+- Con `bufio.Writer`, no olvides `Flush`.

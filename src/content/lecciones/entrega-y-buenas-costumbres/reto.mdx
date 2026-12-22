@@ -1,0 +1,17 @@
+---
+minutos: 14
+pregunta: "Te llega un cambio para revisar antes de publicar. ¿Qué dejarías pasar?"
+resumen: "Reto de la sección: encuentra las trampas, protege el secreto y deja el código como lo escribiría alguien de Go."
+autoevaluacion:
+  - {"repasa":"go-en-contenedores-minimos","opciones":["Solo el ejecutable","Todo el proyecto","Go"],"enunciado":"¿Qué se copia a la imagen final?","correcta":0,"bien":"Menos tamaño y menos que atacar."}
+  - {"repasa":"metricas-y-trazas-con-opentelemetry","opciones":["Una traza","Una métrica","Un `Println`"],"enunciado":"¿Qué enseña dónde se fue el tiempo?","correcta":0,"bien":"Tramo a tramo."}
+  - {"repasa":"seguridad","opciones":["De `crypto/rand`","De `math/rand/v2`","De la hora"],"enunciado":"¿De dónde sale una clave de sesión?","correcta":0,"bien":"`rand.Text()`."}
+  - {"repasa":"codigo-que-parece-go","opciones":["A la izquierda, tras salir pronto con los errores","Dentro de tres `if`","En un `else`"],"enunciado":"¿Dónde va el camino normal?","correcta":0,"bien":"Se lee recto."}
+ejercicios:
+  - {"tipo":"predice","id":"trampas","ejemplo":"entrega-y-buenas-costumbres/reto/trampas","bien":"Los dos escribieron en el mismo hueco de `base`.","mal":"`base` tiene dos sitios libres. ¿Quién escribe el último?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"ordena","id":"entrega","enunciado":"Ordena una entrega completa.","lineas":["Pruebas, `vet` y `govulncheck` en verde","Etiqueta de versión","Compilar con la versión dentro","Copiar el ejecutable a una imagen mínima","Mirar métricas y trazas tras publicar"],"titulo":"Ordena los hechos","bien":"Y si algo va mal, sabes qué versión es.","mal":"¿Qué harías antes de poner la etiqueta?"}
+  - {"tipo":"laboratorio","id":"revisa","enunciado":"Revisa este cambio. Tiene cuatro fallos: el mapa sin crear, el error ignorado, la clave que se imprime y las líneas vacías, que no deben contar como error.","inicio":"entrega-y-buenas-costumbres/reto/revisa_inicio","solucion":"entrega-y-buenas-costumbres/reto/revisa_solucion","exige":[{"patron":"String\\(\\) string","mensaje":"La clave no debe imprimirse: dale un método `String`."},{"patron":"%w","mensaje":"Envuelve el error con el número de línea: `línea %d: %w`."}],"bien":"Compilaba, y tenía cuatro trampas. Así se revisa.","mal":"El error debe quedar como `línea 2: strconv.Atoi: …`."}
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["Mapa","Creado antes de escribir"],["Error","Con su línea"],["Clave","Que no se imprima"],["Vacías","Se saltan"]]} />

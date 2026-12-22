@@ -1,0 +1,40 @@
+---
+minutos: 6
+pregunta: "Dos números enteros: uno son metros y otro segundos. ¿Cómo evitas sumarlos por error?"
+resumen: "type crea un tipo nuevo que no se mezcla con el original. Con un signo igual es solo un alias, otro nombre."
+ejercicios:
+  - {"tipo":"detective","id":"mezcla","enunciado":"Toca la línea que no compila.","ejemplo":"variables-y-tipos/tipos-propios-y-alias/mezcla.falla","bien":"Son tipos distintos, aunque los dos guarden un entero.","mal":"Sumar 5 sí vale: es una constante sin tipo.","linea":12}
+  - {"tipo":"opciones","id":"alias","opciones":["Otro nombre para `string`","Un tipo nuevo que no se mezcla con `string`","Una variable"],"enunciado":"¿Qué crea `type Texto = string`?","correcta":0,"bien":"El `=` lo convierte en alias.","mal":"Fíjate en el signo `=`."}
+  - {"tipo":"predice","id":"convierte","ejemplo":"variables-y-tipos/tipos-propios-y-alias/convierte","bien":"Se vuelve al tipo original con una conversión.","mal":"Es una suma de decimales normal.","enunciado":"¿Qué imprime este programa?"}
+---
+## Míralo
+
+<Compara lados={[{n:"Tipo nuevo",c:"type Metros int\n\nvar m Metros = 5\nvar n int = 3\n// m + n no compila",t:"`Metros` e `int` no se mezclan."},{n:"Alias",c:"type Metros = int\n\nvar m Metros = 5\nvar n int = 3\n// m + n vale 8",t:"Son el mismo tipo con dos nombres."}]} />
+
+## La idea
+
+`type` le da **significado** a un dato. El compilador ya no te deja mezclar lo que no va junto.
+
+<Ejemplo archivo="variables-y-tipos/tipos-propios-y-alias/carrera" />
+
+Para la cuenta hay que convertir a mano. Así queda claro que lo hiciste **a propósito**.
+
+<Tarjetas datos={[["Tipo nuevo","type A int","El que usarás casi siempre"],["Alias","type A = int","Para mover código sin romperlo"],["Ya los conoces","byte y rune","Alias de `uint8` e `int32`"]]} />
+
+## Lo que gana un tipo propio
+
+Puede tener **métodos**, como el `String` de la lección anterior. La biblioteca lo usa mucho: `time.Duration` es un `int64` que sabe mostrarse.
+
+<Ejemplo archivo="variables-y-tipos/tipos-propios-y-alias/duracion" />
+
+Por dentro son nanosegundos.
+
+<Ojo>
+Un tipo propio no valida nada: `Metros(-5)` compila. Si un valor no puede ser negativo, compruébalo tú.
+</Ojo>
+
+## En resumen
+
+- `type Metros int` crea un tipo **distinto** de `int`.
+- `type Metros = int` es solo **otro nombre**.
+- Convierte a mano cuando quieras mezclarlos.

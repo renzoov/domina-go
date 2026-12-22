@@ -1,0 +1,32 @@
+---
+minutos: 5
+pregunta: "Preguntas el precio a tres tiendas a la vez. ¿Cómo juntas las respuestas?"
+resumen: "Repartir lanza varias goroutines con una parte cada una; juntar mezcla sus resultados en un solo canal."
+ejercicios:
+  - {"tipo":"opciones","id":"primero","opciones":["Usarla y cancelar a las demás","Esperar a todas","Cerrar el programa"],"enunciado":"Solo te interesa la respuesta **más rápida**. ¿Qué haces al recibirla?","correcta":0,"bien":"Con `cancelar()`, dejan de gastar.","mal":"¿Para qué siguen trabajando las otras?"}
+  - {"tipo":"opciones","id":"cierra","opciones":["Otra goroutine, cuando las tres han terminado","La primera que acabe","Quien recibe"],"enunciado":"Tres goroutines escriben en el mismo canal. ¿Quién lo cierra?","correcta":0,"bien":"`wg.Wait()` y después `close`.","mal":"Escribir en un canal cerrado provoca un `panic`."}
+  - {"tipo":"laboratorio","id":"juntar","enunciado":"Completa `juntar`: mezcla varios canales en uno, que se cierra cuando todos se cierran.","inicio":"patrones-de-concurrencia/repartir-y-juntar/juntar_inicio","solucion":"patrones-de-concurrencia/repartir-y-juntar/juntar_solucion","exige":[{"patron":"range canales","mensaje":"Recorre los canales y lanza una goroutine por cada uno."}],"bien":"En inglés se llama *fan-in*.","mal":"Por cada canal, `wg.Go(func() { for x := range c { salida <- x } })`."}
+---
+## Míralo
+
+<Arbol titulo="Repartir y juntar" pasos={[{t:"Una pregunta: ¿cuánto cuesta?",n:"tú*; tienda A<tú; tienda B<tú; tienda C<tú"},{t:"**Repartir**: las tres trabajan a la vez.",n:"tú; tienda A<tú*; tienda B<tú*; tienda C<tú*"},{t:"**Juntar**: las respuestas llegan a un solo canal, en cualquier orden.",n:"tú*; tienda A|30<tú; tienda B|28<tú*; tienda C|35<tú"},{t:"Tardas lo que la más lenta, no la suma de las tres.",n:"tú|la mejor es 28*; tienda A|30<tú; tienda B|28<tú; tienda C|35<tú"}]} />
+
+## La idea
+
+<Ejemplo archivo="patrones-de-concurrencia/repartir-y-juntar/precios" />
+
+Sabes cuántas respuestas esperas, así que basta con contar. No hace falta cerrar.
+
+## La primera que llegue
+
+<Ejemplo archivo="patrones-de-concurrencia/repartir-y-juntar/primera" />
+
+<Ojo>
+Si dejas de recibir antes de tiempo, las demás se quedan enviando para siempre. Dale **sitio** al canal o usa `ctx`.
+</Ojo>
+
+## En resumen
+
+- Repartir: una goroutine por parte. Juntar: un canal para todas.
+- Tardas lo que la más **lenta**.
+- Si te basta una, cancela el resto.

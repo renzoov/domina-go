@@ -1,0 +1,49 @@
+---
+minutos: 7
+pregunta: "Un contador de 8 bits llega a 127 y le sumas uno. ¿Qué número queda?"
+resumen: "Los enteros de Go tienen tamaño. Al pasar su límite dan la vuelta sin avisar. Usa int salvo que tengas un motivo."
+ejercicios:
+  - {"tipo":"opciones","id":"limite","opciones":["255","256","127"],"enunciado":"¿Cuál es el número más grande que cabe en un `uint8`?","correcta":0,"bien":"Son 256 valores, del 0 al 255.","mal":"Con 8 bits hay 256 valores, y el primero es el 0."}
+  - {"tipo":"predice","id":"vuelta","ejemplo":"variables-y-tipos/enteros/vuelta","bien":"Pasó el límite y volvió a empezar.","mal":"Pulsa «Sumar 1» en la animación y mira `uint8`.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"cual","opciones":["`int`","`uint8`","`int8`"],"enunciado":"Vas a contar los productos de una tienda. ¿Qué tipo usas?","correcta":0,"bien":"Es el entero de todos los días.","mal":"¿Y si la tienda tiene 300 productos?"}
+  - {"tipo":"detective","id":"grande","enunciado":"Go detecta este desborde al compilar. Toca la línea.","ejemplo":"variables-y-tipos/enteros/grande.falla","bien":"200 no cabe en un `int8`, que llega a 127.","mal":"¿Cuál de los dos números pasa de 127?","linea":7}
+---
+## Míralo
+
+Suma y resta. Los dos números están a punto de pasar su límite.
+
+<Juega modo="desborde" />
+
+## La idea
+
+Un entero ocupa un número fijo de **bits**. Cuantos más bits, más grande puede ser. La `u` de `uint` viene de *unsigned*: sin signo, o sea, sin negativos.
+
+<Tarjetas datos={[["`int8`","127","Desde -128"],["`uint8` o `byte`","255","Desde 0"],["`int16`","32767","Desde -32768"],["`int32`","2147 millones","Y otros tantos negativos"],["`int64`","9 trillones","Un 9 con 18 cifras detrás"],["`int`","el normal","64 bits en casi toda máquina"]]} />
+
+## Cuál usar
+
+Usa **`int`**. Los demás sirven cuando el tamaño importa: archivos, redes o millones de datos juntos.
+
+<Ejemplo archivo="variables-y-tipos/enteros/limites" />
+
+## Dividir enteros
+
+Entre enteros, la división **pierde los decimales**. El resto se pide con `%`.
+
+<Ejemplo archivo="variables-y-tipos/enteros/division" />
+
+<Ojo>
+Al desbordarse, el programa **no falla ni avisa**. Sigue con un número equivocado:
+
+<Ejemplo archivo="variables-y-tipos/enteros/desborda" />
+</Ojo>
+
+<PorDentro>
+`int8` guarda 127 como `01111111`. Al sumar 1 queda `10000000`, y con signo eso se lee -128.
+</PorDentro>
+
+## En resumen
+
+- Usa **`int`** salvo que tengas un motivo.
+- Al pasar el límite, el número **da la vuelta** sin avisar.
+- `7 / 2` es `3`; el resto se saca con `%`.

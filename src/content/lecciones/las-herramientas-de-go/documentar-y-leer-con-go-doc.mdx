@@ -1,0 +1,44 @@
+---
+minutos: 6
+pregunta: "¿Dónde se escribe la documentación de una función en Go?"
+resumen: "En un comentario justo encima. go doc y pkg.go.dev lo leen de ahí."
+ejercicios:
+  - {"tipo":"opciones","id":"inicio","opciones":["`// Sumar devuelve…`","`// Esta función devuelve…`","`/* @returns …`"],"enunciado":"¿Cómo empieza el comentario de la función `Sumar`?","correcta":0,"bien":"Empieza por el nombre, como una frase completa.","mal":"Piensa en cómo se leería en un buscador."}
+  - {"tipo":"opciones","id":"vacia","opciones":["`go doc` no lo muestra: ya no pertenece a la función","Nada","No compila"],"enunciado":"Hay una línea en blanco entre el comentario y la función. ¿Qué pasa?","correcta":0,"bien":"Tiene que ir **pegado**.","mal":"¿Cómo sabría Go a quién pertenece?"}
+  - {"tipo":"ordena","id":"doc","enunciado":"Ordena un archivo bien documentado.","lineas":["`// Package fechas suma días.`","`package fechas`","`import \"time\"`","`// Sumar devuelve la fecha n días después.`","`func Sumar(t time.Time, n int) time.Time`"],"titulo":"Ordena los hechos","bien":"Cada comentario, justo encima de lo suyo.","mal":"El comentario del paquete va antes de `package`."}
+---
+## Míralo
+
+<Flujo etapas={[["Tu comentario","Encima de la función"],["go doc","En tu terminal"],["pkg.go.dev","En la web, solo"]]} />
+
+## La idea
+
+No hay archivos aparte ni etiquetas especiales. Un comentario **pegado encima** es la documentación.
+
+<Archivo nombre={"fechas.go"} texto={"// Package fechas suma días y cuenta semanas.\npackage fechas\n\nimport \"time\"\n\n// Semana es lo que dura una semana.\nconst Semana = 7 * 24 * time.Hour\n\n// Sumar devuelve la fecha que cae n días después de t.\n// Con n negativo, cuenta hacia atrás.\nfunc Sumar(t time.Time, n int) time.Time { return t.AddDate(0, 0, n) }"} />
+
+<Archivo texto={"$ go doc\npackage fechas // import \"ejemplo.com/doc\"\n\nPackage fechas suma días y cuenta semanas.\n\nconst Semana = 7 * 24 * time.Hour\nfunc Sumar(t time.Time, n int) time.Time\n$ go doc Sumar\nfunc Sumar(t time.Time, n int) time.Time\n    Sumar devuelve la fecha que cae n días después de t. Con n negativo,\n    cuenta hacia atrás."} />
+
+## Leer la de otros
+
+Sirve para cualquier paquete, sin internet:
+
+<Archivo texto={"$ go doc strings.Cut\nfunc Cut(s, sep string) (before, after string, found bool)\n    Cut slices s around the first instance of sep, returning the text before and\n    after sep. The found result reports whether sep appears in s. If sep does\n    not appear in s, cut returns s, \"\", false."} />
+
+<Tarjetas datos={[["Un paquete","go doc strings","Resumen"],["Un método","go doc strings.Builder.Len","Con su tipo"],["El código","go doc -src strings.Cut","Cómo está hecho"]]} />
+
+## Qué escribir
+
+<Compara lados={[{n:"No aporta",c:"// Sumar suma días.\nfunc Sumar(t time.Time, n int)",t:"Repite el nombre."},{n:"Ayuda",c:"// Sumar devuelve la fecha n días\n// después de t. Con n negativo,\n// cuenta hacia atrás.",t:"Dice qué pasa en los casos raros."}]} />
+
+Para avisar de que algo quedó viejo: un párrafo que empiece por `Deprecated:`. Los editores lo tachan.
+
+<Ojo>
+Un comentario que miente es peor que ninguno. Si cambias la función, cambia su comentario en el **mismo** `commit`.
+</Ojo>
+
+## En resumen
+
+- Comentario **pegado** encima, empezando por el nombre.
+- `go doc paquete.Nombre` lo lee sin internet.
+- Cuenta lo que no se ve: casos raros y errores.

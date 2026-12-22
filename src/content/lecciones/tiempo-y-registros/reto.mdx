@@ -1,0 +1,17 @@
+---
+minutos: 12
+pregunta: "Un turno empieza en Lima y termina en Madrid. ¿Cuánto duró, y cómo lo registras?"
+resumen: "Reto de la sección: leer fechas con zona, calcular duraciones y registrar el resultado con campos."
+autoevaluacion:
+  - {"repasa":"fechas-y-el-formato-2006-01-02","opciones":["`02/01/2006`","`DD/MM/YYYY`","`01/02/2006`"],"enunciado":"¿Qué molde escribe `31/12/2026`?","correcta":0,"bien":"Día 02, mes 01, año 2006."}
+  - {"repasa":"duraciones","opciones":["`time.Duration(n) * time.Second`","`n * time.Second`","`time.Second(n)`"],"enunciado":"`n` es un `int` con segundos. ¿Cómo lo conviertes?","correcta":0,"bien":"Una variable no se adapta sola."}
+  - {"repasa":"zonas-horarias","opciones":["`a.Equal(b)`","`a == b`","Comparando sus textos"],"enunciado":"¿Cómo comparas si dos fechas son el mismo instante?","correcta":0,"bien":"`==` también mira la zona."}
+  - {"repasa":"registros-con-slog","opciones":["En un campo","Dentro del mensaje","En ningún sitio"],"enunciado":"¿Dónde va el número del pedido?","correcta":0,"bien":"El mensaje se queda fijo."}
+ejercicios:
+  - {"tipo":"predice","id":"resta","ejemplo":"tiempo-y-registros/reto/resta","bien":"Quince minutos después de medianoche ya es otro año.","mal":"23:50 más 25 minutos pasa de medianoche.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"ticker","opciones":["`Ticker`, `select` y un canal de salida","Un `Sleep` en un bucle sin salida","Mil `Timer`"],"enunciado":"Quieres mandar un latido cada 30 segundos y parar al cerrar. ¿Qué piezas usas?","correcta":0,"bien":"Y `defer t.Stop()`.","mal":"Repetido y con salida."}
+  - {"tipo":"laboratorio","id":"turno","enunciado":"Completa `duracion`: lee dos fechas RFC3339 y devuelve el tiempo entre ellas. Si acaba antes de empezar, `ErrOrden`.","inicio":"tiempo-y-registros/reto/turno_inicio","solucion":"tiempo-y-registros/reto/turno_solucion","exige":[{"patron":"time\\.RFC3339","mensaje":"El molde es `time.RFC3339`."}],"bien":"Los relojes marcan 9 horas y media de diferencia, pero solo pasaron dos y media.","mal":"`Parse` las dos, `b.Before(a)` y `b.Sub(a)`."}
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["time.Parse","Con `RFC3339`"],["Before","¿En orden?"],["Sub","La duración"]]} />

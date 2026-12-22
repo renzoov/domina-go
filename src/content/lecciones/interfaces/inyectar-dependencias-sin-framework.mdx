@@ -1,0 +1,44 @@
+---
+minutos: 6
+pregunta: "Tu tienda envía correos. ¿Cómo la pruebas sin enviar ninguno?"
+resumen: "Pasa lo que tu código necesita como parámetro, detrás de una interfaz. En las pruebas entregas una versión falsa."
+ejercicios:
+  - {"tipo":"predice","id":"falso","ejemplo":"interfaces/inyectar-dependencias-sin-framework/falso","bien":"Con un reloj falso eliges la hora de la prueba.","mal":"El reloj devuelve el número que le des.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"donde","opciones":["En `main`","Dentro de cada función","En una variable global"],"enunciado":"¿Dónde se eligen las piezas reales?","correcta":0,"bien":"`main` conecta todo y el resto solo recibe.","mal":"¿Qué parte del programa conoce todas las piezas?"}
+  - {"tipo":"laboratorio","id":"tienda","enunciado":"`Tienda` crea su propio correo y no se puede probar. Haz que lo reciba en `NuevaTienda` a través de la interfaz `Avisador`.","inicio":"interfaces/inyectar-dependencias-sin-framework/tienda_inicio","solucion":"interfaces/inyectar-dependencias-sin-framework/tienda_solucion","bien":"Ningún correo enviado y todo comprobado.","mal":"La tienda ignora lo que recibe. ¿Qué debería guardar en `aviso`?"}
+---
+## Míralo
+
+La misma tienda, con dos piezas distintas enchufadas.
+
+<Camino variable="se ejecuta" valores={["en producción","en una prueba"]} ramas={[["NuevaTienda(Correo{})","Envía correos de verdad",[0]],["NuevaTienda(&Prueba{})","Los apunta en una lista",[1]]]} />
+
+## La idea
+
+**Inyectar** una dependencia es algo sencillo: en vez de crearla dentro, **la recibes**. No hace falta ninguna librería.
+
+<Compara lados={[{n:"Atada",c:"func NuevaTienda() *Tienda {\n\treturn &Tienda{Correo{}}\n}",t:"Siempre envía correos."},{n:"Suelta",c:"func NuevaTienda(a Avisador) *Tienda {\n\treturn &Tienda{a}\n}",t:"Usa lo que le des."}]} />
+
+<Ejemplo archivo="interfaces/inyectar-dependencias-sin-framework/tienda" />
+
+## Quién conecta las piezas
+
+`main` crea lo real y lo reparte. El resto del programa solo conoce interfaces.
+
+<Flujo etapas={[["main","Crea las piezas reales"],["NuevaTienda(correo)","Las entrega"],["Tienda","Usa `Avisador`, sin saber cuál es"]]} />
+
+## Si solo es una función
+
+No siempre hace falta una interfaz. Para una sola acción, basta una función:
+
+<Ejemplo archivo="interfaces/inyectar-dependencias-sin-framework/funcion" />
+
+<OtroLenguaje>
+**Java con Spring o C# con .NET:** allí un contenedor crea y entrega los objetos. En Go se suele hacer a mano, en `main`, y se ve todo de un vistazo.
+</OtroLenguaje>
+
+## En resumen
+
+- **Recibe** lo que necesitas en vez de crearlo.
+- Una interfaz pequeña permite cambiar la pieza en las pruebas.
+- `main` conecta todo.

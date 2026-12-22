@@ -1,0 +1,33 @@
+---
+minutos: 5
+pregunta: "`GET /libros/7` y `DELETE /libros/7`. ¿Una función con un `if`, o dos rutas?"
+resumen: "Desde Go 1.22, el enrutador entiende el método y trozos variables: GET /libros/{id}."
+ejercicios:
+  - {"tipo":"predice","id":"valor","ejemplo":"servicios-web/rutas-con-metodo-y-comodines/valor","bien":"Gana la ruta más **concreta**, sin importar el orden.","mal":"`/libros/nuevo` encaja en las dos. ¿Cuál es más precisa?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"metodo","opciones":["405, método no permitido","404, no existe","200"],"enunciado":"Solo existe `GET /libros` y llega un `POST /libros`. ¿Qué contesta?","correcta":0,"bien":"Y añade la cabecera `Allow` con los que sí valen.","mal":"La ruta existe; el método, no."}
+  - {"tipo":"opciones","id":"final","opciones":["Solo a `/`","A todas","A las que terminan en `$`"],"enunciado":"¿A qué rutas responde `GET /{$}`?","correcta":0,"bien":"Sin `{$}`, la barra final recoge todo lo que nadie más quiso.","mal":"El `$` significa «y aquí se acaba»."}
+  - {"tipo":"laboratorio","id":"rutas","enunciado":"Completa `rutas`: `GET /saludo/{nombre}` contesta «Hola, …», y `DELETE /saludo/{nombre}` contesta 204 sin cuerpo.","inicio":"servicios-web/rutas-con-metodo-y-comodines/rutas_inicio","solucion":"servicios-web/rutas-con-metodo-y-comodines/rutas_solucion","exige":[{"patron":"PathValue\\(","mensaje":"Lee el nombre con `r.PathValue(\"nombre\")`."}],"bien":"El 405 del `POST` te lo regala el enrutador.","mal":"Dos `mux.HandleFunc`, cada una con su método delante."}
+---
+## Míralo
+
+<Camino variable="llega" valores={["GET /libros","GET /libros/7","DELETE /libros/7","PUT /libros","GET /otra"]} ramas={[["GET /libros","La lista",[0]],["GET /libros/{id}","Un libro, con `id` = 7",[1]],["DELETE /libros/{id}","Lo borra",[2]],["Existe con otro método","**405**",[3]],["Nadie la quiere","**404**",[4]]]} />
+
+## La idea
+
+<Ejemplo archivo="servicios-web/rutas-con-metodo-y-comodines/libros" />
+
+<Tarjetas datos={[["Un trozo","{id}","`/libros/7`"],["Todo lo que siga","{ruta...}","`/fotos/2026/playa.jpg`"],["Justo hasta aquí","{$}","Solo `/`"],["Con dominio","api.ejemplo.com/","Otro grupo de rutas"]]} />
+
+<Ojo>
+`PathValue` siempre da un **texto**. Si esperas un número, conviértelo y contesta 400 si no lo es.
+</Ojo>
+
+<Ojo>
+Dos rutas que chocan, como `/{a}/fin` y `/inicio/{b}`, hacen `panic` al arrancar. Mejor ahora que en producción.
+</Ojo>
+
+## En resumen
+
+- `"GET /libros/{id}"`: método, ruta y comodín.
+- `r.PathValue("id")` lee el trozo.
+- Gana la ruta más **concreta**.

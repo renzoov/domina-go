@@ -1,0 +1,44 @@
+---
+minutos: 6
+pregunta: "Un archivo, una página web y un texto. ¿Por qué la misma función puede leer los tres?"
+resumen: "io.Reader da bytes e io.Writer los recibe. Son dos interfaces de un método que unen casi todo Go."
+ejercicios:
+  - {"tipo":"predice","id":"cuantos","ejemplo":"archivos-y-datos/io-reader-e-io-writer/cuantos","bien":"`Read` llena lo que le cabe y dice cuánto puso.","mal":"El hueco es de 4 bytes.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"eof","opciones":["Que no queda nada más por leer","Que el archivo está roto","Que hay que volver a intentarlo"],"enunciado":"¿Qué significa que `Read` devuelva `io.EOF`?","correcta":0,"bien":"No es un fallo: es el final.","mal":"Son las siglas de *end of file*."}
+  - {"tipo":"laboratorio","id":"contar","enunciado":"Completa `contarLineas`: cuenta los saltos de línea de cualquier `io.Reader`.","inicio":"archivos-y-datos/io-reader-e-io-writer/contar_inicio","solucion":"archivos-y-datos/io-reader-e-io-writer/contar_solucion","exige":[{"patron":"bytes\\.Count\\(","mensaje":"Cuéntalos con `bytes.Count`."}],"bien":"Sirve igual para un archivo o una descarga.","mal":"`return bytes.Count(datos, []byte(\"\\n\")), nil`."}
+---
+## Míralo
+
+Lectores y escritores se **enchufan** como tuberías.
+
+<Flujo etapas={[["Origen","Archivo, red o texto"],["io.Reader","Da bytes"],["io.Copy","Los mueve"],["io.Writer","Los recibe"],["Destino","Pantalla, archivo, red"]]} />
+
+## La idea
+
+<Compara lados={[{n:"io.Reader",c:"Read(p []byte) (n int, err error)",t:"Llena `p` y dice cuántos bytes puso."},{n:"io.Writer",c:"Write(p []byte) (n int, err error)",t:"Toma `p` y dice cuántos guardó."}]} />
+
+<Ejemplo archivo="archivos-y-datos/io-reader-e-io-writer/copia" />
+
+`io.Copy` va por trozos: mover 10 GB gasta la misma memoria que mover un kilobyte.
+
+## Piezas que se encajan
+
+Un lector puede envolver a otro y cambiar lo que pasa:
+
+<Ejemplo archivo="archivos-y-datos/io-reader-e-io-writer/encaja" />
+
+<Tarjetas datos={[["LimitReader","solo n bytes","Ponle un tope a lo ajeno"],["TeeReader","lee y copia","Como una T de fontanería"],["MultiWriter","a varios a la vez","Pantalla y archivo"]]} />
+
+<Ojo>
+`io.ReadAll` lo mete **todo** en memoria. Con datos de otros, limita antes: `io.ReadAll(io.LimitReader(r, 1<<20))`.
+</Ojo>
+
+<OtroLenguaje>
+**C# y Java:** es el papel de `Stream` e `InputStream`, pero cada interfaz tiene **un** solo método. Por eso la cumple casi cualquier cosa.
+</OtroLenguaje>
+
+## En resumen
+
+- `io.Reader` da; `io.Writer` recibe.
+- `io.Copy` los une sin llenar la memoria.
+- `io.EOF` es el final, no un error.

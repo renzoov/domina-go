@@ -1,0 +1,18 @@
+---
+minutos: 14
+pregunta: "Varias goroutines, un canal y un plazo. ¿Consigues que ninguna se quede esperando?"
+resumen: "Reto de la sección: lanzar goroutines, juntar sus resultados y ponerles un límite de tiempo."
+autoevaluacion:
+  - {"repasa":"tu-primera-goroutine","opciones":["Terminan todas","Siguen hasta acabar","`main` las espera"],"enunciado":"¿Qué pasa con las goroutines cuando `main` termina?","correcta":0,"bien":"Si quieres esperarlas, escríbelo."}
+  - {"repasa":"canales","opciones":["Cuando hay una enviando y otra recibiendo","En cuanto se envía","Cuando se cierra"],"enunciado":"Un canal sin espacio: ¿cuándo pasa el dato?","correcta":0,"bien":"De mano en mano."}
+  - {"repasa":"cerrar-un-canal-y-recorrerlo","opciones":["Cuando el canal se cierra y queda vacío","Cuando no hay datos un momento","Cuando termina `main`"],"enunciado":"¿Cuándo termina `for v := range c`?","correcta":0,"bien":"Mientras siga abierto, espera."}
+  - {"repasa":"select","opciones":["Espera","Sigue de largo","Da un `panic`"],"enunciado":"¿Qué hace `select` si no hay ningún caso listo ni `default`?","correcta":0,"bien":"Se queda hasta que uno pueda avanzar."}
+ejercicios:
+  - {"tipo":"predice","id":"capacidad","ejemplo":"goroutines-y-canales/reto/capacidad","bien":"Sacas 1, queda uno, caben dos. Después ya no hay nada.","mal":"En la primera línea, `len` se mira después de recibir.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"espera","id":"final","enunciado":"`main` va a imprimir el total. ¿Cómo está cada goroutine?","ejemplo":"goroutines-y-canales/reto/final","quienes":[{"n":"main","e":"sigue"},{"n":"productor","e":"termina"},{"n":"espia","e":"espera"}],"bien":"Nadie cierra `salir`. Al terminar `main`, se corta.","mal":"`range` acabó: ¿qué hizo `productor` justo antes?"}
+  - {"tipo":"detective","id":"nadie","enunciado":"Toca la línea que nunca deja terminar el bucle.","ejemplo":"goroutines-y-canales/reto/nadie.falla","bien":"`range` espera un cierre que nadie hace: falta `close(c)`.","mal":"Los dos valores llegan bien. ¿Qué espera después?","linea":11}
+  - {"tipo":"laboratorio","id":"juntar","enunciado":"Completa `consultar`: pregunta a las tres tiendas a la vez y suma los precios que lleguen antes de 200 ms.","inicio":"goroutines-y-canales/reto/juntar_inicio","solucion":"goroutines-y-canales/reto/juntar_solucion","exige":[{"patron":"\\bgo\\s+","mensaje":"Pregunta a cada tienda en su goroutine, con `go`."},{"patron":"select\\s*\\{","mensaje":"Combina la respuesta y el límite con `select`."}],"bien":"La tienda lenta no te frena, y su goroutine no se queda colgada: el canal tiene sitio.","mal":"El límite se crea **fuera** del bucle: `limite := time.After(200 * time.Millisecond)`."}
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["go","Una por tienda"],["canal","Con espacio para todas"],["select","Precio o reloj"],["return","Con lo que haya"]]} />

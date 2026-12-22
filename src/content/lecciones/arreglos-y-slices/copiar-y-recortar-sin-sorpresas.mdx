@@ -1,0 +1,36 @@
+---
+minutos: 6
+pregunta: "¿Cómo te llevas un trozo de una lista sin que nadie más lo toque?"
+resumen: "slices.Clone crea una copia independiente. Con a[i:j:j], el siguiente append se muda en vez de pisar."
+ejercicios:
+  - {"tipo":"predice","id":"clon","ejemplo":"arreglos-y-slices/copiar-y-recortar-sin-sorpresas/clon","bien":"`Clone` crea otro arreglo.","mal":"¿Comparten el arreglo después de `Clone`?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"predice","id":"copiar","ejemplo":"arreglos-y-slices/copiar-y-recortar-sin-sorpresas/copiar","bien":"`copy` llena solo lo que cabe y dice cuántos copió.","mal":"¿Cuántas casillas tiene `destino`?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"laboratorio","id":"tope","enunciado":"Limita la capacidad de `b` para que el `append` no pise a `a`.","inicio":"arreglos-y-slices/copiar-y-recortar-sin-sorpresas/tope_inicio","solucion":"arreglos-y-slices/copiar-y-recortar-sin-sorpresas/tope_solucion","bien":"El tercer número pone el tope de la capacidad.","mal":"Escribe un tercer número dentro de los corchetes."}
+---
+## Míralo
+
+<Compara lados={[{n:"Comparte",c:"b := a[1:3]",t:"Rápido. Escribir afecta a los dos."},{n:"Comparte con tope",c:"b := a[1:3:3]",t:"Leer comparte. Un `append` se muda."},{n:"Independiente",c:"b := slices.Clone(a[1:3])",t:"Otro arreglo. Nadie más lo toca."}]} />
+
+<Memoria titulo="b := a[:2:2]" pasos={[{t:"El tercer número marca hasta dónde llega la capacidad: aquí, 2.",f:[{n:"a",c:[1,2,3,4],v:[0,2],d:"`len(b)` es 2 y `cap(b)` también"}]},{t:"`append(b, 99)` no tiene sitio: se muda.",f:[{n:"a",c:[1,2,3,4]},{n:"b",c:[1,2,99,""],on:[2]}]}]} />
+
+## La idea
+
+¿Vas a **guardar o cambiar** el trozo? Cópialo. ¿Solo lo vas a leer un momento? Compártelo.
+
+<Ejemplo archivo="arreglos-y-slices/copiar-y-recortar-sin-sorpresas/tres_formas" />
+
+## Quitar un elemento
+
+<Ejemplo archivo="arreglos-y-slices/copiar-y-recortar-sin-sorpresas/quitar" />
+
+<Ojo>
+Un trozo pequeño mantiene vivo **todo** el arreglo. Si guardas 10 elementos de una lista de un millón, clónalos y el resto se podrá liberar.
+</Ojo>
+
+`copy(destino, origen)` es la forma clásica. Copia lo que quepa en `destino`, así que créalo antes con su tamaño.
+
+## En resumen
+
+- `slices.Clone` da una copia **independiente**.
+- `a[i:j:j]` evita que `append` pise.
+- Para quitar e insertar: `slices.Delete` y `slices.Insert`.

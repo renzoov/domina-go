@@ -1,0 +1,1351 @@
+@@@ que-es-y-cuando-conviene | 4
+P: Dos de tus servicios hablan miles de veces por segundo. ¿Hace falta escribirse cartas en JSON?
+R: gRPC llama a una función de otro equipo como si fuera tuya, con tipos comprobados y mensajes pequeños.
+E opciones donde
+? ¿Dónde brilla gRPC?
+* Entre servicios tuyos, en tu red
+- En una web abierta por cualquiera
+- En un correo
++ Los dos lados comparten el contrato y se generan solos.
+! ¿Dónde controlas los dos extremos?
+E opciones navegador
+? ¿Puede un navegador hablar gRPC tal cual?
+* No: necesita un intermediario o Connect
+- Sí
+- Solo Chrome
++ Los navegadores no dan acceso a todo lo que gRPC usa de HTTP/2.
+! ¿Qué lenguaje habla `fetch`?
+E opciones cuesta
+? ¿Qué pierdes frente a una API con JSON?
+* Poder mirarla con cualquier herramienta y sin preparar nada
+- Los tipos
+- Velocidad
++ Los mensajes no se leen a simple vista.
+! ¿Qué ves si abres un mensaje de 8 bytes?
+---
+## Míralo
+
+<Charla entre={["Pedidos","Inventario"]} pasos={[{t:"En tu código parece una llamada normal.",m:"0: r, err := inv.Buscar(ctx, …)"},{t:"Por debajo viajan unos pocos bytes.",m:"0>1 Buscar(id: 7)"},{t:"En el otro equipo se ejecuta una función de Go.",m:"1: func (s) Buscar(ctx, r)"},{t:"Y vuelve con sus tipos.",m:"1>0 Producto{té, 250}"}]} />
+
+## La idea
+
+RPC significa «llamar a un procedimiento remoto». gRPC le pone tres cosas:
+
+<Tarjetas datos={[["Un contrato","archivo .proto","Qué se puede llamar, y con qué"],["Mensajes pequeños","Protocol Buffers","Números en vez de nombres"],["Una conexión","HTTP/2","Muchas llamadas a la vez"]]} />
+
+<Compara lados={[{n:"HTTP con JSON",c:"resp, err := http.Get(url + \"/productos/7\")\nif resp.StatusCode != 200 { … }\nvar p Producto\njson.NewDecoder(resp.Body).Decode(&p)",t:"La dirección, el código, el JSON: todo puede no cuadrar."},{n:"gRPC",c:"p, err := inventario.Buscar(ctx,\n\t&pb.BuscarRequest{Id: 7})",t:"Si no cuadra, **no compila**."}]} />
+
+## ¿Lo necesitas?
+
+<Camino variable="quién llama" valores={["servicios tuyos","cualquier persona","tu web"]} ramas={[["gRPC","Contrato y velocidad",[0]],["REST","Se usa con `curl`",[1]],["REST o Connect","Llega al navegador",[2]]]} />
+
+<Ojo>
+Una llamada remota se escribe como una local, pero **no lo es**: puede tardar, cortarse o llegar dos veces.
+</Ojo>
+
+## En resumen
+
+- Llamar a otro servicio como a una función.
+- Contrato con tipos y mensajes pequeños.
+- Entre servicios tuyos; para el público, REST.
+@@@ el-contrato | 5
+P: Un equipo escribe en Go y el otro en Python. ¿Cómo se ponen de acuerdo?
+R: Con un archivo .proto: dice qué funciones hay y qué mensajes van y vienen. De él sale el código de los dos.
+E opciones numero
+? En `string nombre = 2;`, ¿qué es el 2?
+* El número con el que viaja ese campo
+- Su valor
+- Su tamaño
++ El nombre no viaja: solo el número.
+! No es una asignación.
+E opciones repetido
+? ¿Cómo se escribe una lista de textos?
+* `repeated string etiquetas = 4;`
+- `string[] etiquetas = 4;`
+- `list<string> etiquetas = 4;`
++ En Go será `[]string`.
+! En inglés, «repetido».
+E detective numero
+? Este código imita un `.proto`: cada campo tiene su número. Hay uno mal. Toca la línea.
+~~~
+func main() {
+	campos := []struct {
+		nombre string
+		numero int
+	}{
+		{"id", 1},
+		{"nombre", 2},
+		{"precio", 2}, //!
+		{"etiquetas", 4},
+	}
+	fmt.Println(len(campos))
+}
+~~~
++ Dos campos con el mismo número: no se sabría cuál es cuál. buf y protoc no lo permiten.
+! ¿Hay algún número repetido?
+---
+## Míralo
+
+<Arbol titulo="Un contrato, dos extremos" pasos={[{t:"El contrato no es de Go ni de Python.",n:"inventario.proto*; Go<inventario.proto; Python<inventario.proto; servidor<Go; cliente<Go; otro cliente<Python"},{t:"De él se genera el código de cada lenguaje.",n:"inventario.proto; Go<inventario.proto*; Python<inventario.proto*; servidor<Go; cliente<Go; otro cliente<Python"},{t:"Y todos se entienden.",n:"inventario.proto; Go<inventario.proto; Python<inventario.proto; servidor<Go*; cliente<Go*; otro cliente<Python*"}]} />
+
+## La idea
+
+~~~ archivo proto/inventario/v1/inventario.proto
+syntax = "proto3";
+
+package inventario.v1;
+
+option go_package = "ejemplos/inventario";
+
+service Inventario {
+  // Una pregunta, una respuesta
+  rpc Buscar(BuscarRequest) returns (BuscarResponse);
+}
+
+message BuscarRequest {
+  int64 id = 1;
+}
+
+message BuscarResponse {
+  Producto producto = 1;
+}
+
+message Producto {
+  int64 id = 1;
+  string nombre = 2;
+  int64 precio = 3;
+  repeated string etiquetas = 4;
+}
+~~~
+
+`service` son las funciones y `message`, los datos.
+
+## Costumbres que ahorran problemas
+
+<Tarjetas datos={[["La versión","package inventario.v1","Podrá haber un `v2` al lado"],["Un mensaje propio","BuscarRequest","Aunque hoy lleve un solo campo"],["Nombres","precio_total","En Go será `PrecioTotal`"]]} />
+
+¿Por qué no devolver `Producto` directamente? Porque mañana querrás añadir algo más a la respuesta, y con su propio mensaje puedes.
+
+<Ojo>
+En proto3 un número sin poner vale 0, y no se distingue de un 0 de verdad. Si importa, escribe `optional int64 precio = 3;` y en Go será un puntero.
+</Ojo>
+
+## En resumen
+
+- `service` con funciones y `message` con datos.
+- Cada campo, un **número** que no cambia nunca.
+- Un mensaje de pregunta y otro de respuesta por función.
+@@@ protocol-buffers | 6
+P: El mismo producto ocupa 36 bytes en JSON y 10 en Protocol Buffers. ¿Dónde está el truco?
+R: No envía los nombres, solo números; y los números pequeños ocupan un solo byte.
+E opciones nombre
+? Cambias `nombre` por `titulo` en el `.proto` y dejas el número. ¿Se entienden una versión vieja y otra nueva?
+* Sí: el nombre no viaja
+- No
+- Solo en Go
++ Por eso el número es sagrado y el nombre, no.
+! ¿Qué va dentro del mensaje?
+E opciones leer
+? Recibes estos bytes sin tener el `.proto`. ¿Puedes leerlos?
+* Ves números y valores, pero no qué significan
+- Sí, como un JSON
+- No, van cifrados
++ Pequeño, a cambio de necesitar el contrato.
+! ¿Dónde está escrito que el 2 es el nombre?
+E laboratorio varint
+? Escribe `varint`: 7 bits por byte, empezando por los de abajo; si quedan más, el byte lleva `0x80`.
+~~~
+func varint(n uint64) []byte {
+	return []byte{byte(n)}
+}
+
+func main() {
+	for _, n := range []uint64{1, 127, 128, 300} {
+		fmt.Printf("%d → % x\n", n, varint(n))
+	}
+}
+~~~
+~~~
+func varint(n uint64) []byte {
+	var b []byte
+	for n >= 0x80 {
+		b = append(b, byte(n)|0x80)
+		n >>= 7
+	}
+	return append(b, byte(n))
+}
+
+func main() {
+	for _, n := range []uint64{1, 127, 128, 300} {
+		fmt.Printf("%d → % x\n", n, varint(n))
+	}
+}
+~~~
++ Lo mismo que hace `binary.AppendUvarint`, de la librería estándar.
+! Mientras `n >= 0x80`: añade `byte(n)|0x80` y haz `n >>= 7`. Al final, `byte(n)`.
+---
+## Míralo
+
+<Memoria titulo="Producto{id: 7, nombre: «té», precio: 250}" pasos={[{t:"`08`: campo 1, un número. `07`: su valor.",f:[{n:"id",c:["08","07"],on:[0,1]},{n:"nombre",c:["12","03","74","c3","a9"]},{n:"precio",c:["18","fa","01"]}]},{t:"`12`: campo 2, con largo. `03`: tres bytes, que son «té».",f:[{n:"id",c:["08","07"]},{n:"nombre",c:["12","03","74","c3","a9"],on:[0,1,2,3,4]},{n:"precio",c:["18","fa","01"]}]},{t:"`18`: campo 3. `fa 01` es 250, en dos bytes.",f:[{n:"id",c:["08","07"]},{n:"nombre",c:["12","03","74","c3","a9"]},{n:"precio",c:["18","fa","01"],on:[0,1,2]}]}]} />
+
+Diez bytes. En JSON, `{"id":7,"nombre":"té","precio":250}` son 36.
+
+## Comprobarlo
+
+~~~ go tamano
+import (
+	"encoding/json"
+	"fmt"
+
+	pb "ejemplos/inventario" // generado desde el .proto
+
+	"google.golang.org/protobuf/proto"
+)
+
+func main() {
+	p := &pb.Producto{Id: 7, Nombre: "té", Precio: 250}
+	b, err := proto.Marshal(p)
+	fmt.Printf("%d bytes: % x %v\n", len(b), b, err)
+
+	j, _ := json.Marshal(map[string]any{"id": 7, "nombre": "té", "precio": 250})
+	fmt.Println(len(j), "bytes:", string(j))
+
+	var otro pb.Producto
+	err = proto.Unmarshal(b, &otro)
+	fmt.Println(otro.GetNombre(), otro.GetPrecio(), err)
+}
+~~~
+
+## Dos trucos
+
+<Tarjetas datos={[["Etiqueta","número × 8 + tipo","Campo 1 → `08`, campo 2 → `12`"],["Números","7 bits por byte","Del 0 al 127, un solo byte"],["Lo vacío","no se envía","Un 0 o un texto vacío: cero bytes"]]} />
+
+Los campos del 1 al 15 gastan **un** byte de etiqueta. Resérvalos para lo que más se usa.
+
+<Ojo>
+Comprimido con gzip, un JSON se acerca bastante. Lo que más se nota es el trabajo de leerlo: Protocol Buffers no busca comillas ni comas.
+</Ojo>
+
+<Fuentes de={[["Cómo se codifica","https://protobuf.dev/programming-guides/encoding/"]]} />
+
+## En resumen
+
+- Viajan **números**, no nombres.
+- Números pequeños, un byte; lo vacío, ninguno.
+- Sin el `.proto` no se entiende.
+@@@ generar-el-codigo-y-tu-primer-servidor | 6
+P: Tienes el contrato. ¿Cuánto falta para que funcione?
+R: Una orden genera los tipos y la interfaz. Tú escribes un struct con las funciones y lo registras.
+E ordena pasos
+? Ordena el camino.
+1. Escribir el `.proto`
+2. `buf generate`
+3. Escribir un struct con las funciones
+4. Registrarlo en el servidor
+5. Escuchar en un puerto
++ Como en GraphQL: el contrato manda.
+! ¿De dónde salen los tipos?
+E opciones incrusta
+? ¿Para qué se incrusta `UnimplementedInventarioServer`?
+* Para que siga compilando cuando el contrato gane funciones nuevas
+- Para ir más rápido
+- Para cifrar
++ Las que falten contestan `Unimplemented`.
+! Mañana añaden una función. ¿Qué le pasa a tu struct?
+E opciones getters
+? ¿Por qué usar `r.GetId()` y no `r.Id`?
+* No se rompe si `r` es `nil`
+- Es más rápido
+- `Id` es privado
++ Muy útil encadenando: `r.GetProducto().GetNombre()`.
+! ¿Qué pasa si no enviaron ese mensaje?
+---
+## Míralo
+
+<Flujo etapas={[["inventario.proto","El contrato"],["buf generate","Una orden"],["inventario.pb.go","Los mensajes"],["inventario_grpc.pb.go","Servidor y cliente"],["Tu struct","Las funciones"]]} />
+
+## Generar
+
+`buf` trabaja con dos archivos: `buf.yaml` dice dónde están los contratos, y este, qué generar.
+
+~~~ archivo buf.gen.yaml
+version: v2
+plugins:
+  - local: [go, tool, protoc-gen-go]
+    out: gen
+    opt: paths=source_relative
+  - local: [go, tool, protoc-gen-go-grpc]
+    out: gen
+    opt: paths=source_relative
+~~~
+
+~~~ consola
+$ go get -tool google.golang.org/protobuf/cmd/protoc-gen-go@latest
+$ go get -tool google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest
+$ go run github.com/bufbuild/buf/cmd/buf@latest generate
+~~~
+
+La forma clásica es `protoc`, y la verás en muchos proyectos. Hace lo mismo con más opciones en la línea.
+
+## El servidor
+
+~~~ go servidor
+import (
+	"context"
+	"fmt"
+	"net"
+
+	pb "ejemplos/inventario"
+
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
+)
+
+type servidor struct {
+	pb.UnimplementedInventarioServer
+	productos map[int64]*pb.Producto
+}
+
+func (s *servidor) Buscar(_ context.Context, r *pb.BuscarRequest) (*pb.BuscarResponse, error) {
+	return &pb.BuscarResponse{Producto: s.productos[r.GetId()]}, nil
+}
+
+func main() {
+	lis, err := net.Listen("tcp", "127.0.0.1:0") // 0: un puerto libre
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	g := grpc.NewServer()
+	pb.RegisterInventarioServer(g, &servidor{productos: map[int64]*pb.Producto{7: {Id: 7, Nombre: "té", Precio: 250}}})
+	go g.Serve(lis)
+	defer g.GracefulStop() // termina lo que haya a medias
+
+	// Y para probarlo, un cliente en el mismo programa
+	conn, err := grpc.NewClient(lis.Addr().String(), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	defer conn.Close()
+	r, err := pb.NewInventarioClient(conn).Buscar(context.Background(), &pb.BuscarRequest{Id: 7})
+	fmt.Println(r.GetProducto().GetNombre(), r.GetProducto().GetPrecio(), err)
+}
+~~~
+
+<Ojo>
+`GracefulStop` espera a las llamadas abiertas. Si hay flujos que no terminan, ponle un plazo y después `Stop`.
+</Ojo>
+
+<Fuentes de={[["gRPC en Go","https://grpc.io/docs/languages/go/"],["Buf","https://buf.build/docs/"]]} />
+
+## En resumen
+
+- `buf generate` crea mensajes, servidor y cliente.
+- Tu struct incrusta `Unimplemented…Server`.
+- `GracefulStop` para apagar bien.
+@@@ un-cliente-y-context-de-punta-a-punta | 5
+P: Quien pidió la página se fue. ¿Sigue trabajando el tercer servicio de la cadena?
+R: El ctx viaja con la llamada: el plazo y la cancelación llegan al otro equipo, y al siguiente.
+E opciones conexiones
+? ¿Cuándo creas el cliente (`grpc.NewClient`)?
+* Una vez, y lo comparten todas las goroutines
+- En cada llamada
+- Una vez por persona
++ Una conexión lleva muchas llamadas a la vez.
+! Es como el `http.Client`.
+E opciones plazo
+? A llama a B con 2 segundos de plazo; B tarda 1,5 y llama a C con el mismo `ctx`. ¿Cuánto tiempo tiene C?
+* Medio segundo
+- 2 segundos
+- Sin límite
++ El plazo es una hora de fin, no una duración nueva.
+! ¿Cuánto queda del plazo?
+E opciones ctxnuevo
+? En el servidor, llamas a la base de datos con `context.Background()`. ¿Qué rompes?
+* La cancelación: seguirá trabajando aunque ya nadie espere
+- Nada
+- La conexión
++ Pasa siempre el `ctx` que recibiste.
+! ¿Cómo se entera la consulta de que se acabó?
+E opciones metadata
+? ¿Dónde viaja la identidad de quien llama?
+* En los metadatos, que son como las cabeceras de HTTP
+- En cada mensaje
+- En el nombre de la función
++ No es parte de los datos: es de la llamada.
+! ¿Dónde iba en HTTP?
+---
+## Míralo
+
+<Charla entre={["Web","Pedidos","Inventario"]} pasos={[{t:"La web da 2 segundos.",m:"0>1 Comprar (quedan 2,0 s)"},{t:"Pedidos gasta medio y sigue con el mismo `ctx`.",m:"1>2 Reservar (quedan 1,5 s)"},{t:"La persona cierra la pestaña.",m:"0>1 cancelado!"},{t:"La cancelación también viaja.",m:"1>2 cancelado!"},{t:"Nadie trabaja para nadie.",m:"2: ctx.Done()"}]} />
+
+## La idea
+
+~~~ go cliente
+import (
+	"context"
+	"fmt"
+	"net"
+	"time"
+
+	pb "ejemplos/inventario"
+
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/metadata"
+)
+
+type servidor struct {
+	pb.UnimplementedInventarioServer
+}
+
+func (servidor) Buscar(ctx context.Context, r *pb.BuscarRequest) (*pb.BuscarResponse, error) {
+	fin, hay := ctx.Deadline() // el plazo de quien llama, en otro equipo
+	fmt.Println("servidor: ¿hay plazo?", hay, "¿menos de 2 s?", time.Until(fin) < 2*time.Second)
+	md, _ := metadata.FromIncomingContext(ctx)
+	fmt.Println("servidor: petición", md.Get("peticion"))
+	return &pb.BuscarResponse{Producto: &pb.Producto{Id: r.GetId(), Nombre: "té"}}, nil
+}
+
+func main() {
+	lis, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	g := grpc.NewServer()
+	pb.RegisterInventarioServer(g, servidor{})
+	go g.Serve(lis)
+	defer g.Stop()
+
+	conn, err := grpc.NewClient(lis.Addr().String(), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	defer conn.Close()
+	inv := pb.NewInventarioClient(conn) // uno para todo el programa
+
+	ctx, cancelar := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancelar()
+	ctx = metadata.AppendToOutgoingContext(ctx, "peticion", "a81")
+	r, err := inv.Buscar(ctx, &pb.BuscarRequest{Id: 7})
+	fmt.Println("cliente:", r.GetProducto().GetNombre(), err)
+}
+~~~
+
+`NewClient` no conecta todavía: lo hace con la primera llamada, y vuelve a conectar solo si se corta.
+
+<Tarjetas datos={[["Plazo","WithTimeout","Viaja solo"],["Cancelación","cancelar()","Viaja sola"],["Metadatos","AppendToOutgoingContext","Los pones tú"],["Tus valores","WithValue","**No** viajan"]]} />
+
+<Ojo>
+Los metadatos no saltan solos al siguiente servicio: si B llama a C, tiene que copiarlos. OpenTelemetry lo hace con los suyos.
+</Ojo>
+
+## En resumen
+
+- Un cliente para todo el programa.
+- Plazo en **cada** llamada; llega hasta el final de la cadena.
+- Lo que es de la llamada, en los metadatos.
+@@@ cuatro-formas-de-llamar | 6
+P: ¿Y si la respuesta son diez mil filas, o un precio que cambia cada segundo?
+R: Además de pregunta y respuesta, gRPC tiene flujos: del servidor, del cliente o de los dos a la vez.
+E opciones subir
+? Subes un archivo de 2 GB a trozos y al final te dicen el tamaño. ¿Qué forma es?
+* Flujo del cliente
+- Flujo del servidor
+- Una pregunta y una respuesta
++ Muchos mensajes de ida y uno de vuelta.
+! ¿Quién envía muchos mensajes?
+E opciones fin
+? Lees un flujo con `Recv` y llega `io.EOF`. ¿Qué significa?
+* Que terminó bien
+- Que falló
+- Que se cortó la red
++ Cualquier otro error sí es un problema.
+! Es el mismo aviso que al leer un archivo.
+E opciones lista
+? Una lista de 20 productos. ¿Usas un flujo?
+* No: una respuesta con `repeated`
+- Sí, siempre
+- Uno por producto
++ Los flujos complican los reintentos y el reparto de carga.
+! ¿Cabe cómodamente en un mensaje?
+E laboratorio flujo
+? Con `iter`, imita un flujo del servidor: `Vigilar` entrega precios hasta que se acaben o se cancele el contexto.
+~~~
+func Vigilar(ctx context.Context, precios []int) iter.Seq2[int, error] {
+	return func(yield func(int, error) bool) {
+	}
+}
+
+func main() {
+	ctx, cancelar := context.WithCancel(context.Background())
+	defer cancelar()
+	for p, err := range Vigilar(ctx, []int{250, 260, 270}) {
+		if err != nil {
+			fmt.Println("fin:", err)
+			break
+		}
+		fmt.Println(p)
+		if p == 260 {
+			cancelar()
+		}
+	}
+}
+~~~
+~~~
+func Vigilar(ctx context.Context, precios []int) iter.Seq2[int, error] {
+	return func(yield func(int, error) bool) {
+		for _, p := range precios {
+			if err := ctx.Err(); err != nil {
+				yield(0, err)
+				return
+			}
+			if !yield(p, nil) {
+				return
+			}
+		}
+	}
+}
+
+func main() {
+	ctx, cancelar := context.WithCancel(context.Background())
+	defer cancelar()
+	for p, err := range Vigilar(ctx, []int{250, 260, 270}) {
+		if err != nil {
+			fmt.Println("fin:", err)
+			break
+		}
+		fmt.Println(p)
+		if p == 260 {
+			cancelar()
+		}
+	}
+}
+~~~
+= ctx\.(Err|Done)\(\) => Antes de cada precio, mira si el contexto se canceló.
++ En gRPC es igual: quien lee cancela, y quien envía se entera.
+! Antes de cada precio, `if err := ctx.Err(); err != nil { yield(0, err); return }`.
+---
+## Míralo
+
+<Charla entre={["Cliente","Servidor"]} pasos={[{t:"**Una y una**: lo normal.",m:"0>1 Buscar(7)"},{t:"Una respuesta.",m:"1>0 té"},{t:"**Flujo del servidor**: preguntas una vez…",m:"0>1 Vigilar(7)"},{t:"…y va contestando.",m:"1>0 250, 260, 255…"},{t:"**Flujo del cliente**: envías muchos…",m:"0>1 Subir(té), Subir(pan)…"},{t:"…y al final, un resumen.",m:"1>0 2 guardados"},{t:"**Los dos a la vez**: como un WebSocket, con tipos.",m:"0>1 Charlar(…)"}]} />
+
+## En el contrato
+
+La palabra `stream` dice quién envía muchos:
+
+~~~ archivo inventario.proto
+service Inventario {
+  rpc Buscar(BuscarRequest) returns (BuscarResponse);
+  rpc Vigilar(VigilarRequest) returns (stream VigilarResponse);
+  rpc Subir(stream SubirRequest) returns (SubirResponse);
+  rpc Charlar(stream CharlarRequest) returns (stream CharlarResponse);
+}
+~~~
+
+## En Go
+
+~~~ go flujos
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+
+	pb "ejemplos/inventario"
+
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
+)
+
+type servidor struct {
+	pb.UnimplementedInventarioServer
+}
+
+func (servidor) Vigilar(_ *pb.VigilarRequest, f grpc.ServerStreamingServer[pb.VigilarResponse]) error {
+	for _, p := range []int64{250, 260} {
+		if err := f.Send(&pb.VigilarResponse{Precio: p}); err != nil {
+			return err // se fue
+		}
+	}
+	return nil // terminar es cerrar el flujo
+}
+
+func (servidor) Subir(f grpc.ClientStreamingServer[pb.SubirRequest, pb.SubirResponse]) error {
+	var n int32
+	for {
+		_, err := f.Recv()
+		if errors.Is(err, io.EOF) {
+			return f.SendAndClose(&pb.SubirResponse{Cuantos: n})
+		}
+		if err != nil {
+			return err
+		}
+		n++
+	}
+}
+
+func main() {
+	lis, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	g := grpc.NewServer()
+	pb.RegisterInventarioServer(g, servidor{})
+	go g.Serve(lis)
+	defer g.Stop()
+	conn, err := grpc.NewClient(lis.Addr().String(), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	defer conn.Close()
+	inv, ctx := pb.NewInventarioClient(conn), context.Background()
+
+	precios, err := inv.Vigilar(ctx, &pb.VigilarRequest{Id: 7})
+	for err == nil {
+		var r *pb.VigilarResponse
+		if r, err = precios.Recv(); err == nil {
+			fmt.Println("precio", r.GetPrecio())
+		}
+	}
+	fmt.Println("terminó bien:", errors.Is(err, io.EOF))
+
+	subida, err := inv.Subir(ctx)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	for _, n := range []string{"té", "pan"} {
+		subida.Send(&pb.SubirRequest{Producto: &pb.Producto{Nombre: n}})
+	}
+	r, err := subida.CloseAndRecv()
+	fmt.Println("guardados", r.GetCuantos(), err)
+}
+~~~
+
+<Ojo>
+Al dejar un flujo a medias, cancela su `ctx`. Si no, la goroutine que lo atiende se queda esperando en los dos lados.
+</Ojo>
+
+## En resumen
+
+- `stream` en la pregunta, en la respuesta o en ambas.
+- `Recv` hasta `io.EOF`.
+- Sin necesidad clara, una pregunta y una respuesta.
+@@@ errores-tiempos-limite-y-cancelacion | 6
+P: La llamada falló. ¿No existe, no tienes permiso o el otro servicio está caído?
+R: gRPC tiene 16 códigos de error. Con ellos decides si reintentar, avisar o arreglar tu petición.
+E opciones reintenta
+? ¿Cuál merece un reintento?
+* `Unavailable`
+- `InvalidArgument`
+- `NotFound`
++ El servicio no contestó: quizá en un segundo sí.
+! ¿Cuál puede salir bien si repites **lo mismo**?
+E opciones dosveces
+? `Cobrar` agota el plazo. ¿Se cobró?
+* No lo sabes
+- No
+- Sí
++ Por eso se envía una clave única: repetirla no cobra dos veces.
+! ¿Se perdió la pregunta o la respuesta?
+E opciones comun
+? Devuelves `errors.New("no hay")` desde el servidor. ¿Qué código recibe el cliente?
+* `Unknown`
+- `NotFound`
+- `OK`
++ Usa `status.Error(codes.NotFound, "…")`.
+! gRPC no puede adivinar qué quisiste decir.
+E laboratorio reintenta
+? Completa `Llamar`: reintenta hasta 3 veces solo si el error es `Caido`; con otro, vuelve enseguida. Entre intentos, espera respetando el `ctx`.
+~~~
+type Codigo string
+
+func (c Codigo) Error() string { return string(c) }
+
+const (
+	Caido    Codigo = "Unavailable"
+	NoExiste Codigo = "NotFound"
+)
+
+func Llamar(ctx context.Context, espera time.Duration, f func() error) error {
+	return f()
+}
+
+func main() {
+	prueba := func(errores ...error) {
+		n := 0
+		err := Llamar(context.Background(), time.Millisecond, func() error { n++; return errores[n-1] })
+		fmt.Println(n, err)
+	}
+	prueba(Caido, Caido, nil)
+	prueba(NoExiste, nil)
+	prueba(Caido, Caido, Caido, nil)
+}
+~~~
+~~~
+type Codigo string
+
+func (c Codigo) Error() string { return string(c) }
+
+const (
+	Caido    Codigo = "Unavailable"
+	NoExiste Codigo = "NotFound"
+)
+
+func Llamar(ctx context.Context, espera time.Duration, f func() error) error {
+	var err error
+	for i := range 3 {
+		if i > 0 {
+			select {
+			case <-time.After(espera):
+			case <-ctx.Done():
+				return ctx.Err()
+			}
+		}
+		if err = f(); !errors.Is(err, Caido) {
+			return err
+		}
+	}
+	return err
+}
+
+func main() {
+	prueba := func(errores ...error) {
+		n := 0
+		err := Llamar(context.Background(), time.Millisecond, func() error { n++; return errores[n-1] })
+		fmt.Println(n, err)
+	}
+	prueba(Caido, Caido, nil)
+	prueba(NoExiste, nil)
+	prueba(Caido, Caido, Caido, nil)
+}
+~~~
+= ctx\.Done\(\) => Espera con `select` y `ctx.Done()`.
++ Tres intentos, y ninguno inútil.
+! Un `for i := range 3`; si `errors.Is(err, Caido)` es falso, `return err`.
+---
+## Míralo
+
+<Camino variable="el código" valores={["InvalidArgument","NotFound","PermissionDenied","Unavailable","DeadlineExceeded"]} ramas={[["Arregla la petición","Repetir no sirve",[0]],["Dilo a quien pregunta","No existe, o no puede",[1,2]],["Reintenta con pausa","Puede que en un momento funcione",[3]],["Cuidado","Quizá sí se hizo",[4]]]} />
+
+## La idea
+
+~~~ go codigos
+import (
+	"context"
+	"fmt"
+	"net"
+	"time"
+
+	pb "ejemplos/inventario"
+
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/status"
+)
+
+type servidor struct {
+	pb.UnimplementedInventarioServer
+}
+
+func (servidor) Buscar(ctx context.Context, r *pb.BuscarRequest) (*pb.BuscarResponse, error) {
+	switch r.GetId() {
+	case 0:
+		return nil, status.Error(codes.InvalidArgument, "falta el id")
+	case 7:
+		return &pb.BuscarResponse{Producto: &pb.Producto{Id: 7, Nombre: "té"}}, nil
+	case 8: // uno lento
+		<-ctx.Done()
+		return nil, status.FromContextError(ctx.Err()).Err()
+	}
+	return nil, status.Errorf(codes.NotFound, "no hay producto %d", r.GetId())
+}
+
+func main() {
+	lis, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	g := grpc.NewServer()
+	pb.RegisterInventarioServer(g, servidor{})
+	go g.Serve(lis)
+	defer g.Stop()
+	conn, err := grpc.NewClient(lis.Addr().String(), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	defer conn.Close()
+	inv := pb.NewInventarioClient(conn)
+
+	for _, id := range []int64{7, 0, 99, 8} {
+		ctx, cancelar := context.WithTimeout(context.Background(), 500*time.Millisecond)
+		_, err := inv.Buscar(ctx, &pb.BuscarRequest{Id: id})
+		cancelar()
+		fmt.Println(id, status.Code(err)) // OK si no hay error
+	}
+}
+~~~
+
+`status.Code(err)` da el código, y `status.Convert(err).Message()`, el texto.
+
+## Reintentos sin escribirlos
+
+~~~ archivo cliente.go
+const politica = `{"methodConfig": [{
+  "name": [{"service": "inventario.v1.Inventario"}],
+  "retryPolicy": {
+    "maxAttempts": 3,
+    "initialBackoff": "0.1s", "maxBackoff": "1s", "backoffMultiplier": 2,
+    "retryableStatusCodes": ["UNAVAILABLE"]
+  }
+}]}`
+
+conn, err := grpc.NewClient(direccion, grpc.WithDefaultServiceConfig(politica), …)
+~~~
+
+<Ojo>
+Sin plazo, una llamada espera **para siempre**. Pon uno en todas, aunque sea largo.
+</Ojo>
+
+<Fuentes de={[["Códigos de gRPC","https://grpc.io/docs/guides/status-codes/"]]} />
+
+## En resumen
+
+- `status.Error(codes.X, …)`, nunca un error a secas.
+- Reintenta solo `Unavailable`, con pausa.
+- Plazo agotado no significa que no se hiciera.
+@@@ interceptores-permisos-y-conexion-segura | 5
+P: Quieres registrar, medir y pedir permiso en cuarenta funciones. ¿Lo escribes cuarenta veces?
+R: Un interceptor es el middleware de gRPC: envuelve todas las llamadas. Y la conexión, con TLS en los dos sentidos.
+E opciones middleware
+? ¿A qué se parece un interceptor?
+* A un middleware de HTTP
+- A un mensaje
+- A un canal
++ Recibe la llamada y decide si sigue.
+! ¿Qué envolvía todas las rutas en la sección 21?
+E opciones mtls
+? ¿Qué añade mTLS a TLS?
+* También el **cliente** demuestra quién es
+- Va más rápido
+- Cifra dos veces
++ Muy usado entre servicios internos.
+! La *m* es de «mutuo».
+E opciones flujos
+? Tienes un interceptor para llamadas normales. ¿Protege también los flujos?
+* No: los flujos tienen el suyo
+- Sí
+- Solo los del servidor
++ `ChainUnaryInterceptor` y `ChainStreamInterceptor`. Olvidar uno deja una puerta abierta.
+! Hay dos tipos de llamada.
+E laboratorio permiso
+? Escribe `ConPermiso`: solo deja pasar si la ficha es `secreta`; si no, devuelve `ErrSinPermiso` **sin** llamar a la función.
+~~~
+type Manejador func(ctx context.Context, pregunta string) (string, error)
+
+var ErrSinPermiso = errors.New("Unauthenticated")
+
+type clave struct{}
+
+func ConPermiso(sig Manejador) Manejador {
+	return sig
+}
+
+func main() {
+	buscar := ConPermiso(func(_ context.Context, p string) (string, error) {
+		fmt.Println("busco", p)
+		return "250", nil
+	})
+	fmt.Println(buscar(context.Background(), "té"))
+	fmt.Println(buscar(context.WithValue(context.Background(), clave{}, "secreta"), "té"))
+}
+~~~
+~~~
+type Manejador func(ctx context.Context, pregunta string) (string, error)
+
+var ErrSinPermiso = errors.New("Unauthenticated")
+
+type clave struct{}
+
+func ConPermiso(sig Manejador) Manejador {
+	return func(ctx context.Context, pregunta string) (string, error) {
+		if ficha, _ := ctx.Value(clave{}).(string); ficha != "secreta" {
+			return "", ErrSinPermiso
+		}
+		return sig(ctx, pregunta)
+	}
+}
+
+func main() {
+	buscar := ConPermiso(func(_ context.Context, p string) (string, error) {
+		fmt.Println("busco", p)
+		return "250", nil
+	})
+	fmt.Println(buscar(context.Background(), "té"))
+	fmt.Println(buscar(context.WithValue(context.Background(), clave{}, "secreta"), "té"))
+}
+~~~
++ Un solo sitio, cuarenta funciones protegidas.
+! Devuelve una función: mira `ctx.Value(clave{})` y, si no vale, `return "", ErrSinPermiso`.
+---
+## Míralo
+
+<Flujo etapas={[["Llamada","Buscar(7)"],["Registro","Cuánto tarda"],["Permiso","¿Ficha válida?"],["Tu función","Solo si pasa todo"]]} />
+
+## La idea
+
+~~~ go interceptor
+import (
+	"context"
+	"fmt"
+	"net"
+
+	pb "ejemplos/inventario"
+
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/metadata"
+	"google.golang.org/grpc/status"
+)
+
+func conPermiso(ctx context.Context, pregunta any, info *grpc.UnaryServerInfo, sigue grpc.UnaryHandler) (any, error) {
+	md, _ := metadata.FromIncomingContext(ctx)
+	if f := md.Get("authorization"); len(f) != 1 || f[0] != "Bearer secreta" {
+		return nil, status.Error(codes.Unauthenticated, "ficha no válida")
+	}
+	fmt.Println("pasa a", info.FullMethod)
+	return sigue(ctx, pregunta)
+}
+
+type servidor struct {
+	pb.UnimplementedInventarioServer
+}
+
+func (servidor) Buscar(context.Context, *pb.BuscarRequest) (*pb.BuscarResponse, error) {
+	return &pb.BuscarResponse{Producto: &pb.Producto{Nombre: "té"}}, nil
+}
+
+func main() {
+	lis, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	g := grpc.NewServer(grpc.ChainUnaryInterceptor(conPermiso)) // aquí van todos, en orden
+	pb.RegisterInventarioServer(g, servidor{})
+	go g.Serve(lis)
+	defer g.Stop()
+	conn, err := grpc.NewClient(lis.Addr().String(), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	defer conn.Close()
+	inv, ctx := pb.NewInventarioClient(conn), context.Background()
+
+	_, err = inv.Buscar(ctx, &pb.BuscarRequest{Id: 7})
+	fmt.Println(status.Code(err))
+	ctx = metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer secreta")
+	r, err := inv.Buscar(ctx, &pb.BuscarRequest{Id: 7})
+	fmt.Println(r.GetProducto().GetNombre(), err)
+}
+~~~
+
+La ficha de verdad se comprueba como en la sección 21: con comparación de tiempo constante, o la firma de un JWT.
+
+## Conexión segura
+
+~~~ archivo servidor.go
+cert, err := tls.LoadX509KeyPair("servidor.pem", "servidor.key")
+g := grpc.NewServer(grpc.Creds(credentials.NewTLS(&tls.Config{
+	Certificates: []tls.Certificate{cert},
+	ClientAuth:   tls.RequireAndVerifyClientCert, // mTLS: que el cliente se identifique
+	ClientCAs:    autoridades,
+})))
+~~~
+
+<Tarjetas datos={[["insecure","solo en tu equipo","Todo viaja a la vista"],["TLS","el servidor se identifica","Lo mínimo fuera de casa"],["mTLS","los dos se identifican","Entre servicios"]]} />
+
+<Ojo>
+`insecure` aparece en todos los ejemplos, y de ahí pasa a producción. Búscalo en tu proyecto antes de publicar.
+</Ojo>
+
+## En resumen
+
+- Interceptor: middleware para gRPC.
+- Uno para llamadas normales y **otro** para flujos.
+- Fuera de tu equipo, siempre TLS.
+@@@ cambiar-el-contrato-sin-romper-a-nadie-y-probarlo | 6
+P: Añades un campo. ¿Tienen que actualizarse los veinte servicios a la vez?
+R: Añadir es gratis: lo viejo ignora lo que no conoce. Nunca reutilices un número. Y se prueba en memoria.
+E opciones rompe
+? ¿Qué cambio rompe a los demás?
+* Cambiar el tipo del campo 3 de `int64` a `string`
+- Añadir el campo 5
+- Cambiar el nombre de un campo
++ Mismo número, otra forma: leerían basura o un error.
+! ¿Qué viaja: el número, el nombre, el tipo?
+E opciones quitar
+? Quitas el campo 4. ¿Qué escribes en su lugar?
+* `reserved 4;`
+- Nada
+- Otro campo con el 4
++ Así nadie podrá reutilizarlo por error.
+! Un servicio viejo sigue enviando el 4.
+E ordena renombra
+? Ordena cómo cambiar `precio` por `precio_centimos` sin parar nada.
+1. Añadir el campo nuevo con otro número
+2. El servidor rellena los dos
+3. Los clientes pasan a leer el nuevo
+4. Se quita el viejo y se reserva su número
++ Nadie tiene que actualizarse el mismo día.
+! Primero se añade; lo último, quitar.
+E laboratorio compatible
+? Escribe `Rompe`: dice si pasar de un contrato a otro es peligroso. Lo es si un número cambia de tipo, o si desaparece sin quedar reservado.
+~~~
+type Contrato struct {
+	Campos     map[int]string // número → tipo
+	Reservados []int
+}
+
+func Rompe(antes, ahora Contrato) bool {
+	return false
+}
+
+func main() {
+	v1 := Contrato{Campos: map[int]string{1: "int64", 2: "string"}}
+	fmt.Println(Rompe(v1, Contrato{Campos: map[int]string{1: "int64", 2: "string", 3: "bool"}}))
+	fmt.Println(Rompe(v1, Contrato{Campos: map[int]string{1: "int64", 2: "int32"}}))
+	fmt.Println(Rompe(v1, Contrato{Campos: map[int]string{1: "int64"}}))
+	fmt.Println(Rompe(v1, Contrato{Campos: map[int]string{1: "int64"}, Reservados: []int{2}}))
+}
+~~~
+~~~
+type Contrato struct {
+	Campos     map[int]string // número → tipo
+	Reservados []int
+}
+
+func Rompe(antes, ahora Contrato) bool {
+	for n, tipo := range antes.Campos {
+		nuevo, sigue := ahora.Campos[n]
+		if sigue && nuevo != tipo {
+			return true
+		}
+		if !sigue && !slices.Contains(ahora.Reservados, n) {
+			return true
+		}
+	}
+	return false
+}
+
+func main() {
+	v1 := Contrato{Campos: map[int]string{1: "int64", 2: "string"}}
+	fmt.Println(Rompe(v1, Contrato{Campos: map[int]string{1: "int64", 2: "string", 3: "bool"}}))
+	fmt.Println(Rompe(v1, Contrato{Campos: map[int]string{1: "int64", 2: "int32"}}))
+	fmt.Println(Rompe(v1, Contrato{Campos: map[int]string{1: "int64"}}))
+	fmt.Println(Rompe(v1, Contrato{Campos: map[int]string{1: "int64"}, Reservados: []int{2}}))
+}
+~~~
++ Es, en pequeño, lo que hace `buf breaking`.
+! Recorre los campos de antes: ¿cambió el tipo?, ¿desapareció sin estar en `Reservados`?
+---
+## Míralo
+
+<Memoria titulo="Un servicio viejo lee un mensaje nuevo" pasos={[{t:"El nuevo envía cuatro campos.",f:[{n:"viaja",c:["1: 7","2: té","3: 250","5: hoja"]},{n:"el viejo ve",c:["","","",""]}]},{t:"El viejo conoce el 1, el 2 y el 3.",f:[{n:"viaja",c:["1: 7","2: té","3: 250","5: hoja"],on:[0,1,2]},{n:"el viejo ve",c:["id 7","nombre té","precio 250",""],on:[0,1,2]}]},{t:"El 5 no le suena. Lo guarda sin entenderlo y **no falla**.",f:[{n:"viaja",c:["1: 7","2: té","3: 250","5: hoja"],on:[3]},{n:"el viejo ve",c:["id 7","nombre té","precio 250","¿5?"],on:[3]}]}]} />
+
+## Las reglas
+
+<Tarjetas datos={[["Añadir","campo o función","Siempre se puede"],["Cambiar el nombre","con cuidado","En gRPC sí; si usas JSON, no"],["Quitar","y reservar","`reserved 4;`"],["Cambiar el tipo o el número","nunca","Campo nuevo"]]} />
+
+~~~ archivo inventario.proto
+message Producto {
+  reserved 4;            // era etiquetas
+  reserved "etiquetas";
+
+  int64 id = 1;
+  string nombre = 2;
+  int64 precio = 3;
+  string categoria = 5;  // nuevo: los viejos lo ignoran
+}
+~~~
+
+~~~ consola
+$ buf breaking --against '.git#branch=main'
+~~~
+
+En la integración continua, para cualquier cambio peligroso antes de unirlo.
+
+## Probar en memoria
+
+`bufconn` es una red de mentira: el gRPC es real, sin puertos.
+
+~~~ go prueba
+import (
+	"context"
+	"net"
+	"testing"
+
+	pb "ejemplos/inventario"
+
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/status"
+	"google.golang.org/grpc/test/bufconn"
+)
+
+type servidor struct {
+	pb.UnimplementedInventarioServer
+}
+
+func (servidor) Buscar(_ context.Context, r *pb.BuscarRequest) (*pb.BuscarResponse, error) {
+	if r.GetId() != 7 {
+		return nil, status.Error(codes.NotFound, "no existe")
+	}
+	return &pb.BuscarResponse{Producto: &pb.Producto{Id: 7, Nombre: "té"}}, nil
+}
+
+func cliente(t *testing.T) pb.InventarioClient {
+	t.Helper()
+	lis := bufconn.Listen(1 << 20)
+	g := grpc.NewServer()
+	pb.RegisterInventarioServer(g, servidor{})
+	go g.Serve(lis)
+	t.Cleanup(g.Stop)
+	conn, err := grpc.NewClient("passthrough:///memoria",
+		grpc.WithContextDialer(func(ctx context.Context, _ string) (net.Conn, error) { return lis.DialContext(ctx) }),
+		grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { conn.Close() })
+	return pb.NewInventarioClient(conn)
+}
+
+func TestBuscar(t *testing.T) {
+	inv := cliente(t)
+	r, err := inv.Buscar(t.Context(), &pb.BuscarRequest{Id: 7})
+	if err != nil || r.GetProducto().GetNombre() != "té" {
+		t.Errorf("Buscar(7) = %v, %v", r, err)
+	}
+	if _, err := inv.Buscar(t.Context(), &pb.BuscarRequest{Id: 99}); status.Code(err) != codes.NotFound {
+		t.Errorf("Buscar(99): código %v, quería NotFound", status.Code(err))
+	}
+}
+~~~
+
+<Ojo>
+¿Un cambio que rompe de verdad? Crea `inventario.v2` y mantén los dos servicios hasta que nadie llame al primero.
+</Ojo>
+
+## En resumen
+
+- **Añade**; no cambies tipos ni reutilices números.
+- `reserved` para lo que quitas; `buf breaking` lo vigila.
+- `bufconn` prueba el gRPC entero, en memoria.
+@@@ rest-websockets-graphql-o-grpc | 5
+P: Cuatro formas de hablar. ¿Cuál pones en tu próximo proyecto?
+R: Empieza con REST. Cambia solo donde algo te moleste de verdad, y combina: no hay que elegir una para todo.
+E opciones primera
+? Proyecto nuevo, dos personas, una web y cuatro pantallas. ¿Qué eliges?
+* REST
+- gRPC y GraphQL
+- WebSockets para todo
++ Lo sencillo llega muy lejos.
+! ¿Qué problema tienes hoy?
+E opciones chat
+? Tu tienda con REST añade un chat de ayuda. ¿Qué cambias?
+* Solo el chat: un WebSocket al lado
+- Todo a WebSockets
+- Todo a gRPC
++ Conviven en el mismo servidor.
+! ¿Le pasa algo malo al resto?
+E opciones interno
+? Doce servicios internos en tres lenguajes que se llaman sin parar. ¿Qué encaja?
+* gRPC
+- GraphQL
+- Correos
++ Un contrato común y código generado para cada uno.
+! ¿Dónde controlas los dos extremos?
+---
+## Míralo
+
+<Camino variable="lo que necesitas" valores={["una API clara para cualquiera","muchas pantallas que piden cosas distintas","avisos en directo en los dos sentidos","servicios propios que se llaman mucho"]} ramas={[["REST","`curl`, caché y todo el mundo la conoce",[0]],["GraphQL","Cada pantalla elige sus campos",[1]],["WebSocket","Una conexión abierta",[2]],["gRPC","Contrato y mensajes pequeños",[3]]]} />
+
+## Cara a cara
+
+<Tarjetas datos={[["REST","para casi todo","Lo pagas con viajes de más"],["GraphQL","para muchas pantallas","Lo pagas en el servidor"],["WebSocket","para lo que pasa ahora","Lo pagas al crecer"],["gRPC","para tus servicios","Lo pagas al mirar dentro"]]} />
+
+## Suelen ir juntas
+
+<Arbol titulo="Una tienda de verdad" pasos={[{t:"La web y el móvil hablan REST o GraphQL.",n:"entrada; web|REST<entrada*; móvil|GraphQL<entrada*; pedidos<entrada; inventario<pedidos; chat<entrada"},{t:"El chat, un WebSocket.",n:"entrada; web<entrada; móvil<entrada; pedidos<entrada; inventario<pedidos; chat|WebSocket<entrada*"},{t:"Y por dentro, gRPC.",n:"entrada; web<entrada; móvil<entrada; pedidos|gRPC<entrada*; inventario|gRPC<pedidos*; chat<entrada"}]} />
+
+Lo importante es que tu **código de negocio** no sepa por dónde le llaman:
+
+~~~ archivo tienda.go
+// La regla vive aquí, y no conoce ni HTTP ni gRPC
+func (t *Tienda) Comprar(ctx context.Context, p Pedido) (Recibo, error)
+
+// Cada puerta solo traduce
+func (s *servidorHTTP) comprar(w http.ResponseWriter, r *http.Request)
+func (s *servidorGRPC) Comprar(ctx context.Context, r *pb.ComprarRequest) (*pb.ComprarResponse, error)
+~~~
+
+<Ojo>
+Elegir por moda sale caro. La pregunta es siempre la misma: ¿qué problema tengo **hoy** que esto me quita?
+</Ojo>
+
+## En resumen
+
+- Empieza con **REST**.
+- Añade las otras donde duela, no en todas partes.
+- Las reglas, separadas de la forma de llamar.
+@@@ reto | 14
+P: ¿Sabrías escribir y leer un mensaje de Protocol Buffers a mano?
+R: Reto de la sección: codifica un producto byte a byte y léelo ignorando lo que no conoces.
+A que-es-y-cuando-conviene
+? ¿Dónde brilla gRPC?
+* Entre servicios tuyos
+- En webs públicas
+- En hojas de cálculo
++ Controlas los dos extremos.
+A errores-tiempos-limite-y-cancelacion
+? ¿Qué código se reintenta?
+* `Unavailable`
+- `InvalidArgument`
+- `PermissionDenied`
++ Los demás darán lo mismo.
+A un-cliente-y-context-de-punta-a-punta
+? ¿Qué viaja solo al otro servicio?
+* El plazo y la cancelación
+- Los valores de `WithValue`
+- Las variables globales
++ Los metadatos los pones tú.
+A cambiar-el-contrato-sin-romper-a-nadie-y-probarlo
+? ¿Qué no se reutiliza nunca?
+* El número de un campo
+- El nombre de una función
+- El puerto
++ `reserved`.
+E opciones etiqueta
+? La etiqueta es `número << 3 | tipo`, y un texto es del tipo 2. ¿Cuál es la del campo 2?
+* `0x12`
+- `0x02`
+- `0x22`
++ 2 × 8 + 2 = 18, que es `0x12`.
+! Calcula 2 × 8 + 2 y pásalo a hexadecimal.
+E ordena llamada
+? Ordena lo que ocurre en una llamada.
+1. El cliente convierte la pregunta en bytes
+2. Pasa por los interceptores del servidor
+3. Se ejecuta tu función
+4. Vuelve la respuesta, o un código de error
++ Y el plazo corre durante todo el camino.
+! ¿Qué hay entre la red y tu función?
+E laboratorio mensaje
+? Completa `leer`: recorre los bytes y rellena `Id` (campo 1) y `Nombre` (campo 2). Los campos que no conozcas, sáltalos.
+~~~
+type Producto struct {
+	ID     uint64
+	Nombre string
+}
+
+func escribir(p Producto, extra string) []byte {
+	b := binary.AppendUvarint(nil, 1<<3|0) // campo 1, número
+	b = binary.AppendUvarint(b, p.ID)
+	b = binary.AppendUvarint(b, 9<<3|2) // campo 9: de una versión futura
+	b = binary.AppendUvarint(b, uint64(len(extra)))
+	b = append(b, extra...)
+	b = binary.AppendUvarint(b, 2<<3|2) // campo 2, texto
+	b = binary.AppendUvarint(b, uint64(len(p.Nombre)))
+	return append(b, p.Nombre...)
+}
+
+func leer(b []byte) (Producto, error) {
+	var p Producto
+	return p, nil
+}
+
+func main() {
+	b := escribir(Producto{300, "té"}, "¡hola!")
+	fmt.Printf("%d bytes\n", len(b))
+	fmt.Println(leer(b))
+	_, err := leer(b[:len(b)-1])
+	fmt.Println(err)
+}
+~~~
+~~~
+type Producto struct {
+	ID     uint64
+	Nombre string
+}
+
+func escribir(p Producto, extra string) []byte {
+	b := binary.AppendUvarint(nil, 1<<3|0) // campo 1, número
+	b = binary.AppendUvarint(b, p.ID)
+	b = binary.AppendUvarint(b, 9<<3|2) // campo 9: de una versión futura
+	b = binary.AppendUvarint(b, uint64(len(extra)))
+	b = append(b, extra...)
+	b = binary.AppendUvarint(b, 2<<3|2) // campo 2, texto
+	b = binary.AppendUvarint(b, uint64(len(p.Nombre)))
+	return append(b, p.Nombre...)
+}
+
+func leer(b []byte) (Producto, error) {
+	var p Producto
+	for len(b) > 0 {
+		etiqueta, n := binary.Uvarint(b)
+		if n <= 0 {
+			return p, errors.New("mensaje cortado")
+		}
+		b = b[n:]
+		valor, n := binary.Uvarint(b) // el número, o el largo del texto
+		if n <= 0 {
+			return p, errors.New("mensaje cortado")
+		}
+		b = b[n:]
+		campo, tipo := etiqueta>>3, etiqueta&7
+		if tipo == 0 {
+			if campo == 1 {
+				p.ID = valor
+			}
+			continue
+		}
+		if valor > uint64(len(b)) {
+			return p, errors.New("mensaje cortado")
+		}
+		if campo == 2 {
+			p.Nombre = string(b[:valor])
+		}
+		b = b[valor:]
+	}
+	return p, nil
+}
+
+func main() {
+	b := escribir(Producto{300, "té"}, "¡hola!")
+	fmt.Printf("%d bytes\n", len(b))
+	fmt.Println(leer(b))
+	_, err := leer(b[:len(b)-1])
+	fmt.Println(err)
+}
+~~~
+= Uvarint\( => Lee las etiquetas y los números con `binary.Uvarint`.
++ Saltó el campo 9 sin conocerlo: así conviven versiones distintas.
+! `binary.Uvarint(b)` da el valor y cuántos bytes ocupó. Campo: `etiqueta>>3`; tipo: `etiqueta&7`. Si faltan bytes, el error es `mensaje cortado`.
+---
+## Lo que vas a usar
+
+<Memoria titulo="El mensaje del reto" pasos={[{t:"Etiqueta y valor, uno detrás de otro.",f:[{n:"campo 1",c:["08","ac","02"],on:[0]},{n:"campo 9",c:["4a","08","…"]},{n:"campo 2",c:["12","03","…"]}]},{t:"El 9 no lo conoces: lee su largo y **sáltalo**.",f:[{n:"campo 1",c:["08","ac","02"]},{n:"campo 9",c:["4a","08","…"],on:[1]},{n:"campo 2",c:["12","03","…"]}]}]} />

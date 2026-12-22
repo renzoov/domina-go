@@ -1,0 +1,40 @@
+---
+minutos: 5
+pregunta: "En vez de darte la casa, te doy su dirección. ¿Qué puedes hacer con ella?"
+resumen: "Un puntero guarda la dirección de otra variable. Con él puedes leerla y cambiarla desde otro sitio."
+ejercicios:
+  - {"tipo":"predice","id":"cambia","ejemplo":"punteros/que-es-un-puntero/cambia","bien":"`p` lleva hasta `edad`, y ahí se escribe.","mal":"`*p` y `edad` son la misma caja.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"guarda","opciones":["La dirección de una variable","Una copia de su valor","El nombre de la variable"],"enunciado":"¿Qué guarda un puntero?","correcta":0,"bien":"Con la dirección se llega al valor.","mal":"No es una copia."}
+  - {"tipo":"predice","id":"dos","ejemplo":"punteros/que-es-un-puntero/dos","bien":"Los dos apuntan a la misma `n`.","mal":"¿Cuántas `n` hay?","enunciado":"¿Qué imprime este programa?"}
+---
+## Míralo
+
+<Memoria titulo="p := &edad" pasos={[{t:"`edad` es una caja con un 30.",f:[{n:"edad",c:[30]}]},{t:"`p := &edad`: `p` guarda **dónde está** `edad`.",f:[{n:"p",c:["→"]},{n:"edad",c:[30]}],l:[["0.0","1.0"]]},{t:"`copia := edad` es otra caja, sin relación.",f:[{n:"p",c:["→"]},{n:"edad",c:[30]},{n:"copia",c:[30]}],l:[["0.0","1.0"]]},{t:"`*p = 31` sigue la flecha y escribe. `copia` no cambia.",f:[{n:"p",c:["→"]},{n:"edad",c:[31],on:[0]},{n:"copia",c:[30]}],l:[["0.0","1.0"]]}]} />
+
+<Ejemplo archivo="punteros/que-es-un-puntero/flecha" />
+
+## La idea
+
+Cada variable vive en un lugar de la memoria, y ese lugar tiene **dirección**. Un puntero es una variable que guarda una dirección.
+
+<Tarjetas datos={[["La dirección de","&edad","«¿Dónde vive?»"],["Lo que hay en","*p","«Ve y míralo»"],["El tipo","*int","Puntero a un entero"]]} />
+
+## Para qué sirve
+
+- Para que una función **cambie** tu variable.
+- Para **compartir** un dato grande sin copiarlo.
+- Para decir «aquí **no hay** nada», con `nil`.
+
+<Ojo>
+El tipo cuenta: un `*int` solo puede apuntar a un `int`. No se mezcla con un `*string`.
+</Ojo>
+
+<OtroLenguaje>
+**Java, C# y JavaScript:** sus objetos ya se manejan con direcciones, pero no lo ves. En Go lo decides tú, y se nota en el código.
+</OtroLenguaje>
+
+## En resumen
+
+- Un puntero guarda **una dirección**.
+- `&x` la obtiene y `*p` llega al valor.
+- Dos punteros pueden mirar a la misma variable.

@@ -1,0 +1,36 @@
+---
+minutos: 6
+pregunta: "Alguien abre mil conexiones y no envía nada. ¿Cuánto espera tu servidor?"
+resumen: "Sin límites, para siempre. Un http.Server con tiempos máximos se protege, y Shutdown termina lo empezado antes de cerrar."
+ejercicios:
+  - {"tipo":"opciones","id":"defecto","opciones":["Ninguno","30 segundos","1 minuto"],"enunciado":"¿Qué límite de tiempo pone `http.ListenAndServe` por su cuenta?","correcta":0,"bien":"Por eso en producción se crea un `http.Server`.","mal":"Es cómodo para aprender. ¿Y para producción?"}
+  - {"tipo":"ordena","id":"apaga","enunciado":"Ordena un cierre ordenado.","lineas":["Llega la señal de parar","`Shutdown` deja de aceptar conexiones","Terminan las peticiones en curso","Se cierra la base de datos","Acaba `main`"],"titulo":"Ordena los hechos","bien":"La base de datos, después: las últimas peticiones aún la usan.","mal":"¿Qué necesitan las peticiones que aún están en marcha?"}
+  - {"tipo":"opciones","id":"cerrado","opciones":["No: significa que se cerró como pediste","Sí, hay que reiniciar","Sí, el puerto está ocupado"],"enunciado":"Tras `Shutdown`, `ListenAndServe` devuelve `http.ErrServerClosed`. ¿Es un fallo?","correcta":0,"bien":"Compáralo con `errors.Is` y sigue.","mal":"¿Quién pidió cerrar?"}
+---
+## Míralo
+
+<Charla entre={["Persona","Servidor","Sistema"]} pasos={[{t:"Hay una petición a medias.",m:"0>1 POST /pedido"},{t:"El sistema pide parar: hay versión nueva.",m:"2>1 SIGTERM"},{t:"El servidor deja de **aceptar**, pero acaba lo empezado.",m:"1: guarda el pedido"},{t:"La persona recibe su respuesta. No se entera de nada.",m:"1>0 201 creado"},{t:"Ahora sí, se cierra.",m:"1>2 código 0"}]} />
+
+## La idea
+
+<Archivo nombre={"main.go"} texto={"func main() {\n\tctx, parar := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)\n\tdefer parar()\n\n\tsrv := &http.Server{\n\t\tAddr:              \":8080\",\n\t\tHandler:           rutas(),\n\t\tReadHeaderTimeout: 5 * time.Second,\n\t\tReadTimeout:       15 * time.Second,\n\t\tWriteTimeout:      30 * time.Second,\n\t\tIdleTimeout:       2 * time.Minute,\n\t}\n\tgo func() {\n\t\tif err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {\n\t\t\tslog.Error(\"el servidor falló\", \"error\", err)\n\t\t\tparar()\n\t\t}\n\t}()\n\n\t<-ctx.Done() // hasta Ctrl+C o SIGTERM\n\tfin, cancelar := context.WithTimeout(context.Background(), 10*time.Second)\n\tdefer cancelar()\n\tif err := srv.Shutdown(fin); err != nil {\n\t\tslog.Error(\"no dio tiempo\", \"error\", err)\n\t}\n}"} />
+
+<Tarjetas datos={[["Cabeceras","ReadHeaderTimeout","El imprescindible"],["Toda la petición","ReadTimeout","Cuerpo incluido"],["La respuesta","WriteTimeout","Más que tu ruta más lenta"],["Sin hacer nada","IdleTimeout","Conexión abierta y quieta"]]} />
+
+## Míralo terminar
+
+<Ejemplo archivo="servicios-web/tiempos-limite-y-cierre-ordenado/cierre" />
+
+<Ojo>
+`r.Context()` se cancela si la persona se va. Pásalo a tus consultas y dejarán de trabajar para nadie.
+</Ojo>
+
+<Ojo>
+`WriteTimeout` corta también las respuestas largas, como los eventos del servidor. Ahí se cambia por petición con `http.NewResponseController`.
+</Ojo>
+
+## En resumen
+
+- En producción, `http.Server` con **límites**.
+- `Shutdown` deja terminar lo empezado.
+- `r.Context()` a todo lo que espere.

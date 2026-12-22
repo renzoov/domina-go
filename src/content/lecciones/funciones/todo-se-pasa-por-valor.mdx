@@ -1,0 +1,44 @@
+---
+minutos: 6
+pregunta: "Le das una variable a una función y la función la cambia. ¿Cambia la tuya?"
+resumen: "Go siempre copia lo que pasas. Con un slice o un mapa, la copia sigue mirando a los mismos datos."
+ejercicios:
+  - {"tipo":"predice","id":"numero","ejemplo":"funciones/todo-se-pasa-por-valor/numero","bien":"La función cambió su copia.","mal":"¿`n` y `puntos` son la misma caja?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"predice","id":"lista","ejemplo":"funciones/todo-se-pasa-por-valor/lista","bien":"Se copió el *slice*, pero los elementos son los mismos.","mal":"La copia de un *slice* mira al mismo arreglo.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"laboratorio","id":"devuelve","enunciado":"`subir` no consigue cambiar el nivel. Haz que devuelva el nuevo valor y guárdalo.","inicio":"funciones/todo-se-pasa-por-valor/devuelve_inicio","solucion":"funciones/todo-se-pasa-por-valor/devuelve_solucion","bien":"Devolver el valor nuevo es la forma más clara.","mal":"La función debe terminar en `int` y usar `return`."}
+---
+## Míralo
+
+Un número y un *slice* se pasan igual: copiando. Mira qué se copia en cada caso.
+
+<Memoria titulo="Un número" pasos={[{t:"`puntos` vale 5.",f:[{n:"puntos",c:[5]}]},{t:"Al llamar, `n` recibe **una copia**.",f:[{n:"puntos",c:[5]},{n:"n",c:[5]}]},{t:"La función cambia `n`. `puntos` ni se entera.",f:[{n:"puntos",c:[5]},{n:"n",c:[105],on:[0]}]}]} />
+
+<Memoria titulo="Un slice" pasos={[{t:"`letras` mira a un arreglo.",f:[{n:"letras",c:["→"]},{n:"arreglo",c:["a","b"]}],l:[["0.0","1.0"]]},{t:"`l` es una copia de la **flecha**, no de los datos.",f:[{n:"letras y l",c:["→","→"]},{n:"arreglo",c:["a","b"]}],l:[["0.0","1.0"],["0.1","1.0"]]},{t:"Cambiar `l[0]` cambia el arreglo que miran los dos.",f:[{n:"letras y l",c:["→","→"]},{n:"arreglo",c:["X","b"],on:[0]}],l:[["0.0","1.0"],["0.1","1.0"]]}]} />
+
+## La idea
+
+Go **siempre copia**. La diferencia está en qué hay dentro de lo copiado:
+
+<Tarjetas datos={[["Copia completa","int, string, struct","Cambiarla no te afecta"],["También completa","[3]int","Un arreglo se copia entero"],["Copia la flecha","slice, mapa","Los datos se comparten"]]} />
+
+<Ejemplo archivo="funciones/todo-se-pasa-por-valor/los_dos" />
+
+## Si quieres que cambie el tuyo
+
+Hay dos caminos: **devolver** el valor nuevo, o pasar un **puntero**, que verás en la sección 8.
+
+<Ojo>
+`append` dentro de una función no alarga tu lista: la tuya guarda su propia longitud. Por eso `append` siempre se devuelve.
+
+<Ejemplo archivo="funciones/todo-se-pasa-por-valor/anade" />
+</Ojo>
+
+<OtroLenguaje>
+**JavaScript, Java y C#:** allí un objeto se comparte al pasarlo. En Go, un *struct* **se copia**.
+</OtroLenguaje>
+
+## En resumen
+
+- Go **copia** todo lo que pasas.
+- En un *slice* o un mapa se copia la flecha y se comparten los datos.
+- Para cambiar lo de fuera, devuelve el valor o usa un puntero.

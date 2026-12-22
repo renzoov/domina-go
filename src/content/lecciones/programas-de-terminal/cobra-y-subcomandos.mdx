@@ -1,0 +1,36 @@
+---
+minutos: 6
+pregunta: "`git commit`, `git push`, `git log`… ¿Cómo se hace un programa con órdenes dentro?"
+resumen: "Cada subcomando es una función con sus propias opciones. Cobra las organiza y escribe la ayuda."
+ejercicios:
+  - {"tipo":"opciones","id":"run","opciones":["Porque puede devolver un error","Porque es más rápido","Porque acepta más argumentos"],"enunciado":"¿Por qué conviene `RunE` en vez de `Run` en Cobra?","correcta":0,"bien":"La `E` es de *error*.","mal":"¿Qué significa esa `E`?"}
+  - {"tipo":"opciones","id":"args","opciones":["Rechaza la orden si no recibe exactamente un argumento","Lee solo el primero","Repite la orden una vez"],"enunciado":"¿Qué hace `Args: cobra.ExactArgs(1)`?","correcta":0,"bien":"Y muestra cómo se usa.","mal":"Es una comprobación previa."}
+  - {"tipo":"laboratorio","id":"sin","enunciado":"Sin librerías: completa `ejecutar` para que elija la orden según el primer argumento.","inicio":"programas-de-terminal/cobra-y-subcomandos/sin_inicio","solucion":"programas-de-terminal/cobra-y-subcomandos/sin_solucion","exige":[{"patron":"args\\[1:\\]","mensaje":"A la orden le llega el resto: `args[1:]`."}],"bien":"Para dos o tres órdenes, no hace falta más.","mal":"Primero `len(args) == 0`, luego busca en el mapa con `ok`."}
+---
+## Míralo
+
+<Arbol titulo="tareas: un árbol de órdenes" pasos={[{t:"La raíz es el programa.",n:"tareas*; agregar<tareas; listar<tareas; exportar<tareas; csv<exportar; json<exportar"},{t:"`tareas agregar «pan»` baja por una rama.",n:"tareas*; agregar<tareas*; listar<tareas; exportar<tareas; csv<exportar; json<exportar"},{t:"Una orden puede tener otras dentro: `tareas exportar csv`.",n:"tareas*; agregar<tareas; listar<tareas; exportar<tareas*; csv<exportar*; json<exportar"}]} />
+
+## La idea
+
+**Cobra** es la librería que usan Kubernetes, Hugo y la herramienta de GitHub. Cada orden es un `*cobra.Command`:
+
+<Ejemplo archivo="programas-de-terminal/cobra-y-subcomandos/tareas" />
+
+`SetArgs` finge lo que escribirías en la terminal. Es lo mismo que se hace en las **pruebas**.
+
+## La ayuda sale gratis
+
+<Ejemplo archivo="programas-de-terminal/cobra-y-subcomandos/ayuda" />
+
+<Tarjetas datos={[["Opciones largas","--urgente","Y cortas: `-u`"],["Autocompletar","completion","Con la tecla Tab"],["Sugerencias","did you mean","Si escribes mal la orden"]]} />
+
+<Ojo>
+Para un programa con una sola orden, `flag` basta. Cobra compensa a partir de **varias**.
+</Ojo>
+
+## En resumen
+
+- Un subcomando es una función con sus opciones.
+- Cobra: `Use`, `Args`, `RunE` y `AddCommand`.
+- Se prueba con `SetArgs` y `SetOut`.

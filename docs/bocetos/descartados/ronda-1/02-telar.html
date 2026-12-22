@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Telar · domina-go</title>
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;700&family=Red+Hat+Mono:wght@400;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="comun/base.css">
+<style>
+:root{--fondo:#16060d;--panel:#240a16;--borde:#7d1f45;--texto2:#ffe7ea;--p:#ff2b62;--sp:#fff;--s2:#ffb800;--s3:#00d1a7;--ft:'Young Serif';--fx:Figtree;--fc:'Red Hat Mono';--ck:#ff6b8f}
+.btn{background:#d4144a;border-color:#d4144a}h1,h2,h3{font-weight:400}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);min-height:calc(100vh - 74px)}.hero .tx{padding:clamp(20px,4vw,60px);align-self:center}.hero h1{font-size:clamp(3rem,4.9vw,4.9rem)}.hero p{font-size:1.25rem;margin:22px 0 26px;max-width:38ch}.hero .c{min-height:420px;border-left:14px solid #ffb800}
+.sec+.sec{border-top:10px solid;border-image:repeating-linear-gradient(90deg,#ff2b62 0 24px,#ffb800 24px 36px,#00d1a7 36px 60px,#16060d 60px 68px) 10}
+.aut h3{background:repeating-linear-gradient(100deg,#ff2b62 0 18px,#ffb800 18px 36px,#00d1a7 36px 54px);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:hilo 14s linear infinite;font-size:clamp(2rem,3.6vw,3.2rem);margin-bottom:12px}@keyframes hilo{to{background-position:-400px 0}}
+.cam li{padding:26px 28px;background:repeating-linear-gradient(90deg,#0000 0 6px,#0004 6px 8px),var(--c)}.cam li:nth-child(1){--c:#b80f3e}.cam li:nth-child(2){--c:#8a5200}.cam li:nth-child(3){--c:#006b56}.cam h3{font-size:2rem}.obr h3{font-size:2.2rem;color:var(--s2)}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}.hero .c{border-left:0;border-top:14px solid #ffb800}}
+.mk{width:18px;height:12px;background:repeating-linear-gradient(90deg,#ff2b62 0 4px,#ffb800 4px 7px,#00d1a7 7px 11px)}.secs::before{content:"";position:absolute;left:10px;top:12px;bottom:12px;width:7px;background:repeating-linear-gradient(90deg,#7d1f45 0 2px,#0000 2px 5px)}.les a[aria-current],.sel button[aria-pressed=true]{background:#d4144a}
+</style></head><body><script src="comun/temario.js"></script><script src="comun/base.js"></script><script>
+const H=(s,q,y)=>{const e=s[q],c=q==='main'?'#ff2b62':'#00d1a7',n={no:0,corre:q==='main'?240:260,espera:240,fin:460}[e];let o='';for(let k=0;k<6;k++)o+=`<path d="M20 ${y+36+k*8}H${20+n}" stroke="${c}" stroke-width="5" ${e==='espera'?'stroke-dasharray="14 7"':''}/>`;return `<text x="20" y="${y+20}" font-size="20" fill="#fff" font-weight="700">${q==='main'?'main':'saludar'}</text><text x="460" y="${y+20}" font-size="17" fill="#ffb800" text-anchor="end">${ESTADO[e]}</text><path d="M20 ${y+56}H460" stroke="#7d1f45" stroke-width="2"/>`+o};
+boceto({lema:'Hilo por hilo',hero:`<section class="hero"><div class="tx"><h1>Muchos hilos, un solo tejido</h1><p>Aprende Go desde cero. Cada goroutine es un hilo, y aquí ves cómo se cruzan.</p><div class="btns"><a class="btn" href="#leccion">Empezar</a><a class="btn b2" href="#camino">Ver el temario</a></div></div><div class="c"></div></section>`,
+jugador:s=>H(s,'main',8)+H(s,'sal',194)+[0,1,2,3,4].map(k=>`<path d="M${330+k*10} 48V280" stroke="#ffb800" stroke-width="4"/>`).join('')+`<text x="274" y="156" font-size="18" fill="#fff" text-anchor="end">canal ch</text>`,
+donde:{sal:[350,248],tubo:[350,150],main:[350,64]},ficha:`<path d="M-62 0Q-30 -26 0 -26Q30 -26 62 0Q30 26 0 26Q-30 26 -62 0Z" fill="#fff"/><text y="6" text-anchor="middle" font-size="18" font-weight="700" fill="#16060d">"Hola"</text>`,
+listo:$=>{const L=['.###..###.','#...#.#..#','#.....#..#','#..##.#..#','#...#.#..#','.###..###.'],G=['.####.','#....#','#.....','#..###','#....#','.####.'],O=['.####.','#....#','#....#','#....#','#....#','.####.'];lienzo($('.hero .c'),(x,w,h,t)=>{
+ // el telar teje GO pasada a pasada; cada pasada cruza por encima y por debajo de la urdimbre
+ const N=34,q=w/N,F=Math.ceil(h/q),ox=Math.floor((N-30)/2),e=Math.floor((F-12)/2),tot=F+7,p=(t*3.2+F*.55)%tot;
+ for(let c=0;c<N;c++){x.fillStyle=c%2?'#4a1029':'#5d1534';x.fillRect(c*q+q*.12,0,q*.76,h)}
+ const es=(f,c)=>{const y=Math.floor((f-e)/2),k=Math.floor((c-ox-2)/2);if(y<0||y>5||k<0)return 0;return k<6?G[y][k]==='#':k>=7&&k<13?O[y][k-7]==='#':0};
+ const hilo=['#d4144a','#b80f3e'];
+ for(let f=0;f<F;f++){const i=F-1-f,av=Math.min(1,Math.max(0,p-i));if(!av)continue;const izq=f%2;for(let c=0;c<N;c++){if((izq?c:N-1-c)/N>av)continue;const l=es(f,c);x.fillStyle=l?'#ffb800':(f%9===4?'#00a383':hilo[f%2]);const s=(f+c)%2;if(s||l)x.fillRect(c*q-.5,f*q+q*.1,q+1,q*.8);else{x.fillRect(c*q-.5,f*q+q*.1,q*.14+1,q*.8);x.fillRect(c*q+q*.86,f*q+q*.1,q*.14+1,q*.8)}}
+  if(av<1){const X=(izq?av:1-av)*w,Y=f*q+q/2;x.fillStyle='#fff';x.beginPath();x.ellipse(X,Y,q*2.2,q*.55,0,0,7);x.fill()}}})}});
+</script></body></html>

@@ -1,0 +1,35 @@
+---
+// La tienda que se va a construir, ya funcionando: cada botón es una llamada a un método, con su respuesta.
+const cosas = [['café', 450, 5], ['té', 320, 3], ['pan', 110, 4]] as const;
+---
+<div class="panel td" data-tienda>
+  <header>Así funcionará tu almacén<span data-total></span></header>
+  <div class="td-e">{cosas.map(([n, p, u], i) => (
+    <div class="td-p" style={`--c:var(--a${i + 1})`} data-n={n} data-p={p} data-u={u}>
+      <p><b>{n}</b><span>{(p / 100).toFixed(2).replace('.', ',')} €</span></p>
+      <div class="td-c" aria-hidden="true">{Array.from({ length: 6 }, () => <i />)}</div>
+      <p class="td-q" data-q></p>
+      <div><button type="button" class="bt d" data-v="1">Vender 1</button><button type="button" class="bt d" data-v="4">Vender 4</button><button type="button" class="bt d" data-v="-2">Llegan 2</button></div>
+    </div>))}</div>
+  <div class="td-s" role="status"><code data-l>tienda.Vender("té", 4)</code><span data-r>Pulsa un botón y mira qué responde.</span></div>
+</div>
+<style>
+  .td header span{font:700 1.05rem var(--fm);color:var(--a2)}.td-e{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:18px}
+  .td-p{padding:12px 13px 14px;border:1px solid color-mix(in srgb,var(--c) 50%,transparent);border-radius:13px;background:color-mix(in srgb,var(--c) 7%,var(--fondo))}.td-p>p:first-child{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px}.td-p b{font:700 1.2rem var(--fh);color:var(--c)}
+  .td-c{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0 0;padding-bottom:6px;border-bottom:3px solid #ffffff40}.td-c i{height:28px;border-radius:5px;border:2px dashed color-mix(in srgb,var(--c) 45%,transparent);transition:background .3s,scale .3s cubic-bezier(.2,1.8,.4,1)}.td-c i:global(.on){background:var(--c);border:2px solid var(--c)}.td-c i:not(:global(.on)){scale:.86}
+  .td-q{margin:7px 0 9px;font-size:.97rem;color:var(--texto2)}.td-q:global(.poco){color:var(--a2);font-weight:700}.td-p>div:last-child{display:grid;gap:7px}.td-p .bt{justify-content:center;min-height:42px;padding:5px 8px;font-size:.96rem}
+  .td-s{display:flex;flex-wrap:wrap;gap:4px 16px;padding:13px 18px;border-top:1px solid var(--borde);background:#030409;font-size:.98rem}.td-s code{color:#fff}.td-s span:global(.no){color:#ff9cc6;font-weight:700}.td-s span:global(.si){color:var(--a2);font-weight:700}
+  @media(max-width:560px){.td-e{grid-template-columns:minmax(0,1fr)}.td-p>div:last-child{grid-template-columns:repeat(3,1fr)}.td-c{grid-template-columns:repeat(6,1fr)}}
+</style>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-tienda]').forEach((t) => {
+    const ps = [...t.querySelectorAll<HTMLElement>('[data-n]')], u = ps.map((p) => +p.dataset.u!), l = t.querySelector('[data-l]')!, r = t.querySelector<HTMLElement>('[data-r]')!;
+    const pinta = () => { ps.forEach((p, i) => { p.querySelectorAll('.td-c i').forEach((c, k) => c.classList.toggle('on', k < u[i])); const q = p.querySelector<HTMLElement>('[data-q]')!; q.textContent = u[i] === 0 ? 'No queda nada' : u[i] < 2 ? 'Queda 1: pide más' : `Quedan ${u[i]}`; q.classList.toggle('poco', u[i] < 2); }); t.querySelector('[data-total]')!.textContent = `Total: ${(ps.reduce((a, p, i) => a + u[i] * +p.dataset.p!, 0) / 100).toFixed(2).replace('.', ',')} €`; };
+    ps.forEach((p, i) => p.querySelectorAll<HTMLButtonElement>('[data-v]').forEach((b) => { b.onclick = () => {
+      const n = +b.dataset.v!, nom = p.dataset.n!; let mal = '';
+      if (n < 0) { l.textContent = `tienda.Agregar("${nom}", ${p.dataset.p}, ${-n})`; u[i] -= n; } else { l.textContent = `tienda.Vender("${nom}", ${n})`; if (n > u[i]) mal = 'no quedan tantas unidades'; else u[i] -= n; }
+      r.className = mal ? 'no' : 'si'; r.textContent = mal || 'nil: salió bien'; pinta(); p.querySelector<HTMLButtonElement>('[data-v="-2"]')!.disabled = u[i] > 4;
+    }; if (b.dataset.v === '-2') b.disabled = u[i] > 4; }));
+    pinta();
+  });
+</script>

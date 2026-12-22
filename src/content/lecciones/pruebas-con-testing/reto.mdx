@@ -1,0 +1,17 @@
+---
+minutos: 14
+pregunta: "Te dan una función con fallos escondidos. ¿Los encuentran tus pruebas?"
+resumen: "Reto de la sección: una tabla con subpruebas, buenos mensajes, bordes y un ejemplo."
+autoevaluacion:
+  - {"repasa":"por-que-probar-y-que-probar","opciones":["Una prueba que lo repita, y luego arreglarlo","Arreglarlo y ya","Un comentario"],"enunciado":"¿Qué haces al encontrar un fallo?","correcta":0,"bien":"Así no vuelve."}
+  - {"repasa":"mensajes-de-fallo-que-ayudan","opciones":["La llamada, lo que salió y lo que querías","«Error»","La hora"],"enunciado":"¿Qué debe decir el mensaje?","correcta":0,"bien":"Sin abrir el código."}
+  - {"repasa":"tablas-de-casos","opciones":["Una línea","Una función","Un archivo"],"enunciado":"¿Qué cuesta añadir un caso?","correcta":0,"bien":"Por eso se añaden."}
+  - {"repasa":"cobertura","opciones":["Que todo se ejecutó","Que no hay errores","Que las pruebas son buenas"],"enunciado":"¿Qué demuestra un 100 % de cobertura?","correcta":0,"bien":"Nada más que eso."}
+ejercicios:
+  - {"tipo":"opciones","id":"paralela","opciones":["A veces una pisa a la otra","Nada","No compila"],"enunciado":"¿Qué falla si dos pruebas con `t.Parallel` escriben en la misma carpeta?","correcta":0,"bien":"`t.TempDir()` da una a cada una.","mal":"¿Quién llega primero al archivo?"}
+  - {"tipo":"opciones","id":"bordes","opciones":["0, 1, 5 y 6","2, 3 y 4","3"],"enunciado":"Una función acepta de 1 a 5 estrellas. ¿Qué casos no pueden faltar?","correcta":0,"bien":"Justo dentro y justo fuera, por los dos lados.","mal":"¿Dónde suelen estar los `<` equivocados?"}
+  - {"tipo":"laboratorio","id":"estrellas","enunciado":"`Media` tiene varios fallos. Escribe subpruebas para: ninguna nota (0), `{4, 5}` (4.5) y una nota fuera de 1 a 5 (`ErrNota`). Después arréglala.","inicio":"pruebas-con-testing/reto/estrellas_inicio.prueba","solucion":"pruebas-con-testing/reto/estrellas_solucion.prueba","exige":[{"patron":"4,\\s*5\\}","mensaje":"Falta el caso `{4, 5}`, que da 4.5."},{"patron":"ErrNota\\}","mensaje":"Falta el caso de una nota fuera de rango."},{"patron":"nil,\\s*0,\\s*nil","mensaje":"Falta el caso sin notas."}],"bien":"Eran tres: dividir entre cero, el 5 que no entraba y los decimales perdidos.","mal":"Los nombres de los casos: «ninguna», «con decimales» y «fuera», en ese orden."}
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["Tabla","Con los bordes"],["t.Run","Cada caso con su nombre"],["Rojo","Míralo fallar"],["Arreglar","Hasta el verde"]]} />

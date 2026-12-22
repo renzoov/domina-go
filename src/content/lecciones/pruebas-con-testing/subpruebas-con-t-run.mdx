@@ -1,0 +1,32 @@
+---
+minutos: 5
+pregunta: "De una tabla de treinta casos falla uno. ¿Puedes ejecutar solo ese?"
+resumen: "t.Run convierte cada caso en una prueba con nombre propio: se ve, se elige y falla por separado."
+ejercicios:
+  - {"tipo":"opciones","id":"ejecuta","opciones":["`go test -run 'TestLeer/vacío'`","`go test vacío`","Borrando los demás"],"enunciado":"¿Cómo ejecutas solo el caso «vacío» de `TestLeer`?","correcta":0,"bien":"El nombre de la prueba, una barra y el del caso.","mal":"Las subpruebas se nombran como carpetas."}
+  - {"tipo":"opciones","id":"fatal","opciones":["Se ejecutan igual","Se detienen","También fallan"],"enunciado":"Dentro de `t.Run`, un caso llama a `t.Fatal`. ¿Qué pasa con los siguientes?","correcta":0,"bien":"Solo corta su propia subprueba.","mal":"Cada `t.Run` tiene su propio `t`."}
+  - {"tipo":"laboratorio","id":"run","enunciado":"Convierte cada caso en una subprueba con `t.Run`.","inicio":"pruebas-con-testing/subpruebas-con-t-run/run_inicio.prueba","solucion":"pruebas-con-testing/subpruebas-con-t-run/run_solucion.prueba","exige":[{"patron":"t\\.Run\\(\\s*nombre","mensaje":"Usa `t.Run(nombre, …)`."}],"bien":"Con un mapa, el orden cambia en cada ejecución: así ves si una prueba depende de otra.","mal":"`t.Run(nombre, func(t *testing.T) { … })` alrededor del `if`."}
+---
+## Míralo
+
+<Arbol titulo="Una prueba con ramas" pasos={[{t:"`TestEdad` contiene tres subpruebas.",n:"TestEdad*; vacío<TestEdad; negativo<TestEdad; normal<TestEdad"},{t:"Cada una tiene su nombre y su resultado.",n:"TestEdad; vacío|ok<TestEdad*; negativo|FAIL<TestEdad!; normal|ok<TestEdad*"},{t:"`-run TestEdad/negativo` ejecuta solo esa.",n:"TestEdad*; vacío<TestEdad~; negativo<TestEdad*; normal<TestEdad~"}]} />
+
+## La idea
+
+<Ejemplo archivo="pruebas-con-testing/subpruebas-con-t-run/edad.prueba" />
+
+Si uno falla, los demás siguen, y en la salida lees `TestLeerEdad/vacío`.
+
+## También para agrupar
+
+<Archivo nombre={"carrito_test.go"} texto={"func TestCarrito(t *testing.T) {\n\tdb := abrirDePrueba(t) // se prepara una vez\n\tt.Run(\"añadir\", func(t *testing.T) { … })\n\tt.Run(\"vaciar\", func(t *testing.T) { … })\n}"} />
+
+<Ojo>
+Los espacios del nombre se cambian por `_`. Para ejecutar «compra grande» escribe `-run '/compra_grande'`.
+</Ojo>
+
+## En resumen
+
+- `t.Run(nombre, func(t *testing.T) {…})`.
+- Cada caso falla por **separado**.
+- `-run Prueba/caso` elige uno.

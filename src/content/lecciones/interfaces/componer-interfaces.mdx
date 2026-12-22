@@ -1,0 +1,42 @@
+---
+minutos: 4
+pregunta: "Quieres algo que sepa leer y también cerrar. ¿Escribes otra vez los dos métodos?"
+resumen: "Una interfaz puede incluir a otras. Así, de piezas pequeñas salen interfaces mayores como io.ReadWriter."
+ejercicios:
+  - {"tipo":"opciones","id":"cumple","opciones":["Los métodos de las dos","Los de una cualquiera","Declarar que cumple `Editor`"],"enunciado":"`Editor` incluye `Lector` y `Escritor`. ¿Qué necesita un tipo para cumplirla?","correcta":0,"bien":"Se suman todas las exigencias.","mal":"Componer es juntar las listas de métodos."}
+  - {"tipo":"predice","id":"menor","ejemplo":"interfaces/componer-interfaces/menor","bien":"Quien cumple la grande cumple también cada pequeña.","mal":"`l` y `e` guardan el mismo puntero.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"laboratorio","id":"guardar","enunciado":"Define `Archivo` juntando `Lector` y `Cerrable`.","inicio":"interfaces/componer-interfaces/guardar_inicio","solucion":"interfaces/componer-interfaces/guardar_solucion","exige":[{"patron":"Archivo\\s+interface","mensaje":"Define la interfaz `Archivo`."}],"bien":"Dos piezas, una interfaz nueva.","mal":"Dentro de `interface { … }` escribe solo los nombres."}
+---
+## Míralo
+
+<Memoria titulo="io.ReadCloser" pasos={[{t:"Dos interfaces pequeñas.",f:[{n:"Reader",c:["Read"]},{n:"Closer",c:["Close"]}]},{t:"Juntas forman una mayor.",f:[{n:"ReadCloser",c:["Read","Close"]},{n:"Reader",c:["Read"]},{n:"Closer",c:["Close"]}],l:[["0.0","1.0"],["0.1","2.0"]]}]} />
+
+Así está escrita en la biblioteca de Go:
+
+<Compara lados={[{n:"Paquete io",c:"type ReadCloser interface {\n\tReader\n\tCloser\n}"}]} />
+
+## La idea
+
+Empieza por interfaces de un método y **súmalas** cuando haga falta.
+
+<Ejemplo archivo="interfaces/componer-interfaces/sumar" />
+
+## Pide solo lo que usas
+
+<Tarjetas datos={[["Solo lee","io.Reader","No pidas más"],["Lee y cierra","io.ReadCloser","Un archivo, una respuesta"],["Lee y escribe","io.ReadWriter","Una conexión"]]} />
+
+Una función que solo lee y pide `io.ReadWriter` rechaza a quien solo sabe leer.
+
+<Ojo>
+Si dos interfaces incluyen un método con el mismo nombre, debe tener **la misma forma** en las dos. Si no, no compila.
+</Ojo>
+
+Para comprobar que un tipo cumple, sin esperar a usarlo, se escribe esta línea:
+
+<Ejemplo archivo="interfaces/componer-interfaces/comprobar" />
+
+## En resumen
+
+- Una interfaz puede **incluir** a otras.
+- Se cumplen todas sus exigencias juntas.
+- Pide en cada función **lo mínimo**.

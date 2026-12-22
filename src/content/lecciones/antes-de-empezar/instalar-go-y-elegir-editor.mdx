@@ -1,0 +1,42 @@
+---
+minutos: 6
+pregunta: "¿Qué necesitas en tu computadora para programar en Go?"
+resumen: "Instala Go desde go.dev/dl, comprueba con go version y usa un editor con la extensión de Go."
+ejercicios:
+  - {"tipo":"opciones","id":"comprobar","opciones":["`go version`","`go install`","`start go`"],"enunciado":"Acabas de instalar Go. ¿Qué escribes en la terminal para comprobarlo?","correcta":0,"bien":"Debe responder con la versión y tu sistema.","mal":"Quieres preguntarle qué versión es."}
+  - {"tipo":"opciones","id":"no-encuentra","opciones":["Cerrar la terminal y abrir otra","Borrar Windows","Cambiar de editor"],"enunciado":"La terminal dice que no conoce la orden `go`, y ya lo instalaste. ¿Qué pruebas primero?","correcta":0,"bien":"Una terminal abierta antes de instalar no se entera de los programas nuevos.","mal":"El editor no tiene nada que ver con la terminal."}
+  - {"tipo":"ordena","id":"pasos","enunciado":"Ordena los pasos.","lineas":["Descargar el instalador de go.dev/dl","Instalarlo","Abrir una terminal nueva","Escribir go version"],"titulo":"Ordena los hechos","bien":"Con eso ya puedes programar.","mal":"La terminal se abre después de instalar."}
+---
+## Míralo
+
+<Flujo etapas={[["Descarga","En `go.dev/dl`"],["Instala","Con las opciones que trae"],["Terminal nueva","Para que vea el cambio"],["Comprueba","`go version`"]]} />
+
+## La idea
+
+El instalador trae todo: el compilador, la biblioteca estándar y las herramientas. En la terminal se ve así:
+
+<Compara lados={[{n:"Windows",c:"> go version\ngo version go1.27.3 windows/amd64"},{n:"Mac con Apple Silicon",c:"$ go version\ngo version go1.27.3 darwin/arm64"},{n:"Linux",c:"$ go version\ngo version go1.27.3 linux/amd64"}]} />
+
+## El editor
+
+Cualquiera sirve. Lo importante es que use **gopls**, el ayudante oficial que completa código y marca errores.
+
+<Tarjetas datos={[["VS Code","gratis","Instala la extensión «Go» del equipo de Go"],["GoLand","completo","Pensado solo para Go"],["Vim o Neovim","ligero","Si ya los conoces"]]} />
+
+En VS Code, la primera vez que abras un `.go` te ofrecerá instalar las herramientas que faltan. Acepta.
+
+<Ojo>
+Si la terminal no reconoce `go`, ciérrala y abre otra. Si sigue igual en Windows, reinicia la sesión.
+</Ojo>
+
+Mientras tanto, puedes seguir este curso: aquí el compilador corre **en tu navegador**.
+
+<Ejemplo archivo="antes-de-empezar/instalar-go-y-elegir-editor/version" />
+
+En tu navegador verás la misma versión que usa el curso.
+
+## En resumen
+
+- Descarga Go de **go.dev/dl**.
+- Comprueba con `go version`, en una terminal nueva.
+- Elige un editor con **gopls**.

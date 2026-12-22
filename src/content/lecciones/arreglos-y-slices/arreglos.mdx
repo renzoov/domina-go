@@ -1,0 +1,42 @@
+---
+minutos: 5
+pregunta: "Una semana tiene siete días, siempre. ¿Cómo guardas siete valores juntos?"
+resumen: "Un arreglo guarda una cantidad fija de valores del mismo tipo. Su tamaño es parte del tipo y se copia entero."
+ejercicios:
+  - {"tipo":"predice","id":"cuenta","ejemplo":"arreglos-y-slices/arreglos/cuenta","bien":"Las que no tocas quedan en su valor cero.","mal":"La posición 1 es la segunda casilla.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"predice","id":"copia","ejemplo":"arreglos-y-slices/arreglos/copia","bien":"`b` es otra caja completa.","mal":"Asignar un arreglo copia todas sus casillas.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"detective","id":"fuera","enunciado":"Toca la línea que no compila.","ejemplo":"arreglos-y-slices/arreglos/fuera.falla","bien":"Con 3 casillas, la última posición es la 2.","mal":"Se empieza a contar en 0.","linea":9}
+---
+## Míralo
+
+Casillas seguidas, numeradas desde 0.
+
+<Memoria titulo="var litros [5]int" pasos={[{t:"Cinco casillas. Todas nacen en 0.",f:[{n:"litros",c:[0,0,0,0,0]}]},{t:"`litros[0] = 8` escribe en la primera.",f:[{n:"litros",c:[8,0,0,0,0],on:[0]}]},{t:"`litros[4] = 3` escribe en la última. La posición 5 no existe.",f:[{n:"litros",c:[8,0,0,0,3],on:[4]}]},{t:"`otro := litros` copia **las cinco**.",f:[{n:"litros",c:[8,0,0,0,3]},{n:"otro",c:[8,0,0,0,3]}]},{t:"Cambiar `otro` no toca a `litros`.",f:[{n:"litros",c:[8,0,0,0,3]},{n:"otro",c:[1,0,0,0,3],on:[0]}]}]} />
+
+## La idea
+
+El tamaño va **antes** del tipo, y es parte de él: `[5]int` y `[6]int` son tipos distintos.
+
+<Ejemplo archivo="arreglos-y-slices/arreglos/crear" />
+
+Dos arreglos del mismo tipo se comparan con `==`, casilla a casilla.
+
+## Cuándo usarlo
+
+<Tarjetas datos={[["Tamaño fijo de verdad","arreglo","Un tablero de 8 por 8"],["Todo lo demás","slice","Crece y se comparte"]]} />
+
+En la práctica usarás casi siempre *slices*. Pero **por debajo de cada slice hay un arreglo**, y por eso empezamos aquí.
+
+<Ojo>
+Si la posición se calcula al ejecutar, el compilador no puede avisarte. El programa se detiene:
+
+<Ejemplo archivo="arreglos-y-slices/arreglos/indice.falla" />
+
+El `<=` da una vuelta de más.
+</Ojo>
+
+## En resumen
+
+- `[5]int` son cinco enteros, ni más ni menos.
+- Las posiciones van de **0 a len-1**.
+- Al asignarlo se **copia entero**.

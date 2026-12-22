@@ -1,0 +1,36 @@
+---
+minutos: 5
+pregunta: "Una función debe cambiar tu variable, no una copia. ¿Qué le entregas?"
+resumen: "Si pasas &x, la función recibe la dirección y puede cambiar tu variable. El puntero también se copia."
+ejercicios:
+  - {"tipo":"predice","id":"sube","ejemplo":"punteros/punteros-como-parametros/sube","bien":"Cada llamada cambia la misma variable.","mal":"La función recibe la dirección de `puntos`.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"predice","id":"destino","ejemplo":"punteros/punteros-como-parametros/destino","bien":"Cambió a dónde apunta **su copia** del puntero, no lo que hay en `n`.","mal":"Falta un `*` para escribir en `n`.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"laboratorio","id":"intercambia","enunciado":"Haz que `intercambiar` cambie los valores de las dos variables.","inicio":"punteros/punteros-como-parametros/intercambia_inicio","solucion":"punteros/punteros-como-parametros/intercambia_solucion","bien":"Ahora se cruzan los contenidos, no las flechas.","mal":"Se intercambian las flechas. Añade `*` para intercambiar lo que hay en ellas."}
+---
+## Míralo
+
+<Memoria titulo="subir(&puntos)" pasos={[{t:"`puntos` vale 5.",f:[{n:"puntos",c:[5]}]},{t:"Al llamar, `n` recibe una copia de la **dirección**.",f:[{n:"n",c:["→"]},{n:"puntos",c:[5]}],l:[["0.0","1.0"]]},{t:"`*n += 10` sigue la flecha y cambia la tuya.",f:[{n:"n",c:["→"]},{n:"puntos",c:[15],on:[0]}],l:[["0.0","1.0"]]},{t:"La función termina. `n` desaparece y el cambio **queda**.",f:[{n:"puntos",c:[15]}]}]} />
+
+## La idea
+
+<Compara lados={[{n:"Recibe una copia",c:"func subir(n int) {\n\tn += 10\n}\nsubir(puntos)",t:"La tuya no cambia."},{n:"Recibe la dirección",c:"func subir(n *int) {\n\t*n += 10\n}\nsubir(&puntos)",t:"La tuya cambia."}]} />
+
+El `&` en la llamada es una **señal**: quien lee sabe que esa función puede cambiar la variable.
+
+<Ejemplo archivo="punteros/punteros-como-parametros/cuenta" />
+
+## Ya lo has usado
+
+<Ejemplo archivo="punteros/punteros-como-parametros/sscan" />
+
+`Sscan` recibe direcciones porque tiene que **escribir** en tus variables. `json.Unmarshal` hace lo mismo.
+
+<Ojo>
+Si basta con devolver un valor, devuélvelo: `x = subir(x)` se entiende mejor que `subir(&x)`.
+</Ojo>
+
+## En resumen
+
+- Con `*T` como parámetro, la función **puede cambiar** lo tuyo.
+- Se llama con `&variable`.
+- Dentro, `*n = …` escribe en la original.

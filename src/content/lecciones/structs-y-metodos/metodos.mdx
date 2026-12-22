@@ -1,0 +1,45 @@
+---
+minutos: 5
+pregunta: "area(r) funciona. ¿Y si pudieras escribir r.Area()?"
+resumen: "Un método es una función con receptor. Se puede declarar para cualquier tipo propio del mismo paquete."
+ejercicios:
+  - {"tipo":"predice","id":"area","ejemplo":"structs-y-metodos/metodos/area","bien":"Cada llamada usa su propio `Lado`.","mal":"9 más 16.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"ordena","id":"metodo","enunciado":"Ordena el programa: el tipo, su método y su uso.","bien":"Go acepta otros órdenes, pero este es el que se lee mejor.","mal":"Primero el tipo, luego lo que sabe hacer.","lineas":["type Perro struct{ Nombre string }","func (p Perro) Ladrar() string { return p.Nombre + \": ¡guau!\" }","func main() {","    fmt.Println(Perro{\"Rex\"}.Ladrar())","}"]}
+  - {"tipo":"laboratorio","id":"saludo","enunciado":"Añade a `Persona` el método `Saludar`, que devuelve «Hola, soy Ana».","inicio":"structs-y-metodos/metodos/saludo_inicio","solucion":"structs-y-metodos/metodos/saludo_solucion","bien":"El receptor va entre `func` y el nombre.","mal":"`func (p Persona) Saludar() string {`."}
+---
+## Míralo
+
+<Flujo etapas={[["func","Como siempre"],["(r Rectangulo)","El receptor: de quién es"],["Area()","El nombre"],["int","Lo que devuelve"]]} />
+
+<Traza archivo="structs-y-metodos/metodos/llamada" pasos={[
+  [12, "Un rectángulo.", {"mesa":"{4 3}"}],
+  [7, "`mesa.Area()` llama al método. `r` recibe a `mesa`.", {"r":"{4 3}"}],
+  [8, "Dentro, `r` es el rectángulo que llamó."],
+  [13, "Vuelve el resultado.", {"mesa":"{4 3}"}, "12"],
+]} />
+
+## La idea
+
+Un método es **una función con un dueño**. El dueño, o receptor, se escribe antes del nombre y se usa como un parámetro más.
+
+<Compara lados={[{n:"Función",c:"func Area(r Rectangulo) int\nArea(mesa)"},{n:"Método",c:"func (r Rectangulo) Area() int\nmesa.Area()"}]} />
+
+## No solo en structs
+
+Cualquier tipo que **tú** declares puede tener métodos:
+
+<Ejemplo archivo="structs-y-metodos/metodos/propio" />
+
+<Ojo>
+No puedes añadir métodos a tipos de otro paquete, ni a `int` o `string`. Crea un tipo propio a partir de ellos.
+</Ojo>
+
+<OtroLenguaje>
+No existe `this` ni `self`: el receptor lleva el nombre que tú le des. Por costumbre, una o dos letras del tipo.
+</OtroLenguaje>
+
+## En resumen
+
+- `func (r Tipo) Nombre()` declara un **método**.
+- El receptor es el valor que llama.
+- Sirve para **cualquier tipo propio**.

@@ -1,0 +1,40 @@
+---
+minutos: 5
+pregunta: "¿Cuánto hay que instalar para tener un servidor web en Go?"
+resumen: "Nada: net/http viene con Go y se usa en producción tal cual. Una función recibe la petición y escribe la respuesta."
+ejercicios:
+  - {"tipo":"predice","id":"hola","ejemplo":"servicios-web/un-servidor-en-diez-lineas/hola","bien":"Sin decir nada, el código es 200.","mal":"`Get(\"nombre\")` lee lo que va tras el `?`.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"quien","opciones":["El propio servidor de Go","Tú, con `go`","El navegador"],"enunciado":"¿Quién crea una goroutine por cada petición?","correcta":0,"bien":"Por eso una petición lenta no frena a las demás.","mal":"No has escrito ningún `go`, y aun así atiende a muchos."}
+  - {"tipo":"opciones","id":"siempre","opciones":["`ListenAndServe` solo vuelve si algo falla","Para que arranque más rápido","Para cerrar el programa al arrancar"],"enunciado":"`log.Fatal(http.ListenAndServe(…))`: ¿por qué va envuelto en `log.Fatal`?","correcta":0,"bien":"Por ejemplo, si el puerto ya está ocupado.","mal":"Mientras todo va bien, ¿esa línea termina?"}
+---
+## Míralo
+
+<Charla entre={["Navegador","Tu programa"]} pasos={[{t:"El navegador pide una dirección.",m:"0>1 GET /hola?nombre=Ana"},{t:"El servidor crea una goroutine y llama a tu función.",m:"1: hola(w, r)"},{t:"Lo que escribes en `w` es la respuesta.",m:"1>0 200 Hola, Ana"}]} />
+
+## La idea
+
+<Archivo nombre={"main.go"} texto={"package main\n\nimport (\n\t\"fmt\"\n\t\"log\"\n\t\"net/http\"\n)\n\nfunc main() {\n\thttp.HandleFunc(\"GET /hola\", func(w http.ResponseWriter, r *http.Request) {\n\t\tfmt.Fprintln(w, \"Hola desde Go\")\n\t})\n\tlog.Fatal(http.ListenAndServe(\"localhost:8080\", nil))\n}"} />
+
+<Archivo texto={"$ go run .\n$ curl localhost:8080/hola\nHola desde Go"} />
+
+<Tarjetas datos={[["Lo que piden","r *http.Request","Método, ruta, cabeceras y cuerpo"],["Lo que contestas","w http.ResponseWriter","Código, cabeceras y cuerpo"]]} />
+
+## Pruébalo aquí
+
+Este programa hace de servidor **y** de navegador:
+
+<Ejemplo archivo="servicios-web/un-servidor-en-diez-lineas/completo" />
+
+<Ojo>
+Escribe `localhost:8080` mientras aprendes. Con `:8080` a secas, cualquiera de tu red puede entrar.
+</Ojo>
+
+<OtroLenguaje>
+**Node, Python o PHP:** no hace falta otro servidor delante ni un proceso por núcleo. El ejecutable ya es el servidor.
+</OtroLenguaje>
+
+## En resumen
+
+- `net/http` basta para producción.
+- Función con `w` y `r`: leer y contestar.
+- Cada petición, su goroutine.

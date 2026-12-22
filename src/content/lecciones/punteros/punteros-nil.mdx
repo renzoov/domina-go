@@ -1,0 +1,40 @@
+---
+minutos: 5
+pregunta: "Un puntero sin dirección. ¿Qué pasa si intentas seguirlo?"
+resumen: "El valor cero de un puntero es nil. Leer a través de él detiene el programa, así que se comprueba antes."
+ejercicios:
+  - {"tipo":"detective","id":"nulo","enunciado":"El programa se detiene. Toca la línea que falla.","ejemplo":"punteros/punteros-nil/nulo.falla","bien":"No hay ninguna caja al final de la flecha.","mal":"Preguntar si es `nil` no falla.","linea":8}
+  - {"tipo":"opciones","id":"segura","opciones":["`p != nil && *p > 10`","`*p > 10 && p != nil`","`*p != nil`"],"enunciado":"¿Qué condición es segura si `p` puede ser `nil`?","correcta":0,"bien":"`&&` se detiene si la primera parte es falsa.","mal":"El orden importa: primero comprueba."}
+  - {"tipo":"laboratorio","id":"protege","enunciado":"`mostrar` falla cuando no hay edad. Haz que devuelva «sin dato» en ese caso.","inicio":"punteros/punteros-nil/protege_inicio","solucion":"punteros/punteros-nil/protege_solucion","bien":"Comprobar y salir pronto.","mal":"Empieza por `if edad == nil`."}
+---
+## Míralo
+
+Elige qué lleva `p`.
+
+<Camino variable="p" valores={["&edad","new(5)","nil"]} ramas={[["p != nil","Hay algo al final de la flecha: `*p` funciona",[0,1]],["p == nil","No hay destino: `*p` detiene el programa",[2]]]} />
+
+## La idea
+
+`nil` significa **«no apunta a nada»**. Es el valor cero de todo puntero.
+
+<Ejemplo archivo="punteros/punteros-nil/caida.falla" />
+
+`invalid memory address or nil pointer dereference` es uno de los fallos más comunes en Go. Significa: **seguiste una flecha que no iba a ningún sitio**.
+
+## Comprueba antes de seguirla
+
+<Ejemplo archivo="punteros/punteros-nil/comprobada" />
+
+<Ojo>
+No hace falta comprobarlo en todas partes. Hazlo donde el `nil` **pueda llegar de verdad**: datos opcionales y búsquedas sin resultado. Muchas funciones prefieren devolver un error.
+</Ojo>
+
+<OtroLenguaje>
+Es el `NullPointerException` de Java o el `Cannot read properties of null` de JavaScript.
+</OtroLenguaje>
+
+## En resumen
+
+- Un puntero sin asignar es **`nil`**.
+- Usar `*p` con `nil` **detiene** el programa.
+- Comprueba con `p != nil` donde pueda faltar.

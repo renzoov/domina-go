@@ -1,0 +1,46 @@
+---
+minutos: 6
+pregunta: "Quieres repetir algo. Go tiene una sola palabra para eso. ¿Alcanza?"
+resumen: "for es el único bucle de Go. Sirve para contar, para repetir mientras se cumpla algo y para no parar nunca."
+ejercicios:
+  - {"tipo":"predice","id":"suma","ejemplo":"control-de-flujo/for/suma","bien":"1 + 2 + 3.","mal":"`i` vale 1, 2 y 3.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"predice","id":"mitad","ejemplo":"control-de-flujo/for/mitad","bien":"20, 10, 5, 2, 1: cuatro divisiones.","mal":"Entre enteros, 5 / 2 es 2.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"ordena","id":"cuenta","enunciado":"Ordena el programa para que cuente del 1 al 3 y al final diga «listo».","bien":"«listo» va fuera del bucle.","mal":"¿Qué debe ocurrir una sola vez?","lineas":["for i := 1; i <= 3; i++ {","    fmt.Println(i)","}","fmt.Println(\"listo\")"]}
+  - {"tipo":"laboratorio","id":"tabla","enunciado":"Imprime la tabla del 3, del 1 al 5, una línea por resultado.","inicio":"control-de-flujo/for/tabla_inicio","solucion":"control-de-flujo/for/tabla_solucion","exige":[{"patron":"for","mensaje":"Usa un `for`."}],"bien":"Un solo `Println` y cinco líneas.","mal":"Cambia el 1 y el 3 del final por cuentas con `i`."}
+---
+## Míralo
+
+<Traza archivo="control-de-flujo/for/contar" pasos={[
+  [6, "Empieza: `i` vale 0. ¿Es menor que 3? Sí, entra.", {"i":"0"}],
+  [7, "Se ejecuta el cuerpo.", undefined, "vuelta 0"],
+  [6, "`i++` suma uno. 1 es menor que 3.", {"i":"1"}],
+  [7, "Otra vuelta.", undefined, "vuelta 1"],
+  [6, "`i` sube a 2. Todavía cumple.", {"i":"2"}],
+  [7, "La última.", undefined, "vuelta 2"],
+  [6, "`i` llega a 3. Ya no es menor que 3: el bucle termina.", {"i":"3"}],
+  [9, "Sigue lo de abajo. `i` ya no existe.", {}, "fin"],
+]} />
+
+## La idea
+
+Las tres partes se separan con `;`: **inicio**, **condición** y **paso**. Quita las que no necesites y salen los demás bucles:
+
+<Compara lados={[{n:"Contar",c:"for i := 0; i < 3; i++ {\n}",t:"Sabes cuántas veces."},{n:"Mientras",c:"for saldo > 0 {\n}",t:"Lo que en otros lenguajes es `while`."},{n:"Sin fin",c:"for {\n}",t:"Hasta que un `break` o `return` lo corte."}]} />
+
+<Ejemplo archivo="control-de-flujo/for/mientras" />
+
+<Ejemplo archivo="control-de-flujo/for/sin_fin" />
+
+<Ojo>
+Si la condición nunca deja de cumplirse, el programa no termina. Pruébalo sin miedo: en esta página el botón **Detener** lo corta, y a los 10 segundos se para solo.
+</Ojo>
+
+<OtroLenguaje>
+No hay `while`, ni `do … while`. Y `i++` es una instrucción, no un valor: `x = i++` no compila.
+</OtroLenguaje>
+
+## En resumen
+
+- `for` es **el único bucle**.
+- Con tres partes cuenta, con una hace de `while` y sin ninguna no para.
+- `break` sale del bucle.

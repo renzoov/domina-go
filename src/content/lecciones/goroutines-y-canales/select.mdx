@@ -1,0 +1,48 @@
+---
+minutos: 6
+pregunta: "Esperas un correo y una llamada. ¿Cómo atiendes lo que llegue primero?"
+resumen: "select espera en varios canales a la vez y ejecuta el caso que esté listo."
+ejercicios:
+  - {"tipo":"predice","id":"defecto","ejemplo":"goroutines-y-canales/select/defecto","bien":"La primera vez había sitio; la segunda, no.","mal":"El canal guarda un solo valor.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"azar","opciones":["Uno al azar","El primero escrito","Ejecuta los dos"],"enunciado":"En un `select`, dos canales tienen datos a la vez. ¿Cuál elige Go?","correcta":0,"bien":"Así ninguno acapara todos los turnos.","mal":"No es un `switch`: el orden escrito no da ventaja."}
+  - {"tipo":"espera","id":"quien","enunciado":"`main` acaba de imprimir «correo». ¿Cómo queda cada una?","ejemplo":"goroutines-y-canales/select/quien","quienes":[{"n":"main","e":"sigue"},{"n":"correo","e":"termina"},{"n":"llamada","e":"espera"}],"bien":"`select` atiende a una y sigue. No espera a la otra.","mal":"`correo` ya entregó. ¿Y `llamada`, que duerme una hora?"}
+  - {"tipo":"ordena","id":"bucle","enunciado":"Ordena el `select`: recibe de `datos` y sal cuando se cierre `salir`.","bien":"El bucle atiende datos hasta que llega la señal.","mal":"El `for` rodea al `select`, y `return` va en el caso de salida.","lineas":["for {","    select {","    case d := <-datos:","        fmt.Println(\"dato\", d)","    case <-salir:","        fmt.Println(\"adiós\")","        return","    }","}"]}
+---
+## Míralo
+
+<Carriles archivo="goroutines-y-canales/select/primero" nombres={["main","lenta","rapida"]} pasos={[
+  [[13,8,0],"Nace `lenta`.",["corre","corre","no"]],
+  [[14,8,9],"Nace `rapida`.",["corre","corre","corre"]],
+  [[15,8,9],"`select` espera en **los dos** canales.",["espera","espera","corre"]],
+  [[19,8,9],"Llega primero `rapida`. Se ejecuta **solo su caso**.",["corre","espera","corre"],[2,0,"liebre"]],
+]} />
+
+## La idea
+
+Se parece a un `switch`, pero cada caso es **enviar o recibir** por un canal. Espera hasta que uno pueda avanzar.
+
+<Camino variable="canales" valores={["ninguno listo","uno listo","varios listos","ninguno, con default"]} ramas={[["Ninguno","Espera",[0]],["Uno","Ejecuta ese caso",[1]],["Varios","Elige uno al azar",[2]],["Hay `default`","Lo ejecuta sin esperar",[3]]]} />
+
+## Sin esperar: `default`
+
+<Ejemplo archivo="goroutines-y-canales/select/intenta" />
+
+## Atender hasta que te digan basta
+
+Es la forma más común: un `for` con un `select` dentro.
+
+<Ejemplo archivo="goroutines-y-canales/select/atiende" />
+
+<Ojo>
+Dentro de un `select`, `break` sale **del `select`**, no del `for`. Para salir del bucle usa `return` o una etiqueta.
+</Ojo>
+
+<Ojo>
+Un `for` con `default` vacío no descansa nunca: gasta un núcleo entero dando vueltas. Quita el `default` y deja que `select` espere.
+</Ojo>
+
+## En resumen
+
+- `select` espera en **varios** canales.
+- Si hay varios listos, elige **al azar**.
+- `default` evita la espera.

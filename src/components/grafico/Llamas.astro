@@ -1,0 +1,33 @@
+---
+// Gráfico de llamas por pasos. Barras separadas por «;»: «nombre 40<padre», con el tanto por ciento del total.
+// Cada paso enciende las barras de «on»; sin «on», se ven todas iguales.
+import { enLinea } from '../../lib/resaltar';
+import Mandos from './Mandos.astro';
+interface Props { titulo?: string; barras: string; pasos: { t: string; on?: string[] }[] }
+interface Barra { n: string; v: number; p?: string; x: number; y: number }
+const { titulo, barras, pasos } = Astro.props, bs: Barra[] = [], uso = new Map<string, number>();
+for (const s of barras.split(';')) {
+  const m = s.trim().match(/^(.+?) ([\d.]+)(?:<(.+))?$/); if (!m) throw new Error(`Llamas: no entiendo «${s}»`);
+  const p = m[3] ? bs.find((b) => b.n === m[3]) : undefined; if (m[3] && !p) throw new Error(`Llamas: «${m[1]}» no encuentra a «${m[3]}»`);
+  const c = p?.n ?? '', x = (p?.x ?? 0) + (uso.get(c) ?? 0); uso.set(c, (uso.get(c) ?? 0) + +m[2]); bs.push({ n: m[1], v: +m[2], p: m[3], x, y: p ? p.y + 1 : 0 });
+  if (p && uso.get(c)! > p.v + 0.01) throw new Error(`Llamas: los hijos de «${p.n}» suman más que él`);
+}
+for (const p of pasos) for (const o of p.on ?? []) if (!bs.some((b) => b.n === o)) throw new Error(`Llamas: no hay barra «${o}»`);
+const H = Math.max(...bs.map((b) => b.y)) + 1;
+---
+<div class="panel ll-p" data-pasos={JSON.stringify(pasos.map((p) => enLinea(p.t)))}>
+  {titulo && <header>{titulo}</header>}
+  <div class="ll-e">{pasos.map((p, k) => <div data-cuadro hidden={k > 0} style={`--h:${H}`}>{bs.map((b) => <span class:list={[`n${b.y % 3}`, { on: p.on?.includes(b.n), baja: p.on && !p.on.includes(b.n) }]} style={`left:${b.x}%;width:${b.v}%;top:calc(${b.y}*46px)`} title={`${b.n}: ${b.v} %`}><b>{b.n}</b><small>{String(b.v).replace('.', ',')} %</small></span>)}</div>)}</div>
+  <p class="fr" aria-live="polite" set:html={enLinea(pasos[0].t)} />
+  <Mandos n={pasos.length} />
+</div>
+<style is:global>
+  .ll-e{padding:16px 14px}.ll-e>div{position:relative;height:calc(var(--h)*46px)}
+  .ll-e span{container-type:inline-size;position:absolute;height:42px;display:flex;align-items:center;gap:8px;padding:0 9px;overflow:hidden;white-space:nowrap;border-radius:5px;border:1px solid #05060f;background:linear-gradient(180deg,#5a68e8,#3a45ad);color:#fff;clip-path:polygon(0 0,100% 0,calc(100% - 5px) 50%,100% 100%,0 100%)}
+  .ll-e span.n1{background:linear-gradient(180deg,#8f5bd6,#63399c)}.ll-e span.n2{background:linear-gradient(180deg,#cf4a86,#92305c)}.ll-e b{font:700 .95rem var(--fm);overflow:hidden;text-overflow:ellipsis}.ll-e small{font-size:.88rem;color:#fff}
+  .ll-e span.on{background:linear-gradient(180deg,#ffe14d,#f0a92c);color:#14120a;animation:ll-arde 1.1s ease-in-out infinite alternate}.ll-e span.on small{color:#14120a}.ll-e span.baja{background:#1c2148}
+  @container (max-width:125px){.ll-e small{display:none}}@container (max-width:92px){.ll-e b{font-size:.8rem;letter-spacing:-.03em;margin:0 -5px}}@container (max-width:26px){.ll-e b{display:none}}
+  @keyframes ll-arde{to{filter:brightness(1.18) drop-shadow(0 0 10px #ffb13d)}}
+  @media(max-width:520px){.ll-e{padding:12px 6px}.ll-e span{padding:0 5px}.ll-e b{font-size:.78rem}.ll-e small{display:none}}@media(prefers-reduced-motion:reduce){.ll-e span{animation:none!important}}
+</style>
+<script>import '../../scripts/pasos';</script>

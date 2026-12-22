@@ -1,0 +1,48 @@
+---
+import type { Ejercicio } from '../../content.config';
+import { ejemplo, enNavegador } from '../../lib/ejemplos';
+import { enLinea, resaltar } from '../../lib/resaltar';
+interface Props { leccion: string; ejercicios: Ejercicio[] }
+const { leccion, ejercicios } = Astro.props;
+const NOMBRE = { opciones: '', predice: 'Predice la salida', ordena: 'Ordena el código', detective: 'Detective', espera: '¿Quién espera a quién?', laboratorio: 'Laboratorio' };
+const cod = (t: string, toca = false) => resaltar(t).map((l, i) => `<span class="l"${toca && t.split('\n')[i].trim() ? ` role="button" tabindex="0" data-l="${i + 1}"` : ''}>${l || ' '}</span>`).join('');
+for (const e of ejercicios) if (e.tipo === 'laboratorio' && !(enNavegador(ejemplo(e.inicio).codigo) && enNavegador(ejemplo(e.solucion).codigo))) throw new Error(`${leccion}#${e.id}: el laboratorio usa un paquete que el navegador no tiene`);
+// Mezcla fija: igual en cada compilación, y nunca en el orden correcto
+const mezcla = <T,>(xs: T[], semilla: string) => { let s = [...semilla].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7); const r = xs.map((x, k) => ({ x, k })); for (let i = r.length - 1; i > 0; i--) { s = (s * 1103515245 + 12345) >>> 0; const j = (s >>> 8) % (i + 1); [r[i], r[j]] = [r[j], r[i]]; } if (r.every((e, i) => e.k === i)) r.push(r.shift()!); return r; };
+---
+<aside class="pr-c" aria-label="Ejercicios de la lección" data-practica={leccion}>
+  <div class="pr-cab"><h2 style="color:var(--a2)">¡A practicar!</h2><span data-cuenta aria-live="polite">0 de {ejercicios.length}</span></div>
+  <div class="pr-pasos" role="tablist" aria-label="Ejercicios">
+    {ejercicios.map((e, i) => <>{i > 0 && <svg viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true"><path class="b" d="M0 13H100" /><path class="z" pathLength="100" d="M0 13L14 6 25 19 39 4 52 21 66 7 79 18 89 9 100 13" /></svg>}<button type="button" role="tab" id={`tab-${e.id}`} aria-controls={`ej-${e.id}`} aria-selected={i === 0 ? 'true' : 'false'} aria-label={`Ejercicio ${i + 1}`} disabled={i > 0}>{i + 1}</button></>)}
+  </div>
+  {ejercicios.map((e, i) => {
+    const ej = 'ejemplo' in e && e.ejemplo ? ejemplo(e.ejemplo) : null;
+    return (
+      <div role="tabpanel" id={`ej-${e.id}`} aria-labelledby={`tab-${e.id}`} hidden={i > 0} data-ej={e.id} data-bien={enLinea(e.bien)} data-mal={enLinea(e.mal)} data-correcta={e.tipo === 'opciones' ? e.correcta : undefined} data-salida={e.tipo === 'predice' ? ej!.salida : undefined} data-linea={e.tipo === 'detective' ? e.linea : undefined}>
+        <p class="pr-tipo">{'titulo' in e && e.titulo ? e.titulo : NOMBRE[e.tipo as 'predice']}</p>
+        <p class="pr-e" set:html={enLinea(e.enunciado)} />
+        {ej && <pre class="cod" tabindex="0"><code set:html={cod(ej.codigo, e.tipo === 'detective')} /></pre>}
+        {e.tipo === 'detective' && <p class="pr-err">{ej!.salida}</p>}
+        {e.tipo === 'opciones' && <div class="pr-ops">{mezcla(e.opciones, e.id + leccion).map(({ x, k }) => <button type="button" data-k={k} set:html={enLinea(x)} />)}</div>}
+        {e.tipo === 'predice' && <form class="pr-esc">{ej!.salida.includes('\n') ? <textarea rows={ej!.salida.split('\n').length} aria-label="Tu respuesta" placeholder="Escribe la salida" autocomplete="off" spellcheck="false"></textarea> : <input aria-label="Tu respuesta" placeholder="Escribe la salida" autocomplete="off" autocapitalize="off" spellcheck="false" />}<button class="bt">Comprobar</button></form>}
+        {e.tipo === 'espera' && <form class="pr-qe">{e.quienes.map((x) => <fieldset data-e={x.e}><legend>{x.n}</legend><div>{[['sigue', 'Sigue'], ['espera', 'Espera'], ['termina', 'Terminó']].map(([v, t]) => <label><input type="radio" name={`${e.id}-${x.n}`} value={v} /><span>{t}</span></label>)}</div></fieldset>)}<button class="bt" disabled>Comprobar</button></form>}
+        {e.tipo === 'ordena' && <div class:list={['pr-lin', { frases: e.titulo }]}>{mezcla(e.lineas, e.id + leccion).map(({ x, k }) => <button type="button" data-k={k}><i></i><span set:html={e.titulo ? enLinea(x) : resaltar(x)[0]} /></button>)}</div>}
+        {e.tipo === 'laboratorio' && (
+          <div data-lab={JSON.stringify({ inicio: ejemplo(e.inicio).codigo, solucion: ejemplo(e.solucion).codigo, salida: ejemplo(e.solucion).salida, exige: e.exige.map((x) => ({ ...x, mensaje: enLinea(x.mensaje) })) })}>
+            <div class="pr-meta"><b>Debe imprimir</b><pre>{ejemplo(e.solucion).salida}</pre></div>
+            <div class="pr-ed" data-editor><pre class="cod"><code set:html={cod(ejemplo(e.inicio).codigo)} /></pre></div>
+            <div class="ej-s" hidden aria-live="polite"></div>
+            <div class="pr-bs"><button type="button" class="bt" data-comprobar>Comprobar</button><button type="button" class="bt d" data-solucion hidden>Ver una solución</button></div>
+          </div>
+        )}
+        <p class="pr-n" role="status"></p>
+        <button type="button" class="bt pr-sig" disabled>Acierta para continuar</button>
+      </div>
+    );
+  })}
+</aside>
+<style is:global>
+  .pr-qe{display:grid;gap:10px;margin-top:14px}.pr-qe fieldset{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0;padding:10px 12px;border:1px solid var(--borde);border-radius:11px;background:#05060f}.pr-qe legend{float:left;flex:1 1 74px;padding:0;font:700 1rem var(--fm);color:#b3bcff}.pr-qe fieldset div{display:flex;gap:6px}.pr-qe label{position:relative;cursor:pointer}.pr-qe input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:inherit}.pr-qe label span{display:grid;place-items:center;min-height:44px;padding:4px 11px;border:1px solid #7a8bff70;border-radius:9px;font-size:.98rem}.pr-qe label:hover span{border-color:var(--a1)}.pr-qe input:checked+span{background:var(--a1);border-color:var(--a1);color:#05060f;font-weight:700}.pr-qe input[value=espera]:checked+span{background:var(--a3);border-color:var(--a3)}.pr-qe input[value=sigue]:checked+span{background:var(--a2);border-color:var(--a2)}.pr-qe input:focus-visible+span{outline:3px solid var(--a3);outline-offset:2px}.pr-qe input:disabled{cursor:default}.pr-qe .bt{justify-self:start}
+  .pr-lin.frases button{font-family:var(--ft)!important;white-space:normal}.pr-esc textarea{flex:1;min-width:0;padding:10px 14px;border:1px solid var(--a1);border-radius:10px;background:#05060f;color:#fff;font:16px/1.5 var(--fm);resize:vertical}.pr-meta{margin-top:12px}.pr-meta b{color:var(--a2);font-size:.95rem}.pr-meta pre{margin:4px 0 0;font:14.5px/1.55 var(--fm);white-space:pre-wrap}
+</style>
+<script>import '../../scripts/practica';</script>

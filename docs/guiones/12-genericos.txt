@@ -1,0 +1,1364 @@
+@@@ funciones-genericas | 6
+P: Escribes la misma función para enteros, textos y decimales. ¿No basta con una?
+R: Un parámetro de tipo deja un hueco para el tipo. Go lo rellena al llamar y comprueba todo al compilar. Desde Go 1.18.
+E predice primero
+~~~
+func primero[T any](lista []T) T {
+	return lista[0]
+}
+
+func main() {
+	fmt.Println(primero([]int{7, 8})+1, primero([]string{"a", "b"})+"!")
+}
+~~~
++ En cada llamada, `T` es un tipo real: se puede sumar.
+! La primera devuelve un `int` y la segunda, un `string`.
+E detective opera falla
+? Toca la línea que no compila.
+~~~
+func repetir[T any](x T, n int) []T {
+	var salida []T
+	for range n {
+		salida = append(salida, x)
+	}
+	return salida
+}
+
+func sumar[T any](a, b T) T {
+	return a + b //!
+}
+
+func main() {
+	fmt.Println(repetir("x", 2), sumar(1, 2))
+}
+~~~
++ `any` no promete que se pueda sumar.
+! ¿Se puede usar `+` con cualquier tipo?
+E laboratorio ultimo
+? Escribe `ultimo`, que devuelve el último elemento de cualquier lista.
+~~~
+// Escribe aquí la función ultimo
+
+func main() {
+	fmt.Println(ultimo([]int{1, 2, 3}))
+	fmt.Println(ultimo([]string{"a", "z"}))
+}
+~~~
+~~~
+func ultimo[T any](lista []T) T {
+	return lista[len(lista)-1]
+}
+
+func main() {
+	fmt.Println(ultimo([]int{1, 2, 3}))
+	fmt.Println(ultimo([]string{"a", "z"}))
+}
+~~~
+= \[\w+ any\] => Usa un parámetro de tipo: `[T any]`.
++ Una función para todas las listas.
+! `func ultimo[T any](lista []T) T {`.
+---
+## Míralo
+
+`T` es un hueco. Cada llamada lo rellena con un tipo.
+
+<Camino variable="llamas con" valores={["[]int{3, 5}","[]string{\"a\"}","[]bool{true}"]} ramas={[["T = int","`func primero(lista []int) int`",[0]],["T = string","`func primero(lista []string) string`",[1]],["T = bool","`func primero(lista []bool) bool`",[2]]]} />
+
+## La idea
+
+Entre corchetes, antes de los parámetros, va el **parámetro de tipo**: un nombre y lo que se le exige.
+
+<Flujo etapas={[["func primero","El nombre"],["[T any]","El hueco: cualquier tipo"],["(lista []T)","Recibe una lista de T"],["T","Devuelve un T"]]} />
+
+~~~ go contiene
+func filtrar[T any](lista []T, sirve func(T) bool) []T {
+	var salida []T
+	for _, x := range lista {
+		if sirve(x) {
+			salida = append(salida, x)
+		}
+	}
+	return salida
+}
+
+func main() {
+	pares := filtrar([]int{1, 2, 3, 4}, func(n int) bool { return n%2 == 0 })
+	cortas := filtrar([]string{"sol", "elefante"}, func(s string) bool { return len(s) < 5 })
+	fmt.Println(pares, cortas)
+}
+~~~
+
+## Mejor que `any` suelto
+
+<Compara lados={[{n:"Con any",c:"func primero(l []any) any",t:"Pierdes el tipo: hay que recuperarlo con una aserción."},{n:"Con genéricos",c:"func primero[T any](l []T) T",t:"Entra `int`, sale `int`. Se comprueba al compilar."}]} />
+
+## Dos huecos
+
+~~~ go mapear
+func transformar[A, B any](lista []A, f func(A) B) []B {
+	salida := make([]B, 0, len(lista))
+	for _, x := range lista {
+		salida = append(salida, f(x))
+	}
+	return salida
+}
+
+func main() {
+	largos := transformar([]string{"sol", "luna"}, func(s string) int { return len(s) })
+	fmt.Println(largos)
+}
+~~~
+
+<Ojo>
+Dentro de la función solo puedes hacer con `T` lo que su exigencia **promete**. Con `any`: guardarlo, copiarlo y poco más.
+</Ojo>
+
+<OtroLenguaje>
+Son los genéricos de Java, C# y TypeScript, con corchetes en vez de `<T>`.
+</OtroLenguaje>
+
+## En resumen
+
+- `[T any]` deja un **hueco** para el tipo.
+- Go lo rellena en cada llamada y lo **comprueba**.
+- Evita repetir la misma función para cada tipo.
+
+@@@ restricciones-y-comparable | 5
+P: Quieres buscar un valor en una lista. Para eso hace falta ==. ¿Lo tienen todos los tipos?
+R: Una restricción dice qué debe saber hacer el tipo. comparable exige == y cmp.Ordered permite usar < y >.
+E opciones cual
+? Escribes una función `mayor(a, b)`. ¿Qué restricción necesita?
+* `cmp.Ordered`
+- `any`
+- `comparable`
++ `comparable` da `==`, pero no `>`.
+! ¿Qué operador vas a usar?
+E detective lista falla
+? Toca la línea que no compila.
+~~~
+func iguales[T comparable](a, b T) bool { return a == b }
+
+func main() {
+	fmt.Println(iguales(3, 3))
+	fmt.Println(iguales("a", "b"))
+	fmt.Println(iguales([]int{1}, []int{1})) //!
+}
+~~~
++ Los *slices* no admiten `==`, así que no son `comparable`.
+! ¿Cuál de los tres tipos no se puede comparar?
+E laboratorio buscar
+? Arregla la restricción para que `posicion` compile.
+~~~
+func posicion[T any](lista []T, busca T) int {
+	for i, x := range lista {
+		if x == busca {
+			return i
+		}
+	}
+	return -1
+}
+
+func main() {
+	fmt.Println(posicion([]string{"a", "b"}, "b"))
+	fmt.Println(posicion([]int{4, 5}, 9))
+}
+~~~
+~~~
+func posicion[T comparable](lista []T, busca T) int {
+	for i, x := range lista {
+		if x == busca {
+			return i
+		}
+	}
+	return -1
+}
+
+func main() {
+	fmt.Println(posicion([]string{"a", "b"}, "b"))
+	fmt.Println(posicion([]int{4, 5}, 9))
+}
+~~~
+= comparable => La restricción debe ser `comparable`.
++ Así está escrita `slices.Index`.
+! La función usa `==`.
+---
+## Míralo
+
+Cuanto más pides, menos tipos entran y **más puedes hacer**.
+
+<Camino variable="tipo" valores={["int","string","bool","struct con textos","[]int"]} ramas={[["cmp.Ordered","Admite `==`, `<` y `>`",[0,1]],["comparable","Solo `==` y `!=`",[2,3]],["any","Ni siquiera `==`",[4]]]} />
+
+## La idea
+
+La restricción va detrás del nombre: `[T comparable]`. Es un contrato con **dos lados**:
+
+<Tarjetas datos={[["Quien llama","cumple","Solo tipos que valgan"],["Quien escribe","puede usar","Lo que promete la restricción"]]} />
+
+~~~ go mayor
+func mayor[T cmp.Ordered](a, b T) T {
+	if a > b {
+		return a
+	}
+	return b
+}
+
+func main() {
+	fmt.Println(mayor(3, 9), mayor(2.5, 1.5), mayor("ana", "beto"))
+}
+~~~
+
+## Una interfaz también vale
+
+Cualquier interfaz sirve de restricción. Así exiges **métodos**:
+
+~~~ go metodo
+func unir[T fmt.Stringer](lista []T) string {
+	var partes []string
+	for _, x := range lista {
+		partes = append(partes, x.String())
+	}
+	return strings.Join(partes, " y ")
+}
+
+type Color int
+
+func (c Color) String() string { return [...]string{"rojo", "azul"}[c] }
+
+func main() {
+	fmt.Println(unir([]Color{0, 1}))
+}
+~~~
+
+## Las claves de un mapa
+
+Un mapa necesita `==` en sus claves, así que la suya siempre es `comparable`:
+
+~~~ go claves
+func contar[K comparable](lista []K) map[K]int {
+	veces := map[K]int{}
+	for _, k := range lista {
+		veces[k]++
+	}
+	return veces
+}
+
+func main() {
+	fmt.Println(contar([]string{"a", "b", "a"}))
+	fmt.Println(contar([]bool{true, true}))
+}
+~~~
+
+<Ojo>
+Pide **lo mínimo**. Si solo guardas valores, `any`. Si comparas, `comparable`. Si ordenas, `cmp.Ordered`.
+</Ojo>
+
+## En resumen
+
+- La restricción dice **qué se puede hacer** con `T`.
+- `comparable` da `==`; `cmp.Ordered`, también `<` y `>`.
+- Una interfaz normal exige métodos.
+
+@@@ conjuntos-de-tipos-y | 5
+P: Quieres sumar enteros y decimales, pero no textos. ¿Cómo escribes esa lista?
+R: Una restricción puede enumerar tipos con |. La virgulilla ~ incluye además los tipos propios basados en ellos.
+E predice suma
+~~~
+type Numero interface{ ~int | ~float64 }
+
+func sumar[T Numero](lista ...T) T {
+	var total T
+	for _, x := range lista {
+		total += x
+	}
+	return total
+}
+
+func main() {
+	fmt.Println(sumar(1, 2, 3), sumar(0.5, 0.25))
+}
+~~~
++ La misma función para los dos tipos.
+! `var total T` empieza en cero.
+E opciones tilde
+? ¿Qué añade `~` en `~int`?
+* Los tipos propios basados en `int`
+- Los enteros negativos
+- Todos los tamaños de entero
++ `type Puntos int` entra con `~int` y no con `int`.
+! Piensa en `type Edad int`.
+E detective puntos falla
+? Toca la línea que no compila.
+~~~
+type Puntos int
+
+func doble[T int | float64](x T) T { return x * 2 }
+
+func main() {
+	fmt.Println(doble(4))
+	fmt.Println(doble(2.5))
+	fmt.Println(doble(Puntos(4))) //!
+}
+~~~
++ Falta `~`: `Puntos` no es exactamente `int`.
+! ¿Cuál es un tipo propio?
+E laboratorio promedio
+? Escribe la restricción `Numero` para que `promedio` funcione con `int`, `float64` y tipos basados en ellos.
+~~~
+type Numero interface {
+	int
+}
+
+type Grados float64
+
+func promedio[T Numero](lista []T) float64 {
+	var total T
+	for _, x := range lista {
+		total += x
+	}
+	return float64(total) / float64(len(lista))
+}
+
+func main() {
+	fmt.Println(promedio([]int{1, 2}))
+	fmt.Println(promedio([]Grados{20.5, 21.5}))
+}
+~~~
+~~~
+type Numero interface {
+	~int | ~float64
+}
+
+type Grados float64
+
+func promedio[T Numero](lista []T) float64 {
+	var total T
+	for _, x := range lista {
+		total += x
+	}
+	return float64(total) / float64(len(lista))
+}
+
+func main() {
+	fmt.Println(promedio([]int{1, 2}))
+	fmt.Println(promedio([]Grados{20.5, 21.5}))
+}
+~~~
++ Con `~` entran también los tuyos.
+! Une los dos con `|` y pon `~` delante de cada uno.
+---
+## Míralo
+
+<Camino variable="tipo" valores={["int","Puntos (de int)","float64","string"]} ramas={[["int | float64","Solo esos dos, exactos",[0,2]],["~int | ~float64","También los basados en ellos",[1]],["Ninguna de las dos","No compila",[3]]]} />
+
+## La idea
+
+Una restricción puede ser una **lista de tipos**. Dentro de la función vale cualquier operador que **todos** admitan:
+
+~~~ go total
+type Numero interface {
+	~int | ~int64 | ~float64
+}
+
+func Suma[T Numero](lista []T) T {
+	var total T
+	for _, x := range lista {
+		total += x
+	}
+	return total
+}
+
+type Soles float64
+
+func main() {
+	fmt.Println(Suma([]int{1, 2, 3}))
+	fmt.Println(Suma([]Soles{10.5, 4.5}))
+}
+~~~
+
+`|` se lee «o». `~int` se lee «int, o cualquier tipo hecho a partir de int».
+
+<Compara lados={[{n:"Con nombre",c:"type Numero interface {\n\t~int | ~float64\n}\nfunc Suma[T Numero](l []T) T",t:"Si la usas más de una vez."},{n:"En el sitio",c:"func Suma[T ~int | ~float64](l []T) T",t:"Para un solo uso."}]} />
+
+## Cambia según el tipo
+
+`var total T` y `T(…)` sirven para crear y convertir dentro:
+
+~~~ go convierte
+func aPorcentaje[T ~int | ~float64](parte, todo T) float64 {
+	return float64(parte) * 100 / float64(todo)
+}
+
+func main() {
+	fmt.Println(aPorcentaje(1, 4), aPorcentaje(2.5, 5.0))
+}
+~~~
+
+<Ojo>
+Una interfaz con lista de tipos **solo sirve como restricción**. No puedes declarar `var n Numero`: no compila.
+</Ojo>
+
+`cmp.Ordered` está escrita así: una lista con todos los números y `~string`.
+
+## En resumen
+
+- `A | B` permite **uno u otro** tipo.
+- `~int` incluye los tipos **basados en** `int`.
+- Solo valen como restricción, no como tipo de variable.
+
+@@@ tipos-genericos | 5
+P: Una pila de enteros y una de textos hacen lo mismo. ¿Dos structs?
+R: Un tipo también puede tener parámetros de tipo. Pila[int] y Pila[string] nacen del mismo código.
+E predice pila
+~~~
+type Pila[T any] struct{ items []T }
+
+func (p *Pila[T]) Poner(x T) { p.items = append(p.items, x) }
+
+func main() {
+	var p Pila[string]
+	p.Poner("a")
+	p.Poner("b")
+	fmt.Println(len(p.items), p.items[1])
+}
+~~~
++ Su valor cero ya está listo para usar.
+! Se han puesto dos textos.
+E detective mezcla falla
+? Toca la línea que no compila.
+~~~
+type Caja[T any] struct{ Valor T }
+
+func main() {
+	a := Caja[int]{5}
+	b := Caja[string]{"cinco"}
+	fmt.Println(a.Valor, b.Valor)
+	a = b //!
+}
+~~~
++ `Caja[int]` y `Caja[string]` son tipos distintos.
+! ¿Son del mismo tipo `a` y `b`?
+E laboratorio sacar
+? Completa `Sacar`: quita y devuelve el último. Si está vacía, devuelve el valor cero y `false`.
+~~~
+type Pila[T any] struct{ items []T }
+
+func (p *Pila[T]) Poner(x T) { p.items = append(p.items, x) }
+
+func (p *Pila[T]) Sacar() (T, bool) {
+	var cero T
+	return cero, false
+}
+
+func main() {
+	var p Pila[int]
+	p.Poner(1)
+	p.Poner(2)
+	fmt.Println(p.Sacar())
+	fmt.Println(p.Sacar())
+	fmt.Println(p.Sacar())
+}
+~~~
+~~~
+type Pila[T any] struct{ items []T }
+
+func (p *Pila[T]) Poner(x T) { p.items = append(p.items, x) }
+
+func (p *Pila[T]) Sacar() (T, bool) {
+	var cero T
+	if len(p.items) == 0 {
+		return cero, false
+	}
+	fin := len(p.items) - 1
+	x := p.items[fin]
+	p.items = p.items[:fin]
+	return x, true
+}
+
+func main() {
+	var p Pila[int]
+	p.Poner(1)
+	p.Poner(2)
+	fmt.Println(p.Sacar())
+	fmt.Println(p.Sacar())
+	fmt.Println(p.Sacar())
+}
+~~~
++ `var cero T` da el valor cero de cualquier tipo.
+! El último está en `len(p.items)-1`. Después recorta la lista.
+---
+## Míralo
+
+<Memoria titulo="Pila[string]" pasos={[{t:"Vacía.",f:[{n:"items",c:["",""]}]},{t:"`Poner(\"a\")`.",f:[{n:"items",c:["a",""],on:[0]}]},{t:"`Poner(\"b\")` va encima.",f:[{n:"items",c:["a","b"],on:[1]}]},{t:"`Sacar()` devuelve la última que entró.",f:[{n:"items",c:["a",""]},{n:"sale",c:["b"],on:[0]}]}]} />
+
+## La idea
+
+El hueco va **después del nombre del tipo**. En los métodos se repite, sin la restricción:
+
+~~~ go pila_completa
+type Pila[T any] struct {
+	items []T
+}
+
+func (p *Pila[T]) Poner(x T)  { p.items = append(p.items, x) }
+func (p *Pila[T]) Largo() int { return len(p.items) }
+
+func main() {
+	numeros := Pila[int]{}
+	numeros.Poner(10)
+	numeros.Poner(20)
+
+	textos := Pila[string]{}
+	textos.Poner("hola")
+
+	fmt.Println(numeros.Largo(), textos.Largo())
+	fmt.Printf("%T %T\n", numeros, textos)
+}
+~~~
+
+## Un conjunto que sirve para todo
+
+~~~ go conjunto
+type Conjunto[T comparable] map[T]struct{}
+
+func (c Conjunto[T]) Poner(x T)      { c[x] = struct{}{} }
+func (c Conjunto[T]) Tiene(x T) bool { _, ok := c[x]; return ok }
+
+func main() {
+	c := Conjunto[string]{}
+	c.Poner("ana")
+	c.Poner("ana")
+	fmt.Println(len(c), c.Tiene("ana"), c.Tiene("beto"))
+}
+~~~
+
+<Tarjetas datos={[["Colecciones","Pila[T]","Colas, árboles, conjuntos"],["Parejas","Par[A, B]","Dos tipos distintos"],["Envoltorios","Caja[T]","Un valor con algo más"]]} />
+
+<Ojo>
+Al usarlo hay que decir el tipo: `Pila[int]{}`. Go no lo adivina a partir de las llaves.
+</Ojo>
+
+## En resumen
+
+- `type Pila[T any] struct` crea un **tipo genérico**.
+- Sus métodos llevan `(p *Pila[T])`.
+- `var cero T` da el valor cero de `T`.
+
+@@@ metodos-genericos | 5
+P: Pila[int] tiene métodos. ¿Y si uno de ellos necesita su propio tipo?
+R: Desde Go 1.27, un método puede declarar sus propios parámetros de tipo. Antes había que usar una función suelta.
+E predice convierte
+~~~
+type Lista[T any] []T
+
+func (l Lista[T]) A[U any](f func(T) U) Lista[U] {
+	var s Lista[U]
+	for _, x := range l {
+		s = append(s, f(x))
+	}
+	return s
+}
+
+func main() {
+	n := Lista[string]{"sol", "luna"}
+	fmt.Println(n.A(func(s string) int { return len(s) }))
+}
+~~~
++ Entra una lista de textos y sale una de enteros.
+! La función convierte cada texto en su longitud.
+E opciones version
+? ¿Desde qué versión puede un método tener sus propios parámetros de tipo?
+* Go 1.27
+- Go 1.18
+- Go 1.21
++ En Go 1.18 llegaron las funciones y los tipos genéricos, pero no esto.
+! Es una novedad de 2026.
+E opciones interfaz
+? ¿Puede una interfaz pedir un método genérico?
+* No
+- Sí, desde Go 1.27
+- Solo si es `any`
++ Los métodos genéricos no cuentan para cumplir interfaces.
+! Es el límite que se mantuvo.
+E laboratorio reducir
+? Añade a `Lista` el método `Reducir`, que recorre la lista acumulando un resultado de tipo `R`.
+~~~
+type Lista[T any] []T
+
+// Reducir empieza en inicio y aplica f con cada elemento
+
+func main() {
+	n := Lista[int]{1, 2, 3}
+	fmt.Println(n.Reducir("", func(r string, x int) string {
+		return r + fmt.Sprint(x) + ";"
+	}))
+	fmt.Println(n.Reducir(0.5, func(r float64, x int) float64 {
+		return r + float64(x)
+	}))
+}
+~~~
+~~~
+type Lista[T any] []T
+
+// Reducir empieza en inicio y aplica f con cada elemento
+func (l Lista[T]) Reducir[R any](inicio R, f func(R, T) R) R {
+	r := inicio
+	for _, x := range l {
+		r = f(r, x)
+	}
+	return r
+}
+
+func main() {
+	n := Lista[int]{1, 2, 3}
+	fmt.Println(n.Reducir("", func(r string, x int) string {
+		return r + fmt.Sprint(x) + ";"
+	}))
+	fmt.Println(n.Reducir(0.5, func(r float64, x int) float64 {
+		return r + float64(x)
+	}))
+}
+~~~
+= Reducir\[ => `Reducir` necesita su propio parámetro de tipo: `Reducir[R any]`.
++ Un método que hasta 2026 no se podía escribir.
+! `func (l Lista[T]) Reducir[R any](inicio R, f func(R, T) R) R {`.
+---
+## Míralo
+
+<Compara lados={[{n:"Hasta Go 1.26",c:"func Transformar[T, U any](l Lista[T], f func(T) U) Lista[U]\n\nTransformar(nombres, largo)",t:"Una función suelta. No se podía encadenar."},{n:"Desde Go 1.27",c:"func (l Lista[T]) Transformar[U any](f func(T) U) Lista[U]\n\nnombres.Transformar(largo)",t:"Un método con su propio hueco, `U`."}]} />
+
+## La idea
+
+`T` pertenece **al tipo** y se fija al crearlo. `U` pertenece **al método** y se decide en cada llamada.
+
+~~~ go cadena
+type Lista[T any] []T
+
+func (l Lista[T]) Filtrar(sirve func(T) bool) Lista[T] {
+	var s Lista[T]
+	for _, x := range l {
+		if sirve(x) {
+			s = append(s, x)
+		}
+	}
+	return s
+}
+
+func (l Lista[T]) Transformar[U any](f func(T) U) Lista[U] {
+	var s Lista[U]
+	for _, x := range l {
+		s = append(s, f(x))
+	}
+	return s
+}
+
+func main() {
+	palabras := Lista[string]{"sol", "elefante", "mar"}
+	largos := palabras.
+		Filtrar(func(s string) bool { return len(s) < 5 }).
+		Transformar(func(s string) int { return len(s) * 10 })
+	fmt.Println(largos)
+}
+~~~
+
+## Dónde ya se usa
+
+En Go 1.27, el generador de números al azar `rand.Rand` estrenó un método genérico, `N`, que devuelve el mismo tipo que recibe.
+
+~~~ go azar
+r := rand.New(rand.NewPCG(1, 2))
+n := r.N(10)
+fmt.Println(n >= 0 && n < 10)
+fmt.Printf("%T\n", r.N(time.Second))
+~~~
+
+<Ojo>
+Una interfaz **no puede pedir** métodos genéricos, y un método genérico no sirve para cumplir una interfaz.
+
+Y con `go 1.26` o menos en `go.mod`, no compila.
+</Ojo>
+
+<Fuentes de={[["Notas de Go 1.27","https://go.dev/doc/go1.27"]]} />
+
+## En resumen
+
+- Desde **Go 1.27**, un método puede tener su propio `[U any]`.
+- Permite **encadenar** transformaciones.
+- No cuentan para las interfaces.
+
+@@@ inferencia-de-tipos | 4
+P: Declaras [T any] y al llamar no escribes ningún tipo. ¿Cómo lo sabe Go?
+R: Go deduce los tipos a partir de los argumentos. Si un tipo solo aparece en el resultado, hay que escribirlo.
+E detective resultado falla
+? Toca la línea que no compila.
+~~~
+func vacia[T any]() []T { return []T{} }
+
+func largo[T any](l []T) int { return len(l) }
+
+func main() {
+	fmt.Println(largo([]int{1, 2}))
+	fmt.Println(vacia[string]())
+	fmt.Println(vacia()) //!
+}
+~~~
++ No hay ningún argumento de donde deducir `T`.
+! ¿En cuál no hay pistas sobre `T`?
+E predice deduce
+~~~
+func tipo[T any](x T) string { return fmt.Sprintf("%T", x) }
+
+func main() {
+	fmt.Println(tipo(1), tipo(1.5), tipo("a"), tipo('a'))
+}
+~~~
++ Una letra entre comillas simples es una runa: `int32`.
+! Recuerda los tipos que Go da por defecto a las constantes.
+E laboratorio par
+? La línea marcada no compila. Escribe el tipo que falta para que `convertir` devuelva `float64`.
+~~~
+func convertir[S ~int | ~float64, E ~int | ~float64](x E) S {
+	return S(x)
+}
+
+func main() {
+	f := convertir(7) // aquí
+	fmt.Printf("%T %v\n", f, f/2)
+}
+~~~
+~~~
+func convertir[S ~int | ~float64, E ~int | ~float64](x E) S {
+	return S(x)
+}
+
+func main() {
+	f := convertir[float64](7) // aquí
+	fmt.Printf("%T %v\n", f, f/2)
+}
+~~~
+= convertir\[float64 => Indica el tipo del resultado: `convertir[float64](7)`.
++ Escribes solo el que Go no puede deducir; el otro lo saca del 7.
+! Entre el nombre y el paréntesis van los corchetes.
+---
+## Míralo
+
+<Flujo etapas={[["mayor(3, 9)","Lo que escribes"],["3 y 9 son int","Mira los argumentos"],["T = int","Rellena el hueco"],["mayor[int](3, 9)","Lo que ejecuta"]]} />
+
+## La idea
+
+Go mira **lo que le pasas** y deduce el tipo. Casi nunca hay que escribirlo.
+
+~~~ go deducir
+func repetir[T any](x T, n int) []T {
+	s := make([]T, n)
+	for i := range s {
+		s[i] = x
+	}
+	return s
+}
+
+func main() {
+	fmt.Println(repetir("eco", 3))
+	fmt.Println(repetir[float64](1, 2))
+}
+~~~
+
+En la segunda, `1` se habría tomado como `int`. Al escribir `[float64]` decides tú.
+
+<Tarjetas datos={[["Se deduce","de los argumentos","`mayor(3, 9)`"],["Se escribe","solo en el resultado","`vacia[string]()`"],["A medias","los primeros","`convertir[float64](7)`"]]} />
+
+## También con funciones
+
+Una función genérica puede ir directamente donde se espera una función concreta:
+
+~~~ go como_valor
+func doble[T ~int | ~float64](x T) T { return x * 2 }
+
+func aplicar(l []int, f func(int) int) {
+	for i := range l {
+		l[i] = f(l[i])
+	}
+}
+
+func main() {
+	l := []int{1, 2, 3}
+	aplicar(l, doble)
+	fmt.Println(l)
+}
+~~~
+
+`aplicar` pide un `func(int) int`, así que `T` tiene que ser `int`.
+
+<Ojo>
+Si dos argumentos no coinciden, no hay deducción posible: con `mayor[T cmp.Ordered](a, b T)`, si `x` es `int` e `y` es `float64`, `mayor(x, y)` no compila. Convierte uno de los dos.
+</Ojo>
+
+## En resumen
+
+- Go **deduce** los tipos a partir de los argumentos.
+- Escríbelos cuando solo aparezcan en el **resultado**.
+- Pon primero los que haya que escribir a mano.
+
+@@@ iterar-sobre-funciones | 6
+P: range recorre listas y mapas. ¿Y si pudiera recorrer una función tuya?
+R: Desde Go 1.23, range acepta funciones que entregan valores con yield. Se recorren sin crear una lista.
+E predice pares
+~~~
+func pares(n int) func(func(int) bool) {
+	return func(yield func(int) bool) {
+		for i := 0; i < n; i += 2 {
+			if !yield(i) {
+				return
+			}
+		}
+	}
+}
+
+func main() {
+	for x := range pares(7) {
+		fmt.Print(x, " ")
+	}
+	fmt.Println()
+}
+~~~
++ Cada `yield` es una vuelta del bucle.
+! Va de dos en dos y no llega a 7.
+E opciones yield
+? ¿Qué significa que `yield` devuelva `false`?
+* Que el bucle terminó y hay que parar
+- Que el valor no gustó
+- Que hubo un error
++ Un `break` en el bucle hace que devuelva `false`.
+! ¿Qué pasa cuando el bucle hace `break`?
+E laboratorio cuenta
+? Completa `cuentaAtras` para que entregue n, n-1, … 1.
+~~~
+func cuentaAtras(n int) func(func(int) bool) {
+	return func(yield func(int) bool) {
+	}
+}
+
+func main() {
+	for x := range cuentaAtras(5) {
+		if x == 2 {
+			break
+		}
+		fmt.Println(x)
+	}
+	fmt.Println("alto")
+}
+~~~
+~~~
+func cuentaAtras(n int) func(func(int) bool) {
+	return func(yield func(int) bool) {
+		for i := n; i > 0; i-- {
+			if !yield(i) {
+				return
+			}
+		}
+	}
+}
+
+func main() {
+	for x := range cuentaAtras(5) {
+		if x == 2 {
+			break
+		}
+		fmt.Println(x)
+	}
+	fmt.Println("alto")
+}
+~~~
+= yield\( => Entrega cada valor con `yield`.
++ Y respeta el `break` de quien lo usa.
+! Dentro: un `for` de `n` a 1 y `if !yield(i) { return }`.
+---
+## Míralo
+
+La función y el bucle se pasan el turno.
+
+~~~ traza turnos
+func dos(yield func(string) bool) {
+	if !yield("uno") { //#b
+		return
+	}
+	yield("dos") //#d
+} //#f
+
+func main() {
+	for x := range dos { //#a
+		fmt.Println(x) //#c
+	}
+	fmt.Println("fin") //#g
+}
+::
+#a | `range` llama a la función `dos`.
+#b | `yield("uno")` entrega un valor y **espera**. | x="uno"
+#c | Se ejecuta el cuerpo del bucle. |  | uno
+#d | Vuelve a la función, que entrega el siguiente. | x="dos"
+#c | Otra vuelta. |  | dos
+#f | La función termina: se acabó el bucle. | -
+#g | Y `main` continúa. |  | fin
+~~~
+
+## La idea
+
+`yield` es una función que te da Go. Llamarla significa **«toma este valor y ejecuta el cuerpo del bucle»**.
+
+<Flujo etapas={[["Tu función","Calcula un valor"],["yield(valor)","Lo entrega"],["El cuerpo del bucle","Lo usa"],["true o false","¿Sigo o paro?"]]} />
+
+## Sin crear la lista
+
+Se calcula **de uno en uno**. Puede incluso no tener fin:
+
+~~~ go fibonacci
+func fibonacci(yield func(int) bool) {
+	a, b := 0, 1
+	for {
+		if !yield(a) {
+			return
+		}
+		a, b = b, a+b
+	}
+}
+
+func main() {
+	for n := range fibonacci {
+		if n > 50 {
+			break
+		}
+		fmt.Print(n, " ")
+	}
+	fmt.Println()
+}
+~~~
+
+## Ya los has usado
+
+`maps.Keys`, `slices.Values` y `strings.SplitSeq` son iteradores. Por eso `maps.Keys` necesitaba `slices.Sorted` para volverse una lista.
+
+~~~ go hechos
+for parte := range strings.SplitSeq("a-b-c", "-") {
+	fmt.Print(parte, " ")
+}
+fmt.Println()
+for i, x := range slices.Backward([]string{"x", "y", "z"}) {
+	fmt.Print(i, x, " ")
+}
+fmt.Println()
+~~~
+
+<Ojo>
+Si `yield` devuelve `false`, **deja de llamarla**. Si sigues, el programa se detiene.
+</Ojo>
+
+<Fuentes de={[["«Range Over Function Types»","https://go.dev/blog/range-functions"]]} />
+
+## En resumen
+
+- `range` puede recorrer una **función** que llama a `yield`.
+- Los valores se calculan **cuando hacen falta**.
+- Si `yield` da `false`, termina.
+
+@@@ crear-tus-iteradores | 6
+P: Escribir func(func(int) bool) cansa la vista. ¿Tiene un nombre más corto?
+R: iter.Seq[T] entrega un valor por vuelta e iter.Seq2, dos. iter.Pull deja pedirlos de uno en uno.
+E predice seq
+~~~
+func hasta(n int) iter.Seq[int] {
+	return func(yield func(int) bool) {
+		for i := range n {
+			if !yield(i * i) {
+				return
+			}
+		}
+	}
+}
+
+func main() {
+	fmt.Println(slices.Collect(hasta(4)))
+}
+~~~
++ `slices.Collect` recorre el iterador y arma la lista.
+! Son los cuadrados de 0 a 3.
+E opciones pull
+? ¿Cuándo hace falta `iter.Pull`?
+* Cuando quieres pedir valores a tu ritmo, fuera de un `range`
+- Siempre que uses `iter.Seq`
+- Para ordenar los valores
++ Por ejemplo, para avanzar dos iteradores a la vez.
+! `range` te da los valores; `Pull` te deja pedirlos.
+E laboratorio filtrar
+? Completa `Filtrar`: recibe un iterador y entrega solo los valores que sirven.
+~~~
+func Filtrar[T any](s iter.Seq[T], sirve func(T) bool) iter.Seq[T] {
+	return func(yield func(T) bool) {
+	}
+}
+
+func main() {
+	nums := slices.Values([]int{1, 8, 3, 10, 5})
+	grandes := Filtrar(nums, func(n int) bool { return n > 4 })
+	fmt.Println(slices.Collect(grandes))
+}
+~~~
+~~~
+func Filtrar[T any](s iter.Seq[T], sirve func(T) bool) iter.Seq[T] {
+	return func(yield func(T) bool) {
+		for x := range s {
+			if sirve(x) && !yield(x) {
+				return
+			}
+		}
+	}
+}
+
+func main() {
+	nums := slices.Values([]int{1, 8, 3, 10, 5})
+	grandes := Filtrar(nums, func(n int) bool { return n > 4 })
+	fmt.Println(slices.Collect(grandes))
+}
+~~~
+= yield\( => Entrega los valores con `yield`.
++ Un iterador que se alimenta de otro, sin listas intermedias.
+! Recorre `s` con `range`. Si `sirve(x)`, haz `yield(x)` y sal si da `false`.
+---
+## Míralo
+
+<Compara lados={[{n:"Empujar: iter.Seq",c:"for x := range numeros {\n\tusar(x)\n}",t:"El iterador lleva el ritmo. Lo normal."},{n:"Pedir: iter.Pull",c:"sig, parar := iter.Pull(numeros)\ndefer parar()\nx, ok := sig()",t:"Tú llevas el ritmo."}]} />
+
+## La idea
+
+El paquete `iter` da nombre a las dos formas:
+
+<Tarjetas datos={[["Un valor","iter.Seq[V]","`for v := range s`"],["Dos valores","iter.Seq2[K, V]","`for k, v := range s`"]]} />
+
+Lo habitual es un **método `All`** que recorre tu tipo sin enseñar cómo guarda los datos:
+
+~~~ go all
+type Agenda struct {
+	nombres   []string
+	telefonos []string
+}
+
+func (a *Agenda) Anadir(n, t string) {
+	a.nombres = append(a.nombres, n)
+	a.telefonos = append(a.telefonos, t)
+}
+
+func (a *Agenda) All() iter.Seq2[string, string] {
+	return func(yield func(string, string) bool) {
+		for i, n := range a.nombres {
+			if !yield(n, a.telefonos[i]) {
+				return
+			}
+		}
+	}
+}
+
+func main() {
+	var a Agenda
+	a.Anadir("Ana", "555-1")
+	a.Anadir("Beto", "555-2")
+	for nombre, tel := range a.All() {
+		fmt.Println(nombre, tel)
+	}
+}
+~~~
+
+## Pedir de uno en uno
+
+`iter.Pull` da dos funciones: **siguiente** y **parar**. Sirve para emparejar dos iteradores:
+
+~~~ go parejas
+nombres := slices.Values([]string{"Ana", "Beto", "Caro"})
+premios := slices.Values([]string{"oro", "plata"})
+
+sig, parar := iter.Pull(premios)
+defer parar()
+
+for n := range nombres {
+	premio, ok := sig()
+	if !ok {
+		premio = "nada"
+	}
+	fmt.Println(n, premio)
+}
+~~~
+
+<Ojo>
+Llama siempre a `parar`, con `defer`. Si no agotas los valores, es lo que libera el iterador.
+</Ojo>
+
+<Fuentes de={[["Paquete iter","https://pkg.go.dev/iter"]]} />
+
+## En resumen
+
+- `iter.Seq[V]` e `iter.Seq2[K, V]` son los **nombres** de los iteradores.
+- Por costumbre, tu tipo ofrece un método `All()`.
+- `iter.Pull` te deja **pedir** valores a tu ritmo.
+
+@@@ generico-interfaz-o-copia | 5
+P: Tres formas de no repetir código. ¿Cuál elige una persona con experiencia en Go?
+R: Empieza con código concreto. Usa interfaces si cambia el comportamiento y genéricos si solo cambia el tipo.
+E opciones pila
+? Una cola que guarda pedidos, textos o números, siempre igual. ¿Qué usas?
+* Un tipo genérico
+- Una interfaz con un método por tipo
+- `any` y aserciones
++ El código es idéntico; solo cambia el tipo.
+! ¿Qué cambia: lo que hace o lo que guarda?
+E opciones pagos
+? Tarjeta, efectivo y transferencia se cobran de forma distinta. ¿Qué usas?
+* Una interfaz `Pago`
+- Una función genérica `Cobrar[T any]`
+- Un `switch` por tipo en cada función
++ Cada uno hace lo suyo detrás del mismo método.
+! Aquí cambia el comportamiento.
+E opciones una
+? Has escrito una función de cinco líneas que hoy solo usas con `[]string`. ¿La haces genérica?
+* No, todavía no hace falta
+- Sí, por si acaso
+- Sí, es más rápida
++ Cuando aparezca el segundo uso, será fácil cambiarla.
+! ¿Cuántos tipos la necesitan hoy?
+E predice innecesario
+~~~
+func saludar[T fmt.Stringer](x T) string { return "Hola, " + x.String() }
+func saluda(x fmt.Stringer) string       { return "Hola, " + x.String() }
+
+type N string
+
+func (n N) String() string { return string(n) }
+
+func main() {
+	fmt.Println(saludar(N("Ana")) == saluda(N("Ana")))
+}
+~~~
++ Hacen lo mismo. La segunda, con la interfaz, es más simple.
+! ¿Aporta algo aquí el parámetro de tipo?
+---
+## Míralo
+
+Elige tu caso.
+
+<Camino variable="tengo" valores={["una sola función","una pila para todo","varios medios de pago","ordenar listas","guardar en disco o en memoria"]} ramas={[["Un solo tipo, hoy","Código concreto",[0]],["Mismo código, distinto tipo","Genérico",[1,3]],["Mismo nombre, distinto comportamiento","Interfaz",[2,4]]]} />
+
+## La idea
+
+<Compara lados={[{n:"Concreto",c:"func Total(p []Pedido) int",t:"Empieza siempre aquí."},{n:"Interfaz",c:"func Avisar(a Avisador)",t:"Cada tipo **se comporta** distinto."},{n:"Genérico",c:"func Primero[T any](l []T) T",t:"El tipo cambia, el código **no**."}]} />
+
+## La misma idea, tres veces
+
+~~~ go tres
+// Interfaz: cada figura calcula su área a su manera
+type Figura interface{ Area() int }
+
+type Cuadro struct{ L int }
+type Rect struct{ A, B int }
+
+func (c Cuadro) Area() int { return c.L * c.L }
+func (r Rect) Area() int   { return r.A * r.B }
+
+// Genérico: sirve para cualquier lista, sin mirar qué hay dentro
+func Mayor[T any](l []T, medir func(T) int) T {
+	m := l[0]
+	for _, x := range l {
+		if medir(x) > medir(m) {
+			m = x
+		}
+	}
+	return m
+}
+
+func main() {
+	figuras := []Figura{Cuadro{3}, Rect{2, 7}, Cuadro{2}}
+	fmt.Println(Mayor(figuras, Figura.Area).Area())
+	fmt.Println(Mayor([]string{"sol", "estrella"}, func(s string) int { return len(s) }))
+}
+~~~
+
+Aquí las dos se combinan: la interfaz dice **qué sabe hacer** cada figura y el genérico recorre **cualquier** lista.
+
+## Tres señales de que sobra
+
+<Tarjetas datos={[["Un solo tipo","sobra [T]","Escribe el tipo"],["Solo llama a métodos","sobra [T]","Usa la interfaz"],["Un switch por tipo","mal camino","Pide un método"]]} />
+
+<Ojo>
+Copiar cinco líneas no es un pecado. En Go se dice: *a little copying is better than a little dependency*, «copiar un poco es mejor que depender un poco».
+</Ojo>
+
+<Fuentes de={[["«When To Use Generics»","https://go.dev/blog/when-generics"],["Go Proverbs","https://go-proverbs.github.io/"]]} />
+
+## En resumen
+
+- Primero, **código concreto**.
+- Cambia el **comportamiento**: interfaz.
+- Cambia **solo el tipo**: genérico.
+
+@@@ reto | 15
+P: Último reto de la ruta. ¿Construyes una pequeña librería que sirva para cualquier tipo?
+R: Reto de la sección: funciones, tipos y métodos genéricos con iteradores para crear una caché con memoria.
+A restricciones-y-comparable
+? ¿Qué restricción necesita una clave de mapa?
+* `comparable`
+- `any`
+- `cmp.Ordered`
++ Un mapa compara sus claves con `==`.
+A conjuntos-de-tipos-y
+? ¿Qué tipos entran en `~string`?
+* `string` y los tipos basados en él
+- Solo `string`
+- Cualquiera que tenga `String()`
++ `type Nombre string` también entra.
+A metodos-genericos
+? ¿Desde cuándo un método puede tener sus propios parámetros de tipo?
+* Go 1.27
+- Go 1.18
+- Todavía no puede
++ Antes había que usar una función suelta.
+A crear-tus-iteradores
+? ¿Qué debe hacer un iterador si `yield` devuelve `false`?
+* Terminar
+- Volver a intentarlo
+- Entregar el valor cero
++ El bucle ya no quiere más valores.
+E predice suma
+~~~
+func plegar[T, R any](l []T, r R, f func(R, T) R) R {
+	for _, x := range l {
+		r = f(r, x)
+	}
+	return r
+}
+
+func main() {
+	fmt.Println(plegar([]string{"a", "bb", "ccc"}, 0, func(n int, s string) int {
+		return n + len(s)
+	}))
+}
+~~~
++ `T` es `string` y `R` es `int`: 1 + 2 + 3.
+! Se van sumando las longitudes.
+E predice perezoso
+~~~
+func numeros(yield func(int) bool) {
+	for i := 1; ; i++ {
+		fmt.Print("[", i, "]")
+		if !yield(i) {
+			return
+		}
+	}
+}
+
+func main() {
+	for n := range numeros {
+		if n == 3 {
+			break
+		}
+	}
+	fmt.Println()
+}
+~~~
++ Solo se calcularon los que hicieron falta.
+! El 3 llega a calcularse antes del `break`.
+E detective promesa falla
+? Toca la línea que no compila.
+~~~
+func maximo[T cmp.Ordered](a, b T) T {
+	if a > b {
+		return a
+	}
+	return b
+}
+
+func main() {
+	fmt.Println(maximo(1, 2))
+	fmt.Println(maximo("a", "b"))
+	fmt.Println(maximo(true, false)) //!
+}
+~~~
++ Un `bool` no se puede ordenar con `>`.
+! ¿Cuál de los tipos no admite `>`?
+E laboratorio cache
+? Completa `Cache`: `Pedir` devuelve el valor guardado o lo calcula una sola vez, y `All` recorre los pares **en orden de llegada**.
+~~~
+type Cache[K comparable, V any] struct {
+	datos    map[K]V
+	orden    []K
+	calcular func(K) V
+}
+
+func NuevaCache[K comparable, V any](f func(K) V) *Cache[K, V] {
+	return &Cache[K, V]{datos: map[K]V{}, calcular: f}
+}
+
+func (c *Cache[K, V]) Pedir(k K) V {
+	return c.calcular(k)
+}
+
+func (c *Cache[K, V]) All() iter.Seq2[K, V] {
+	return func(yield func(K, V) bool) {
+	}
+}
+
+func main() {
+	veces := 0
+	c := NuevaCache(func(s string) int { veces++; return len(s) })
+
+	fmt.Println(c.Pedir("luna"), c.Pedir("sol"), c.Pedir("luna"))
+	fmt.Println("calculado", veces, "veces")
+	for k, v := range c.All() {
+		fmt.Println(k, v)
+	}
+}
+~~~
+~~~
+type Cache[K comparable, V any] struct {
+	datos    map[K]V
+	orden    []K
+	calcular func(K) V
+}
+
+func NuevaCache[K comparable, V any](f func(K) V) *Cache[K, V] {
+	return &Cache[K, V]{datos: map[K]V{}, calcular: f}
+}
+
+func (c *Cache[K, V]) Pedir(k K) V {
+	if v, ok := c.datos[k]; ok {
+		return v
+	}
+	v := c.calcular(k)
+	c.datos[k] = v
+	c.orden = append(c.orden, k)
+	return v
+}
+
+func (c *Cache[K, V]) All() iter.Seq2[K, V] {
+	return func(yield func(K, V) bool) {
+		for _, k := range c.orden {
+			if !yield(k, c.datos[k]) {
+				return
+			}
+		}
+	}
+}
+
+func main() {
+	veces := 0
+	c := NuevaCache(func(s string) int { veces++; return len(s) })
+
+	fmt.Println(c.Pedir("luna"), c.Pedir("sol"), c.Pedir("luna"))
+	fmt.Println("calculado", veces, "veces")
+	for k, v := range c.All() {
+		fmt.Println(k, v)
+	}
+}
+~~~
++ Mapas, slices, cierres, métodos, genéricos e iteradores en un solo programa. Ya sabes Go.
+! En `Pedir`, mira primero con `v, ok := c.datos[k]`. Si no está, calcula, guarda en `datos` y apunta la clave en `orden`.
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["Pedir(k)","¿Está en el mapa?"],["No: calcular","Y guardarlo"],["orden","Recuerda quién llegó antes"],["All()","Los recorre con `yield`"]]} />
+
+Con este reto terminas la ruta **El lenguaje**. Todo lo que viene se apoya en lo que ya sabes.

@@ -1,0 +1,43 @@
+---
+minutos: 6
+pregunta: "¿Cada cuánto pasa el recolector, y se puede cambiar?"
+resumen: "Con `GOGC=100`, cuando la memoria se ha doblado. `GOMEMLIMIT` le pone además un tope que intenta no pasar."
+ejercicios:
+  - {"tipo":"opciones","id":"doble","opciones":["Cerca de los 100 MB","A los 50 MB","Cada 100 segundos"],"enunciado":"Tras una recolección quedan 50 MB en uso. Con `GOGC=100`, ¿cuándo empieza la siguiente?","correcta":0,"bien":"Deja crecer un 100 % sobre lo que quedó vivo.","mal":"100 es un tanto por ciento."}
+  - {"tipo":"opciones","id":"cambio","opciones":["Menos recolecciones a cambio de más memoria","Más recolecciones y menos memoria","Las dos cosas mejores"],"enunciado":"Subes `GOGC` a 400. ¿Qué consigues?","correcta":0,"bien":"Siempre es un cambio: memoria por procesador.","mal":"Si espera más para limpiar, ¿qué crece?"}
+  - {"tipo":"opciones","id":"tope","opciones":["`GOMEMLIMIT=460MiB`, algo menos que el límite","`GOMEMLIMIT=512MiB` justo","`GOGC=512`"],"enunciado":"Tu contenedor tiene 512 MB. ¿Qué pones?","correcta":0,"bien":"Queda margen para lo que Go no cuenta.","mal":"¿Hay algo en el contenedor aparte de la memoria de Go?"}
+  - {"tipo":"laboratorio","id":"objetivo","enunciado":"Calcula cuándo toca recolectar: lo vivo más el tanto por ciento de `gogc`, sin pasar de `limite`. `gogc < 0` significa «solo por el límite»; `limite 0`, «sin límite».","inicio":"memoria-y-recoleccion/gogc-y-gomemlimit/objetivo_inicio","solucion":"memoria-y-recoleccion/gogc-y-gomemlimit/objetivo_solucion","bien":"La cuenta real suma también pilas y variables globales.","mal":"`vivo + vivo*gogc/100`, y `min` con el límite si lo hay."}
+---
+## Míralo
+
+<Compara lados={[{n:"GOGC=100",c:"MB\n100 ┤   ╱│  ╱│  ╱│\n 50 ┤ ╱  │╱  │╱  │\n    └──────────────",t:"Limpia al doblar. Poca memoria."},{n:"GOGC=400",c:"MB\n250 ┤         ╱│\n150 ┤     ╱    │\n 50 ┤ ╱        │╱",t:"Limpia mucho menos. Más memoria."}]} />
+
+## La idea
+
+<Ejemplo archivo="memoria-y-recoleccion/gogc-y-gomemlimit/veces_pc" />
+
+En un equipo de 4 núcleos, una prueba igual dio 52 recolecciones con 100 y 12 con 400.
+
+## Los dos mandos
+
+<Tarjetas datos={[["GOGC","100 si no dices nada","Cuánto dejar crecer"],["GOMEMLIMIT","sin tope","Hasta dónde, como mucho"],["GOGC=off","solo con un tope","Limpia al acercarse a él"]]} />
+
+Se ponen como variables de entorno, sin recompilar:
+
+<Archivo texto={"$ GOMEMLIMIT=460MiB GOGC=200 ./tienda"} />
+
+<PorDentro>
+El tope es **blando**: si de verdad necesitas más, Go lo pasa. Limpiar sin parar para no pasarlo sería peor, así que limita ese esfuerzo a cerca de la mitad del procesador.
+</PorDentro>
+
+<Ojo>
+`GOMEMLIMIT` no arregla una fuga: solo hace que tu programa vaya cada vez más lento antes de caer.
+</Ojo>
+
+<Fuentes de={[["Guía oficial del recolector","https://go.dev/doc/gc-guide"]]} />
+
+## En resumen
+
+- `GOGC`: cuánto crecer antes de limpiar.
+- `GOMEMLIMIT`: tope blando; algo menos que tu contenedor.
+- Más memoria, menos trabajo. Y al revés.

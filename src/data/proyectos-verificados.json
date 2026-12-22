@@ -1,0 +1,74 @@
+{
+ "contador-de-palabras": {
+  "huella": "fd3e9c8ecb64e577",
+  "pasos": [
+   [
+    "«Hola» queda en «hola»",
+    "«¡Árbol!» queda en «árbol»",
+    "«1984.» queda en «1984»",
+    "«físico-químico» no cambia"
+   ],
+   [
+    "«Sol, luna y SOL.» da 4 palabras",
+    "Da igual cuántos espacios o líneas haya",
+    "Un guion suelto no es una palabra"
+   ],
+   [
+    "«sol» sale 2 veces y «luna», 1",
+    "Hay una clave por palabra distinta",
+    "Sin palabras, un mapa vacío y no nil"
+   ],
+   [
+    "Borra las que sobran",
+    "Si alguna no está, no pasa nada"
+   ],
+   [
+    "De más a menos veces",
+    "Los empates, por orden alfabético"
+   ],
+   [
+    "Dibuja las 2 primeras, sin las comunes",
+    "Si pides 50 y hay 3, salen 3",
+    "Un texto vacío da un informe vacío"
+   ]
+  ],
+  "salida": "gato       ████ 4\nluna       ████ 4\nmira       ███ 3\nratón      ██ 2\ncorre      █ 1"
+ },
+ "inventario-de-una-tienda": {
+  "huella": "9bc65f99338c8e90",
+  "pasos": [
+   [
+    "3 cafés de 4,50 € valen 13,50 €",
+    "7 panes de 1,10 € valen 7,70 €"
+   ],
+   [
+    "Un producto nuevo entra",
+    "Si ya estaba, suma",
+    "Y se queda con el precio nuevo",
+    "Meter 0 da ErrCantidad"
+   ],
+   [
+    "Vender 2 de 5 deja 3",
+    "Se puede vender hasta la última",
+    "Vender leche da ErrNoExiste",
+    "Pedir 9 panes da ErrSinUnidades y no toca nada",
+    "Vender -3 da ErrCantidad"
+   ],
+   [
+    "Con menos de 5: pan y té, en orden",
+    "Justo en el mínimo no avisa"
+   ],
+   [
+    "Una línea por producto y el total",
+    "Un almacén vacío vale 0"
+   ],
+   [
+    "Cobra solo lo que vende: 15,40 €",
+    "Junta los dos fallos",
+    "Dice qué pedido falló",
+    "Sin fallos, el error es nil"
+   ]
+  ],
+  "salida": "Cobrado: 15.40 €\nFallos: pedido 2, leche: ese producto no existe\npedido 4, pan: no quedan tantas unidades\nQuedan pocos: [té]\ncafé: 3 = 13.50 €\npan: 4 = 4.40 €\nté: 1 = 3.20 €\nTotal: 21.10 €"
+ }
+}

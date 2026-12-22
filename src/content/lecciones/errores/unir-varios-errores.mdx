@@ -1,0 +1,36 @@
+---
+minutos: 4
+pregunta: "Un formulario tiene tres campos mal. ¿Avisas de uno en uno?"
+resumen: "Desde Go 1.20, errors.Join une varios errores en uno. Si todos son nil, devuelve nil."
+ejercicios:
+  - {"tipo":"predice","id":"nulos","ejemplo":"errores/unir-varios-errores/nulos","bien":"Los `nil` se descartan y cada error va en su línea.","mal":"¿Qué queda si no hay ningún error de verdad?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"predice","id":"dentro","ejemplo":"errores/unir-varios-errores/dentro","bien":"`errors.Is` mira dentro de todos los que se unieron.","mal":"El unido es un error nuevo.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"laboratorio","id":"formulario","enunciado":"Haz que `validar` junte **todos** los fallos en vez de salir en el primero.","inicio":"errores/unir-varios-errores/formulario_inicio","solucion":"errores/unir-varios-errores/formulario_solucion","exige":[{"patron":"errors\\.Join","mensaje":"Une los errores con `errors.Join`."}],"bien":"Quien rellena el formulario lo arregla todo de una vez.","mal":"Empieza con `var err error` y ve sumando: `err = errors.Join(err, …)`."}
+---
+## Míralo
+
+<Memoria titulo="errors.Join" pasos={[{t:"Tres comprobaciones. La segunda salió bien.",f:[{n:"resultados",c:["sin nombre","nil","edad mal"]}]},{t:"`Join` descarta los `nil` y une el resto.",f:[{n:"resultados",c:["sin nombre","nil","edad mal"]},{n:"unido",c:["sin nombre","edad mal"],on:[0,1]}],l:[["0.0","1.0"],["0.2","1.1"]]},{t:"Si todas hubieran salido bien, el resultado sería `nil`.",f:[{n:"resultados",c:["nil","nil","nil"]},{n:"unido",c:["nil"]}]}]} />
+
+## La idea
+
+<Ejemplo archivo="errores/unir-varios-errores/validar" />
+
+`errors.Is` y `errors.AsType` buscan en **todos** los errores unidos.
+
+## Cuándo unir
+
+<Tarjetas datos={[["Fallos independientes","errors.Join","Campos de un formulario"],["Uno causa el otro","%w","Capas de contexto"],["Falla el cierre","errors.Join","No perder ninguno"]]} />
+
+El tercer caso aparece con `defer`: si escribir falla **y** cerrar también, los dos importan.
+
+<Ejemplo archivo="errores/unir-varios-errores/cierre" />
+
+<Ojo>
+Si un paso necesita que el anterior haya ido bien, no los unas: **sal en el primero**. Los demás solo serían ruido.
+</Ojo>
+
+## En resumen
+
+- `errors.Join` une varios errores y descarta los `nil`.
+- Si no queda ninguno, da **`nil`**.
+- Úsalo con fallos **independientes**.

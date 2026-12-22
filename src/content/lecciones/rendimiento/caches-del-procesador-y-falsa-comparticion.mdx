@@ -1,0 +1,43 @@
+---
+minutos: 6
+pregunta: "Dos bucles hacen las mismas cuentas y uno tarda el doble. ¿Por qué?"
+resumen: "El procesador trae la memoria de 64 en 64 bytes. Si recorres seguido, lo siguiente ya está ahí. Si saltas, espera."
+ejercicios:
+  - {"tipo":"opciones","id":"linea","opciones":["64 bytes: ese y sus vecinos","4 bytes","Todo el array"],"enunciado":"Lees un `int32` de la memoria. ¿Cuánto trae el procesador?","correcta":0,"bien":"Los 15 siguientes salen casi gratis.","mal":"Trae siempre una «línea» entera."}
+  - {"tipo":"opciones","id":"falsa","opciones":["Comparten la misma línea de 64 bytes, y los núcleos se la quitan","Hay una carrera de datos","Faltan goroutines"],"enunciado":"Cuatro goroutines suman en cuatro contadores distintos, pegados en un array. ¿Por qué va lento?","correcta":0,"bien":"No comparten el dato, pero sí la línea. De ahí el nombre: falsa compartición.","mal":"Cada una toca lo suyo. Pero ¿qué trozo se lleva cada núcleo?"}
+  - {"tipo":"opciones","id":"lista","opciones":["Un slice","Una lista enlazada","Igual los dos"],"enunciado":"Un millón de números. ¿Qué se recorre más rápido?","correcta":0,"bien":"En la lista, cada nodo puede estar en cualquier sitio.","mal":"¿Dónde está el siguiente en cada caso?"}
+  - {"tipo":"laboratorio","id":"local","enunciado":"Las goroutines escriben sin parar en `partes`, que está todo junto. Que cada una sume en una variable **suya** y escriba una sola vez al final.","inicio":"rendimiento/caches-del-procesador-y-falsa-comparticion/local_inicio","solucion":"rendimiento/caches-del-procesador-y-falsa-comparticion/local_solucion","exige":[{"patron":"partes\\[t\\] =","mensaje":"Escribe `partes[t]` una sola vez, al final."}],"bien":"La variable local vive en un registro del procesador: ni toca la memoria.","mal":"`suma := 0` dentro de la goroutine; al acabar, `partes[t] = suma`."}
+---
+## Míralo
+
+<Memoria titulo="Por filas o por columnas" pasos={[{t:"Una tabla de números está seguida en memoria, fila tras fila.",f:[{n:"línea 1",c:["0,0","0,1","0,2","0,3"]},{n:"línea 2",c:["1,0","1,1","1,2","1,3"]},{n:"línea 3",c:["2,0","2,1","2,2","2,3"]}]},{t:"**Por filas**: pides el primero y llega la línea entera.",f:[{n:"línea 1",c:["0,0","0,1","0,2","0,3"],on:[0,1,2,3]},{n:"línea 2",c:["1,0","1,1","1,2","1,3"]},{n:"línea 3",c:["2,0","2,1","2,2","2,3"]}]},{t:"**Por columnas**: usas uno de cada línea y vas a por otra.",f:[{n:"línea 1",c:["0,0","0,1","0,2","0,3"],on:[0]},{n:"línea 2",c:["1,0","1,1","1,2","1,3"],on:[0]},{n:"línea 3",c:["2,0","2,1","2,2","2,3"],on:[0]}]}]} />
+
+## La idea
+
+La memoria está lejos. El procesador tiene cerca unas copias pequeñas y muy rápidas, las **cachés**. Es ir a la despensa con una bandeja: ya que vas, trae lo de al lado.
+
+<Ejemplo archivo="rendimiento/caches-del-procesador-y-falsa-comparticion/recorridos" />
+
+El mismo resultado. Con una tabla de 1024 × 1024:
+
+<Archivo texto={"BenchmarkFilas-4         2166044 ns/op\nBenchmarkColumnas-4      4531220 ns/op"} />
+
+## Pegados y separados
+
+Cuatro goroutines, cada una con su propio contador `atomic.Int64`:
+
+<Archivo nombre={"contadores.go"} texto={"type juntos struct{ n [4]atomic.Int64 } // los 4 en 64 bytes\n\ntype celda struct {\n\tn atomic.Int64\n\t_ [56]byte // relleno: 8 + 56 = 64\n}\ntype separados struct{ n [4]celda } // cada uno en su línea"} />
+
+<Archivo texto={"BenchmarkJuntos-4        8270531 ns/op\nBenchmarkSeparados-4     1355730 ns/op"} />
+
+**Seis veces** más rápido, solo por separarlos.
+
+<Ojo>
+El relleno gasta memoria y se entiende mal. Casi siempre basta con sumar en una variable local, como en el laboratorio.
+</Ojo>
+
+## En resumen
+
+- La memoria viaja en líneas de **64 bytes**.
+- Recorre seguido: por filas, y mejor slices que listas.
+- No escribas desde varias goroutines en datos vecinos.

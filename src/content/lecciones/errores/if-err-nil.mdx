@@ -1,0 +1,42 @@
+---
+minutos: 5
+pregunta: "Es la línea más escrita de Go y la más criticada. ¿Por qué nadie la quita?"
+resumen: "Comprobar el error en cada paso deja a la vista qué puede fallar y qué se hace. El camino bueno queda sin sangría."
+ejercicios:
+  - {"tipo":"ordena","id":"pasos","enunciado":"Ordena la función: leer, comprobar, usar y devolver.","bien":"Primero se resuelve el fallo y después se sigue.","mal":"Hay que mirar `err` antes de usar `n`.","lineas":["n, err := strconv.Atoi(texto)","if err != nil {","    return 0, err","}","n = n * 2","return n, nil"]}
+  - {"tipo":"opciones","id":"forma","opciones":["Salir pronto si hay error y seguir sin `else`","Poner lo bueno dentro de un `else`","Mirar todos los errores al final"],"enunciado":"¿Qué forma prefiere la comunidad de Go?","correcta":0,"bien":"El código principal queda pegado al margen izquierdo.","mal":"¿Cuál tiene menos sangría?"}
+  - {"tipo":"laboratorio","id":"encadena","enunciado":"`total` ignora los errores. Haz que devuelva el primero que aparezca.","inicio":"errores/if-err-nil/encadena_inicio","solucion":"errores/if-err-nil/encadena_solucion","exige":[{"patron":"err != nil","mensaje":"Comprueba cada error."}],"bien":"Antes daba 0 sin avisar. Ahora dice qué falló.","mal":"Cambia cada `_` por `err` y compruébalo enseguida."}
+---
+## Míralo
+
+Sigue la línea recta: cada fallo sale por un lado.
+
+<Flujo etapas={[["Leer","Si falla, `return err`"],["Convertir","Si falla, `return err`"],["Guardar","Si falla, `return err`"],["return nil","Todo salió bien"]]} />
+
+## La idea
+
+El patrón es siempre el mismo: **haz, comprueba, sigue**.
+
+<Ejemplo archivo="errores/if-err-nil/precio" />
+
+## El camino bueno, a la izquierda
+
+<Compara lados={[{n:"Cuesta seguirlo",c:"if err == nil {\n\tif ok {\n\t\t// lo importante\n\t}\n}"},{n:"Se lee de un tirón",c:"if err != nil {\n\treturn err\n}\nif !ok {\n\treturn errNoEsta\n}\n// lo importante"}]} />
+
+## ¿Por qué no lo acortan?
+
+El equipo de Go estudió varias propuestas durante años: `check`, `try` y `?`. Ninguna logró un acuerdo amplio, y en 2025 anunció que **dejaba de buscar** una sintaxis nueva.
+
+<Tarjetas datos={[["A favor","claridad","Se ve cada punto de fallo"],["En contra","repetición","Tres líneas cada vez"],["En la práctica","el editor ayuda","Las escribe por ti"]]} />
+
+<Ojo>
+`_` esconde el error. Úsalo solo si de verdad no importa. Un error ignorado aparece más tarde, en otro lugar y más difícil de entender.
+</Ojo>
+
+<Fuentes de={[["«[ On | No ] syntactic support for error handling»","https://go.dev/blog/error-syntax"]]} />
+
+## En resumen
+
+- **Haz, comprueba, sigue.**
+- Sal pronto con `return` y evita el `else`.
+- No escondas errores con `_`.

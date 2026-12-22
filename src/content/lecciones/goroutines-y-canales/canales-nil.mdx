@@ -1,0 +1,44 @@
+---
+minutos: 5
+pregunta: "Un canal que nunca responde parece inútil. ¿Y si es justo lo que necesitas?"
+resumen: "Enviar o recibir en un canal nil espera para siempre. Dentro de un select, eso apaga un caso."
+ejercicios:
+  - {"tipo":"predice","id":"nulo","ejemplo":"goroutines-y-canales/canales-nil/nulo","bien":"Un canal `nil` nunca está listo, así que entra `default`.","mal":"¿Se creó el canal con `make`?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"cerrado","opciones":["Uno cerrado","Uno `nil`","Uno recién creado"],"enunciado":"¿Qué canal responde siempre enseguida?","correcta":0,"bien":"El cerrado da el valor cero; el `nil` calla para siempre.","mal":"Uno habla sin parar y otro no habla nunca."}
+  - {"tipo":"detective","id":"make","enunciado":"El programa se bloquea. Toca la línea donde está la causa.","ejemplo":"goroutines-y-canales/canales-nil/make.falla","bien":"Falta `make(chan string)`: declararlo no lo crea.","mal":"El envío y la recepción están bien. ¿Y el canal existe?","linea":6}
+---
+## Míralo
+
+<Tarjetas datos={[["Abierto","espera","Hasta que la otra parte llegue"],["Cerrado","responde ya","Valor cero, siempre"],["nil","nunca","Espera para siempre"]]} />
+
+## La idea
+
+El valor cero de un canal es `nil`: se declaró, pero nadie lo creó con `make`. Suelto es un fallo. En un `select`, es un **interruptor**: ese caso queda apagado.
+
+## Juntar dos canales
+
+Cuando uno se cierra, respondería sin parar con valores cero. Ponerlo a `nil` lo apaga:
+
+<Traza archivo="goroutines-y-canales/canales-nil/junta" pasos={[
+  [13, "Hay dos canales con datos dentro.", {"a":"1, 2","b":"30","suma":"0"}],
+  [15, "`select` toma de cualquiera de los dos.", {"a":"2","b":"30","suma":"1"}],
+  [21, "Ahora le toca a `b`.", {"a":"2","b":"vacío","suma":"31"}],
+  [15, "Vuelve a `a`.", {"a":"vacío","b":"vacío","suma":"33"}],
+  [17, "`a` está cerrado y vacío: se pone a `nil` y su caso **se apaga**.", {"a":"nil","b":"vacío","suma":"33"}],
+  [23, "Lo mismo con `b`.", {"a":"nil","b":"nil","suma":"33"}],
+  [29, "Sin canales, el bucle termina. El orden cambia en cada ejecución; la suma, no.", {"a":"nil","b":"nil","suma":"33"}, "suma 33"],
+]} />
+
+## Enviar solo si hay algo
+
+<Ejemplo archivo="goroutines-y-canales/canales-nil/interruptor" />
+
+<Ojo>
+Cerrar un canal `nil` provoca un `panic`. Y si **todos** los casos de un `select` son `nil` y no hay `default`, espera para siempre.
+</Ojo>
+
+## En resumen
+
+- Un canal sin `make` es `nil` y **nunca responde**.
+- En un `select`, `nil` **apaga** ese caso.
+- Cerrado responde siempre; `nil`, jamás.

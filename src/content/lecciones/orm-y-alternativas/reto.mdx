@@ -1,0 +1,17 @@
+---
+minutos: 14
+pregunta: "¿Escribes un mini ORM? Un generador de consultas seguro cabe en cincuenta líneas."
+resumen: "Reto de la sección: encadenar condiciones, generar SQL con parámetros y evitar el N+1."
+autoevaluacion:
+  - {"repasa":"que-resuelve-un-orm-y-que-esconde","opciones":["El SQL que se ejecuta","Los datos","La contraseña"],"enunciado":"¿Qué esconde un ORM?","correcta":0,"bien":"Míralo siempre que algo vaya lento."}
+  - {"repasa":"sqlc","opciones":["El archivo `.sql`","El `.go` generado","Ninguno"],"enunciado":"¿Qué se edita para cambiar una función generada?","correcta":0,"bien":"Y se vuelve a generar."}
+  - {"repasa":"gorm-relaciones-y-el-problema-n-1","opciones":["Una consulta dentro de un bucle","Muchas columnas","Una tabla grande"],"enunciado":"¿Qué provoca el problema N+1?","correcta":0,"bien":"Se arregla pidiendo todo de una vez."}
+  - {"repasa":"cual-elegir","opciones":["En un solo paquete","En cada ruta","En `main`"],"enunciado":"¿Dónde vive el código que usa GORM o `sqlc`?","correcta":0,"bien":"Así puedes cambiar de idea."}
+ejercicios:
+  - {"tipo":"predice","id":"etiqueta","ejemplo":"orm-y-alternativas/reto/etiqueta","bien":"Así descubre un ORM el nombre de cada columna.","mal":"Si no hay etiqueta, se usa el nombre en minúsculas.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"escapa","opciones":["Comprobarlo con una lista de columnas conocidas","Pasarlo como `?`","Ponerlo entre comillas"],"enunciado":"Tu generador recibe un nombre de columna de la URL. ¿Qué haces?","correcta":0,"bien":"Las columnas no pueden ser parámetros.","mal":"¿Admite `?` un nombre de columna?"}
+  - {"tipo":"laboratorio","id":"consulta","enunciado":"Completa `Consulta`: `Donde` y `Orden` se encadenan, y `SQL` devuelve el texto con `?` y sus datos.","inicio":"orm-y-alternativas/reto/consulta_inicio","solucion":"orm-y-alternativas/reto/consulta_solucion","exige":[{"patron":"strings\\.Join\\(","mensaje":"Une las condiciones con `strings.Join(c.partes, \" AND \")`."}],"bien":"Los datos nunca se pegan al texto: viajan aparte.","mal":"`Donde` guarda la condición y el dato, y devuelve `c` para seguir encadenando."}
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["De","La tabla"],["Donde","Condición y dato, aparte"],["Orden","La columna"],["SQL","Texto con ? y lista de datos"]]} />

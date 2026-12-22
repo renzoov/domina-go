@@ -1,0 +1,7 @@
+---
+// Tarjetas cortas: [rótulo, dato grande, explicación].
+import { enLinea } from '../../lib/resaltar';
+interface Props { datos: [string, string, string][] }
+const { datos } = Astro.props, col = datos.length === 4 ? 4 : Math.min(3, datos.length);
+---
+<ul class="tj" style={`--col:${col}`}>{datos.map(([a, b, c], i) => <li style={`--c:var(--a${(i % 3) + 1});--d:${i * 0.6}s`}><span class="tj-a" set:html={enLinea(a)} />{b && <b class:list={{ largo: b.length > 8, vacio: b === '""' }}>{b}</b>}<span set:html={enLinea(c)} /></li>)}</ul>

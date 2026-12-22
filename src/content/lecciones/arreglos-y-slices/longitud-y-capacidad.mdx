@@ -1,0 +1,38 @@
+---
+minutos: 5
+pregunta: "Un vaso tiene agua hasta la mitad. ¿Cuánto hay y cuánto cabe?"
+resumen: "len dice cuántos elementos tiene un slice. cap, cuántos caben antes de necesitar otro arreglo."
+ejercicios:
+  - {"tipo":"predice","id":"make","ejemplo":"arreglos-y-slices/longitud-y-capacidad/make","bien":"Dos elementos visibles y sitio para cinco.","mal":"El primer número de `make` es la longitud y el segundo, la capacidad.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"predice","id":"ceros","ejemplo":"arreglos-y-slices/longitud-y-capacidad/ceros","bien":"`make([]int, 3)` ya crea tres ceros. El 7 va después.","mal":"¿Cuántos elementos tiene antes del `append`?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"reserva","opciones":["`make([]int, 0, 1000)`","`make([]int, 1000)`","`[1000]int{}`"],"enunciado":"Vas a añadir 1000 elementos con `append`. ¿Cómo lo preparas?","correcta":0,"bien":"Vacío y con sitio reservado.","mal":"Debe empezar **sin** elementos."}
+---
+## Míralo
+
+<Memoria titulo="s := make([]int, 2, 5)" pasos={[{t:"Hay sitio para 5 y se ven 2. `len` es 2 y `cap` es 5.",f:[{n:"s",c:[0,0,"","",""],v:[0,2]}]},{t:"`append(s, 7)`: cabe, así que usa la siguiente casilla.",f:[{n:"s",c:[0,0,7,"",""],v:[0,3],on:[2]}]},{t:"Otros dos y queda lleno: `len` y `cap` valen 5.",f:[{n:"s",c:[0,0,7,8,9],v:[0,5],on:[3,4]}]}]} />
+
+## La idea
+
+<Tarjetas datos={[["Cuántos hay","len(s)","Lo que puedes leer"],["Cuántos caben","cap(s)","Hasta el final del arreglo"],["Lo que sobra","cap - len","Sitio para crecer sin mudarse"]]} />
+
+<Ejemplo archivo="arreglos-y-slices/longitud-y-capacidad/medir" />
+
+## Reservar de antemano
+
+Si sabes cuántos serán, **resérvalos**. El programa trabaja menos:
+
+<Ejemplo archivo="arreglos-y-slices/longitud-y-capacidad/cuadrados" />
+
+<Ojo>
+`make([]int, 5)` no reserva: crea **cinco ceros**. Si luego haces `append`, quedan delante. Para reservar hace falta el 0: `make([]int, 0, 5)`.
+
+Y leer entre `len` y `cap` no se puede:
+
+<Ejemplo archivo="arreglos-y-slices/longitud-y-capacidad/mas_alla.falla" />
+</Ojo>
+
+## En resumen
+
+- `len` es lo que **hay**; `cap`, lo que **cabe**.
+- `make([]T, 0, n)` reserva sin crear elementos.
+- Solo se puede leer hasta `len`.

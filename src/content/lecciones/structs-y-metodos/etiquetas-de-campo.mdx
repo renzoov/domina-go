@@ -1,0 +1,38 @@
+---
+minutos: 5
+pregunta: "En Go el campo es Nombre, pero en el JSON debe llamarse nombre. ¿Cómo se lo dices?"
+resumen: "Una etiqueta es un texto junto al campo que leen paquetes como encoding/json para saber cómo tratarlo."
+ejercicios:
+  - {"tipo":"predice","id":"nombre","ejemplo":"structs-y-metodos/etiquetas-de-campo/nombre","bien":"El guion significa «no lo incluyas».","mal":"`json:\"-\"` tiene un significado especial.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"minuscula","opciones":["No, porque otros paquetes no pueden verlo","Sí, gracias a la etiqueta","Solo si es un texto"],"enunciado":"Un campo se llama `clave`, en minúscula, y lleva una etiqueta `json`. ¿Aparece en el JSON?","correcta":0,"bien":"`encoding/json` es otro paquete.","mal":"¿Quién puede ver un campo en minúscula?"}
+  - {"tipo":"laboratorio","id":"usuario","enunciado":"Añade etiquetas para que el JSON sea `{\"id\":7,\"correo\":\"ana@correo.com\"}`.","inicio":"structs-y-metodos/etiquetas-de-campo/usuario_inicio","solucion":"structs-y-metodos/etiquetas-de-campo/usuario_solucion","bien":"Y la clave no sale nunca.","mal":"`json:\"id\"` va entre acentos graves después del tipo. Para ocultar, `json:\"-\"`."}
+---
+## Míralo
+
+<Compara lados={[{n:"En Go",c:"type Producto struct {\n\tNombre string `json:\"nombre\"`\n\tPrecio int    `json:\"precio\"`\n}"},{n:"En JSON",c:"{\"nombre\":\"pan\",\"precio\":120}"}]} />
+
+<Ejemplo archivo="structs-y-metodos/etiquetas-de-campo/ida_y_vuelta" />
+
+## La idea
+
+Una etiqueta es un texto que **Go ignora** y algunos paquetes leen. Tiene la forma `clave:"valor"`, entre acentos graves.
+
+<Tarjetas datos={[["Otro nombre",'json:"id"',"El que irá en el JSON"],["Nunca",'json:"-"',"Para datos privados"],["Si vale cero, fuera",'json:"id,omitzero"',"Desde Go 1.24"]]} />
+
+<Ejemplo archivo="structs-y-metodos/etiquetas-de-campo/opciones" />
+
+Otros paquetes usan la suya: `db:"…"`, `yaml:"…"`, `validate:"…"`.
+
+<Ojo>
+Una etiqueta mal escrita **no da error**: se ignora sin avisar. Un espacio después de los dos puntos ya la rompe. `go vet` lo detecta.
+</Ojo>
+
+<OtroLenguaje>
+Hacen un papel parecido a los atributos de C# o las anotaciones de Java, pero son solo texto.
+</OtroLenguaje>
+
+## En resumen
+
+- La etiqueta va **después del tipo**, entre acentos graves.
+- `json:"nombre"` cambia el nombre y `json:"-"` lo oculta.
+- Solo funciona en campos con **mayúscula**.

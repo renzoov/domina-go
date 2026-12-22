@@ -1,0 +1,34 @@
+---
+minutos: 6
+pregunta: "Ningún lenguaje sale de la nada. ¿De dónde vienen las piezas de Go?"
+resumen: "Go toma la sintaxis de C, los paquetes y declaraciones de Pascal y Oberon, y la concurrencia de CSP."
+ejercicios:
+  - {"tipo":"opciones","id":"declarar","opciones":["De Pascal, Modula y Oberon","De C","De JavaScript"],"enunciado":"En Go se escribe `edad int`: primero el nombre y después el tipo. ¿De qué familia viene?","correcta":0,"bien":"En C es al revés: `int edad`.","mal":"Compara el orden en los tres recuadros de código."}
+  - {"tipo":"opciones","id":"csp","opciones":["Tareas separadas que se comunican pasándose mensajes","Llaves para agrupar instrucciones","Clases que heredan de otras"],"enunciado":"¿Qué idea de CSP usa Go?","correcta":0,"bien":"En Go se llaman goroutines y canales.","mal":"CSP trata de procesos que se comunican."}
+  - {"tipo":"opciones","id":"llaves","opciones":["De C","De Oberon","De CSP"],"enunciado":"¿De quién heredó las llaves `{ }`?","correcta":0,"bien":"Es la familia que más se nota al leer Go.","mal":"Es el mismo origen de C#, Java y JavaScript."}
+---
+## Míralo
+
+Tres corrientes que llegan a un mismo lenguaje.
+
+<Flujo etapas={[["C","Llaves, `if`, `for` y punteros"],["Pascal y Oberon","Paquetes y nombre antes del tipo"],["CSP","Tareas que se pasan mensajes"],["Go","Un lenguaje nuevo con las tres"]]} />
+
+## La misma variable, tres familias
+
+<Compara lados={[{n:"C",c:"int edad = 30;",t:"Primero el tipo."},{n:"Oberon",c:"VAR edad: INTEGER;\nedad := 30;",t:"Primero el nombre. Usa `:=`."},{n:"Go",c:"var edad int = 30\nedad := 30",t:"Cualquiera de las dos líneas sirve."}]} />
+
+## CSP, en una frase
+
+En 1978, **Tony Hoare** describió programas hechos de procesos que se comunican entre sí. En inglés, *Communicating Sequential Processes*.
+
+Rob Pike ya había probado esa idea en los años ochenta con un lenguaje pequeño, **Newsqueak**. Go la convirtió en goroutines y canales.
+
+<Linea hitos={[["1978","CSP","Tony Hoare propone procesos que se envían mensajes."],["Años 80","Newsqueak","Rob Pike lo pone en práctica en un lenguaje de juguete."],["Años 90","Limbo","Otro lenguaje de los laboratorios Bell con canales."],["2009","Go","Goroutines y canales, listos para usar."]]} />
+
+<Fuentes de={[["Preguntas frecuentes: antepasados de Go","https://go.dev/doc/faq#ancestors"],["Por qué CSP","https://go.dev/doc/faq#csp"]]} />
+
+## En resumen
+
+- De **C**, la forma general del código.
+- De **Pascal y Oberon**, los paquetes y el orden `nombre tipo`.
+- De **CSP**, las goroutines y los canales.

@@ -1,0 +1,40 @@
+---
+minutos: 6
+pregunta: "Hay código que se ejecuta antes de `main`. ¿Cuál, y en qué orden?"
+resumen: "Primero los paquetes importados, luego las variables del paquete, después init y al final main."
+ejercicios:
+  - {"tipo":"predice","id":"orden","ejemplo":"paquetes-y-modulos/init-y-el-orden-de-arranque/orden","bien":"Go ve que `a` necesita a `b` y la prepara antes.","mal":"Las variables van antes que `init`. ¿Cuál necesita a cuál?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"ordena","id":"arranque","enunciado":"¿En qué orden arranca un programa?","lineas":["Los paquetes importados","Las variables del paquete `main`","Las funciones `init` de `main`","La función `main`"],"titulo":"Ordena los hechos","bien":"De los cimientos hacia arriba.","mal":"`main` necesita todo lo demás listo."}
+  - {"tipo":"opciones","id":"vacio","opciones":["Carga el paquete solo para que se ejecute su `init`","Lo descarga sin usarlo","Lo borra"],"enunciado":"¿Qué hace `import _ \"github.com/lib/controlador\"`?","correcta":0,"bien":"El `_` dice: no usaré su nombre, pero lo quiero cargado.","mal":"Sin usar el nombre, ¿qué parte del paquete se ejecuta igual?"}
+  - {"tipo":"laboratorio","id":"sin","enunciado":"Quita el `init`: crea `nuevoCatalogo`, que devuelva el mapa listo, y úsalo en `main`.","inicio":"paquetes-y-modulos/init-y-el-orden-de-arranque/sin_inicio","solucion":"paquetes-y-modulos/init-y-el-orden-de-arranque/sin_solucion","exige":[{"patron":"func\\s+nuevoCatalogo\\(","mensaje":"Crea la función `nuevoCatalogo`."},{"patron":"^package main(?![\\s\\S]*func init\\()","mensaje":"Todavía queda un `init`."}],"bien":"Ahora se ve quién lo crea y cuándo. Y se puede probar.","mal":"`func nuevoCatalogo() map[string]int { return … }`."}
+---
+## Míralo
+
+<Traza archivo="paquetes-y-modulos/init-y-el-orden-de-arranque/arranque" pasos={[
+  [5, "Los paquetes importados ya están listos. Go prepara las **variables del paquete**.", {}],
+  [7, "Para dar valor a `impuesto`, llama a `calcula`.", {"impuesto":"18"}, "1. variable"],
+  [12, "Luego ejecuta cada `init`. Nadie la llama: ocurre sola.", {"impuesto":"18"}, "2. init"],
+  [16, "Y por fin, `main`.", {"impuesto":"18"}, "3. main 18"],
+]} />
+
+## La idea
+
+<Flujo etapas={[["Importados","Cada paquete, una vez"],["Variables","Según quién necesita a quién"],["init","En orden de archivo"],["main","Tu programa"]]} />
+
+Un paquete puede tener varias `init`. No reciben nada, no devuelven nada y **no se pueden llamar**.
+
+## Importar solo por su efecto
+
+<Archivo nombre={"main.go"} texto={"import (\n\t\"database/sql\"\n\n\t_ \"modernc.org/sqlite\" // su init registra el controlador\n)"} />
+
+<Ojo>
+`init` esconde trabajo: abre archivos o cambia variables sin que se vea en `main`, y **no puede devolver un error**. Prefiere una función normal que llames tú.
+</Ojo>
+
+<Compara lados={[{n:"Escondido",c:"func init() {\n\tdb = conectar()\n}",t:"¿Y si falla? Solo queda un `panic`."},{n:"A la vista",c:"db, err := conectar()\nif err != nil {\n\treturn err\n}",t:"Se ve, se prueba y se maneja."}]} />
+
+## En resumen
+
+- Importados, variables, `init`, `main`: siempre en ese orden.
+- `_` importa un paquete **solo por su efecto**.
+- Usa `init` lo menos posible.

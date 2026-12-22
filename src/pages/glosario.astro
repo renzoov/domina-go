@@ -1,0 +1,52 @@
+---
+import Base from '../layouts/Base.astro';
+import '../styles/apoyo.css';
+import { GLOSARIO } from '../data/glosario';
+import { leccion, lineas } from '../data/temario';
+import { slug } from '../lib/slug';
+import { enLinea, resaltar } from '../lib/resaltar';
+const liso = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, ''), orden = [...GLOSARIO].sort((a, b) => a.t.localeCompare(b.t, 'es', { sensitivity: 'base' }));
+const grupos = Map.groupBy(orden, (g) => liso(g.t)[0].toUpperCase()), ids = orden.map((g) => slug(g.t)), doble = ids.find((s, i) => ids.indexOf(s) !== i);
+if (doble) throw new Error(`Glosario: «${doble}» está dos veces`);
+---
+<Base titulo="Glosario de Go · domina.go" descripcion={`Los ${orden.length} términos de Go que más vas a leer, en español, con una muestra y la lección que los explica.`}>
+  <main id="contenido" class="ap">
+    <header>
+      <div><h1>Las palabras de <em>Go</em></h1><p>{orden.length} términos, con su nombre en inglés y la lección que los explica. En las lecciones, las palabras con puntos debajo llevan aquí.</p></div>
+      <section class="panel gl-j" data-juego><h2>¿Qué palabra es?</h2><p class="gl-d" data-def aria-live="polite"></p><div class="gl-o" data-ops></div><footer><span data-racha>Racha: 0</span><button type="button" class="bt" data-otra>Otra palabra</button></footer></section>
+    </header>
+    <div class="gl-b"><input type="search" data-busca placeholder="Busca una palabra, en español o en inglés" aria-label="Buscar en el glosario" autocomplete="off" /><nav aria-label="Letras">{[...grupos.keys()].map((l) => <a href={`#letra-${l}`}>{l}</a>)}</nav></div>
+    <p class="gl-c">{lineas.map((l, k) => <span class={`l${k}`}>{l.titulo}</span>)}</p>
+    {[...grupos].map(([l, ts]) => <section data-g><h2 id={`letra-${l}`}>{l}</h2><div class="gl-r">{ts.map((g) => { const x = leccion(g.r); return (
+      <article id={slug(g.t)} class={`l${x.linea}`} data-t={g.t} data-l={x.linea}><h3>{g.t}{g.en && <small>{g.en}</small>}</h3><p set:html={enLinea(g.def)} />{g.cod && <pre class="cod" tabindex="0"><code set:html={resaltar(g.cod.replace(/\t/g, '    ')).map((c) => `<span class="l">${c || ' '}</span>`).join('')} /></pre>}<a href={x.url}>Lección {x.n}<span class="oculto">: {g.t}</span></a></article>); })}</div></section>)}
+    <p data-nada hidden>No está esa palabra. Prueba con otra, o búscala entre las lecciones en el menú.</p>
+  </main>
+</Base>
+<style>
+  .l0{--c:#94a2ff}.l1{--c:var(--a2)}.l2{--c:var(--a3)}
+  .gl-j{min-height:300px;display:grid;align-content:start;gap:12px}.gl-j h2{margin:0!important}.gl-d{min-height:3.2em;font-size:1.12rem;color:#fff}.gl-o{display:grid;grid-template-columns:1fr 1fr;gap:9px}.gl-o :global(button){min-height:50px;padding:8px 13px;border:1px solid var(--a1);border-radius:var(--r);background:#7a8bff1c;font:700 1.02rem/1.2 var(--fh);text-align:left}.gl-o :global(button:hover:not(:disabled)){background:#7a8bff44}.gl-o :global(.si){background:var(--a2)!important;border-color:var(--a2);color:#14120a}.gl-o :global(.no){border-color:var(--a3);background:#ff5fa833}.gl-o :global(button:disabled){cursor:default}
+  .gl-j footer{padding:4px 0 0!important;border:0!important;justify-content:space-between}.gl-j footer span{font-weight:700;color:var(--a3)}
+  .gl-b{position:sticky;top:0;z-index:5;display:grid;gap:10px;padding:12px 0;background:var(--fondo)}.gl-b input{width:100%;min-height:52px;padding:10px 18px;border:2px solid var(--a1);border-radius:12px;background:#0b0e20;color:#fff;font:inherit;font-size:1.08rem}.gl-b input::placeholder{color:var(--texto2);opacity:1}.gl-b input::-webkit-search-cancel-button{filter:invert(1)}
+  .gl-b nav{display:flex;flex-wrap:wrap;gap:4px}.gl-b nav a{min-width:34px;padding:4px 8px;border-radius:7px;font:700 1.05rem var(--fh);text-align:center;color:#a5b0ff}.gl-b nav a:hover{background:var(--a2);color:#14120a}
+  .gl-c{display:flex;flex-wrap:wrap;gap:4px 20px;margin:6px 0 4px;color:var(--texto2)}.gl-c span::before{content:"";display:inline-block;width:10px;height:15px;margin-right:8px;background:var(--c);clip-path:polygon(60% 0,0 58%,45% 58%,32% 100%,100% 38%,55% 38%)}
+  section[data-g]{display:grid;grid-template-columns:64px minmax(0,1fr);gap:0 14px;margin-top:26px}section[data-g]>h2{position:sticky;top:130px;align-self:start;font-size:3rem;color:var(--a2);text-shadow:0 0 26px #ffe14d66;scroll-margin-top:140px}
+  .gl-r{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:13px}
+  article{display:flex;flex-direction:column;gap:9px;padding:16px 18px;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);border-top:3px solid var(--c);border-radius:5px 5px 14px 14px;background:color-mix(in srgb,var(--c) 6%,var(--fondo));scroll-margin-top:140px;transition:border-color .2s,translate .2s}article:hover{border-color:var(--c);translate:0 -3px}article:target{background:color-mix(in srgb,var(--c) 24%,var(--fondo));box-shadow:0 0 34px color-mix(in srgb,var(--c) 45%,transparent)}
+  h3{font-size:1.32rem;color:#fff}h3 small{display:block;margin-top:3px;font:500 .95rem var(--ft);color:var(--c)}article p{color:var(--texto2);line-height:1.5}article .cod :global(.l){padding:0;border:0}article .cod{padding:9px 13px;font-size:14px;line-height:1.5}article>a{margin-top:auto;align-self:start;color:var(--c);font-weight:700;text-decoration:underline;text-underline-offset:4px}article>a:hover{color:#fff}
+  @media(max-width:620px){section[data-g]{grid-template-columns:minmax(0,1fr);gap:10px}section[data-g]>h2{position:static;font-size:2.2rem}.gl-b nav{flex-wrap:nowrap;overflow-x:auto}.gl-b nav a{flex:none}.gl-o{grid-template-columns:1fr}}
+  @media(prefers-reduced-motion:reduce){article{transition:none}}
+</style>
+<script>
+  const q = <T extends HTMLElement>(s: string, d: ParentNode = document) => [...d.querySelectorAll<T>(s)], liso = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const ts = q('article[data-t]'), textos = ts.map((t) => liso(t.dataset.t! + ' ' + t.querySelector('h3')!.textContent + ' ' + t.querySelector('p')!.textContent)), busca = q<HTMLInputElement>('[data-busca]')[0];
+  busca.oninput = () => { const ps = liso(busca.value.trim()).split(/\s+/); let n = 0; ts.forEach((t, i) => { t.hidden = !ps.every((p) => textos[i].includes(p)); if (!t.hidden) n++; }); q('[data-g]').forEach((g) => { g.hidden = !g.querySelector('article:not([hidden])'); }); q('[data-nada]')[0].hidden = n > 0; };
+  // El juego: una definición y cuatro palabras de la misma ruta
+  const def = q('[data-def]')[0], ops = q('[data-ops]')[0], racha = q('[data-racha]')[0], azar = <T,>(xs: T[]) => xs.map((x) => [Math.random(), x] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+  let r = 0, bolsa: HTMLElement[] = [];
+  const otra = () => {
+    if (!bolsa.length) bolsa = azar(ts); const t = bolsa.pop()!, los = azar([t, ...azar(ts.filter((x) => x !== t && x.dataset.l === t.dataset.l)).slice(0, 3)]);
+    def.innerHTML = t.querySelector('p')!.innerHTML;
+    ops.replaceChildren(...los.map((o) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = o.dataset.t!; b.onclick = () => { const si = o === t; r = si ? r + 1 : 0; racha.textContent = si ? `¡Sí! Racha: ${r}` : `Era «${t.dataset.t}». Racha: 0`; ([...ops.children] as HTMLButtonElement[]).forEach((x, i) => { x.disabled = true; if (los[i] === t) x.classList.add('si'); }); if (!si) b.classList.add('no'); }; return b; }));
+  };
+  q('[data-otra]')[0].onclick = otra; otra();
+</script>

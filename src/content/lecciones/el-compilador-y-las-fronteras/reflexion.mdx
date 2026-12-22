@@ -1,0 +1,35 @@
+---
+minutos: 6
+pregunta: "¿Cómo convierte `encoding/json` un struct que no ha visto nunca?"
+resumen: "Con `reflect`: mira en marcha qué campos tiene, de qué tipo son y qué etiquetas llevan."
+ejercicios:
+  - {"tipo":"opciones","id":"coste","opciones":["Es más lenta, y los errores salen al ejecutar y no al compilar","Nada","El programa ocupa el doble"],"enunciado":"¿Qué se paga por usar reflexión?","correcta":0,"bien":"Leer un campo: 1,7 ns directo y 81 ns buscándolo por su nombre.","mal":"¿Puede el compilador revisar un nombre que está en un texto?"}
+  - {"tipo":"opciones","id":"alternativa","opciones":["Genéricos","`reflect`","Tres funciones"],"enunciado":"Quieres una función `Max` para `int`, `float64` y `string`. ¿Qué usas?","correcta":0,"bien":"Si los tipos se saben al compilar, genéricos: rápidos y comprobados.","mal":"¿Se saben los tipos al compilar?"}
+  - {"tipo":"predice","id":"tipo","ejemplo":"el-compilador-y-las-fronteras/reflexion/tipo","bien":"`Type` es tu nombre; `Kind`, de qué está hecho por debajo.","mal":"Uno dice cómo se llama; el otro, qué es en el fondo.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"laboratorio","id":"validar","enunciado":"Escribe `Validar`: devuelve los nombres de los campos de texto con la etiqueta `obligatorio:\"si\"` que están vacíos.","inicio":"el-compilador-y-las-fronteras/reflexion/validar_inicio","solucion":"el-compilador-y-las-fronteras/reflexion/validar_solucion","bien":"Vale para cualquier struct, hasta para uno que aún no existe. Así trabajan las librerías de validación.","mal":"`for campo, valor := range reflect.ValueOf(x).Fields()`; mira `campo.Tag.Get`, `valor.Kind()` y `valor.Len()`."}
+---
+## Míralo
+
+<Memoria titulo="Lo que ve reflect" pasos={[{t:"Una función recibe `any`. No sabe qué hay dentro.",f:[{n:"x",c:["?"]}]},{t:"`reflect.TypeOf`: es un `Cliente`, de clase struct.",f:[{n:"x",c:["Cliente"],on:[0]},{n:"clase",c:["struct"],on:[0]}]},{t:"Recorre sus campos, con nombre, tipo y etiqueta.",f:[{n:"campos",c:["Nombre","Edad"],on:[0,1]},{n:"tipos",c:["string","int"]},{n:"etiquetas",c:["json:nombre",""]}]},{t:"Y lee cada valor. Con eso ya puedes escribir el JSON.",f:[{n:"campos",c:["Nombre","Edad"]},{n:"valores",c:["Ana","30"],on:[0,1]}]}]} />
+
+## La idea
+
+<Ejemplo archivo="el-compilador-y-las-fronteras/reflexion/mirar" />
+
+## Cambiar un valor
+
+Para escribir hace falta el **puntero**. Con una copia, Go no te deja:
+
+<Ejemplo archivo="el-compilador-y-las-fronteras/reflexion/cambiar" />
+
+<Tarjetas datos={[["TypeOf(x)","el tipo","Campos y métodos"],["ValueOf(x)","el valor","Para leer"],["ValueOf(&x).Elem()","el original","Para escribir"],["Kind()","de qué está hecho","struct, slice, int…"]]} />
+
+<Ojo>
+`v.SetString` sobre un número, o `v.Field(9)` si hay dos, es un `panic`. Comprueba `Kind` y `CanSet` antes.
+</Ojo>
+
+## En resumen
+
+- `reflect` mira tipos **en marcha**.
+- Para escribir, pasa un puntero y usa `Elem()`.
+- Antes de usarlo: ¿basta una interfaz, o genéricos?

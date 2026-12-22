@@ -1,0 +1,40 @@
+---
+minutos: 6
+pregunta: "Un enchufe no pregunta qué aparato es, solo si encaja. ¿Y si los tipos funcionaran así?"
+resumen: "Una interfaz es una lista de métodos. Un tipo la cumple solo con tenerlos, sin declararlo en ningún sitio."
+ejercicios:
+  - {"tipo":"predice","id":"recorre","ejemplo":"interfaces/cumplir-sin-declararlo/recorre","bien":"Cada figura usa su propio `Area`: 9 + 10.","mal":"Calcula cada área y suma.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"detective","id":"falta","enunciado":"Toca la línea que no compila.","ejemplo":"interfaces/cumplir-sin-declararlo/falta.falla","bien":"`Piedra` no tiene el método `Sonar`.","mal":"¿Cuál de los dos tipos tiene `Sonar`?","linea":16}
+  - {"tipo":"laboratorio","id":"pagos","enunciado":"Haz que `Efectivo` cumpla `Pago`. Debe devolver «efectivo: 30».","inicio":"interfaces/cumplir-sin-declararlo/pagos_inicio","solucion":"interfaces/cumplir-sin-declararlo/pagos_solucion","bien":"Con tener el método basta.","mal":"Copia la forma del método de `Tarjeta`."}
+---
+## Míralo
+
+La interfaz pide un método: `Sonido() string`. ¿Quién encaja?
+
+<Camino variable="tipo" valores={["Perro","Gato","Mesa"]} ramas={[["Tiene Sonido() string","Encaja: es un `Animal`",[0,1]],["No lo tiene","No compila: `missing method Sonido`",[2]]]} />
+
+## La idea
+
+Una interfaz dice **qué sabe hacer** algo, no qué es. Cualquier tipo con esos métodos la cumple, **sin escribirlo en ningún lado**.
+
+<Ejemplo archivo="interfaces/cumplir-sin-declararlo/animales" />
+
+`presentar` no conoce perros ni gatos. Mañana puedes crear un `Loro` y funcionará **sin tocarla**.
+
+<OtroLenguaje>
+**Java y C#:** allí escribes `implements` o `: IAnimal`. En Go no: hasta un tipo de otra librería puede cumplir una interfaz tuya.
+</OtroLenguaje>
+
+<Ojo>
+Si el método tiene receptor por puntero, solo cumple **el puntero**:
+
+<Ejemplo archivo="interfaces/cumplir-sin-declararlo/con_puntero.falla" />
+
+Con `&Reloj{}` compila.
+</Ojo>
+
+## En resumen
+
+- Una interfaz es una **lista de métodos**.
+- Se cumple **sin declararlo**.
+- Con receptor por puntero, usa `&Tipo{}`.

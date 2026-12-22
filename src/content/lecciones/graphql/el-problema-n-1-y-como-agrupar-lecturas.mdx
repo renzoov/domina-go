@@ -1,0 +1,33 @@
+---
+minutos: 6
+pregunta: "Una consulta inocente de 100 libros con su autor. ¿Cuántas veces vas a la base de datos?"
+resumen: "101, si no haces nada: una por la lista y otra por cada autor. Un cargador espera un instante, junta los números y pregunta una vez."
+ejercicios:
+  - {"tipo":"opciones","id":"cuantas","opciones":["2","51","50"],"enunciado":"50 libros con su autor, y un cargador. ¿Cuántas consultas?","correcta":0,"bien":"La lista y un solo `WHERE id IN (…)`.","mal":"La lista, más…"}
+  - {"tipo":"opciones","id":"vida","opciones":["Lo que dura una petición","Todo el programa","Un día"],"enunciado":"¿Cuánto debe vivir un cargador?","correcta":0,"bien":"Guarda lo leído: si viviera más, enseñaría datos viejos o de otra persona.","mal":"¿Qué pasa si alguien cambia el dato?"}
+  - {"tipo":"opciones","id":"orden","opciones":["Tres resultados, en el orden pedido, y un error para el 9","Los dos, como lleguen","Nada"],"enunciado":"Pides los autores `[7, 3, 9]` y la base devuelve 3 y 7. ¿Qué entrega tu función?","correcta":0,"bien":"Si te saltas uno, cada libro acaba con el autor del vecino.","mal":"¿Cómo sabe el cargador cuál es de quién?"}
+  - {"tipo":"laboratorio","id":"agrupa","enunciado":"Escribe `autores`: recibe números, hace **una** consulta y devuelve los nombres en el mismo orden. Si falta alguno, `¿?`.","inicio":"graphql/el-problema-n-1-y-como-agrupar-lecturas/agrupa_inicio","solucion":"graphql/el-problema-n-1-y-como-agrupar-lecturas/agrupa_solucion","bien":"Cuatro libros, una consulta y cada uno con su autor.","mal":"Ordena y quita repetidos (`slices.Sorted`, `slices.Compact`), consulta una vez y rellena recorriendo `ids`."}
+---
+## Míralo
+
+<Charla entre={["Resolvers","Cargador","Base de datos"]} pasos={[{t:"El libro 1 pide el autor 7. El cargador **no** corre: espera.",m:"0>1 autor 7"},{t:"El libro 2 pide el 3.",m:"0>1 autor 3"},{t:"El libro 3, otra vez el 7. Ya lo tiene apuntado.",m:"0>1 autor 7"},{t:"Pasa un milisegundo y pregunta una sola vez.",m:"1>2 WHERE id IN (7, 3)"},{t:"Reparte a cada uno lo suyo.",m:"1>0 Julio, Jorge, Julio"}]} />
+
+## La idea
+
+Los resolvers no se conocen entre ellos. El cargador es el punto donde se juntan:
+
+<Ejemplo archivo="graphql/el-problema-n-1-y-como-agrupar-lecturas/cargador" />
+
+## Uno nuevo por petición
+
+<Archivo nombre={"cargadores.go"} texto={"type clave struct{}\n\nfunc ConCargadores(db *sql.DB, sig http.Handler) http.Handler {\n\treturn http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {\n\t\tc := dataloadgen.NewLoader(leerAutoresDe(db), dataloadgen.WithWait(time.Millisecond))\n\t\tsig.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), clave{}, c)))\n\t})\n}\n\nfunc (libro) Autor(ctx context.Context, l *grafo.Libro) (*grafo.Autor, error) {\n\treturn ctx.Value(clave{}).(*dataloadgen.Loader[string, *grafo.Autor]).Load(ctx, l.AutorID)\n}"} />
+
+<Ojo>
+Con los datos de una prueba no se nota: con tres libros, 4 consultas van rapidísimas. Cuenta las consultas, no el tiempo.
+</Ojo>
+
+## En resumen
+
+- Lista más detalle: **N + 1** consultas.
+- Un cargador junta los números y pregunta una vez.
+- Uno por petición, y respetando el orden.

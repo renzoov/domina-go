@@ -1,0 +1,46 @@
+---
+minutos: 6
+pregunta: "Escribiste algo útil. ¿Cómo haces que otros lo instalen con `go get`?"
+resumen: "Publicar es subir el código a un repositorio y ponerle una etiqueta de versión, como v1.0.0."
+ejercicios:
+  - {"tipo":"ordena","id":"publicar","enunciado":"Ordena los pasos para publicar una versión.","lineas":["`go mod tidy` y `go test ./...`","`git commit` con los cambios","`git tag v1.0.0`","`git push origin v1.0.0`"],"titulo":"Ordena los hechos","bien":"La etiqueta apunta a un cambio ya guardado.","mal":"La etiqueta va después del `commit`."}
+  - {"tipo":"opciones","id":"ruta","opciones":["`module github.com/ana/fechas`","`module fechas`","`module Fechas v1.0.0`"],"enunciado":"Tu repositorio es `github.com/ana/fechas`. ¿Qué pones en `go.mod`?","correcta":0,"bien":"La ruta dice **dónde encontrarlo**.","mal":"¿Qué escribirán los demás tras `go get`?"}
+  - {"tipo":"opciones","id":"cambia","opciones":["Publicas v1.0.1","Mueves la etiqueta v1.0.0 al arreglo","Borras la etiqueta"],"enunciado":"Publicaste v1.0.0 con un fallo. ¿Qué haces?","correcta":0,"bien":"La huella de v1.0.0 ya está apuntada: no se puede cambiar.","mal":"Recuerda `go.sum`: ¿qué pasa si cambia el contenido?"}
+---
+## Míralo
+
+<Flujo etapas={[["Código","Con pruebas y documentación"],["Etiqueta","`v1.0.0`"],["Repositorio","GitHub u otro"],["go get","Ya es de todos"]]} />
+
+## La idea
+
+No hay que registrarse en ningún sitio. La **ruta del módulo** es la dirección del repositorio, y la **versión**, una etiqueta de git.
+
+<Archivo texto={"$ go mod tidy\n$ go test ./...\n$ git tag v1.0.0\n$ git push origin v1.0.0\n$ go list -m github.com/ana/fechas@v1.0.0"} />
+
+La última orden hace que el *proxy* la conozca. Poco después sale en **pkg.go.dev**, con la documentación sacada de tus comentarios.
+
+## Qué debe llevar
+
+<Tarjetas datos={[["Licencia","LICENSE","Sin ella, nadie puede usarlo legalmente"],["Presentación","README.md","Qué hace y un ejemplo"],["Comentarios","// Sumar …","Encima de cada nombre público"]]} />
+
+## v0: todavía cambia
+
+<Compara lados={[{n:"v0.3.0",c:"Sin promesas",t:"Puedes romper cosas entre versiones."},{n:"v1.0.0",c:"Una promesa",t:"Lo público no se rompe hasta la v2."}]} />
+
+## Retirar una versión
+
+Si publicas algo roto, avisa en `go.mod` de la versión siguiente:
+
+<Archivo nombre={"go.mod"} texto={"module github.com/ana/fechas\n\ngo 1.27\n\nretract v1.0.0 // Calcula mal los años bisiestos"} />
+
+Sigue existiendo, para no romper a nadie, pero Go avisa a quien la use y `@latest` se la salta.
+
+<Ojo>
+Nunca muevas una etiqueta ya publicada. A unos les llegaría un código y a otros otro, y `go.sum` detendría su compilación.
+</Ojo>
+
+## En resumen
+
+- La ruta del módulo es **dónde está** el repositorio.
+- Publicar es una etiqueta `vX.Y.Z`.
+- Una versión publicada **no se cambia**: se publica otra.

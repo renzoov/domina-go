@@ -1,0 +1,41 @@
+---
+minutos: 6
+pregunta: "¿Hace falta un Linux entero para ejecutar un solo archivo?"
+resumen: "Compilas en una imagen grande y copias el ejecutable a una casi vacía: de 1300 MB a menos de 15."
+ejercicios:
+  - {"tipo":"ordena","id":"etapas","enunciado":"Ordena un `Dockerfile` de dos etapas.","lineas":["Partir de la imagen con Go","Descargar las librerías","Copiar el código y compilar","Partir de una imagen mínima","Copiar solo el ejecutable"],"titulo":"Ordena los hechos","bien":"Todo lo anterior se queda fuera.","mal":"Las librerías, antes que el código: así Docker las recuerda."}
+  - {"tipo":"opciones","id":"cgo","opciones":["`CGO_ENABLED=0`","Permisos de administración","Más memoria"],"enunciado":"El programa no arranca en la imagen mínima: «no such file or directory». ¿Qué faltó?","correcta":0,"bien":"Con C, busca librerías del sistema que ahí no están.","mal":"El archivo sí está. ¿Qué busca él?"}
+  - {"tipo":"opciones","id":"scratch","opciones":["No hay certificados","No hay red","Go no sabe HTTPS"],"enunciado":"En `scratch`, vacía del todo, falla `https://`. ¿Por qué?","correcta":0,"bien":"`distroless/static` ya trae certificados, zonas horarias y un usuario normal.","mal":"¿Cómo sabe tu programa en quién confiar?"}
+  - {"tipo":"opciones","id":"usuario","opciones":["Si alguien entra por un fallo, no manda en el contenedor","Para ir más rápido","Para poder escribir en disco"],"enunciado":"¿Para qué sirve `USER nonroot`?","correcta":0,"bien":"Una línea, y mucho menos daño posible.","mal":"¿Con qué permisos corre si no pones nada?"}
+---
+## Míralo
+
+<Arbol titulo="Dos etapas" pasos={[{t:"**El taller**: Go, git y un Linux completo. 1310 MB.",n:"Dockerfile; taller|1310 MB<Dockerfile*; final<Dockerfile~; tu código<taller*; ejecutable|6 MB<taller*"},{t:"**La final** empieza casi vacía: certificados y poco más.",n:"Dockerfile; taller<Dockerfile~; final<Dockerfile*; ejecutable<taller; certificados<final*"},{t:"Se copia **solo** el ejecutable. El taller se tira.",n:"Dockerfile; taller<Dockerfile~; final|menos de 15 MB<Dockerfile*; certificados<final; app<final*"}]} />
+
+## La idea
+
+<Archivo nombre={"Dockerfile"} texto={"FROM golang:1.27 AS taller\nWORKDIR /src\nCOPY go.mod go.sum ./\nRUN go mod download\nCOPY . .\nRUN CGO_ENABLED=0 go build -trimpath -ldflags=\"-s -w -X main.version=v1.4.0\" -o /app .\n\nFROM gcr.io/distroless/static-debian12:nonroot\nCOPY --from=taller /app /app\nENTRYPOINT [\"/app\"]"} />
+
+<Archivo texto={"$ docker build -t hola .\n$ docker run --rm hola\nhola v1.4.0\nzona: <nil>\nhttps: 200 OK"} />
+
+Este programa de prueba enseña su versión, busca una zona horaria y pide una página por HTTPS: las tres cosas funcionan ahí dentro.
+
+`go.mod` se copia **antes**: si solo cambias tu código, Docker no vuelve a descargar nada.
+
+<Tarjetas datos={[["scratch","vacía","Ni certificados ni zonas horarias"],["distroless/static","unos 2 MB","Lo justo. La mejor para empezar"],["alpine","unos 8 MB","Con terminal, para mirar dentro"]]} />
+
+## El tamaño no es lo único
+
+Lo que no está no se puede atacar: ni terminal, ni gestor de paquetes, ni nada que actualizar.
+
+Y Go respeta los límites del contenedor: si le das medio procesador, ajusta `GOMAXPROCS` solo.
+
+<Ojo>
+Crea un `.dockerignore` con `.git` y `.env`. Si no, tus claves pueden acabar dentro del taller y de su caché.
+</Ojo>
+
+## En resumen
+
+- Dos etapas: compilar y **copiar**.
+- `CGO_ENABLED=0` y `distroless/static:nonroot`.
+- `go.mod` primero, el código después.

@@ -1,0 +1,914 @@
+@@@ que-es-y-cuando-conviene-frente-a-rest | 5
+P: Tu pantalla necesita el título del libro y el nombre de quien lo escribió. ¿Por qué hacer dos peticiones y recibir cuarenta campos?
+R: En GraphQL quien pregunta dice qué campos quiere, y recibe justo esos en una sola petición. A cambio, el servidor trabaja más.
+E opciones cuantas
+? ¿Cuántas direcciones tiene un servidor GraphQL?
+* Una, normalmente `/graphql`
+- Una por tabla
+- Una por pantalla
++ Lo que cambia es la consulta que envías.
+! ¿Dónde se dice qué quieres: en la dirección o en el cuerpo?
+E opciones cuando
+? Una API pública sencilla, con cuatro rutas y mucha caché. ¿Qué eliges?
+* REST
+- GraphQL
+- Las dos
++ Más simple, y cualquier caché la entiende.
+! ¿Qué ganarías con GraphQL aquí?
+E opciones clientes
+? Web, móvil y reloj piden cosas distintas de los mismos datos, y cambian cada semana. ¿Qué encaja?
+* GraphQL
+- Una ruta nueva por pantalla
+- Un solo JSON enorme
++ Cada pantalla pide lo suyo sin tocar el servidor.
+! ¿Quién debería decidir los campos?
+E laboratorio elige
+? Es la idea de GraphQL en pequeño: `Elegir` devuelve solo los campos pedidos, y un error si alguno no existe.
+~~~
+func Elegir(datos map[string]any, campos ...string) (map[string]any, error) {
+	return datos, nil
+}
+
+func main() {
+	libro := map[string]any{"titulo": "Rayuela", "precio": 280, "paginas": 600}
+	fmt.Println(Elegir(libro, "titulo", "precio"))
+	fmt.Println(Elegir(libro, "color"))
+}
+~~~
+~~~
+func Elegir(datos map[string]any, campos ...string) (map[string]any, error) {
+	r := map[string]any{}
+	for _, c := range campos {
+		v, ok := datos[c]
+		if !ok {
+			return nil, fmt.Errorf("no existe el campo %q", c)
+		}
+		r[c] = v
+	}
+	return r, nil
+}
+
+func main() {
+	libro := map[string]any{"titulo": "Rayuela", "precio": 280, "paginas": 600}
+	fmt.Println(Elegir(libro, "titulo", "precio"))
+	fmt.Println(Elegir(libro, "color"))
+}
+~~~
++ Justo lo pedido, y lo que no existe se dice.
+! Recorre `campos`; si no está en `datos`, `fmt.Errorf("no existe el campo %q", c)`.
+---
+## Míralo
+
+<Compara lados={[{n:"REST: dos viajes",c:"GET /libros/1\n{ id, titulo, precio, paginas,\n  editorial, autorId, … }\n\nGET /autores/7\n{ id, nombre, pais, … }",t:"Te sobran campos y te falta un viaje."},{n:"GraphQL: uno",c:"{\n  libro(id: 1) {\n    titulo\n    autor { nombre }\n  }\n}",t:"La respuesta tiene **la misma forma** que la pregunta."}]} />
+
+## La idea
+
+~~~ consola
+POST /graphql
+{ libro(id: 1) { titulo autor { nombre } } }
+
+{ "data": { "libro": { "titulo": "Rayuela", "autor": { "nombre": "Julio" } } } }
+~~~
+
+<Tarjetas datos={[["Leer","query","No cambia nada"],["Cambiar","mutation","Crear, editar, borrar"],["Avisar","subscription","Por WebSocket o eventos"]]} />
+
+## Lo que ganas y lo que pagas
+
+<Tarjetas datos={[["Ganas","cada pantalla pide lo suyo","Sin rutas nuevas"],["Ganas","un esquema con tipos","Documenta y comprueba"],["Pagas","la caché HTTP no ayuda","Casi todo es `POST`"],["Pagas","consultas imprevistas","Hay que ponerles límite"]]} />
+
+<Ojo>
+Un error en GraphQL suele llegar con código **200** y una lista `errors` en el cuerpo. No te fíes solo del código.
+</Ojo>
+
+## En resumen
+
+- Quien pregunta elige los **campos**.
+- Una dirección, un esquema con tipos.
+- Conviene con muchas pantallas distintas; si no, REST.
+@@@ del-esquema-al-codigo | 5
+P: ¿Escribes el esquema y luego otra vez lo mismo en Go?
+R: Con gqlgen escribes solo el esquema. Él genera los tipos, el servidor y una interfaz con lo que te falta por escribir.
+E ordena pasos
+? Ordena el trabajo con gqlgen.
+1. Escribir el esquema
+2. Ejecutar `go tool gqlgen generate`
+3. Rellenar los resolvers
+4. Servir en `/graphql`
++ Cambias el esquema, generas otra vez, y el compilador te dice qué falta.
+! El esquema manda.
+E opciones signo
+? ¿Qué significa `[Libro!]!`?
+* Siempre hay lista, y ninguno de dentro es nulo
+- Una lista urgente
+- Dos libros como mínimo
++ Puede estar vacía.
+! El `!` significa «nunca nulo».
+E opciones nulo
+? `precio: Int` sin `!`. ¿Qué tipo tiene en Go?
+* `*int`
+- `int`
+- `string`
++ Un puntero, que puede ser `nil`.
+! ¿Cómo distingue Go «no hay» de 0?
+E opciones editar
+? ¿Se puede editar `generated.go`?
+* No: la próxima vez se borra
+- Sí, es tu código
+- Solo los comentarios
++ Lo tuyo va en los resolvers.
+! ¿Quién escribe ese archivo?
+---
+## Míralo
+
+<Flujo etapas={[["esquema.graphqls","Lo que escribes tú"],["gqlgen","Genera"],["models.go","Tipos de Go"],["generated.go","El servidor"],["Tus resolvers","Lo que falta"]]} />
+
+## El esquema
+
+~~~ archivo esquema.graphqls
+type Query {
+  libro(id: ID!): Libro
+  libros(maxPrecio: Int): [Libro!]!
+}
+
+type Mutation {
+  crearLibro(datos: NuevoLibro!): Libro!
+}
+
+type Libro {
+  id: ID!
+  titulo: String!
+  precio: Int!
+  autor: Autor!
+}
+
+type Autor {
+  id: ID!
+  nombre: String!
+}
+
+input NuevoLibro {
+  titulo: String!
+  precio: Int!
+  autorId: ID!
+}
+~~~
+
+Los `input` son para lo que **entra**, y los `type` para lo que sale.
+
+## Generar
+
+~~~ consola
+$ go get -tool github.com/99designs/gqlgen@latest
+$ go tool gqlgen init
+$ go tool gqlgen generate
+~~~
+
+Y aparece esta interfaz: tu lista de tareas.
+
+~~~ archivo generated.go
+type QueryResolver interface {
+	Libro(ctx context.Context, id string) (*Libro, error)
+	Libros(ctx context.Context, maxPrecio *int) ([]*Libro, error)
+}
+~~~
+
+<OtroLenguaje>
+En otros lenguajes es habitual escribir las clases y sacar de ahí el esquema. gqlgen va al revés: primero el esquema, y todo con tipos, sin `map[string]any`.
+</OtroLenguaje>
+
+<Ojo>
+Guarda en git también lo generado: así el proyecto compila sin pasos previos, y en la revisión se ve qué cambió.
+</Ojo>
+
+<Fuentes de={[["gqlgen","https://gqlgen.com/"]]} />
+
+## En resumen
+
+- El **esquema** es la única verdad.
+- `go tool gqlgen generate` tras cada cambio.
+- `!` es «nunca nulo»; sin él, puntero.
+@@@ escribir-los-resolvers | 6
+P: Alguien pide el libro sin su autor. ¿Buscas el autor igualmente?
+R: Un resolver es la función que consigue un campo. El del autor solo se ejecuta si alguien pide el autor.
+E opciones cuando
+? Consulta: `{ libros { titulo } }`. ¿Se llama al resolver `Autor`?
+* No
+- Sí, una vez
+- Sí, por cada libro
++ Nadie lo ha pedido.
+! ¿Aparece `autor` en la consulta?
+E opciones nil
+? El libro 99 no existe, y el esquema dice `libro(id: ID!): Libro`. ¿Qué devuelves?
+* `nil, nil`: la respuesta será `null`
+- Un `panic`
+- Un libro vacío
++ Sin `!`, que no haya es una respuesta normal.
+! El campo admite nulo. ¿Es un error que no exista?
+E laboratorio resolver
+? Completa `Libros`: si `max` es `nil`, todos; si no, los que cuesten como mucho eso.
+~~~
+type Libro struct {
+	Titulo string
+	Precio int
+}
+
+type consultas struct{ libros []Libro }
+
+func (c consultas) Libros(_ context.Context, max *int) ([]Libro, error) {
+	return nil, nil
+}
+
+func main() {
+	c := consultas{[]Libro{{"Rayuela", 280}, {"Bestiario", 200}}}
+	fmt.Println(c.Libros(context.Background(), nil))
+	fmt.Println(c.Libros(context.Background(), new(250)))
+}
+~~~
+~~~
+type Libro struct {
+	Titulo string
+	Precio int
+}
+
+type consultas struct{ libros []Libro }
+
+func (c consultas) Libros(_ context.Context, max *int) ([]Libro, error) {
+	var r []Libro
+	for _, l := range c.libros {
+		if max == nil || l.Precio <= *max {
+			r = append(r, l)
+		}
+	}
+	return r, nil
+}
+
+func main() {
+	c := consultas{[]Libro{{"Rayuela", 280}, {"Bestiario", 200}}}
+	fmt.Println(c.Libros(context.Background(), nil))
+	fmt.Println(c.Libros(context.Background(), new(250)))
+}
+~~~
++ `new(250)` da un puntero a 250, desde Go 1.26.
+! `if max == nil || l.Precio <= *max`.
+---
+## Míralo
+
+<Arbol titulo="{ libro(id: 1) { titulo autor { nombre } } }" pasos={[{t:"La consulta es un árbol. Se empieza por arriba.",n:"consulta*; libro<consulta; titulo<libro; autor<libro; nombre<autor"},{t:"Resolver `Libro`: busca el libro 1 y sabe que su autor es el 7.",n:"consulta; libro|Rayuela<consulta*; titulo<libro; autor<libro; nombre<autor"},{t:"`titulo` ya está en el struct: no hace falta función.",n:"consulta; libro<consulta; titulo|«Rayuela»<libro*; autor<libro; nombre<autor"},{t:"Resolver `Autor`: ahora sí, porque lo han pedido.",n:"consulta; libro<consulta; titulo<libro; autor|7<libro*; nombre<autor"},{t:"Y su nombre.",n:"consulta; libro<consulta; titulo<libro; autor<libro; nombre|«Julio»<autor*"}]} />
+
+## La idea
+
+El struct guarda el **número** del autor, no el autor:
+
+~~~ archivo libro.go
+type Libro struct {
+	ID      string
+	Titulo  string
+	Precio  int
+	AutorID string
+}
+~~~
+
+Se lo dices a gqlgen, y que `autor` va aparte:
+
+~~~ archivo gqlgen.yml
+models:
+  Libro:
+    model: ejemplos/grafo.Libro
+    fields:
+      autor: { resolver: true }
+~~~
+
+`titulo` y `precio` salen solos del struct. Para `autor` escribes una función:
+
+~~~ go servidor
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+
+	"ejemplos/grafo" // lo que generó gqlgen
+
+	"github.com/99designs/gqlgen/graphql/handler"
+	"github.com/99designs/gqlgen/graphql/handler/transport"
+)
+
+type raiz struct{ libros []*grafo.Libro } // aquí irían tus almacenes
+
+func (r *raiz) Query() grafo.QueryResolver       { return consultas{r} }
+func (r *raiz) Mutation() grafo.MutationResolver { return nil } // en la próxima lección
+func (r *raiz) Libro() grafo.LibroResolver       { return libro{r} }
+
+type consultas struct{ *raiz }
+
+func (c consultas) Libro(_ context.Context, id string) (*grafo.Libro, error) {
+	for _, l := range c.libros {
+		if l.ID == id {
+			return l, nil
+		}
+	}
+	return nil, nil // no existe: null
+}
+
+func (c consultas) Libros(_ context.Context, maxPrecio *int) ([]*grafo.Libro, error) {
+	return c.libros, nil
+}
+
+type libro struct{ *raiz }
+
+func (libro) Autor(_ context.Context, l *grafo.Libro) (*grafo.Autor, error) {
+	fmt.Println("  busco al autor", l.AutorID)
+	return &grafo.Autor{ID: l.AutorID, Nombre: "Julio"}, nil
+}
+
+func main() {
+	r := &raiz{[]*grafo.Libro{{ID: "1", Titulo: "Rayuela", Precio: 280, AutorID: "7"}}}
+	srv := handler.New(grafo.NewExecutableSchema(grafo.Config{Resolvers: r}))
+	srv.AddTransport(transport.POST{})
+
+	for _, q := range []string{`{libro(id:1){titulo}}`, `{libro(id:1){titulo autor{nombre}}}`, `{libro(id:99){titulo}}`} {
+		w := httptest.NewRecorder()
+		p := httptest.NewRequest(http.MethodPost, "/graphql", strings.NewReader(fmt.Sprintf(`{"query":%q}`, q)))
+		p.Header.Set("Content-Type", "application/json")
+		srv.ServeHTTP(w, p)
+		fmt.Println(w.Body)
+	}
+}
+~~~
+
+Mira la salida: el autor solo se busca en la segunda consulta.
+
+<Ojo>
+Los resolvers del mismo nivel pueden ejecutarse **a la vez**. Lo que compartan necesita protección, como en cualquier servidor.
+</Ojo>
+
+## En resumen
+
+- Un resolver consigue **un** campo.
+- Lo que está en el struct sale solo.
+- Lo costoso, en su propio resolver: solo si lo piden.
+@@@ crear-y-editar | 5
+P: Envías un libro con precio cero. ¿Qué contesta GraphQL si no usa códigos HTTP?
+R: Los cambios van en una mutation. Los errores viajan en una lista, con su mensaje, su sitio y un código tuyo.
+E opciones varios
+? Una consulta pide tres cosas y falla una. ¿Qué llega?
+* Las dos que fueron bien en `data` y el fallo en `errors`
+- Nada
+- Un código 500
++ Quien pregunta tiene que mirar los dos sitios.
+! ¿Se tira lo que sí salió bien?
+E opciones interno
+? Tu base de datos contesta «duplicate key value violates…». ¿Qué envías?
+* Un mensaje tuyo, y el detalle al registro
+- Ese texto tal cual
+- Nada
++ El texto interno enseña tus tablas a cualquiera.
+! ¿A quién le sirve ese detalle?
+E opciones codigo
+? ¿Para qué añadir un `code` en `extensions`?
+* Para que el programa decida sin leer el mensaje
+- Es obligatorio
+- Para que sea más largo
++ El mensaje puede cambiar o traducirse; el código, no.
+! ¿Qué compara la aplicación: una frase o una palabra fija?
+E laboratorio traduce
+? Completa `presentar`: los errores del negocio salen con su código; cualquier otro, como `algo ha fallado` e `INTERNO`.
+~~~
+var (
+	ErrPrecio = errors.New("el precio debe ser mayor que cero")
+	ErrExiste = errors.New("ese libro ya existe")
+)
+
+type Fallo struct{ Mensaje, Codigo string }
+
+func presentar(err error) Fallo {
+	return Fallo{err.Error(), ""}
+}
+
+func main() {
+	fmt.Println(presentar(fmt.Errorf("crear: %w", ErrPrecio)))
+	fmt.Println(presentar(ErrExiste))
+	fmt.Println(presentar(errors.New("pq: relation libros does not exist")))
+}
+~~~
+~~~
+var (
+	ErrPrecio = errors.New("el precio debe ser mayor que cero")
+	ErrExiste = errors.New("ese libro ya existe")
+)
+
+type Fallo struct{ Mensaje, Codigo string }
+
+func presentar(err error) Fallo {
+	switch {
+	case errors.Is(err, ErrPrecio):
+		return Fallo{ErrPrecio.Error(), "PRECIO"}
+	case errors.Is(err, ErrExiste):
+		return Fallo{ErrExiste.Error(), "EXISTE"}
+	}
+	return Fallo{"algo ha fallado", "INTERNO"}
+}
+
+func main() {
+	fmt.Println(presentar(fmt.Errorf("crear: %w", ErrPrecio)))
+	fmt.Println(presentar(ErrExiste))
+	fmt.Println(presentar(errors.New("pq: relation libros does not exist")))
+}
+~~~
+= errors\.Is => Reconoce los errores con `errors.Is`.
++ Un solo sitio decide qué se enseña y qué no.
+! Códigos `PRECIO`, `EXISTE` e `INTERNO`, con `errors.Is` en un `switch`.
+---
+## Míralo
+
+<Charla entre={["Aplicación","GraphQL","Tu código"]} pasos={[{t:"Una mutation, con los datos aparte.",m:"0>1 mutation crearLibro(…)"},{t:"GraphQL comprueba los tipos antes de llamarte.",m:"1: ¿precio es Int?"},{t:"Tu función comprueba las **reglas**.",m:"1>2 CrearLibro(datos)"},{t:"No cumple una.",m:"2>1 el precio debe ser mayor que cero!"},{t:"Llega con código 200 y una lista de errores.",m:"1>0 errors: [{ … PRECIO }]"}]} />
+
+## La consulta
+
+~~~ consola
+mutation Crear($datos: NuevoLibro!) {
+  crearLibro(datos: $datos) { id titulo }
+}
+
+variables: { "datos": { "titulo": "Rayuela", "precio": 0, "autorId": "7" } }
+~~~
+
+Los valores van **aparte**, en variables. Como los `?` de SQL: nunca pegados al texto.
+
+## El resolver
+
+~~~ archivo cambios.go
+func (c cambios) CrearLibro(ctx context.Context, d grafo.NuevoLibro) (*grafo.Libro, error) {
+	if d.Precio <= 0 {
+		return nil, &gqlerror.Error{
+			Message:    "el precio debe ser mayor que cero",
+			Extensions: map[string]any{"code": "PRECIO"},
+		}
+	}
+	return c.almacen.Crear(ctx, d)
+}
+~~~
+
+Lo que llega:
+
+~~~ archivo respuesta.json
+{
+  "errors": [{
+    "message": "el precio debe ser mayor que cero",
+    "path": ["crearLibro"],
+    "extensions": { "code": "PRECIO" }
+  }],
+  "data": null
+}
+~~~
+
+## Un solo sitio para los errores
+
+~~~ archivo main.go
+srv.SetErrorPresenter(func(ctx context.Context, err error) *gqlerror.Error {
+	e := graphql.DefaultErrorPresenter(ctx, err)
+	if !errors.Is(err, ErrPrecio) {
+		slog.ErrorContext(ctx, "graphql", "error", err)
+		e.Message = "algo ha fallado"
+	}
+	return e
+})
+~~~
+
+<Ojo>
+Devuelve lo que has creado, no solo «ok»: la pantalla podrá pedir los campos que necesite en la misma petición.
+</Ojo>
+
+## En resumen
+
+- `mutation` para cambiar, con **variables**.
+- Los errores van en `errors`, con un `code` tuyo.
+- El detalle interno, al registro.
+@@@ el-problema-n-1-y-como-agrupar-lecturas | 6
+P: Una consulta inocente de 100 libros con su autor. ¿Cuántas veces vas a la base de datos?
+R: 101, si no haces nada: una por la lista y otra por cada autor. Un cargador espera un instante, junta los números y pregunta una vez.
+E opciones cuantas
+? 50 libros con su autor, y un cargador. ¿Cuántas consultas?
+* 2
+- 51
+- 50
++ La lista y un solo `WHERE id IN (…)`.
+! La lista, más…
+E opciones vida
+? ¿Cuánto debe vivir un cargador?
+* Lo que dura una petición
+- Todo el programa
+- Un día
++ Guarda lo leído: si viviera más, enseñaría datos viejos o de otra persona.
+! ¿Qué pasa si alguien cambia el dato?
+E opciones orden
+? Pides los autores `[7, 3, 9]` y la base devuelve 3 y 7. ¿Qué entrega tu función?
+* Tres resultados, en el orden pedido, y un error para el 9
+- Los dos, como lleguen
+- Nada
++ Si te saltas uno, cada libro acaba con el autor del vecino.
+! ¿Cómo sabe el cargador cuál es de quién?
+E laboratorio agrupa
+? Escribe `autores`: recibe números, hace **una** consulta y devuelve los nombres en el mismo orden. Si falta alguno, `¿?`.
+~~~
+var tabla = map[int]string{3: "Jorge", 7: "Julio"}
+
+func consultar(ids []int) map[int]string { // simula WHERE id IN (…)
+	fmt.Println("consulta:", ids)
+	r := map[int]string{}
+	for _, id := range ids {
+		if n, ok := tabla[id]; ok {
+			r[id] = n
+		}
+	}
+	return r
+}
+
+func autores(ids []int) []string {
+	return nil
+}
+
+func main() {
+	fmt.Println(autores([]int{7, 3, 9, 7}))
+}
+~~~
+~~~
+var tabla = map[int]string{3: "Jorge", 7: "Julio"}
+
+func consultar(ids []int) map[int]string { // simula WHERE id IN (…)
+	fmt.Println("consulta:", ids)
+	r := map[int]string{}
+	for _, id := range ids {
+		if n, ok := tabla[id]; ok {
+			r[id] = n
+		}
+	}
+	return r
+}
+
+func autores(ids []int) []string {
+	unicos := slices.Compact(slices.Sorted(slices.Values(ids)))
+	encontrados := consultar(unicos)
+	r := make([]string, len(ids))
+	for i, id := range ids {
+		r[i] = cmp.Or(encontrados[id], "¿?")
+	}
+	return r
+}
+
+func main() {
+	fmt.Println(autores([]int{7, 3, 9, 7}))
+}
+~~~
++ Cuatro libros, una consulta y cada uno con su autor.
+! Ordena y quita repetidos (`slices.Sorted`, `slices.Compact`), consulta una vez y rellena recorriendo `ids`.
+---
+## Míralo
+
+<Charla entre={["Resolvers","Cargador","Base de datos"]} pasos={[{t:"El libro 1 pide el autor 7. El cargador **no** corre: espera.",m:"0>1 autor 7"},{t:"El libro 2 pide el 3.",m:"0>1 autor 3"},{t:"El libro 3, otra vez el 7. Ya lo tiene apuntado.",m:"0>1 autor 7"},{t:"Pasa un milisegundo y pregunta una sola vez.",m:"1>2 WHERE id IN (7, 3)"},{t:"Reparte a cada uno lo suyo.",m:"1>0 Julio, Jorge, Julio"}]} />
+
+## La idea
+
+Los resolvers no se conocen entre ellos. El cargador es el punto donde se juntan:
+
+~~~ go cargador
+import (
+	"context"
+	"fmt"
+	"slices"
+	"sync"
+	"time"
+
+	"github.com/vikstrous/dataloadgen"
+)
+
+func leerAutores(_ context.Context, ids []int) ([]string, []error) {
+	fmt.Println("consulta:", slices.Sorted(slices.Values(ids)))
+	nombres := map[int]string{3: "Jorge", 7: "Julio"} // WHERE id IN (…)
+	r := make([]string, len(ids))
+	for i, id := range ids {
+		r[i] = nombres[id] // mismo orden que ids
+	}
+	return r, nil
+}
+
+func main() {
+	cargador := dataloadgen.NewLoader(leerAutores, dataloadgen.WithWait(50*time.Millisecond))
+	var wg sync.WaitGroup
+	r := make([]string, 3)
+	for i, id := range []int{7, 3, 7} { // tres resolvers a la vez
+		wg.Go(func() { r[i], _ = cargador.Load(context.Background(), id) })
+	}
+	wg.Wait()
+	fmt.Println(r)
+}
+~~~
+
+## Uno nuevo por petición
+
+~~~ archivo cargadores.go
+type clave struct{}
+
+func ConCargadores(db *sql.DB, sig http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		c := dataloadgen.NewLoader(leerAutoresDe(db), dataloadgen.WithWait(time.Millisecond))
+		sig.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), clave{}, c)))
+	})
+}
+
+func (libro) Autor(ctx context.Context, l *grafo.Libro) (*grafo.Autor, error) {
+	return ctx.Value(clave{}).(*dataloadgen.Loader[string, *grafo.Autor]).Load(ctx, l.AutorID)
+}
+~~~
+
+<Ojo>
+Con los datos de una prueba no se nota: con tres libros, 4 consultas van rapidísimas. Cuenta las consultas, no el tiempo.
+</Ojo>
+
+## En resumen
+
+- Lista más detalle: **N + 1** consultas.
+- Un cargador junta los números y pregunta una vez.
+- Uno por petición, y respetando el orden.
+@@@ sesion-permisos-y-consultas-demasiado-costosas-y-sus-pruebas | 6
+P: Alguien pide los libros de los autores de los libros de los autores… ¿Quién lo para?
+R: La sesión viaja en el ctx, el permiso se mira en el resolver y cada consulta tiene un coste máximo.
+E opciones donde
+? ¿Dónde compruebas si puede ver el sueldo de una persona?
+* En el código que lee ese dato
+- En la pantalla
+- Solo en la entrada de `/graphql`
++ Se puede llegar al mismo dato por muchos caminos.
+! Hay varios caminos hasta un mismo campo. ¿Cuál es el punto común?
+E opciones coste
+? ¿Por qué no basta con limitar las peticiones por minuto?
+* Una sola consulta puede pedir un millón de filas
+- Sí basta
+- Porque son `POST`
++ Hay que limitar el **coste** de cada una.
+! ¿Cuestan todas las consultas lo mismo?
+E opciones publica
+? ¿Qué conviene apagar en producción si la API es solo para tu aplicación?
+* Que cualquiera pueda pedir el esquema entero
+- Las variables
+- Los errores
++ Se llama *introspección*. No sustituye a los permisos.
+! ¿Qué le regalarías a quien busca huecos?
+E laboratorio coste
+? Calcula el coste: cada campo vale 1, y lo que cuelga de una lista se multiplica por `Limite`.
+~~~
+type Campo struct {
+	Limite int // 0: no es una lista
+	Hijos  []Campo
+}
+
+func Coste(c Campo) int {
+	return 1
+}
+
+func main() {
+	nombre := Campo{}
+	autor := Campo{Hijos: []Campo{nombre}}
+	libros := Campo{Limite: 100, Hijos: []Campo{{}, autor}}
+	fmt.Println(Coste(nombre), Coste(autor), Coste(libros))
+}
+~~~
+~~~
+type Campo struct {
+	Limite int // 0: no es una lista
+	Hijos  []Campo
+}
+
+func Coste(c Campo) int {
+	hijos := 0
+	for _, h := range c.Hijos {
+		hijos += Coste(h)
+	}
+	return 1 + hijos*max(c.Limite, 1)
+}
+
+func main() {
+	nombre := Campo{}
+	autor := Campo{Hijos: []Campo{nombre}}
+	libros := Campo{Limite: 100, Hijos: []Campo{{}, autor}}
+	fmt.Println(Coste(nombre), Coste(autor), Coste(libros))
+}
+~~~
++ Con un nivel más de lista serían treinta mil. Por eso se limita.
+! Suma el coste de los hijos, multiplícalo por `max(c.Limite, 1)` y añade 1.
+---
+## Míralo
+
+<Arbol titulo="El coste crece hacia abajo" pasos={[{t:"100 libros. De momento, bien.",n:"libros|×100*; titulo<libros"},{t:"Y el autor de cada uno: 100 más.",n:"libros|×100; titulo<libros; autor|100<libros*"},{t:"Y todos los libros de cada autor…",n:"libros|×100; titulo<libros; autor|100<libros; sus libros|10 000<autor*"},{t:"Y otra vez. Se corta **antes** de ejecutar nada.",n:"libros|×100; titulo<libros; autor|100<libros; sus libros|10 000<autor; y otra vez|1 000 000<sus libros!"}]} />
+
+## Sesión y permiso
+
+~~~ archivo permisos.go
+// Middleware normal: de la cookie al ctx, como en cualquier API
+ctx := context.WithValue(r.Context(), clave{}, usuario)
+
+func (c consultas) Libro(ctx context.Context, id string) (*grafo.Libro, error) {
+	u, ok := usuarioDe(ctx)
+	if !ok {
+		return nil, errSinSesion
+	}
+	return c.almacen.LibroVisiblePara(ctx, u, id) // el permiso, junto al dato
+}
+~~~
+
+## Límite de coste, y su prueba
+
+Un servidor GraphQL es un `http.Handler`: se prueba como los demás.
+
+~~~ go limite
+import (
+	"context"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"ejemplos/grafo"
+
+	"github.com/99designs/gqlgen/graphql/handler"
+	"github.com/99designs/gqlgen/graphql/handler/extension"
+	"github.com/99designs/gqlgen/graphql/handler/transport"
+)
+
+type raiz struct{}
+
+func (raiz) Query() grafo.QueryResolver       { return consultas{} }
+func (raiz) Mutation() grafo.MutationResolver { return nil }
+func (raiz) Libro() grafo.LibroResolver       { return nil }
+
+type consultas struct{}
+
+func (consultas) Libro(context.Context, string) (*grafo.Libro, error) {
+	return &grafo.Libro{ID: "1", Titulo: "Rayuela"}, nil
+}
+func (consultas) Libros(context.Context, *int) ([]*grafo.Libro, error) { return nil, nil }
+
+func pedir(q string) string {
+	srv := handler.New(grafo.NewExecutableSchema(grafo.Config{Resolvers: raiz{}}))
+	srv.AddTransport(transport.POST{})
+	srv.Use(extension.FixedComplexityLimit(5)) // cada campo cuenta 1
+	r := httptest.NewRequest("POST", "/graphql", strings.NewReader(`{"query":"`+q+`"}`))
+	r.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+	srv.ServeHTTP(w, r)
+	return w.Body.String()
+}
+
+func TestLimite(t *testing.T) {
+	if got := pedir(`{libro(id:1){titulo}}`); !strings.Contains(got, "Rayuela") {
+		t.Errorf("una consulta pequeña debía pasar: %s", got)
+	}
+	grande := `{a:libro(id:1){titulo} b:libro(id:1){titulo} c:libro(id:1){titulo}}`
+	if got := pedir(grande); !strings.Contains(got, "COMPLEXITY_LIMIT_EXCEEDED") {
+		t.Errorf("una consulta costosa debía rechazarse: %s", got)
+	}
+}
+~~~
+
+<Tarjetas datos={[["Coste","FixedComplexityLimit","Se rechaza sin ejecutar"],["Listas","siempre con límite","`primeros: 20`, máximo 100"],["Tiempo","un plazo en el ctx","Por si algo se escapa"],["Lista fija","consultas conocidas","Solo las de tu aplicación"]]} />
+
+<Ojo>
+Dale a las listas un coste según lo que piden. Con el valor por defecto, 1 libro y 10 000 libros cuentan igual.
+</Ojo>
+
+## En resumen
+
+- Sesión en el `ctx`; permiso junto al **dato**.
+- Límite de coste, no solo de peticiones.
+- Se prueba con `httptest`, como cualquier API.
+@@@ reto | 14
+P: ¿Puedes escribir tú el corazón de un servidor GraphQL?
+R: Reto de la sección: recorrer una consulta, llamar solo a lo pedido y agrupar las lecturas.
+A que-es-y-cuando-conviene-frente-a-rest
+? ¿Quién decide los campos?
+* Quien pregunta
+- El servidor
+- La base de datos
++ Y recibe la misma forma.
+A del-esquema-al-codigo
+? ¿Qué escribes tú y qué genera gqlgen?
+* Yo el esquema y los resolvers; él, los tipos y el servidor
+- Yo todo
+- Él todo
++ El esquema manda.
+A crear-y-editar
+? ¿Dónde llegan los errores?
+* En `errors`, a menudo con código 200
+- Siempre en un 500
+- No llegan
++ Mira siempre el cuerpo.
+A el-problema-n-1-y-como-agrupar-lecturas
+? ¿Qué hace un cargador?
+* Junta muchas lecturas pequeñas en una
+- Guarda datos para siempre
+- Abre más conexiones
++ Y dura lo que la petición.
+E opciones lista
+? `libros: [Libro!]!` falla al leer **un** libro. ¿Qué pasa con la lista?
+* Se pierde entera: el fallo sube hasta un campo que admita nulo
+- Ese libro sale `null`
+- Nada
++ Piénsalo antes de poner `!` en todas partes.
+! Ni el libro ni la lista pueden ser nulos. ¿Hasta dónde sube?
+E opciones version
+? Quieres quitar el campo `precio` del esquema. ¿Qué haces primero?
+* Marcarlo `@deprecated` y ver quién lo usa
+- Borrarlo
+- Cambiarle el nombre
++ Añadir es gratis; quitar rompe pantallas ajenas.
+! ¿Quién lo está pidiendo ahora mismo?
+E laboratorio motor
+? Completa `resolver`: para cada libro devuelve los campos pedidos. Si piden `autor`, usa `autores` **una sola vez** para todos.
+~~~
+type Libro struct {
+	Titulo string
+	Precio int
+	Autor  int
+}
+
+func autores(ids []int) map[int]string {
+	fmt.Println("leo autores", ids)
+	todos := map[int]string{3: "Jorge", 7: "Julio"}
+	r := map[int]string{}
+	for _, id := range ids {
+		r[id] = todos[id]
+	}
+	return r
+}
+
+func resolver(libros []Libro, campos []string) ([]string, error) {
+	return nil, nil
+}
+
+func main() {
+	libros := []Libro{{"Rayuela", 280, 7}, {"Ficciones", 220, 3}, {"Bestiario", 200, 7}}
+	fmt.Println(resolver(libros, []string{"titulo"}))
+	fmt.Println(resolver(libros, []string{"titulo", "autor"}))
+	fmt.Println(resolver(libros, []string{"color"}))
+}
+~~~
+~~~
+type Libro struct {
+	Titulo string
+	Precio int
+	Autor  int
+}
+
+func autores(ids []int) map[int]string {
+	fmt.Println("leo autores", ids)
+	todos := map[int]string{3: "Jorge", 7: "Julio"}
+	r := map[int]string{}
+	for _, id := range ids {
+		r[id] = todos[id]
+	}
+	return r
+}
+
+func resolver(libros []Libro, campos []string) ([]string, error) {
+	var nombres map[int]string
+	if slices.Contains(campos, "autor") {
+		var ids []int
+		for _, l := range libros {
+			ids = append(ids, l.Autor)
+		}
+		slices.Sort(ids)
+		nombres = autores(slices.Compact(ids))
+	}
+	var r []string
+	for _, l := range libros {
+		var partes []string
+		for _, c := range campos {
+			switch c {
+			case "titulo":
+				partes = append(partes, l.Titulo)
+			case "precio":
+				partes = append(partes, strconv.Itoa(l.Precio))
+			case "autor":
+				partes = append(partes, nombres[l.Autor])
+			default:
+				return nil, fmt.Errorf("no existe el campo %q", c)
+			}
+		}
+		r = append(r, strings.Join(partes, " de "))
+	}
+	return r, nil
+}
+
+func main() {
+	libros := []Libro{{"Rayuela", 280, 7}, {"Ficciones", 220, 3}, {"Bestiario", 200, 7}}
+	fmt.Println(resolver(libros, []string{"titulo"}))
+	fmt.Println(resolver(libros, []string{"titulo", "autor"}))
+	fmt.Println(resolver(libros, []string{"color"}))
+}
+~~~
++ Solo lo pedido, y una lectura para todos. Eso es GraphQL por dentro.
+! Une los campos con `" de "`. Los autores, sin repetir y ordenados, se piden una vez y solo si hacen falta. Error: `no existe el campo %q`.
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["Campos","¿Piden el autor?"],["Agrupar","Sin repetidos"],["Leer","Una vez"],["Responder","Solo lo pedido"]]} />

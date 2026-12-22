@@ -1,0 +1,41 @@
+---
+minutos: 5
+pregunta: "Quieres saber quién vino, sin repetir nombres. Go no trae conjuntos. ¿Qué haces?"
+resumen: "Un conjunto en Go es un mapa que solo usa sus claves: map[T]bool o map[T]struct{}."
+ejercicios:
+  - {"tipo":"predice","id":"distintos","ejemplo":"mapas/conjuntos-con-mapas/distintos","bien":"Dos distintas, y una clave ausente da `false`.","mal":"Las claves no se repiten.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"vacio","opciones":["El valor no ocupa memoria","Se recorre en orden","Es más corto de escribir"],"enunciado":"¿Qué ventaja tiene `map[string]struct{}`?","correcta":0,"bien":"`struct{}` mide 0 bytes. Con pocos datos, `bool` es más cómodo.","mal":"Piensa en cuánto ocupa el valor."}
+  - {"tipo":"laboratorio","id":"unicos","enunciado":"Devuelve la lista sin repetidos, respetando el orden de llegada.","inicio":"mapas/conjuntos-con-mapas/unicos_inicio","solucion":"mapas/conjuntos-con-mapas/unicos_solucion","exige":[{"patron":"map\\[","mensaje":"Usa un mapa para recordar los que ya viste."}],"bien":"El mapa recuerda y la lista conserva el orden.","mal":"Si `vistos[x]` es falso, márcalo y añádelo a la salida."}
+---
+## Míralo
+
+<Traza archivo="mapas/conjuntos-con-mapas/invitados" pasos={[
+  [7, "Nadie ha llegado.", {"vistos":"map[]"}],
+  [8, "Llega ana.", {"nombre":"\"ana\"","vistos":"map[]"}],
+  [13, "No estaba: se apunta.", {"nombre":"\"ana\"","vistos":"map[ana:true]"}],
+  [8, "Llega beto.", {"nombre":"\"beto\"","vistos":"map[ana:true]"}],
+  [13, "Se apunta.", {"nombre":"\"beto\"","vistos":"map[ana:true beto:true]"}],
+  [8, "Vuelve a llegar ana.", {"nombre":"\"ana\"","vistos":"map[ana:true beto:true]"}],
+  [10, "Esta vez `vistos[\"ana\"]` es verdadero.", undefined, "ana ya estaba"],
+  [15, "Tres llegadas, dos personas.", {"vistos":"map[ana:true beto:true]"}, "2 personas"],
+]} />
+
+## La idea
+
+Un **conjunto** guarda elementos sin repetir. Con un mapa, los elementos son las claves:
+
+<Compara lados={[{n:"Cómodo",c:"s := map[string]bool{}\ns[\"ana\"] = true\nif s[\"ana\"] { }",t:"Una clave ausente ya da `false`."},{n:"Sin gastar memoria",c:"s := map[string]struct{}{}\ns[\"ana\"] = struct{}{}\nif _, ok := s[\"ana\"]; ok { }",t:"El valor ocupa 0 bytes."}]} />
+
+## Comunes y diferentes
+
+<Ejemplo archivo="mapas/conjuntos-con-mapas/comunes" />
+
+<Ojo>
+Para una lista corta, `slices.Contains` es más simple. El mapa gana cuando hay muchos elementos o preguntas muchas veces.
+</Ojo>
+
+## En resumen
+
+- Un conjunto es un mapa del que solo importan **las claves**.
+- `map[T]bool` es lo más cómodo.
+- Sirve para quitar repetidos y buscar rápido.

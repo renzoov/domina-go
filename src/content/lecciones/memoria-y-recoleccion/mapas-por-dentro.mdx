@@ -1,0 +1,39 @@
+---
+minutos: 7
+pregunta: "¿Cómo encuentra un mapa una clave entre un millón, casi al instante?"
+resumen: "Calcula un número de la clave, va a un grupo de 8 huecos y compara 8 marcas a la vez. Desde Go 1.24 usa tablas suizas."
+ejercicios:
+  - {"tipo":"ordena","id":"buscar","enunciado":"Ordena cómo se busca `m[\"ana\"]`.","lineas":["Calcular el *hash* de `\"ana\"`","Con una parte, ir a un grupo de 8 huecos","Comparar sus 8 marcas de golpe con la otra parte","Comparar la clave entera solo donde coincide"],"titulo":"Ordena los hechos","bien":"Casi siempre se compara una sola clave.","mal":"La clave entera se compara al final, y muy pocas veces."}
+  - {"tipo":"opciones","id":"marca","opciones":["Para descartar casi todos sin mirar las claves","Para ordenar el mapa","Por seguridad"],"enunciado":"¿Para qué guarda 7 bits del hash en cada hueco?","correcta":0,"bien":"Solo 1 de cada 128 claves distintas coincide por casualidad.","mal":"¿Qué cuesta más: comparar 7 bits o un texto entero?"}
+  - {"tipo":"opciones","id":"orden","opciones":["Go empieza en un sitio al azar, a propósito","Por un fallo","Porque los ordena por hash"],"enunciado":"¿Por qué cambia el orden de un `range` sobre un mapa?","correcta":0,"bien":"Así nadie escribe código que dependa de ese orden.","mal":"¿Es casualidad o una decisión?"}
+  - {"tipo":"laboratorio","id":"partes","enunciado":"Parte un hash como lo hace Go: `H2` son los 7 bits más bajos y `H1`, el resto. El grupo es `H1` entre el número de grupos (el resto de la división).","inicio":"memoria-y-recoleccion/mapas-por-dentro/partes_inicio","solucion":"memoria-y-recoleccion/mapas-por-dentro/partes_solucion","bien":"57 bits para saber dónde, y 7 para descartar rápido.","mal":"`hash >> 7` quita los 7 bajos; `hash & 0x7f` se queda con ellos."}
+---
+## Míralo
+
+<Memoria titulo={"Buscar m[\"ana\"]"} pasos={[{t:"El hash de `ana` se parte en dos: **grupo 1** y **marca 42**.",f:[{n:"hash",c:["grupo 1","marca 42"],on:[0,1]},{n:"grupo 0",c:["07","","99","","","","",""]},{n:"grupo 1",c:["13","42","","88","","","",""]}]},{t:"Va directo al grupo 1. Ni mira los demás.",f:[{n:"hash",c:["grupo 1","marca 42"],on:[0]},{n:"grupo 0",c:["07","","99","","","","",""]},{n:"grupo 1",c:["13","42","","88","","","",""],on:[0,1,2,3,4,5,6,7]}]},{t:"Compara las **8 marcas a la vez**. Coincide una.",f:[{n:"hash",c:["grupo 1","marca 42"],on:[1]},{n:"grupo 1",c:["13","42","","88","","","",""],on:[1]}]},{t:"Solo ahí compara la clave entera. Encontrada.",f:[{n:"grupo 1",c:["13","42","","88","","","",""],on:[1]},{n:"clave y valor",c:["ana","612 555"],on:[0,1]}]},{t:"Si hay un hueco vacío y nada coincide, la clave **no está**: no busca más.",f:[{n:"grupo 1",c:["13","42","","88","","","",""],on:[2]}]}]} />
+
+## La idea
+
+Es un guardarropa: el número te lleva al perchero, y el color de la ficha te dice cuál mirar.
+
+<Ejemplo archivo="memoria-y-recoleccion/mapas-por-dentro/hash" />
+
+La semilla es nueva cada vez que arranca el programa. Así nadie puede enviarte a propósito miles de claves que caigan juntas.
+
+## Crecer sin parones
+
+Un mapa grande no es una sola tabla: son **varias**, y cada una crece por su cuenta. Meter una clave nunca obliga a mover el mapa entero.
+
+<Tarjetas datos={[["Hasta 8 claves","un solo grupo","Ni siquiera calcula adónde ir"],["Más","una tabla","De grupos de 8"],["Muchas","varias tablas","Cada una crece sola"]]} />
+
+<Ojo>
+Borrar claves deja huecos para reutilizar, pero el mapa **no encoge**. Si tuvo un millón y ahora tiene diez, crea uno nuevo y copia.
+</Ojo>
+
+<Fuentes de={[["Mapas más rápidos con tablas suizas","https://go.dev/blog/swisstable"]]} />
+
+## En resumen
+
+- El hash dice el **grupo** y una marca de 7 bits.
+- Compara 8 marcas a la vez y casi nunca más de una clave.
+- El mapa crece por partes y no encoge.

@@ -1,0 +1,36 @@
+---
+minutos: 5
+pregunta: "Usas PostgreSQL y solo PostgreSQL. ¿Para qué pasar por una capa que sirve para todas?"
+resumen: "pgx habla con PostgreSQL directamente: listas, JSON, copias masivas y filas a structs en una línea."
+ejercicios:
+  - {"tipo":"opciones","id":"cuando","opciones":["Cuando usas PostgreSQL y quieres lo que solo él tiene","Cuando usas SQLite","Siempre"],"enunciado":"¿Cuándo conviene pgx directo en lugar de `database/sql`?","correcta":0,"bien":"Con `database/sql`, pgx también sirve de controlador.","mal":"¿Para qué base de datos está hecho?"}
+  - {"tipo":"opciones","id":"param","opciones":["`$1`, `$2`…","`?`","`%s`"],"enunciado":"¿Cómo se escriben los parámetros en PostgreSQL?","correcta":0,"bien":"Puedes repetir `$1` y usar el mismo dato dos veces.","mal":"Van numerados."}
+  - {"tipo":"opciones","id":"copy","opciones":["`CopyFrom`","Un `INSERT` por fila","Un `INSERT` gigante"],"enunciado":"Tienes que insertar 100 000 filas. ¿Qué usas?","correcta":0,"bien":"Usa el protocolo `COPY` de PostgreSQL: es muchísimo más rápido.","mal":"¿Cuántos viajes de ida y vuelta quieres hacer?"}
+---
+## Míralo
+
+<Compara lados={[{n:"database/sql",c:"for rows.Next() {\n\tvar p Producto\n\terr := rows.Scan(\n\t\t&p.ID, &p.Nombre, &p.Precio)\n\t…\n}\nreturn lista, rows.Err()",t:"Para cualquier base."},{n:"pgx",c:"pgx.CollectRows(rows,\n\tpgx.RowToStructByName[Producto])",t:"Recorre, copia, cierra y revisa el error."}]} />
+
+## La idea
+
+<Ejemplo archivo="orm-y-alternativas/pgx/productos.compila" />
+
+Con la tabla creada y PostgreSQL en marcha:
+
+<Archivo texto={"$ docker run -d -e POSTGRES_PASSWORD=x -p 5432:5432 postgres:17\n$ export DATABASE_URL=\"postgres://postgres:x@localhost:5432/postgres\"\n$ go run .\n1 [{1 té 250 [bebida hoja]}] <nil>"} />
+
+El error de `Query` se puede ignorar **aquí**: `CollectRows` lo devuelve.
+
+<Tarjetas datos={[["Filas a structs","RowToStructByName","Por nombre, no por posición"],["Muchas filas","CopyFrom","Miles de golpe"],["Varias consultas","Batch","En un solo viaje"],["Avisos","LISTEN / NOTIFY","La base te avisa a ti"]]} />
+
+<Ojo>
+`pgx.Conn` es **una** conexión y no se comparte. En un servidor usa siempre `pgxpool`.
+</Ojo>
+
+<Fuentes de={[["pgx","https://github.com/jackc/pgx"]]} />
+
+## En resumen
+
+- Para PostgreSQL y solo para él.
+- `CollectRows` ahorra el bucle entero.
+- `pgxpool` en servidores.

@@ -1,0 +1,38 @@
+---
+minutos: 6
+pregunta: "Un servidor tiene diez ajustes y casi nadie los cambia. ¿Cómo evitas una función con diez parámetros?"
+resumen: "Cada opción es una función que modifica la configuración. Quien llama pasa solo las que necesita."
+ejercicios:
+  - {"tipo":"predice","id":"orden","ejemplo":"structs-y-metodos/opciones-funcionales/orden","bien":"Sin opciones vale el valor inicial; con dos, gana la última.","mal":"Las opciones se aplican en orden.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"cuando","opciones":["Cuando hay muchos ajustes opcionales y vendrán más","En cualquier función con dos parámetros","Cuando todos los datos son obligatorios"],"enunciado":"¿Cuándo compensa este patrón?","correcta":0,"bien":"Para pocos ajustes, un *struct* de configuración es más simple.","mal":"Lo obligatorio va como parámetro normal."}
+  - {"tipo":"laboratorio","id":"tiempo","enunciado":"Escribe la opción `ConEspera`, que cambia el campo `espera`.","inicio":"structs-y-metodos/opciones-funcionales/tiempo_inicio","solucion":"structs-y-metodos/opciones-funcionales/tiempo_solucion","bien":"Una opción nueva no rompe a quien ya usaba la función.","mal":"Es igual que `ConPuerto`, pero cambia `s.espera`."}
+---
+## Míralo
+
+<Memoria titulo="NuevoServidor(ConPuerto(9000), SinRegistro())" pasos={[{t:"Se crea con los valores de siempre.",f:[{n:"campos",c:["puerto","registro"]},{n:"valores",c:[8080,"true"]}]},{t:"Primera opción: cambia el puerto.",f:[{n:"campos",c:["puerto","registro"]},{n:"valores",c:[9000,"true"],on:[0]}]},{t:"Segunda: apaga el registro. Lo demás queda igual.",f:[{n:"campos",c:["puerto","registro"]},{n:"valores",c:[9000,"false"],on:[1]}]}]} />
+
+## La idea
+
+Junta tres cosas que ya conoces: **funciones como valores**, **cierres** y **`...`**.
+
+<Ejemplo archivo="structs-y-metodos/opciones-funcionales/servidor" />
+
+Cada llamada se lee como una frase, y quien no quiere cambiar nada no escribe nada.
+
+## La alternativa sencilla
+
+<Ejemplo archivo="structs-y-metodos/opciones-funcionales/con_struct" />
+
+<Tarjetas datos={[["Pocos ajustes","struct Config","Simple y a la vista"],["Muchos, en una librería","opciones","Crece sin romper nada"],["Obligatorio","parámetro","Que no se pueda olvidar"]]} />
+
+<Ojo>
+Con un *struct* no se distingue «puerto 0» de «no lo dijo». Con opciones, sí.
+</Ojo>
+
+Verás este patrón en muchas librerías, por ejemplo en gRPC.
+
+## En resumen
+
+- Una opción es **una función que cambia la configuración**.
+- La función principal pone los valores iniciales y las aplica en orden.
+- Para pocos ajustes, basta un *struct*.

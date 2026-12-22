@@ -1,0 +1,47 @@
+---
+minutos: 6
+pregunta: "Dos personas en una puerta estrecha: «pasa tú», «no, tú». ¿Quién pasa?"
+resumen: "Hay bloqueo mutuo cuando varias goroutines se esperan entre sí. Go solo avisa si se bloquean todas."
+ejercicios:
+  - {"tipo":"espera","id":"cruz","enunciado":"El programa se detuvo. ¿Cómo quedó cada goroutine?","ejemplo":"goroutines-y-canales/bloqueos-mutuos/cruz.falla","quienes":[{"n":"main","e":"espera"},{"n":"ana","e":"espera"}],"bien":"Las dos quieren recibir primero. Ninguna llega a enviar.","mal":"Mira la **primera** línea que ejecuta cada una."}
+  - {"tipo":"opciones","id":"avisa","opciones":["Nada: el programa sigue y esas dos quedan perdidas","`all goroutines are asleep`","Reinicia las dos"],"enunciado":"Un servidor tiene dos goroutines bloqueadas entre sí y otras cien trabajando. ¿Qué dice Go?","correcta":0,"bien":"El aviso solo sale si se bloquean **todas**.","mal":"Lee el mensaje: «*all* goroutines»."}
+  - {"tipo":"detective","id":"wg","enunciado":"Toca la línea que deja el programa bloqueado.","ejemplo":"goroutines-y-canales/bloqueos-mutuos/wg.falla","bien":"Espera a que termine, pero ella espera a que alguien reciba.","mal":"¿Puede terminar la goroutine antes de que alguien reciba?","linea":12}
+  - {"tipo":"laboratorio","id":"arregla","enunciado":"Este programa se bloquea. Arréglalo sin cambiar `trabajar`: imprime la suma.","inicio":"goroutines-y-canales/bloqueos-mutuos/arregla_inicio","solucion":"goroutines-y-canales/bloqueos-mutuos/arregla_solucion","exige":[{"patron":"wg\\.Wait\\(\\)","mensaje":"Sigue haciendo falta `wg.Wait()` antes de cerrar."}],"bien":"Alguien espera y cierra; `main`, mientras tanto, recibe.","mal":"Lleva `wg.Wait()` y `close(salida)` a su propia goroutine."}
+---
+## Míralo
+
+<Carriles archivo="goroutines-y-canales/bloqueos-mutuos/cruce.falla" nombres={["main","ana"]} pasos={[
+  [[10,4],"`main` lanza a `ana`.",["corre","corre"]],
+  [[11,4],"`ana` no da el queso **hasta tener el pan**.",["corre","espera"]],
+  [[11,4],"`main` no da el pan **hasta tener el queso**. Nadie puede avanzar.",["espera","espera"]],
+]} />
+
+## La idea
+
+Un **bloqueo mutuo** es un círculo de esperas: cada una necesita lo que tiene la otra. Go lo detecta si no queda **ninguna** capaz de avanzar:
+
+<Ejemplo archivo="goroutines-y-canales/bloqueos-mutuos/mensaje.falla" />
+
+El mensaje dice qué hacía cada una:
+
+<Tarjetas datos={[["Enviaba","chan send","Nadie recibía"],["Recibía","chan receive","Nadie enviaba"],["Esperaba a un grupo","sync.WaitGroup.Wait","Falta que alguien termine"]]} />
+
+## Cómo se rompe el círculo
+
+<Compara lados={[{n:"Se bloquea",c:"<-queso\npan <- \"pan\"",t:"Las dos empiezan recibiendo."},{n:"Avanza",c:"pan <- \"pan\"\n<-queso",t:"Una da primero."}]} />
+
+<Ejemplo archivo="goroutines-y-canales/bloqueos-mutuos/suelto" />
+
+## Tres reglas
+
+<Flujo etapas={[["Quién envía","Que siempre haya alguien al otro lado"],["Quién cierra","Uno solo, y es quien envía"],["Quién espera","Nunca quien tiene que recibir"]]} />
+
+<Ojo>
+En un servidor casi nunca verás este mensaje: siempre hay otra goroutine despierta. Las bloqueadas se acumulan **en silencio**. En la sección 20 aprenderás a cazarlas.
+</Ojo>
+
+## En resumen
+
+- Un bloqueo mutuo es un **círculo de esperas**.
+- Go avisa solo si se duermen **todas**.
+- Decide quién da primero, quién cierra y quién espera.

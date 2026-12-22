@@ -1,0 +1,38 @@
+---
+minutos: 4
+pregunta: "Necesitas un puntero al número 5, sin crear antes una variable. ¿Se puede?"
+resumen: "new crea una variable sin nombre y devuelve su puntero. Desde Go 1.26 acepta un valor inicial: new(5)."
+ejercicios:
+  - {"tipo":"predice","id":"nuevo","ejemplo":"punteros/new-con-valor-inicial/nuevo","bien":"Apunta a una variable sin nombre que nació con 5.","mal":"`*p++` suma uno a lo que hay en esa dirección.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"predice","id":"cero","ejemplo":"punteros/new-con-valor-inicial/cero","bien":"Con un tipo, el valor cero; con un valor, ese valor.","mal":"`new(int)` recibe un tipo: ¿cuál es su valor cero?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"laboratorio","id":"opcional","enunciado":"Crea una `Ficha` para Beto con edad 27 usando `new`, sin declarar otra variable.","inicio":"punteros/new-con-valor-inicial/opcional_inicio","solucion":"punteros/new-con-valor-inicial/opcional_solucion","exige":[{"patron":"new\\(27\\)","mensaje":"Usa `new(27)`."}],"bien":"Un dato opcional en una sola línea.","mal":"Añade `Edad: new(27)` dentro de las llaves."}
+---
+## Míralo
+
+<Compara lados={[{n:"Hasta Go 1.25",c:"edad := 27\nf := Ficha{Edad: &edad}",t:"Había que inventar una variable."},{n:"Desde Go 1.26",c:"f := Ficha{Edad: new(27)}",t:"`new` acepta un valor."}]} />
+
+<Memoria titulo="p := new(27)" pasos={[{t:"`new(27)` crea una caja **sin nombre** con un 27.",f:[{n:"sin nombre",c:[27],on:[0]}]},{t:"Y devuelve su dirección. Solo se llega a ella por `p`.",f:[{n:"p",c:["→"]},{n:"sin nombre",c:[27]}],l:[["0.0","1.0"]]}]} />
+
+## La idea
+
+<Tarjetas datos={[["Con un tipo","new(int)","Puntero a un 0"],["Con un valor","new(27)","Puntero a un 27"],["Con un cálculo","new(a + b)","Puntero al resultado"],["Un struct","&Ficha{}","Lo habitual para structs"]]} />
+
+<Ejemplo archivo="punteros/new-con-valor-inicial/formas" />
+
+## Dónde se agradece
+
+En datos opcionales. Un `int` no distingue «cero» de «no lo sé»; un `*int` sí:
+
+<Ejemplo archivo="punteros/new-con-valor-inicial/opcional" />
+
+<Ojo>
+Con `go 1.25` o menos en `go.mod`, `new(27)` no compila.
+</Ojo>
+
+<Fuentes de={[["Notas de Go 1.26","https://go.dev/doc/go1.26"]]} />
+
+## En resumen
+
+- `new(int)` da un puntero a **un cero**.
+- Desde Go 1.26, `new(27)` da un puntero a **ese valor**.
+- Va muy bien con campos opcionales.

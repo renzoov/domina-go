@@ -1,0 +1,36 @@
+---
+minutos: 5
+pregunta: "Tu programa compila, pero imprime `%!d(string=diez)`. ¿Quién te podía avisar?"
+resumen: "go vet busca errores que compilan pero casi seguro están mal: formatos, copias de candados, código inalcanzable."
+ejercicios:
+  - {"tipo":"predice","id":"formato","ejemplo":"las-herramientas-de-go/go-vet/formato","bien":"Compila, pero `%d` pide un número. `go vet` lo habría visto.","mal":"`Printf` no falla: escribe `%!` con la letra, el tipo y el valor.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"detective","id":"copia","enunciado":"`go vet` se queja de una línea. Tócala.","ejemplo":"las-herramientas-de-go/go-vet/copia","bien":"Recibe la caja **por valor**: copia el candado, y la copia ya no protege nada.","mal":"¿Dónde se copia un `sync.Mutex`?","linea":13}
+  - {"tipo":"opciones","id":"cuando","opciones":["Con `go test`","Con `go run`","Nunca"],"enunciado":"¿Cuándo se ejecuta parte de `go vet` sin que lo pidas?","correcta":0,"bien":"Antes de las pruebas pasa las revisiones más seguras.","mal":"Una orden que también busca fallos."}
+---
+## Míralo
+
+El **taller**: el mismo código pasa por varias mesas.
+
+<Flujo etapas={[["Compilador","¿Es Go válido?"],["go vet","¿Tiene sentido?"],["Pruebas","¿Hace lo que debe?"]]} />
+
+## La idea
+
+El compilador revisa que el código **se pueda** ejecutar. `go vet` busca lo que se puede ejecutar pero **casi seguro está mal**.
+
+<Archivo nombre={"main.go"} texto={"func ver(c Caja) { fmt.Println(c.total) } // Caja lleva un sync.Mutex\n\nfunc main() {\n\tfmt.Printf(\"%d pesos\\n\", \"diez\")\n\tver(Caja{})\n\treturn\n\tfmt.Println(\"nunca\")\n}"} />
+
+<Archivo texto={"$ go vet ./...\nmain.go:13:12: ver passes lock by value: ejemplo.com/vet.Caja contains sync.Mutex\nmain.go:16:14: fmt.Printf format %d has arg \"diez\" of wrong type string\nmain.go:19:2: unreachable code"} />
+
+Cada aviso dice archivo, línea, columna y motivo. `./...` significa «esta carpeta y todas las de dentro».
+
+<Tarjetas datos={[["Formatos","%d con texto","`Printf` mal usado"],["Candados","copias","Un `Mutex` pasado por valor"],["Etiquetas","`json:nombre`","Etiquetas de struct mal escritas"]]} />
+
+<Ojo>
+`go vet` prefiere callar antes que molestar: si no dice nada, **no** significa que el código esté bien. Para eso están las pruebas.
+</Ojo>
+
+## En resumen
+
+- `go vet ./...` antes de cada `commit`.
+- Encuentra lo que compila pero **no tiene sentido**.
+- `go test` ya ejecuta una parte.

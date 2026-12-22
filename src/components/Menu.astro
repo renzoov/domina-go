@@ -1,0 +1,67 @@
+---
+import { lineas } from '../data/temario';
+import { enLinea } from '../lib/resaltar';
+interface Props { linea: number; actual?: string }
+const { linea, actual } = Astro.props;
+const camino = [['/novedades', 'Novedades de Go'], ['/glosario', 'Glosario'], ['/progreso', 'Mi progreso']], aqui = Astro.url.pathname.replace(/\.html$/, '');
+---
+<aside class="lat" aria-label="Barra lateral">
+  <a class="marca" href="/" aria-label="domina.go: ir al inicio"><img src="/logo.svg" alt="" width="44" height="44" /><span>domina<b>.go</b><small>Energía en paralelo</small></span></a>
+  <button class="abrir" aria-expanded="false">Temario y buscador</button>
+  <div class="in">
+    <label class="busca"><input type="search" placeholder="Buscar un tema" aria-label="Buscar un tema" autocomplete="off" /><kbd aria-hidden="true">/</kbd></label>
+    <div data-res hidden aria-live="polite" class="res"></div>
+    <div data-todo>
+      {lineas.map((l, k) => (
+        <nav data-menu hidden={k !== linea} aria-label={`Temario: ${l.titulo}`}>
+          <p class="lt">Ruta {k + 1}: {l.titulo}</p>
+          <p class="ln"><span data-leidas>0</span> de {l.secciones.reduce((a, s) => a + s.lecciones.filter((x) => !x.reto).length, 0)} lecciones leídas</p>
+          <div class="av"><i></i></div>
+          <ol class="secs">
+            {l.secciones.map((s) => {
+              const hay = s.lecciones.some((x) => x.publicada);
+              return (
+                <li><details open={s.lecciones.some((x) => x.id === actual)}>
+                  <summary class:list={{ pronto: !hay }}><i class="nodo"></i><span class="nu">{s.n}</span><span class="ti" set:html={enLinea(s.titulo)} /><span class="co" data-abierta={hay || undefined}>{hay ? `0/${s.lecciones.filter((x) => !x.reto).length}` : 'pronto'}</span></summary>
+                  <ol class="les">{s.lecciones.map((x) => <li>{x.publicada ? <a href={x.url} data-id={x.id} data-reto={x.reto || undefined} aria-current={x.id === actual ? 'page' : undefined} set:html={enLinea(x.titulo)} /> : <span data-id={x.id} set:html={enLinea(x.titulo)} />}</li>)}</ol>
+                </details></li>
+              );
+            })}
+          </ol>
+        </nav>
+      ))}
+      <div class="cam"><p>Para el camino</p>{camino.map(([u, t]) => <a href={u} aria-current={u === aqui ? 'page' : undefined}>{t}</a>)}</div>
+    </div>
+  </div>
+</aside>
+<script is:inline>
+  // Antes de pintar: el menú sigue donde estaba al cambiar de lección. Si la actual no se ve, la centra.
+  (() => {
+    const m = document.querySelector('.lat'), a = m.querySelector('[aria-current]'), k = 'domina-go:menu'; if (innerWidth <= 860) return;
+    try { m.scrollTop = +sessionStorage.getItem(k) || 0; } catch { /* sin almacenamiento: empieza arriba */ }
+    if (a) { const r = a.getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight - 40) m.scrollTop += r.top - innerHeight / 2; }
+    addEventListener('pagehide', () => { try { sessionStorage.setItem(k, m.scrollTop); } catch { /* nada */ } });
+  })();
+</script>
+<script>
+  import '../scripts/menu';
+  import { barraRutas } from '../scripts/rutas.js';
+  barraRutas();
+</script>
+<style is:global>
+  .busca{padding:0 13px 0 0}.busca:focus-within{border-color:var(--a1)}.busca input{flex:1;min-width:0;padding:10px 0 10px 13px;border:0;background:none;color:#fff;font:inherit;outline:0}.busca input::placeholder{color:var(--texto2);opacity:1}.busca input::-webkit-search-cancel-button{filter:invert(1)}
+  .les span{display:block;padding:5px 10px;font-size:.91rem;line-height:1.36;color:#aab3cc}.les code,.secs .ti code,.res code{color:inherit;font-size:.95em}.les .hecha::after{content:" ✓";color:var(--a2);font-weight:700}.les a{color:#fff!important}.secs .pronto .nodo{opacity:.5}.secs .pronto .co{font-size:.78rem;color:#aab3cc}
+  .cam [aria-current]{background:color-mix(in srgb,var(--c) 30%,transparent);border-color:var(--c);box-shadow:inset 3px 0 0 var(--c)}.av i{width:0;transition:width .4s}
+  .res ul{list-style:none;padding:0!important;display:grid;gap:4px}.res li>*{display:block;padding:7px 10px;border-radius:7px;font-size:.93rem;line-height:1.35;color:#aab3cc}.res a{color:#fff!important;border:1px solid #7a8bff66}.res a:hover{background:#7a8bff2e}
+  .les [data-reto]{color:var(--a2)!important;font-weight:700}
+  /* Al pasar por una lección que no es la actual: cae un rayo a la izquierda y la corriente recorre la línea de abajo */
+  .les a:not([aria-current]){--h:var(--a2);position:relative;transition:translate .22s cubic-bezier(.2,1.6,.4,1),color .15s;background:linear-gradient(90deg,transparent,var(--h) 35%,#fff 50%,var(--h) 65%,transparent) -150% 100%/60% 2px no-repeat,linear-gradient(90deg,color-mix(in srgb,var(--h) 26%,transparent),transparent) 0 0/0 100% no-repeat}
+  .les a[data-reto]:not([aria-current]){--h:var(--a3)}
+  .les a:not([aria-current])::before{content:"";position:absolute;left:-17px;top:50%;width:14px;height:22px;margin-top:-11px;background:var(--h);clip-path:polygon(58% 0,8% 56%,44% 56%,30% 100%,94% 38%,56% 38%,80% 0);opacity:0;translate:0 -14px;pointer-events:none}
+  .les a:not([aria-current]):is(:hover,:focus-visible){color:var(--h)!important;translate:7px 0;animation:les-carga .28s ease-out forwards,les-corre 1.1s .1s linear infinite}
+  .les a:not([aria-current]):is(:hover,:focus-visible)::before{animation:les-rayo .5s ease-out forwards;filter:drop-shadow(0 0 6px var(--h))}
+  @keyframes les-carga{to{background-size:60% 2px,100% 100%}}
+  @keyframes les-corre{from{background-position:-150% 100%,0 0}to{background-position:250% 100%,0 0}}
+  @keyframes les-rayo{0%{opacity:0;translate:0 -14px}30%{opacity:1;translate:0 0}45%{opacity:.25}60%,100%{opacity:1;translate:0 0}}
+  @media(prefers-reduced-motion:reduce){.les a:not([aria-current]):is(:hover,:focus-visible){translate:none;animation:none;background-size:0 0,100% 100%}.les a:not([aria-current]):is(:hover,:focus-visible)::before{animation:none;opacity:1;translate:0 0}}
+</style>

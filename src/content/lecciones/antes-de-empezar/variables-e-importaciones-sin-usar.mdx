@@ -1,0 +1,44 @@
+---
+minutos: 5
+pregunta: "Declaras una variable, no la usas y Go se niega a compilar. ¿Por qué tan estricto?"
+resumen: "En Go, una variable local o una importación sin usar es un error de compilación. El identificador _ descarta valores."
+ejercicios:
+  - {"tipo":"detective","id":"sobra","enunciado":"Toca la línea que impide compilar.","ejemplo":"antes-de-empezar/variables-e-importaciones-sin-usar/sobra.falla","bien":"`descuento` se declara y nadie la lee.","mal":"¿Qué variable no aparece en ninguna otra línea?","linea":7}
+  - {"tipo":"opciones","id":"importa","opciones":["Quitar `\"os\"`","Quitar `\"fmt\"`","Escribir `\"os\"` con mayúscula"],"enunciado":"Este programa no compila. ¿Qué lo arregla?","ejemplo":"antes-de-empezar/variables-e-importaciones-sin-usar/importa.falla","correcta":0,"bien":"El editor suele quitarla solo al guardar.","mal":"¿Cuál de los dos paquetes no se usa?"}
+  - {"tipo":"opciones","id":"guion","opciones":["Para recibir un valor y descartarlo","Para crear una variable privada","Para restar"],"enunciado":"¿Para qué sirve `_`?","correcta":0,"bien":"Es la forma de decir «esto no me interesa».","mal":"Míralo en el último ejemplo."}
+---
+## Míralo
+
+Go recorre tus nombres y busca quién los usa.
+
+<Camino variable="precio := 10" valores={["Println(precio)","total := precio * 2","ninguna línea la lee"]} ramas={[["¿Alguien la lee?","Compila",[0,1]],["Nadie la lee","No compila: `declared and not used`",[2]]]} />
+
+## La idea
+
+Algo que nadie usa suele ser un **olvido** o un nombre mal escrito. Go prefiere avisarte ahora.
+
+<Ejemplo archivo="antes-de-empezar/variables-e-importaciones-sin-usar/sin_usar.falla" />
+
+Con las importaciones pasa igual, y además hacen más lenta la compilación.
+
+<Ejemplo archivo="antes-de-empezar/variables-e-importaciones-sin-usar/import_sin_usar.falla" />
+
+## Descartar a propósito
+
+A veces te dan dos valores y solo quieres uno. El otro se recibe con `_`:
+
+<Ejemplo archivo="antes-de-empezar/variables-e-importaciones-sin-usar/descarta" />
+
+`Atoi` devuelve el número y un posible error. Aquí tiramos el error; en un programa real conviene mirarlo.
+
+<Ojo>
+Asignar no es usar. `iva = 5` tampoco cuenta: hace falta que alguien **lea** la variable.
+
+La regla vale para variables **dentro** de funciones y para importaciones. Un parámetro o una función sin usar sí compilan.
+</Ojo>
+
+## En resumen
+
+- Variable local o importación sin usar: **no compila**.
+- `_` recibe un valor y lo descarta.
+- Asignar no cuenta como usar.

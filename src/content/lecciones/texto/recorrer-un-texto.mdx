@@ -1,0 +1,41 @@
+---
+minutos: 5
+pregunta: "Quieres pasar letra por letra. ¿Qué te da un bucle: letras o bytes?"
+resumen: "range sobre un texto entrega runas y la posición del byte donde empiezan. Con índice, entrega bytes."
+ejercicios:
+  - {"tipo":"predice","id":"saltos","ejemplo":"texto/recorrer-un-texto/saltos","bien":"La ñ empieza en 1 y ocupa dos: la o está en 3.","mal":"La posición es la del byte donde empieza cada letra.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"predice","id":"vocales","ejemplo":"texto/recorrer-un-texto/vocales","bien":"La é no es igual a la e: son caracteres distintos.","mal":"Cuenta solo las vocales sin acento.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"laboratorio","id":"reves","enunciado":"Escribe el texto al revés, sin romper las letras con acento.","inicio":"texto/recorrer-un-texto/reves_inicio","solucion":"texto/recorrer-un-texto/reves_solucion","exige":[{"patron":"rune","mensaje":"Trabaja con runas: `[]rune(s)`."}],"bien":"A runas, invertir y volver a texto.","mal":"`slices.Reverse` sirve para cualquier *slice*, también de runas."}
+---
+## Míralo
+
+<Traza archivo="texto/recorrer-un-texto/letras" pasos={[
+  [6, "La primera letra empieza en el byte 0.", {"i":"0","letra":"'a'"}],
+  [7, "Se imprime.", undefined, "0 a"],
+  [6, "La ñ empieza en el 1 y ocupa dos bytes.", {"i":"1","letra":"'ñ'"}],
+  [7, "Se imprime.", undefined, "1 ñ"],
+  [6, "Por eso la siguiente empieza en el **3**, no en el 2.", {"i":"3","letra":"'o'"}],
+  [7, "Tres letras, tres vueltas.", undefined, "3 o"],
+]} />
+
+## La idea
+
+<Compara lados={[{n:"Letra a letra",c:"for i, letra := range s {\n}",t:"`letra` es una `rune`. Es lo que casi siempre quieres."},{n:"Byte a byte",c:"for i := 0; i < len(s); i++ {\n\tb := s[i]\n}",t:"`b` es un `byte`. Para datos o textos sin acentos."}]} />
+
+<Ejemplo archivo="texto/recorrer-un-texto/los_dos" />
+
+## Preguntar por cada letra
+
+El paquete `unicode` sabe clasificar runas de cualquier idioma:
+
+<Ejemplo archivo="texto/recorrer-un-texto/clases" />
+
+<Ojo>
+`i` no es «la letra número i». Es la posición del **byte**. Si quieres contar letras, usa una variable aparte.
+</Ojo>
+
+## En resumen
+
+- `range` sobre un texto da **runas**.
+- La posición es la del **byte** donde empiezan.
+- `unicode` dice si una letra es mayúscula, cifra…

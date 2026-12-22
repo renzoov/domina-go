@@ -1,0 +1,35 @@
+---
+minutos: 5
+pregunta: "Ana está conectada a la copia A y Beto a la B. ¿Cómo le llega el mensaje?"
+resumen: "Cada copia solo conoce a los suyos. Un repartidor común, como Redis o PostgreSQL, pasa los mensajes entre copias."
+ejercicios:
+  - {"tipo":"opciones","id":"porque","opciones":["Las conexiones viven en la memoria de una copia","Los WebSockets no permiten copias","Es más lento"],"enunciado":"Con una API normal, dos copias funcionan sin hacer nada. ¿Por qué aquí no?","correcta":0,"bien":"El hub de A no sabe quién está en B.","mal":"¿Dónde está la lista de clientes?"}
+  - {"tipo":"ordena","id":"viaje","enunciado":"Ordena el viaje de un mensaje de Ana (en A) a Beto (en B).","lineas":["La copia A lo guarda y lo publica","El repartidor lo envía a todas las copias","El hub de B lo recibe","La escritora de Beto lo envía"],"titulo":"Ordena los hechos","bien":"A también lo recibe del repartidor, y ahí se lo da a los suyos.","mal":"¿Quién habla con todas las copias?"}
+  - {"tipo":"opciones","id":"perdido","opciones":["Los pierde: por eso se guardan antes en la base de datos","Redis los repite","No pasa nada"],"enunciado":"Redis no guarda los mensajes que publica. Si B se reinicia, ¿qué pasa?","correcta":0,"bien":"El aviso es rápido; la verdad está en la base.","mal":"¿Dónde estaba el mensaje antes de publicarlo?"}
+  - {"tipo":"laboratorio","id":"bus","enunciado":"Une dos hubs con un `Bus`: `Publicar` debe llegar a los clientes de **todas** las copias.","inicio":"websockets/varias-copias-del-servidor/bus_inicio","solucion":"websockets/varias-copias-del-servidor/bus_solucion","bien":"Cambia `Bus` por Redis y el resto del programa no se entera.","mal":"`Suscribir` guarda la función; `Publicar` las llama a todas."}
+---
+## Míralo
+
+<Arbol titulo="Dos copias, un repartidor" pasos={[{t:"Ana habla con la copia A.",n:"Redis; copia A<Redis; copia B<Redis; Ana<copia A*; Beto<copia B; Caro<copia B"},{t:"A no reparte: **publica**.",n:"Redis*; copia A<Redis*; copia B<Redis; Ana<copia A; Beto<copia B; Caro<copia B"},{t:"Redis avisa a todas las copias, también a A.",n:"Redis; copia A<Redis*; copia B<Redis*; Ana<copia A; Beto<copia B; Caro<copia B"},{t:"Y cada una reparte a los suyos.",n:"Redis; copia A<Redis; copia B<Redis; Ana<copia A*; Beto<copia B*; Caro<copia B*"}]} />
+
+## Con Redis
+
+<Archivo nombre={"bus.go"} texto={"// Al recibir un mensaje de un cliente\nerr := rdb.Publish(ctx, \"sala:go\", texto).Err()\n\n// Una goroutine por copia, desde que arranca\nsub := rdb.Subscribe(ctx, \"sala:go\")\ndefer sub.Close()\nfor m := range sub.Channel() {\n\thub.Repartir(m.Payload)\n}"} />
+
+## Con el PostgreSQL que ya tienes
+
+<Archivo nombre={"bus.sql"} texto={"LISTEN sala_go;                  -- cada copia, al arrancar\nNOTIFY sala_go, 'mensaje 82';    -- quien publica"} />
+
+Envía solo el **número** del mensaje y que cada copia lo lea: `NOTIFY` admite como mucho 8000 bytes.
+
+<Tarjetas datos={[["Una copia","nada","Tu hub basta"],["Pocas, con PostgreSQL","LISTEN / NOTIFY","Sin instalar más"],["Muchas","Redis o NATS","Hechos para esto"]]} />
+
+<Ojo>
+Publica **después** de guardar en la base de datos. Al revés, avisas de algo que quizá no llegó a existir.
+</Ojo>
+
+## En resumen
+
+- Cada copia conoce solo sus conexiones.
+- Un repartidor común las une.
+- Primero guardar, después avisar.

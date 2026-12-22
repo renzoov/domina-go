@@ -1,0 +1,36 @@
+---
+minutos: 5
+pregunta: "Corriges una librería tuya y quieres probarla en tu programa sin publicarla. ¿Cómo?"
+resumen: "go.work une varios módulos de tu equipo para que se vean entre sí, sin tocar sus go.mod."
+ejercicios:
+  - {"tipo":"ordena","id":"work","enunciado":"Quieres probar tu librería dentro de tu programa. Ordena.","lineas":["Tienes las dos carpetas una al lado de la otra","`go work init ./programa ./libreria`","Cambias la librería y pruebas el programa","Publicas la librería con su etiqueta","Subes su versión en el `go.mod` del programa"],"titulo":"Ordena los hechos","bien":"`go.work` ayuda mientras trabajas; publicar sigue igual.","mal":"Primero se prueba y después se publica."}
+  - {"tipo":"opciones","id":"git","opciones":["Normalmente no: describe **tu** equipo","Siempre","Solo en Windows"],"enunciado":"¿Se sube `go.work` al repositorio?","correcta":0,"bien":"Los demás no tienen tus carpetas en el mismo sitio.","mal":"¿Tienen tus compañeros las mismas carpetas?"}
+  - {"tipo":"opciones","id":"replace","opciones":["No toca `go.mod`, así que no se cuela en un `commit`","Es más rápido","Descarga menos"],"enunciado":"¿Qué ventaja tiene sobre `replace` en `go.mod`?","correcta":0,"bien":"Un `replace` olvidado rompe a los demás.","mal":"¿Qué archivo cambia cada uno?"}
+---
+## Míralo
+
+<Arbol titulo="tienda usa fechas" pasos={[{t:"Sin `go.work`, `tienda` usa la versión **publicada** de `fechas`.",n:"tienda; fechas|v1.2 de internet<tienda*"},{t:"Con `go.work`, Go mira tus carpetas primero.",n:"go.work*; tienda|carpeta<go.work*; fechas|carpeta<go.work*"},{t:"Cambias `fechas` y `tienda` lo nota **al instante**, sin publicar nada.",n:"go.work; tienda|ve el cambio<go.work*; fechas|editada<go.work*"}]} />
+
+## La idea
+
+<Archivo texto={"$ go work init ./tienda ./fechas"} />
+
+<Archivo nombre={"go.work"} texto={"go 1.27.3\n\nuse (\n\t./fechas\n\t./tienda\n)"} />
+
+Desde esa carpeta, `go build` y `go test` usan **tus copias**. Los `go.mod` no cambian.
+
+<Tarjetas datos={[["Añadir","go work use ./otra","Suma una carpeta"],["Ignorarlo","GOWORK=off go build","Como lo verá el resto"],["Saber cuál usa","go env GOWORK","La ruta, o nada"]]} />
+
+## Cuándo sí y cuándo no
+
+<Camino variable="situación" valores={["librería y programa míos","un solo proyecto con varias carpetas","probar un arreglo ajeno"]} ramas={[["Varios módulos a la vez","`go.work`",[0]],["Un solo módulo","No hace falta: son paquetes",[1]],["Un cambio puntual","`go.work` con tu copia, y envía el arreglo",[2]]]} />
+
+<Ojo>
+Antes de publicar, prueba con `GOWORK=off go test ./...`. Si olvidaste publicar la librería, aquí lo descubres tú y no los demás.
+</Ojo>
+
+## En resumen
+
+- `go.work` une módulos **en tu equipo**.
+- No se sube a git, salvo que todo el equipo lo comparta.
+- Comprueba con `GOWORK=off` antes de publicar.

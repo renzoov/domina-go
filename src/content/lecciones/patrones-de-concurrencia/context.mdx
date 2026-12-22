@@ -1,0 +1,41 @@
+---
+minutos: 6
+pregunta: "Alguien cierra la página a mitad de una búsqueda. ¿Por qué tu servidor sigue trabajando para nadie?"
+resumen: "Un context viaja por todas las llamadas. Si se cancela arriba, la señal baja a todo lo que cuelga de él."
+ejercicios:
+  - {"tipo":"predice","id":"hijo","ejemplo":"patrones-de-concurrencia/context/hijo","bien":"Cancelar al padre cancela al hijo.","mal":"`Err` dice por qué terminó.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"arriba","opciones":["Nada","También se cancela","Se queda en pausa"],"enunciado":"Cancelas el contexto de un hijo. ¿Qué le pasa al padre?","correcta":0,"bien":"La señal solo baja.","mal":"¿Una rama cortada tumba el árbol?"}
+  - {"tipo":"detective","id":"orden","enunciado":"Este código compila, pero incumple una costumbre de Go. Toca la línea.","ejemplo":"patrones-de-concurrencia/context/orden","bien":"El `ctx` va siempre como **primer** argumento.","mal":"Mira el orden de los argumentos.","linea":12}
+  - {"tipo":"laboratorio","id":"para","enunciado":"Completa `contar`: envía 1, 2, 3… por el canal hasta que cancelen `ctx`, y entonces ciérralo.","inicio":"patrones-de-concurrencia/context/para_inicio","solucion":"patrones-de-concurrencia/context/para_solucion","exige":[{"patron":"ctx\\.Done\\(\\)","mensaje":"Escucha `ctx.Done()` en un `select`."}],"bien":"La goroutine termina cuando nadie la necesita.","mal":"Un `for` sin fin con `select`: `case c <- i:` y `case <-ctx.Done(): return`."}
+---
+## Míralo
+
+<Arbol titulo="Una cancelación que baja" pasos={[{t:"Una petición pone en marcha varios trabajos. Todos cuelgan del mismo `ctx`.",n:"petición; buscar<petición; precios<petición; base de datos<buscar; caché<buscar"},{t:"La persona cierra la página: se cancela **arriba**.",n:"petición|cancelada!; buscar<petición; precios<petición; base de datos<buscar; caché<buscar"},{t:"La señal baja un nivel…",n:"petición!; buscar<petición!; precios<petición!; base de datos<buscar; caché<buscar"},{t:"…y llega a todos. Nadie trabaja de más.",n:"petición!; buscar<petición!; precios<petición!; base de datos<buscar!; caché<buscar!"}]} />
+
+## La idea
+
+`WithCancel` da un contexto hijo y una función para cancelarlo. Quien trabaja mira `ctx.Done()`:
+
+<Ejemplo archivo="patrones-de-concurrencia/context/cancela" />
+
+<Tarjetas datos={[["El primero de todos","context.Background","En `main` y en pruebas"],["Cancelar a mano","context.WithCancel","Da `cancelar`"],["¿Ya terminó?","ctx.Err","`nil` si sigue vivo"]]} />
+
+## Cómo se pasa
+
+Es siempre el **primer argumento** y se llama `ctx`. Se entrega a cada función que espere algo: red, disco o base de datos.
+
+<Archivo nombre={"buscar.go"} texto={"func (t *Tienda) Buscar(ctx context.Context, texto string) ([]Producto, error)"} />
+
+<Ojo>
+Llama siempre a `cancelar`, aunque todo vaya bien: `defer cancelar()`. Si no, el contexto se queda ocupando memoria. `go vet` lo avisa.
+</Ojo>
+
+<Ojo>
+Cancelar es **pedir**, no matar. Si una goroutine no mira `ctx.Done()`, sigue como si nada.
+</Ojo>
+
+## En resumen
+
+- Un `ctx` por petición, y baja por todas las llamadas.
+- Quien trabaja mira `ctx.Done()`.
+- `defer cancelar()` siempre.

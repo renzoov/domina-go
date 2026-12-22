@@ -1,0 +1,38 @@
+---
+minutos: 5
+pregunta: "Go no tiene constructores. ¿Quién comprueba que una cuenta nazca bien?"
+resumen: "Por costumbre, una función New prepara el valor y devuelve un error si los datos no son válidos."
+ejercicios:
+  - {"tipo":"opciones","id":"cuando","opciones":["Cuando el valor cero no sirve o hay datos que comprobar","Siempre, para cada struct","Nunca, Go los crea solo"],"enunciado":"¿Cuándo hace falta una función `New…`?","correcta":0,"bien":"Si el valor cero ya funciona, no hace falta nada.","mal":"Piensa en `strings.Builder`: ¿necesita `New`?"}
+  - {"tipo":"predice","id":"mapa","ejemplo":"structs-y-metodos/funciones-constructoras/mapa","bien":"El mapa nació listo para escribir.","mal":"Sin la función, el mapa sería `nil`.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"laboratorio","id":"valida","enunciado":"`NuevoProducto` debe devolver el error «precio inválido» si el precio es menor o igual que 0.","inicio":"structs-y-metodos/funciones-constructoras/valida_inicio","solucion":"structs-y-metodos/funciones-constructoras/valida_solucion","bien":"Un producto con precio malo nunca llega a existir.","mal":"Antes de crear, comprueba y devuelve `nil` y el error."}
+---
+## Míralo
+
+<Flujo etapas={[["NuevaCuenta(\"Ana\", 50)","Los datos"],["¿Son válidos?","Si no, un error"],["&Cuenta{…}","Se prepara todo"],["cuenta, nil","Lista para usar"]]} />
+
+<Ejemplo archivo="structs-y-metodos/funciones-constructoras/cuenta" />
+
+## La idea
+
+No es algo especial del lenguaje: es una **función normal** con un nombre acordado.
+
+<Tarjetas datos={[["Un tipo principal","New","`list.New()`"],["Varios tipos","NewReader","`bufio.NewReader(r)`"],["En este curso","NuevaCuenta","En español"]]} />
+
+Con los campos en **minúscula**, otros paquetes no pueden crear una cuenta a medias ni tocar el saldo. Tienen que pasar por tu función.
+
+## Mejor aún: que el cero sirva
+
+Si puedes, diseña el tipo para que funcione **sin preparar nada**:
+
+<Ejemplo archivo="structs-y-metodos/funciones-constructoras/sin_nuevo" />
+
+<Ojo>
+Nada obliga a usar tu función dentro del **mismo paquete**: ahí cualquiera puede escribir `Cuenta{}`.
+</Ojo>
+
+## En resumen
+
+- Un «constructor» es **una función normal**: `New…`.
+- Prepara mapas y comprueba datos.
+- Si el valor cero ya sirve, no lo necesitas.

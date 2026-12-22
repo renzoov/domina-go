@@ -1,0 +1,40 @@
+---
+minutos: 5
+pregunta: "Una variable de interfaz puede guardar un perro o un gato. ¿Qué hay dentro de la caja?"
+resumen: "Una interfaz guarda dos cosas: el tipo concreto y el valor. Vale nil solo si las dos están vacías."
+ejercicios:
+  - {"tipo":"predice","id":"tipo","ejemplo":"interfaces/dentro-de-una-interfaz/tipo","bien":"La caja es la misma; el contenido cambia de tipo.","mal":"`%T` dice el tipo de lo que hay dentro.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"predice","id":"iguales","ejemplo":"interfaces/dentro-de-una-interfaz/iguales","bien":"Para ser iguales deben coincidir **tipo** y valor.","mal":"`5` es `int` y `5.0` es `float64`.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"dos","opciones":["El tipo concreto y el valor","Solo el valor","Una copia de los métodos"],"enunciado":"¿Qué guarda una variable de tipo interfaz?","correcta":0,"bien":"Con el tipo sabe a qué método llamar.","mal":"¿Cómo sabría si llamar al `Sonido` del perro o del gato?"}
+---
+## Míralo
+
+<Memoria titulo="var a Animal" pasos={[{t:"Una caja con dos huecos: tipo y valor. Vacía, es `nil`.",f:[{n:"tipo",c:["nil"]},{n:"valor",c:["nil"]}]},{t:"`a = Perro{\"Rex\"}`: guarda **qué es** y **sus datos**.",f:[{n:"tipo",c:["Perro"],on:[0]},{n:"valor",c:["Rex"],on:[0]}]},{t:"`a.Sonido()` mira el tipo y llama al método de `Perro`.",f:[{n:"tipo",c:["Perro"]},{n:"valor",c:["Rex"]},{n:"llama a",c:["Perro.Sonido"],on:[0]}],l:[["0.0","2.0"]]},{t:"`a = Gato{\"Tom\"}` cambia los dos.",f:[{n:"tipo",c:["Gato"],on:[0]},{n:"valor",c:["Tom"],on:[0]}]}]} />
+
+## La idea
+
+El tipo de la **variable** es siempre `Animal`. El de **dentro** cambia, y se decide al ejecutar.
+
+<Ejemplo archivo="interfaces/dentro-de-una-interfaz/mirar" />
+
+## Solo ves los métodos
+
+Aunque dentro haya un `Perro`, desde fuera solo existe lo que promete la interfaz:
+
+<Ejemplo archivo="interfaces/dentro-de-una-interfaz/campos.falla" />
+
+Para recuperar el perro hace falta una aserción, dentro de dos lecciones.
+
+<PorDentro>
+Una interfaz ocupa dos direcciones: 16 bytes en un equipo de 64 bits. Una lleva al tipo con sus métodos y la otra, al valor.
+</PorDentro>
+
+<Ojo>
+Llamar a un método de una interfaz `nil` **detiene el programa**: no hay tipo donde buscarlo.
+</Ojo>
+
+## En resumen
+
+- Una interfaz lleva **tipo y valor**.
+- Es `nil` solo si **no hay ninguno de los dos**.
+- Desde fuera solo se ven sus métodos.

@@ -1,0 +1,44 @@
+---
+minutos: 4
+pregunta: "Solo quieres repetir algo diez veces. ¿Hace falta escribir tres partes?"
+resumen: "Desde Go 1.22, for i := range 10 cuenta de 0 a 9. Sin variable, for range 10 repite diez veces."
+ejercicios:
+  - {"tipo":"predice","id":"ultimo","ejemplo":"control-de-flujo/contar-con-range-10/ultimo","bien":"Cuatro vueltas, empezando en 0.","mal":"Empieza en 0 y no llega a 4.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"predice","id":"doble","ejemplo":"control-de-flujo/contar-con-range-10/doble","bien":"Cinco veces 2.","mal":"¿Cuántas vueltas da?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"laboratorio","id":"escalera","enunciado":"Dibuja una escalera de 4 líneas: una estrella en la primera, dos en la segunda, y así.","inicio":"control-de-flujo/contar-con-range-10/escalera_inicio","solucion":"control-de-flujo/contar-con-range-10/escalera_solucion","exige":[{"patron":"range\\s+4","mensaje":"Usa `range 4`."}],"bien":"Como `i` empieza en 0, se le suma 1.","mal":"`strings.Repeat(\"*\", 3)` da tres estrellas."}
+---
+## Míralo
+
+<Compara lados={[{n:"Antes",c:"for i := 0; i < 10; i++ {\n\tfmt.Println(i)\n}"},{n:"Desde Go 1.22",c:"for i := range 10 {\n\tfmt.Println(i)\n}",t:"Hace lo mismo, sin tres partes que puedas equivocar."}]} />
+
+<Traza archivo="control-de-flujo/contar-con-range-10/tres" pasos={[
+  [6, "`range 3` empieza en 0.", {"i":"0"}],
+  [7, "Primera vuelta.", undefined, "0"],
+  [6, "Sube a 1.", {"i":"1"}],
+  [7, "Segunda.", undefined, "1"],
+  [6, "Sube a 2, que es la última.", {"i":"2"}],
+  [7, "Tercera.", undefined, "2"],
+  [9, "Tres vueltas y sale. Nunca llegó a 3.", {}, "¡Ya!"],
+]} />
+
+## La idea
+
+`range n` da `n` vueltas: de **0 a n-1**. Si no necesitas el número, quita la variable:
+
+<Ejemplo archivo="control-de-flujo/contar-con-range-10/aplausos" />
+
+## Cuándo usar el `for` largo
+
+<Tarjetas datos={[["De 0 a n-1","range n","El caso de siempre"],["Desde otro número","for largo","`i := 5; i < 10; i++`"],["Al revés o a saltos","for largo","`i := 10; i > 0; i -= 2`"]]} />
+
+<Ejemplo archivo="control-de-flujo/contar-con-range-10/cuenta_atras" />
+
+<Ojo>
+Si `n` es 0 o negativo, no da ninguna vuelta y no falla.
+</Ojo>
+
+## En resumen
+
+- `for i := range 10` va de **0 a 9**.
+- `for range 10` repite sin contar.
+- Para empezar en otro número o ir al revés, el `for` de tres partes.

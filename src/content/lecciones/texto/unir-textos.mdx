@@ -1,0 +1,42 @@
+---
+minutos: 5
+pregunta: "Sumar mil textos con + funciona. ¿Por qué va tan lento?"
+resumen: "Cada + copia todo lo anterior. strings.Builder va guardando los trozos y arma el texto una sola vez."
+ejercicios:
+  - {"tipo":"opciones","id":"lento","opciones":["Porque cada vez copia todo lo acumulado","Porque `+` solo admite dos textos","Porque guarda el texto en disco"],"enunciado":"¿Por qué es lento `s += x` en un bucle largo?","correcta":0,"bien":"Cuanto más largo, más cuesta cada vuelta.","mal":"Una cadena no puede crecer."}
+  - {"tipo":"predice","id":"arma","ejemplo":"texto/unir-textos/arma","bien":"Tres cifras y tres guiones.","mal":"El último guion también cuenta.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"laboratorio","id":"menu","enunciado":"Arma con un `strings.Builder` una línea por plato: «1. Sopa», «2. Arroz», «3. Fruta».","inicio":"texto/unir-textos/menu_inicio","solucion":"texto/unir-textos/menu_solucion","exige":[{"patron":"Fprint|WriteString","mensaje":"Escribe en `b` con `fmt.Fprintf` o `WriteString`."}],"bien":"`Fprintf` escribe donde le digas; aquí, en el `Builder`.","mal":"`fmt.Fprintf(&b, \"%d. %s\\n\", i+1, p)` añade una línea."}
+---
+## Míralo
+
+Con `+`, cada paso copia **todo** otra vez:
+
+<Memoria titulo="s += letra" pasos={[{t:"«h». Un byte copiado.",f:[{n:"s",c:["h"],on:[0]}]},{t:"«ho». Se crea otro texto y se copian dos.",f:[{n:"antes",c:["h"]},{n:"s",c:["h","o"],on:[0,1]}]},{t:"«hol». Otro más: tres copiados.",f:[{n:"antes",c:["h","o"]},{n:"s",c:["h","o","l"],on:[0,1,2]}]},{t:"«hola». Cuatro. En total, 10 copias para 4 letras.",f:[{n:"antes",c:["h","o","l"]},{n:"s",c:["h","o","l","a"],on:[0,1,2,3]}]}]} />
+
+Un `Builder` reserva sitio y **solo añade**:
+
+<Memoria titulo="b.WriteString(letra)" pasos={[{t:"Hay sitio de sobra.",f:[{n:"b",c:["","","",""]}]},{t:"Escribe la primera.",f:[{n:"b",c:["h","","",""],on:[0]}]},{t:"Y las demás, sin tocar las anteriores.",f:[{n:"b",c:["h","o","l","a"],on:[1,2,3]}]}]} />
+
+## La idea
+
+<Ejemplo archivo="texto/unir-textos/builder" />
+
+No hay que prepararlo: su valor cero **ya está listo**.
+
+## Cuál usar
+
+<Tarjetas datos={[["Dos o tres textos","a + b","Lo más claro"],["Una lista ya hecha","strings.Join","Con separador"],["Un bucle","Builder","Muchos trozos"]]} />
+
+<Ojo>
+No copies un `Builder` que ya tiene texto: pásalo con `&b`. Si lo copias y escribes en la copia, el programa se detiene.
+</Ojo>
+
+<OtroLenguaje>
+Es el `StringBuilder` de Java y C#.
+</OtroLenguaje>
+
+## En resumen
+
+- `+` está bien para **pocos** textos.
+- En un bucle, `strings.Builder`.
+- `fmt.Fprintf(&b, …)` escribe con formato.

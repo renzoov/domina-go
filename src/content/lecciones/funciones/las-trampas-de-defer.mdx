@@ -1,0 +1,44 @@
+---
+minutos: 6
+pregunta: "Dejas pendiente imprimir x. Luego cambias x. ¿Qué se imprime?"
+resumen: "defer calcula sus argumentos en el momento, no al final. Una función anónima sí ve los últimos valores."
+ejercicios:
+  - {"tipo":"predice","id":"pronto","ejemplo":"funciones/las-trampas-de-defer/pronto","bien":"El 1 quedó apuntado al escribir el `defer`.","mal":"¿Cuándo se lee `x`: al dejarlo pendiente o al final?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"predice","id":"tarde","ejemplo":"funciones/las-trampas-de-defer/tarde","bien":"La función lee `x` cuando se ejecuta, al final.","mal":"Ahora `x` está dentro de una función: es un cierre.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"predice","id":"resultado","ejemplo":"funciones/las-trampas-de-defer/resultado","bien":"`return 5` guarda 5 en `total`, y el `defer` aún puede cambiarlo.","mal":"El resultado tiene nombre, y el `defer` corre después del `return`.","enunciado":"¿Qué imprime este programa?"}
+---
+## Míralo
+
+<Traza archivo="funciones/las-trampas-de-defer/foto" pasos={[
+  [6, "`x` vale 1.", {"x":"1"}],
+  [7, "El argumento se lee **ahora**. Queda apuntado un 1.", {"x":"1","apuntado":"1"}],
+  [8, "Aquí no hay argumentos: la función leerá `x` cuando corra."],
+  [9, "`x` cambia. El 1 apuntado no.", {"x":"99","apuntado":"1"}],
+  [10, "Termina `main`.", undefined, "fin de main"],
+  [8, "Sale el último `defer`: mira `x` en vivo.", undefined, "en vivo: 99"],
+  [7, "Y el primero usa su foto.", undefined, "foto: 1"],
+]} />
+
+## La idea
+
+<Compara lados={[{n:"Foto",c:"defer fmt.Println(x)",t:"`x` se lee al escribir la línea."},{n:"En vivo",c:"defer func() {\n\tfmt.Println(x)\n}()",t:"`x` se lee al final. No olvides los `()`."}]} />
+
+La foto a veces es justo lo que quieres. Aquí guarda la hora de inicio:
+
+<Ejemplo archivo="funciones/las-trampas-de-defer/medir" />
+
+## Trampa del bucle
+
+Los cierres pendientes se acumulan. Saca el cuerpo a una **función** para que se cierre en cada vuelta:
+
+<Ejemplo archivo="funciones/las-trampas-de-defer/bucle" />
+
+<Ojo>
+`os.Exit` y `log.Fatal` terminan el programa **sin ejecutar** los `defer`.
+</Ojo>
+
+## En resumen
+
+- Los argumentos se leen **al escribir** el `defer`.
+- Una función anónima ve los valores **del final**.
+- En un bucle, saca el cuerpo a otra función.

@@ -1,0 +1,1390 @@
+@@@ por-que-probar-y-que-probar | 5
+P: Cambias una línea y se rompe algo tres pantallas más allá. ¿Quién te avisa?
+R: Una prueba es código que comprueba tu código. Se prueba lo que decide y lo que se puede romper, no lo evidente.
+E opciones cual
+? Tienes tiempo para una sola prueba. ¿Cuál?
+* La que calcula el total con descuentos
+- La que comprueba que un campo guarda lo que le pones
+- La que prueba la librería estándar
++ Hay decisiones, y un fallo cuesta dinero.
+! ¿Dónde puede haber un error tuyo que duela?
+E opciones fallo
+? Alguien encuentra un fallo. ¿Qué haces primero?
+* Escribir una prueba que lo repita
+- Arreglarlo deprisa
+- Anotarlo
++ La ves fallar, lo arreglas, la ves pasar. Y no vuelve nunca.
+! ¿Cómo sabrás que está arreglado de verdad?
+E opciones interno
+? Cambias **cómo** se calcula algo, y el resultado es el mismo. ¿Deben fallar tus pruebas?
+* No
+- Sí
+- Solo algunas
++ Si fallan, estaban mirando por dentro.
+! Una buena prueba mira lo que entra y lo que sale.
+---
+## Míralo
+
+<Flujo etapas={[["Cambias algo","Una línea"],["go test ./...","Un par de segundos"],["¿Verde?","Sigue tranquila"],["¿Rojo?","Sabes qué y dónde"]]} />
+
+## La idea
+
+Sin pruebas, cada cambio da miedo. Con ellas, preguntas «¿sigue funcionando todo?» y te contestan en segundos.
+
+<Tarjetas datos={[["Cambiar sin miedo","mejorar el código","Lo que más vale"],["Que no vuelva","cada fallo, una prueba","Nunca dos veces"],["Explicar","un ejemplo que funciona","Documentación que no miente"]]} />
+
+## Qué probar
+
+<Compara lados={[{n:"Sí",c:"cálculos y reglas\nlos bordes: 0, vacío, el último\nerrores que sabes provocar\ncada fallo que ocurrió",t:"Donde hay decisiones."},{n:"No hace falta",c:"campos que se guardan\nla librería estándar\ncódigo sin ningún if",t:"No puede fallar de forma interesante."}]} />
+
+## Los bordes son lo mejor
+
+~~~ go bordes
+func Aprueba(nota int) bool { return nota >= 11 }
+
+func main() {
+	for _, n := range []int{10, 11, 12} { // justo antes, justo ahí, justo después
+		fmt.Println(n, Aprueba(n))
+	}
+}
+~~~
+
+La mayoría de los fallos viven en un `>` que debía ser `>=`.
+
+<Ojo>
+Una prueba que nunca has visto fallar no demuestra nada. Rompe el código un momento y mira que se ponga roja.
+</Ojo>
+
+## En resumen
+
+- Prueba **decisiones** y bordes.
+- Cada fallo encontrado deja una prueba.
+- Mira lo que sale, no cómo se hace.
+@@@ tu-primera-prueba | 5
+P: ¿Qué hay que instalar para probar en Go?
+R: Nada. Una función TestAlgo en un archivo _test.go y la orden go test.
+E predice sale
+~~~
+func Doble(n int) int { return n * 3 }
+
+func TestDoble(t *testing.T) {
+	if Doble(2) != 4 {
+		fmt.Println("mal")
+		return
+	}
+	fmt.Println("bien")
+}
+
+func main() {
+	TestDoble(nil)
+}
+~~~
++ `Doble` está mal hecha, y la prueba la pilla.
+! ¿Cuánto da `Doble(2)`, con ese código?
+E opciones nombre
+? ¿Cuál reconoce `go test`?
+* `func TestSumar(t *testing.T)` en `suma_test.go`
+- `func Testsumar(t *testing.T)` en `suma_test.go`
+- `func TestSumar(t *testing.T)` en `suma.go`
++ `Test` y luego mayúscula, en un archivo `_test.go`.
+! Hay dos reglas: el nombre de la función y el del archivo.
+E opciones error
+? ¿Qué diferencia hay entre `t.Error` y `t.Fatal`?
+* `Fatal` corta esa prueba; `Error` la deja seguir
+- `Fatal` cierra el programa
+- `Error` no la marca como fallida
++ Usa `Fatal` si lo que sigue no tiene sentido sin eso.
+! Las dos la marcan en rojo.
+E laboratorio escribe
+? Escribe la prueba: `Iniciales("ana ruiz")` debe dar `"AR"`. La función tiene un fallo: arréglalo también.
+~~~
+func Iniciales(nombre string) string {
+	r := ""
+	for _, p := range strings.Fields(nombre) {
+		r += p[:1]
+	}
+	return r
+}
+
+func TestIniciales(t *testing.T) {
+}
+~~~
+~~~
+func Iniciales(nombre string) string {
+	r := ""
+	for _, p := range strings.Fields(nombre) {
+		r += strings.ToUpper(p[:1])
+	}
+	return r
+}
+
+func TestIniciales(t *testing.T) {
+	got := Iniciales("ana ruiz")
+	if got != "AR" {
+		t.Errorf("Iniciales(%q) = %q, quería %q", "ana ruiz", got, "AR")
+	}
+}
+~~~
+= t\.(Error|Fatal) => La prueba debe avisar con `t.Errorf` si no sale «AR».
+= ToUpper => Las iniciales van en mayúsculas: `strings.ToUpper`.
++ Primero en rojo y después en verde. Así se trabaja.
+! `if got != "AR" { t.Errorf(…) }`.
+---
+## Míralo
+
+<Compara lados={[{n:"precio.go",c:"package tienda\n\nfunc Total(n, precio int) int {\n\treturn n * precio\n}",t:"Tu código."},{n:"precio_test.go",c:"package tienda\n\nimport \"testing\"\n\nfunc TestTotal(t *testing.T) {\n\tif got := Total(3, 5); got != 15 {\n\t\tt.Errorf(\"Total = %d\", got)\n\t}\n}",t:"Su prueba, al lado."}]} />
+
+## La idea
+
+~~~ go total
+func Total(n, precio int) int { return n * precio }
+
+func TestTotal(t *testing.T) {
+	got := Total(3, 5)
+	if got != 15 {
+		t.Errorf("Total(3, 5) = %d, quería 15", got)
+	}
+}
+~~~
+
+No hay `assertEquals`: es un `if` de toda la vida. Si no llamas a `t.Error`, la prueba pasa.
+
+## Así se ve un fallo
+
+~~~ go roto falla
+func Total(n, precio int) int { return n + precio }
+
+func TestTotal(t *testing.T) {
+	got := Total(3, 5)
+	if got != 15 {
+		t.Errorf("Total(3, 5) = %d, quería 15", got)
+	}
+}
+~~~
+
+## Las órdenes
+
+<Tarjetas datos={[["Todo el proyecto","go test ./...","La que más usarás"],["Con detalle","go test -v","Una línea por prueba"],["Solo una","go test -run Total","Por su nombre"],["Otra vez","go test -count=1","Sin usar lo ya guardado"]]} />
+
+<Ojo>
+`(cached)` significa que nada ha cambiado y Go repite el resultado anterior. No es un error.
+</Ojo>
+
+## En resumen
+
+- `algo_test.go`, `TestAlgo(t *testing.T)`, `go test`.
+- Un `if` y `t.Errorf`.
+- `Fatal` corta; `Error` sigue.
+@@@ mensajes-de-fallo-que-ayudan | 4
+P: La prueba falla a las dos de la mañana y pone «error». ¿Te sirve?
+R: Un buen mensaje dice qué llamaste, qué salió y qué esperabas.
+E opciones mejor
+? ¿Qué mensaje te ahorra abrir el código?
+* `Descuento(100, true) = 100, quería 90`
+- `error en descuento`
+- `no son iguales`
++ Dice la llamada, lo que salió y lo que debía salir.
+! ¿Con cuál sabrías ya dónde mirar?
+E opciones orden
+? En Go, ¿qué se escribe primero?
+* Lo que salió, y después lo que querías
+- Lo que querías, y después lo que salió
+- Da igual, si es constante
++ Es la costumbre: `= got, quería want`.
+! La costumbre de Go es *got* antes que *want*.
+E opciones comillas
+? Comparas textos. ¿Por qué `%q` en vez de `%s`?
+* Porque se ven los espacios y saltos de línea
+- Porque es más rápido
+- Porque traduce
++ `"pan "` y `"pan"` parecen iguales sin comillas.
+! ¿Cómo verías un espacio al final?
+E laboratorio mensaje
+? Mejora el mensaje. Al fallar debe decir: `Recortar(" pan ") = "pan ", quería "pan"`. La función está mal a propósito: no la toques.
+~~~
+func Recortar(s string) string { return strings.TrimLeft(s, " ") }
+
+func fallo(entra, sale, quiere string) string {
+	return fmt.Sprintf("no coincide: %s", sale)
+}
+
+func main() {
+	entra, quiere := " pan ", "pan"
+	if sale := Recortar(entra); sale != quiere {
+		fmt.Println(fallo(entra, sale, quiere))
+	}
+}
+~~~
+~~~
+func Recortar(s string) string { return strings.TrimLeft(s, " ") }
+
+func fallo(entra, sale, quiere string) string {
+	return fmt.Sprintf("Recortar(%q) = %q, quería %q", entra, sale, quiere)
+}
+
+func main() {
+	entra, quiere := " pan ", "pan"
+	if sale := Recortar(entra); sale != quiere {
+		fmt.Println(fallo(entra, sale, quiere))
+	}
+}
+~~~
+= %q => Usa `%q` para ver los espacios.
++ Solo con leerlo ya sabes que sobra un espacio al final.
+! `"Recortar(%q) = %q, quería %q"`.
+---
+## Míralo
+
+<Compara lados={[{n:"No ayuda",c:"--- FAIL: TestPrecio\n    precio_test.go:12: error",t:"Hay que abrir el código, y quizá depurar."},{n:"Ayuda",c:"--- FAIL: TestPrecio\n    precio_test.go:12:\n    Precio(\"té\", 3) = 15, quería 13",t:"Falla el descuento por tres unidades. Ya sabes dónde ir."}]} />
+
+## La fórmula
+
+**Función(entrada) = lo que salió, quería lo que esperabas.**
+
+~~~ go formula falla
+func Precio(producto string, n int) int { return 5 * n }
+
+func TestPrecio(t *testing.T) {
+	got, want := Precio("té", 3), 13
+	if got != want {
+		t.Errorf("Precio(%q, %d) = %d, quería %d", "té", 3, got, want)
+	}
+}
+~~~
+
+`got` y `want` son los nombres que verás en casi todo el código de Go, también en el de la propia librería estándar.
+
+<Tarjetas datos={[["Textos","%q","Con comillas"],["Structs","%+v","Con el nombre de los campos"],["Tipos","%T","Cuando «son iguales» y no lo son"],["Errores","%v","Y `errors.Is` para comparar"]]} />
+
+## Comparar errores
+
+~~~ go errores
+var ErrVacio = errors.New("texto vacío")
+
+func Leer(s string) error {
+	if s == "" {
+		return fmt.Errorf("leer: %w", ErrVacio)
+	}
+	return nil
+}
+
+func TestLeer(t *testing.T) {
+	if err := Leer(""); !errors.Is(err, ErrVacio) {
+		t.Errorf("Leer(\"\") = %v, quería ErrVacio", err)
+	}
+	if err := Leer("hola"); err != nil {
+		t.Errorf("Leer(%q) = %v, no quería error", "hola", err)
+	}
+}
+~~~
+
+<Ojo>
+No compares el **texto** de un error. El día que alguien mejore la frase, fallará una prueba que no debía.
+</Ojo>
+
+## En resumen
+
+- `Función(entrada) = got, quería want`.
+- `%q` para textos y `%+v` para structs.
+- Los errores, con `errors.Is`.
+@@@ tablas-de-casos | 6
+P: Quieres probar ocho entradas distintas. ¿Copias la prueba ocho veces?
+R: Una tabla de casos y un solo bucle. Añadir un caso es añadir una línea.
+E opciones anade
+? Alguien encuentra un fallo con un texto vacío. ¿Qué añades?
+* Una línea a la tabla
+- Otra función de prueba
+- Un `if` en el bucle
++ `{"vacío", "", 0}` y listo.
+! Es lo mejor de las tablas.
+E predice tabla
+~~~
+func Largo(s string) int { return utf8.RuneCountInString(s) }
+
+func main() {
+	casos := []struct {
+		texto string
+		want  int
+	}{
+		{"go", 2},
+		{"año", 3},
+		{"", 1},
+	}
+	for _, c := range casos {
+		if got := Largo(c.texto); got != c.want {
+			fmt.Printf("Largo(%q) = %d, quería %d\n", c.texto, got, c.want)
+		}
+	}
+}
+~~~
++ También una tabla puede estar mal: un texto vacío mide 0.
+! Solo se imprime el caso que no cuadra.
+E laboratorio tabla
+? Completa la tabla de `Categoria`: menores de 12, «niñez»; de 12 a 17, «adolescencia»; desde 18, «adulta». Pon los **bordes** 11, 12, 17 y 18 y arregla lo que falle.
+~~~
+func Categoria(edad int) string {
+	switch {
+	case edad < 12:
+		return "niñez"
+	case edad < 17:
+		return "adolescencia"
+	}
+	return "adulta"
+}
+
+func TestCategoria(t *testing.T) {
+	casos := []struct {
+		edad int
+		want string
+	}{
+		{5, "niñez"},
+	}
+	for _, c := range casos {
+		if got := Categoria(c.edad); got != c.want {
+			t.Errorf("Categoria(%d) = %q, quería %q", c.edad, got, c.want)
+		}
+	}
+}
+~~~
+~~~
+func Categoria(edad int) string {
+	switch {
+	case edad < 12:
+		return "niñez"
+	case edad < 18:
+		return "adolescencia"
+	}
+	return "adulta"
+}
+
+func TestCategoria(t *testing.T) {
+	casos := []struct {
+		edad int
+		want string
+	}{
+		{5, "niñez"},
+		{11, "niñez"},
+		{12, "adolescencia"},
+		{17, "adolescencia"},
+		{18, "adulta"},
+	}
+	for _, c := range casos {
+		if got := Categoria(c.edad); got != c.want {
+			t.Errorf("Categoria(%d) = %q, quería %q", c.edad, got, c.want)
+		}
+	}
+}
+~~~
+= \{\s*11\s*, => Falta el caso de 11 años.
+= \{\s*12\s*, => Falta el caso de 12 años.
+= \{\s*17\s*, => Falta el caso de 17 años.
+= \{\s*18\s*, => Falta el caso de 18 años.
++ El de 17 destapó un `<` equivocado. Para eso están los bordes.
+! Con el caso `{17, "adolescencia"}` verás el fallo: `edad < 18`.
+---
+## Míralo
+
+<Memoria titulo="Una fila cada vez" pasos={[{t:"Cada fila es un caso: lo que entra y lo que quieres.",f:[{n:"entra",c:["\"\"","\"go\"","\"año\""]},{n:"want",c:[0,2,3]},{n:"got",c:["","",""]}]},{t:"El bucle prueba la primera.",f:[{n:"entra",c:["\"\"","\"go\"","\"año\""],on:[0]},{n:"want",c:[0,2,3],on:[0]},{n:"got",c:[0,"",""],on:[0]}]},{t:"La segunda, con el mismo código.",f:[{n:"entra",c:["\"\"","\"go\"","\"año\""],on:[1]},{n:"want",c:[0,2,3],on:[1]},{n:"got",c:[0,2,""],on:[1]}]},{t:"La tercera da 4: `len` cuenta **bytes**. Un caso de más ha encontrado el fallo.",f:[{n:"entra",c:["\"\"","\"go\"","\"año\""],on:[2]},{n:"want",c:[0,2,3],on:[2]},{n:"got",c:[0,2,4],on:[2]}]}]} />
+
+## La idea
+
+~~~ go descuento
+func Descuento(total int, socio bool) int {
+	if socio && total >= 100 {
+		return total * 90 / 100
+	}
+	return total
+}
+
+func TestDescuento(t *testing.T) {
+	casos := []struct {
+		nombre string
+		total  int
+		socio  bool
+		want   int
+	}{
+		{"sin ser socio", 200, false, 200},
+		{"socio, compra grande", 200, true, 180},
+		{"socio, justo en el límite", 100, true, 90},
+		{"socio, por debajo", 99, true, 99},
+	}
+	for _, c := range casos {
+		if got := Descuento(c.total, c.socio); got != c.want {
+			t.Errorf("%s: Descuento(%d, %t) = %d, quería %d", c.nombre, c.total, c.socio, got, c.want)
+		}
+	}
+}
+~~~
+
+La tabla se lee como la **regla** del negocio. Quien no programa también puede revisarla.
+
+<Tarjetas datos={[["Lo normal","1 o 2 casos","Que funciona"],["Los bordes","justo antes y después","Donde se rompe"],["Lo raro","vacío, negativo, enorme","Lo que nadie pensó"]]} />
+
+<Ojo>
+Si tu bucle se llena de `if c.especial`, son dos pruebas distintas. Sepáralas.
+</Ojo>
+
+## En resumen
+
+- Una tabla de structs y **un** bucle.
+- Cada caso, con su nombre.
+- Un fallo nuevo es una línea nueva.
+@@@ subpruebas-con-t-run | 5
+P: De una tabla de treinta casos falla uno. ¿Puedes ejecutar solo ese?
+R: t.Run convierte cada caso en una prueba con nombre propio: se ve, se elige y falla por separado.
+E opciones ejecuta
+? ¿Cómo ejecutas solo el caso «vacío» de `TestLeer`?
+* `go test -run 'TestLeer/vacío'`
+- `go test vacío`
+- Borrando los demás
++ El nombre de la prueba, una barra y el del caso.
+! Las subpruebas se nombran como carpetas.
+E opciones fatal
+? Dentro de `t.Run`, un caso llama a `t.Fatal`. ¿Qué pasa con los siguientes?
+* Se ejecutan igual
+- Se detienen
+- También fallan
++ Solo corta su propia subprueba.
+! Cada `t.Run` tiene su propio `t`.
+E laboratorio run
+? Convierte cada caso en una subprueba con `t.Run`.
+~~~
+func Par(n int) bool { return n%2 == 0 }
+
+func TestPar(t *testing.T) {
+	casos := map[string]struct {
+		n    int
+		want bool
+	}{
+		"cero": {0, true},
+	}
+	for nombre, c := range casos {
+		_ = nombre
+		if got := Par(c.n); got != c.want {
+			t.Errorf("Par(%d) = %t, quería %t", c.n, got, c.want)
+		}
+	}
+}
+~~~
+~~~
+func Par(n int) bool { return n%2 == 0 }
+
+func TestPar(t *testing.T) {
+	casos := map[string]struct {
+		n    int
+		want bool
+	}{
+		"cero": {0, true},
+	}
+	for nombre, c := range casos {
+		t.Run(nombre, func(t *testing.T) {
+			if got := Par(c.n); got != c.want {
+				t.Errorf("Par(%d) = %t, quería %t", c.n, got, c.want)
+			}
+		})
+	}
+}
+~~~
+= t\.Run\(\s*nombre => Usa `t.Run(nombre, …)`.
++ Con un mapa, el orden cambia en cada ejecución: así ves si una prueba depende de otra.
+! `t.Run(nombre, func(t *testing.T) { … })` alrededor del `if`.
+---
+## Míralo
+
+<Arbol titulo="Una prueba con ramas" pasos={[{t:"`TestEdad` contiene tres subpruebas.",n:"TestEdad*; vacío<TestEdad; negativo<TestEdad; normal<TestEdad"},{t:"Cada una tiene su nombre y su resultado.",n:"TestEdad; vacío|ok<TestEdad*; negativo|FAIL<TestEdad!; normal|ok<TestEdad*"},{t:"`-run TestEdad/negativo` ejecuta solo esa.",n:"TestEdad*; vacío<TestEdad~; negativo<TestEdad*; normal<TestEdad~"}]} />
+
+## La idea
+
+~~~ go edad
+func LeerEdad(s string) (int, error) {
+	n, err := strconv.Atoi(s)
+	if err != nil {
+		return 0, errors.New("no es un número")
+	}
+	if n < 0 {
+		return 0, errors.New("negativa")
+	}
+	return n, nil
+}
+
+func TestLeerEdad(t *testing.T) {
+	casos := []struct {
+		nombre, entra string
+		want          int
+		falla         bool
+	}{
+		{"normal", "30", 30, false},
+		{"vacío", "", 0, true},
+		{"negativo", "-4", 0, true},
+	}
+	for _, c := range casos {
+		t.Run(c.nombre, func(t *testing.T) {
+			got, err := LeerEdad(c.entra)
+			if (err != nil) != c.falla {
+				t.Fatalf("LeerEdad(%q) error = %v, ¿quería error? %t", c.entra, err, c.falla)
+			}
+			if got != c.want {
+				t.Errorf("LeerEdad(%q) = %d, quería %d", c.entra, got, c.want)
+			}
+		})
+	}
+}
+~~~
+
+Si uno falla, los demás siguen, y en la salida lees `TestLeerEdad/vacío`.
+
+## También para agrupar
+
+~~~ archivo carrito_test.go
+func TestCarrito(t *testing.T) {
+	db := abrirDePrueba(t) // se prepara una vez
+	t.Run("añadir", func(t *testing.T) { … })
+	t.Run("vaciar", func(t *testing.T) { … })
+}
+~~~
+
+<Ojo>
+Los espacios del nombre se cambian por `_`. Para ejecutar «compra grande» escribe `-run '/compra_grande'`.
+</Ojo>
+
+## En resumen
+
+- `t.Run(nombre, func(t *testing.T) {…})`.
+- Cada caso falla por **separado**.
+- `-run Prueba/caso` elige uno.
+@@@ ayudantes-limpieza-y-carpetas-temporales | 5
+P: Tu prueba crea un archivo. ¿Quién lo borra si la prueba falla a la mitad?
+R: t.TempDir da una carpeta que se borra sola, t.Cleanup deshace lo que hiciste y t.Helper señala la línea correcta.
+E opciones orden
+? Registras `t.Cleanup(cerrarBase)` y después `t.Cleanup(borrarArchivo)`. ¿Qué se ejecuta primero al acabar?
+* `borrarArchivo`
+- `cerrarBase`
+- Las dos a la vez
++ Como `defer`: lo último que se apunta es lo primero que se deshace.
+! Piensa en una pila de platos.
+E opciones helper
+? Sin `t.Helper()`, ¿qué línea aparece en el fallo?
+* La del ayudante
+- La de la prueba
+- Ninguna
++ Con `Helper`, se ve quién lo llamó.
+! ¿Dónde está escrito el `t.Fatal`?
+E opciones setenv
+? Tu prueba cambia una variable de entorno. ¿Cómo?
+* `t.Setenv("PUERTO", "9000")`
+- `os.Setenv("PUERTO", "9000")`
+- Editando el código
++ La deja como estaba al terminar.
+! ¿Quién la devuelve a su valor?
+E laboratorio ayudante
+? Escribe `crear`: guarda un texto en una carpeta temporal y devuelve la ruta. Si falla, corta la prueba.
+~~~
+func crear(t *testing.T, texto string) string {
+	return ""
+}
+
+func TestLeer(t *testing.T) {
+	ruta := crear(t, "hola")
+	b, err := os.ReadFile(ruta)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(b) != "hola" {
+		t.Errorf("leí %q", b)
+	}
+}
+~~~
+~~~
+func crear(t *testing.T, texto string) string {
+	t.Helper()
+	ruta := filepath.Join(t.TempDir(), "datos.txt")
+	if err := os.WriteFile(ruta, []byte(texto), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return ruta
+}
+
+func TestLeer(t *testing.T) {
+	ruta := crear(t, "hola")
+	b, err := os.ReadFile(ruta)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(b) != "hola" {
+		t.Errorf("leí %q", b)
+	}
+}
+~~~
+= t\.TempDir\(\) => Usa `t.TempDir()`.
+= t\.Helper\(\) => Marca el ayudante con `t.Helper()`.
++ Una línea por prueba, y nada que borrar.
+! `filepath.Join(t.TempDir(), "datos.txt")` y `os.WriteFile`.
+---
+## Míralo
+
+<Flujo etapas={[["Preparar","t.TempDir()"],["Probar","Leer y comparar"],["¿Falla?","Da igual"],["Limpiar","Siempre, y solo"]]} />
+
+## Carpetas que se borran solas
+
+~~~ go carpeta
+func Contar(carpeta string) (int, error) {
+	e, err := os.ReadDir(carpeta)
+	return len(e), err
+}
+
+func TestContar(t *testing.T) {
+	dir := t.TempDir() // vacía, y solo para esta prueba
+	os.WriteFile(filepath.Join(dir, "a.txt"), nil, 0o644)
+	os.WriteFile(filepath.Join(dir, "b.txt"), nil, 0o644)
+
+	got, err := Contar(dir)
+	if err != nil || got != 2 {
+		t.Errorf("Contar = %d, %v; quería 2", got, err)
+	}
+}
+~~~
+
+## Ayudantes
+
+Si tres pruebas empiezan igual, saca esas líneas a una función que reciba `t`:
+
+~~~ archivo tienda_test.go
+func abrirDePrueba(t *testing.T) *sql.DB {
+	t.Helper() // los fallos señalan a quien me llama
+	db, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "p.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Close() })
+	return db
+}
+~~~
+
+No devuelve error ni función de cerrar: quien la usa escribe **una** línea.
+
+<Tarjetas datos={[["Archivos","t.TempDir","Se borra sola"],["Deshacer","t.Cleanup","También si falla"],["Entorno","t.Setenv","Vuelve a su valor"],["Plazo","t.Context","Se cancela al acabar"]]} />
+
+<Ojo>
+Datos fijos para tus pruebas, en una carpeta llamada `testdata`: Go la ignora al compilar.
+</Ojo>
+
+## En resumen
+
+- `t.TempDir`, `t.Setenv`: se deshacen solos.
+- `t.Cleanup` para lo demás.
+- `t.Helper` en cada ayudante.
+@@@ pruebas-en-paralelo | 4
+P: Tus pruebas tardan un minuto porque esperan una detrás de otra. ¿Pueden ir a la vez?
+R: t.Parallel deja que una prueba corra junto a las demás. Solo si no comparten nada.
+E opciones comparte
+? Dos pruebas en paralelo escriben en `datos.txt`. ¿Qué pasa?
+* Unas veces pasan y otras no
+- Van más rápido y ya está
+- Go lo impide
++ Una carpeta por prueba, con `t.TempDir`, y arreglado.
+! ¿Quién escribe primero?
+E opciones setenv
+? ¿Se puede usar `t.Setenv` en una prueba con `t.Parallel`?
+* No: Go hace `panic`
+- Sí
+- Solo en Linux
++ El entorno es de todo el programa, no de una prueba.
+! ¿A cuántas pruebas afecta una variable de entorno?
+E opciones cuando
+? Tus pruebas tardan 0,2 segundos en total. ¿Pones `t.Parallel` en todas?
+* No hace falta
+- Sí, siempre
+- Solo en las lentas de CPU
++ Compensa cuando hay **esperas**: red, disco o relojes.
+! ¿Qué ganarías?
+---
+## Míralo
+
+~~~ carriles paralelo | main, uno, dos
+func prueba(nombre string, wg *sync.WaitGroup) {
+	time.Sleep(20 * time.Millisecond) //#s
+	wg.Done() //#d
+}
+
+func main() {
+	inicio := time.Now()
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go prueba("uno", &wg) //#a
+	go prueba("dos", &wg) //#b
+	wg.Wait() //#w
+	fmt.Println("¿menos de la suma?", time.Since(inicio) < 39*time.Millisecond) //#p
+}
+::
+a,s,- | Empieza la primera, que espera a la red. | corre; espera; no
+b,s,s | No hay que esperarla: empieza la segunda. | corre; espera; espera
+w,d,s | Termina una… | espera; corre; espera
+w,-,d | …y casi a la vez, la otra. | espera; fin; corre
+p,-,- | Tardan lo que la más lenta, no la suma. | corre; fin; fin
+~~~
+
+## La idea
+
+~~~ go tabla
+func Lenta(n int) int {
+	time.Sleep(10 * time.Millisecond) // como una llamada a la red
+	return n * n
+}
+
+func TestLenta(t *testing.T) {
+	t.Parallel()
+	for _, n := range []int{2, 3, 4} {
+		t.Run(fmt.Sprint(n), func(t *testing.T) {
+			t.Parallel() // esta línea, la primera
+			if got := Lenta(n); got != n*n {
+				t.Errorf("Lenta(%d) = %d", n, got)
+			}
+		})
+	}
+}
+~~~
+
+`PAUSE` y `CONT` son las que esperan y siguen. Su orden cambia de una vez a otra.
+
+<Tarjetas datos={[["Paquetes","siempre a la vez","Go ya lo hace solo"],["Pruebas","t.Parallel()","Lo pides tú"],["Cuántas","-parallel 8","Por defecto, tus núcleos"]]} />
+
+## Descubrir dependencias
+
+~~~ consola
+$ go test -shuffle=on ./...
+$ go test -race ./...
+~~~
+
+`-shuffle` cambia el orden: si algo falla, una prueba dependía de otra.
+
+<Ojo>
+No compartas: ni variables globales, ni archivos, ni un puerto fijo, ni la misma fila de la base de datos.
+</Ojo>
+
+## En resumen
+
+- `t.Parallel()` en la primera línea.
+- Solo si no **comparten** nada.
+- `-shuffle=on` y `-race` destapan trampas.
+@@@ ejemplos-que-tambien-son-documentacion | 4
+P: La documentación tiene un ejemplo que dejó de funcionar hace un año. ¿Cómo se evita?
+R: Una función ExampleAlgo aparece en la documentación, y go test comprueba que su salida siga siendo cierta.
+E opciones output
+? ¿Qué pasa si un ejemplo no lleva `// Output:`?
+* Se compila, pero no se ejecuta
+- Falla
+- Se borra
++ Útil cuando la salida cambia siempre.
+! ¿Con qué compararía Go la salida?
+E opciones nombre
+? ¿Cómo se llama el ejemplo del método `Total` del tipo `Carrito`?
+* `ExampleCarrito_Total`
+- `ExampleCarritoTotal`
+- `ExampleTotal`
++ Tipo, guion bajo y método. Así aparece en su sitio.
+! Hay que separar el tipo del método.
+E laboratorio ejemplo
+? Escribe el ejemplo de `Iniciales` para «ana ruiz», con su `// Output:`.
+~~~
+func Iniciales(nombre string) string {
+	r := ""
+	for _, p := range strings.Fields(nombre) {
+		r += strings.ToUpper(p[:1])
+	}
+	return r
+}
+
+func ExampleIniciales() {
+	fmt.Println("¿?")
+	// Output: ¿?
+}
+~~~
+~~~
+func Iniciales(nombre string) string {
+	r := ""
+	for _, p := range strings.Fields(nombre) {
+		r += strings.ToUpper(p[:1])
+	}
+	return r
+}
+
+func ExampleIniciales() {
+	fmt.Println(Iniciales("ana ruiz"))
+	// Output: AR
+}
+~~~
+= Iniciales\("ana ruiz"\) => Llama a `Iniciales("ana ruiz")`.
++ Quien lea tu paquete lo verá, y nunca mentirá.
+! `fmt.Println(Iniciales("ana ruiz"))` y debajo `// Output: AR`.
+---
+## Míralo
+
+<Flujo etapas={[["ExampleTotal","En tu _test.go"],["go test","¿Sale lo que dice?"],["go doc y pkg.go.dev","Aparece como ejemplo"],["Quien lo usa","Copia y funciona"]]} />
+
+## La idea
+
+~~~ go total
+type Carrito struct{ precios []int }
+
+func (c *Carrito) Agregar(precio int) { c.precios = append(c.precios, precio) }
+
+func (c *Carrito) Total() int {
+	t := 0
+	for _, p := range c.precios {
+		t += p
+	}
+	return t
+}
+
+func ExampleCarrito_Total() {
+	var c Carrito
+	c.Agregar(30)
+	c.Agregar(12)
+	fmt.Println(c.Total())
+	// Output: 42
+}
+~~~
+
+<Tarjetas datos={[["Una función","ExampleTotal","Junto a `Total`"],["Un método","ExampleCarrito_Total","Junto a su tipo"],["Otro caso","ExampleTotal_vacio","Con minúscula tras el guion"],["El paquete","Example","Al principio"]]} />
+
+## Si el orden cambia
+
+Un mapa no tiene orden. `// Unordered output:` compara las líneas sin importar cuál va antes:
+
+~~~ go mapa
+func Example_notas() {
+	for nombre, nota := range map[string]int{"ana": 18, "beto": 15} {
+		fmt.Println(nombre, nota)
+	}
+	// Unordered output:
+	// beto 15
+	// ana 18
+}
+~~~
+
+<Ojo>
+El comentario `// Output:` va al **final** de la función. Si escribes código después, no se comprueba.
+</Ojo>
+
+## En resumen
+
+- `ExampleAlgo` con `// Output:`.
+- Es prueba **y** documentación.
+- `Unordered output` si el orden cambia.
+@@@ comparar-con-go-cmp | 5
+P: Dos structs de veinte campos no son iguales. ¿En cuál difieren?
+R: go-cmp compara valores enteros y enseña solo la diferencia, campo a campo.
+E predice iguales
+~~~
+func main() {
+	a := []int{1, 2, 3}
+	b := []int{1, 2, 3}
+	fmt.Println(slices.Equal(a, b), reflect.DeepEqual([]int(nil), []int{}))
+}
+~~~
++ `DeepEqual` distingue `nil` de vacío. Muchas veces no es lo que quieres.
+! Una lista `nil` y una vacía tienen cero elementos, pero…
+E opciones signos
+? En la diferencia de go-cmp, ¿qué significa `-`?
+* Está en el primero y no en el segundo
+- Es negativo
+- Es un error
++ Con `cmp.Diff(want, got)`, `-` es lo que querías y `+` lo que salió.
+! Como en git: `-` se quita, `+` se pone.
+E opciones ignora
+? El struct lleva la hora de creación, que siempre cambia. ¿Qué haces?
+* Ignorar ese campo con `cmpopts.IgnoreFields`
+- No probarlo
+- Quitar el campo
++ Se compara todo lo demás.
+! ¿Se puede comparar todo menos eso?
+---
+## Míralo
+
+<Compara lados={[{n:"Con %+v",c:"got  {ID:7 Nombre:té Precio:250\n      Temas:[bebida hoja]}\nwant {ID:7 Nombre:té Precio:280\n      Temas:[bebida hoja]}",t:"Encuéntralo tú."},{n:"Con cmp.Diff",c:"  Producto{\n  \t… // iguales\n- \tPrecio: 280,\n+ \tPrecio: 250,\n  }",t:"Solo lo que cambia."}]} />
+
+## Primero, lo que ya tienes
+
+~~~ go estandar
+type Punto struct{ X, Y int }
+
+func main() {
+	fmt.Println(Punto{1, 2} == Punto{1, 2})                 // structs simples
+	fmt.Println(slices.Equal([]int{1, 2}, []int{1, 2}))     // listas
+	fmt.Println(maps.Equal(map[string]int{"a": 1}, map[string]int{"a": 1})) // mapas
+}
+~~~
+
+Para muchas pruebas, esto basta.
+
+## Cuando hay de todo dentro
+
+`github.com/google/go-cmp` compara structs con listas, mapas y punteros:
+
+~~~ go diferencia
+import (
+	"testing"
+
+	"github.com/google/go-cmp/cmp"
+)
+
+type Pedido struct {
+	ID        int
+	Articulos []string
+	Precios   map[string]int
+}
+
+func TestPedido(t *testing.T) {
+	want := Pedido{7, []string{"té", "pan"}, map[string]int{"té": 250}}
+	got := Pedido{7, []string{"té", "pan"}, map[string]int{"té": 250}}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("pedido distinto (-quería +salió):\n%s", diff)
+	}
+}
+~~~
+
+`Diff` da un texto vacío si son iguales. Si no, la diferencia.
+
+<Tarjetas datos={[["Sin un campo","cmpopts.IgnoreFields","La hora, el `ID`"],["Sin orden","cmpopts.SortSlices","Listas en cualquier orden"],["nil y vacío","cmpopts.EquateEmpty","Lo mismo"],["Decimales","cmpopts.EquateApprox","Con margen"]]} />
+
+<Ojo>
+go-cmp hace `panic` si encuentra campos privados, a propósito. Es solo para **pruebas**, no para tu programa.
+</Ojo>
+
+<Fuentes de={[["go-cmp","https://pkg.go.dev/github.com/google/go-cmp/cmp"]]} />
+
+## En resumen
+
+- Simple: `==`, `slices.Equal`, `maps.Equal`.
+- Complejo: `cmp.Diff(want, got)`.
+- `-` lo que querías, `+` lo que salió.
+@@@ hace-falta-testify | 4
+P: Ves `require.NoError(t, err)` en todos los proyectos. ¿Te estás perdiendo algo?
+R: Testify acorta las comprobaciones. No hace falta, pero es muy común: conviene saber leerlo.
+E opciones diferencia
+? ¿Qué diferencia hay entre `assert` y `require`?
+* `require` corta la prueba si falla; `assert` sigue
+- `assert` es más nuevo
+- Ninguna
++ Como `t.Fatal` y `t.Error`.
+! Una de las dos no deja continuar.
+E opciones orden
+? En `assert.Equal(t, a, b)`, ¿cuál es lo esperado?
+* El primero, `a`
+- El segundo, `b`
+- Da igual
++ Al revés, el mensaje de fallo te confunde.
+! La firma dice `expected, actual`.
+E detective orden
+? Si esta prueba fallara, el mensaje diría lo contrario de la verdad. Toca la línea.
+~~~
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func Doble(n int) (int, error) { return n * 2, nil }
+
+func TestDoble(t *testing.T) {
+	got, err := Doble(4)
+	require.NoError(t, err)
+	assert.Equal(t, got, 8) //!
+	assert.Positive(t, got)
+}
+~~~
++ Lo esperado va antes: `assert.Equal(t, 8, got)`.
+! Mira el orden de los argumentos.
+---
+## Míralo
+
+<Compara lados={[{n:"Solo testing",c:"got, err := Total(c)\nif err != nil {\n\tt.Fatal(err)\n}\nif got != 42 {\n\tt.Errorf(\"Total = %d, quería 42\", got)\n}",t:"Nada que instalar, y tú eliges el mensaje."},{n:"Con Testify",c:"got, err := Total(c)\nrequire.NoError(t, err)\nassert.Equal(t, 42, got)",t:"Más corto. El mensaje lo pone la librería."}]} />
+
+## La idea
+
+~~~ go usa
+import (
+	"errors"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+var ErrVacio = errors.New("carrito vacío")
+
+func Total(precios []int) (int, error) {
+	if len(precios) == 0 {
+		return 0, ErrVacio
+	}
+	t := 0
+	for _, p := range precios {
+		t += p
+	}
+	return t, nil
+}
+
+func TestTotal(t *testing.T) {
+	got, err := Total([]int{30, 12})
+	require.NoError(t, err) // sin esto, lo demás no tiene sentido
+	assert.Equal(t, 42, got)
+
+	_, err = Total(nil)
+	assert.ErrorIs(t, err, ErrVacio)
+}
+~~~
+
+## ¿La uso?
+
+<Camino variable="tu proyecto" valores={["empieza de cero","ya usa Testify","es una librería pública"]} ramas={[["Empieza sin ella","`if` y go-cmp llegan muy lejos",[0]],["Síguela","Mezclar dos estilos cansa",[1]],["Evítala","Cada dependencia la heredan otros",[2]]]} />
+
+El equipo de Go recomienda no usar librerías de *asserts*: prefieren que cada mensaje lo escriba quien entiende el fallo. Mucha gente no está de acuerdo, y las dos opciones funcionan.
+
+<Ojo>
+`require` no se puede usar dentro de otra goroutine: `FailNow` solo funciona en la de la prueba. Ahí, `assert`.
+</Ojo>
+
+## En resumen
+
+- No hace falta, pero la verás mucho.
+- `require` corta y `assert` sigue.
+- Lo **esperado**, primero.
+@@@ cobertura | 4
+P: Tienes un 100 % de cobertura. ¿Está tu programa libre de errores?
+R: La cobertura dice qué líneas se ejecutaron, no si alguien comprobó su resultado. Sirve para encontrar olvidos.
+E opciones cien
+? Una prueba llama a la función y no comprueba nada. ¿Qué cobertura da?
+* La misma que si comprobara
+- Cero
+- La mitad
++ Por eso el número solo no significa nada.
+! La cobertura mira qué se **ejecuta**.
+E opciones uso
+? ¿Para qué sirve mejor?
+* Para ver qué parte importante nadie ha probado
+- Para poner nota al equipo
+- Para llegar al 100 %
++ Mira lo que está en rojo y decide si importa.
+! ¿Qué te enseña que no supieras?
+E laboratorio falta
+? Las pruebas de `Envio` no pasan por todas las ramas. Añade el caso que falta.
+~~~
+func Envio(total int, urgente bool) int {
+	if urgente {
+		return 20
+	}
+	if total >= 100 {
+		return 0
+	}
+	return 8
+}
+
+func TestEnvio(t *testing.T) {
+	casos := []struct {
+		total   int
+		urgente bool
+		want    int
+	}{
+		{50, false, 8},
+		{50, true, 20},
+	}
+	for _, c := range casos {
+		if got := Envio(c.total, c.urgente); got != c.want {
+			t.Errorf("Envio(%d, %t) = %d, quería %d", c.total, c.urgente, got, c.want)
+		}
+	}
+}
+~~~
+~~~
+func Envio(total int, urgente bool) int {
+	if urgente {
+		return 20
+	}
+	if total >= 100 {
+		return 0
+	}
+	return 8
+}
+
+func TestEnvio(t *testing.T) {
+	casos := []struct {
+		total   int
+		urgente bool
+		want    int
+	}{
+		{50, false, 8},
+		{50, true, 20},
+		{100, false, 0},
+	}
+	for _, c := range casos {
+		if got := Envio(c.total, c.urgente); got != c.want {
+			t.Errorf("Envio(%d, %t) = %d, quería %d", c.total, c.urgente, got, c.want)
+		}
+	}
+}
+~~~
+= \{\s*\d{3,}\s*,\s*false\s*,\s*0\s*\} => Falta un envío normal de 100 o más, que cuesta 0.
++ Nadie había probado el envío gratis.
+! ¿Qué `return` no se ejecuta nunca? `{100, false, 0}`.
+---
+## Míralo
+
+<Compara lados={[{n:"Lo que se ejecutó",c:"func Nota(n int) string {\n\tif n >= 11 {\n\t\treturn \"aprobado\" // sí\n\t}\n\treturn \"suspenso\" // no\n}",t:"La prueba solo usó `Nota(15)`."},{n:"Lo que te dice",c:"coverage: 66.7% of statements",t:"Nadie ha probado el suspenso."}]} />
+
+## La idea
+
+~~~ consola
+$ go test -cover ./...
+ok  	tienda	0.294s	coverage: 50.0% of statements
+
+$ go test -coverprofile=c.out ./...
+$ go tool cover -func=c.out
+tienda/nota.go:3:	Nota		50.0%
+total:		(statements)	50.0%
+
+$ go tool cover -html=c.out
+~~~
+
+La última abre tu código en el navegador: en **rojo**, lo que ninguna prueba tocó. Es la vista que de verdad ayuda.
+
+## Una mentira del 100 %
+
+~~~ go mentira
+func Total(n, precio int) int { return n + precio } // está mal
+
+func TestTotal(t *testing.T) {
+	Total(3, 5) // la ejecuta y no comprueba nada
+}
+~~~
+
+Pasa, y con cobertura completa.
+
+<Tarjetas datos={[["Bajar mucho","aviso","Alguien añadió código sin probar"],["Un número redondo","mala meta","Se cumple con pruebas vacías"],["Lo rojo","tu lista","Decide qué importa"]]} />
+
+<Ojo>
+En la sección 26 verás las pruebas de **mutación**: rompen tu código a propósito y miran si alguna prueba se entera.
+</Ojo>
+
+## En resumen
+
+- Dice qué se **ejecutó**, no qué se comprobó.
+- `-html` enseña lo olvidado en rojo.
+- El 100 % no es la meta.
+@@@ medir-con-b-loop | 5
+P: «Esta versión es más rápida». ¿Lo sabes, o te lo parece?
+R: Un Benchmark repite el código miles de veces y calcula cuánto tarda cada una y cuánta memoria pide.
+E opciones leer
+? `BenchmarkUnir-4  2610025  87.56 ns/op  8 B/op  1 allocs/op`. ¿Qué es `87.56 ns/op`?
+* Lo que tarda cada vuelta
+- El total
+- Las veces que se repitió
++ Se repitió 2 610 025 veces.
+! *op* es una operación: una vuelta.
+E opciones loop
+? ¿Qué ventaja tiene `for b.Loop()` sobre `for i := 0; i < b.N; i++`?
+* La preparación no cuenta, y el compilador no borra tu código
+- Es más corto
+- Mide en segundos
++ Con `b.N` hay que recordar `b.ResetTimer` y guardar el resultado.
+! ¿Qué dos trampas tenía la forma antigua?
+E detective prepara
+? Esta medida incluye algo que no debería. Toca la línea.
+~~~
+func BenchmarkOrdenar(b *testing.B) {
+	original := []int{5, 2, 9, 1, 7}
+	for b.Loop() {
+		time.Sleep(time.Microsecond) //!
+		copia := slices.Clone(original)
+		slices.Sort(copia)
+	}
+}
+
+func main() {
+	fmt.Println("listo")
+}
+~~~
++ La espera cuenta en cada vuelta. Lo que no se mide, fuera del bucle.
+! Todo lo que está dentro de `b.Loop` se mide.
+---
+## Míralo
+
+<Flujo etapas={[["Preparar","Fuera del bucle"],["b.Loop()","Miles de vueltas"],["Parar","Tras un segundo"],["Dividir","Tiempo entre vueltas"]]} />
+
+## La idea
+
+~~~ archivo unir_test.go
+func BenchmarkUnir(b *testing.B) {
+	palabras := []string{"a", "b", "c", "d"} // no cuenta
+	for b.Loop() {
+		strings.Join(palabras, ",")
+	}
+}
+
+func BenchmarkSumar(b *testing.B) {
+	palabras := []string{"a", "b", "c", "d"}
+	for b.Loop() {
+		s := ""
+		for _, p := range palabras {
+			s += p + ","
+		}
+	}
+}
+~~~
+
+~~~ consola
+$ go test -bench . -benchmem
+cpu: Intel(R) Core(TM) i5-7400 CPU @ 3.00GHz
+BenchmarkUnir-4    	 2610025	        87.56 ns/op	       8 B/op	       1 allocs/op
+BenchmarkSumar-4   	 1207051	       193.7 ns/op	      24 B/op	       4 allocs/op
+~~~
+
+`Join` es el doble de rápido y pide memoria una vez, no cuatro.
+
+<Tarjetas datos={[["Vueltas","2610025","Cuántas hizo"],["Tiempo","ns/op","De cada vuelta"],["Memoria","B/op","Bytes pedidos"],["Peticiones","allocs/op","Menos es mejor"]]} />
+
+## Comparar de verdad
+
+Una sola medida engaña: el equipo hace otras cosas. Repite y compara con `benchstat`:
+
+~~~ consola
+$ go test -bench . -count=10 > antes.txt
+$ go test -bench . -count=10 > despues.txt
+$ benchstat antes.txt despues.txt
+~~~
+
+Si pone `~`, la diferencia es **ruido**.
+
+<Ojo>
+Ahorrar 100 nanosegundos en algo que ocurre diez veces al día no sirve de nada. Primero mira qué va lento de verdad: es la sección 34.
+</Ojo>
+
+## En resumen
+
+- `BenchmarkAlgo(b *testing.B)` y `for b.Loop()`.
+- `-benchmem` enseña la memoria.
+- Repite 10 veces y compara con `benchstat`.
+@@@ reto | 14
+P: Te dan una función con fallos escondidos. ¿Los encuentran tus pruebas?
+R: Reto de la sección: una tabla con subpruebas, buenos mensajes, bordes y un ejemplo.
+A por-que-probar-y-que-probar
+? ¿Qué haces al encontrar un fallo?
+* Una prueba que lo repita, y luego arreglarlo
+- Arreglarlo y ya
+- Un comentario
++ Así no vuelve.
+A mensajes-de-fallo-que-ayudan
+? ¿Qué debe decir el mensaje?
+* La llamada, lo que salió y lo que querías
+- «Error»
+- La hora
++ Sin abrir el código.
+A tablas-de-casos
+? ¿Qué cuesta añadir un caso?
+* Una línea
+- Una función
+- Un archivo
++ Por eso se añaden.
+A cobertura
+? ¿Qué demuestra un 100 % de cobertura?
+* Que todo se ejecutó
+- Que no hay errores
+- Que las pruebas son buenas
++ Nada más que eso.
+E opciones paralela
+? ¿Qué falla si dos pruebas con `t.Parallel` escriben en la misma carpeta?
+* A veces una pisa a la otra
+- Nada
+- No compila
++ `t.TempDir()` da una a cada una.
+! ¿Quién llega primero al archivo?
+E opciones bordes
+? Una función acepta de 1 a 5 estrellas. ¿Qué casos no pueden faltar?
+* 0, 1, 5 y 6
+- 2, 3 y 4
+- 3
++ Justo dentro y justo fuera, por los dos lados.
+! ¿Dónde suelen estar los `<` equivocados?
+E laboratorio estrellas
+? `Media` tiene varios fallos. Escribe subpruebas para: ninguna nota (0), `{4, 5}` (4.5) y una nota fuera de 1 a 5 (`ErrNota`). Después arréglala.
+~~~
+var ErrNota = errors.New("nota fuera de 1 a 5")
+
+func Media(notas []int) (float64, error) {
+	suma := 0
+	for _, n := range notas {
+		if n < 1 || n >= 5 {
+			return 0, ErrNota
+		}
+		suma += n
+	}
+	return float64(suma / len(notas)), nil
+}
+
+func TestMedia(t *testing.T) {
+	casos := []struct {
+		nombre string
+		notas  []int
+		want   float64
+		err    error
+	}{
+		{"normal", []int{2, 4}, 3, nil},
+	}
+	for _, c := range casos {
+		t.Run(c.nombre, func(t *testing.T) {
+			got, err := Media(c.notas)
+			if !errors.Is(err, c.err) || got != c.want {
+				t.Errorf("Media(%v) = %v, %v; quería %v, %v", c.notas, got, err, c.want, c.err)
+			}
+		})
+	}
+}
+~~~
+~~~
+var ErrNota = errors.New("nota fuera de 1 a 5")
+
+func Media(notas []int) (float64, error) {
+	if len(notas) == 0 {
+		return 0, nil
+	}
+	suma := 0
+	for _, n := range notas {
+		if n < 1 || n > 5 {
+			return 0, ErrNota
+		}
+		suma += n
+	}
+	return float64(suma) / float64(len(notas)), nil
+}
+
+func TestMedia(t *testing.T) {
+	casos := []struct {
+		nombre string
+		notas  []int
+		want   float64
+		err    error
+	}{
+		{"normal", []int{2, 4}, 3, nil},
+		{"ninguna", nil, 0, nil},
+		{"con decimales", []int{4, 5}, 4.5, nil},
+		{"fuera", []int{3, 6}, 0, ErrNota},
+	}
+	for _, c := range casos {
+		t.Run(c.nombre, func(t *testing.T) {
+			got, err := Media(c.notas)
+			if !errors.Is(err, c.err) || got != c.want {
+				t.Errorf("Media(%v) = %v, %v; quería %v, %v", c.notas, got, err, c.want, c.err)
+			}
+		})
+	}
+}
+~~~
+= 4,\s*5\} => Falta el caso `{4, 5}`, que da 4.5.
+= ErrNota\} => Falta el caso de una nota fuera de rango.
+= nil,\s*0,\s*nil => Falta el caso sin notas.
++ Eran tres: dividir entre cero, el 5 que no entraba y los decimales perdidos.
+! Los nombres de los casos: «ninguna», «con decimales» y «fuera», en ese orden.
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["Tabla","Con los bordes"],["t.Run","Cada caso con su nombre"],["Rojo","Míralo fallar"],["Arreglar","Hasta el verde"]]} />

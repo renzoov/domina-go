@@ -1,0 +1,34 @@
+---
+minutos: 6
+pregunta: "Una lista de 100 autores con sus libros hace 101 consultas. ¿De dónde salen?"
+resumen: "Una para los autores y una más por cada uno. Preload trae todos los libros en una sola."
+ejercicios:
+  - {"tipo":"opciones","id":"cuantas","opciones":["51","2","50"],"enunciado":"50 pedidos, y dentro del bucle consultas el cliente de cada uno. ¿Cuántas consultas?","correcta":0,"bien":"La lista, más una por fila: N+1.","mal":"Una para la lista, y luego…"}
+  - {"tipo":"opciones","id":"preload","opciones":["2","1","101"],"enunciado":"¿Cuántas consultas hace `Preload(\"Libros\")` con 100 autores?","correcta":0,"bien":"Los autores, y después `WHERE autor_id IN (…)`.","mal":"Pide todos los libros de esos autores de una vez."}
+  - {"tipo":"laboratorio","id":"agrupar","enunciado":"Es lo que hace `Preload` por dentro. Completa `unir`: reparte los libros entre sus autores **sin** un bucle dentro de otro.","inicio":"orm-y-alternativas/gorm-relaciones-y-el-problema-n-1/agrupar_inicio","solucion":"orm-y-alternativas/gorm-relaciones-y-el-problema-n-1/agrupar_solucion","bien":"Dos pasadas cortas, haya diez autores o diez mil.","mal":"Primero una lista vacía por autor; luego `append` según `l.Autor`."}
+---
+## Míralo
+
+<Charla entre={["Tu programa","Base de datos"]} pasos={[{t:"Pides los autores.",m:"0>1 SELECT * FROM autores"},{t:"Y en el bucle, los libros del primero…",m:"0>1 … WHERE autor_id = 1!"},{t:"…los del segundo…",m:"0>1 … WHERE autor_id = 2!"},{t:"…y así cien veces. Cada viaje cuesta un milisegundo o más.",m:"0>1 … WHERE autor_id = 100!"},{t:"Con `Preload`, **un** viaje los trae todos.",m:"0>1 … WHERE autor_id IN (1, 2, … 100)"}]} />
+
+## La idea
+
+`Libros []Libro` en un autor y `AutorID` en el libro: con esos nombres, GORM entiende la relación.
+
+<Ejemplo archivo="orm-y-alternativas/gorm-relaciones-y-el-problema-n-1/nmasuno" />
+
+<Compara lados={[{n:"Preload",c:"db.Preload(\"Libros\")",t:"Otra consulta con `IN`. Para listas de cosas."},{n:"Joins",c:"db.Joins(\"Autor\")",t:"Un `JOIN`. Para una sola: el autor de cada libro."}]} />
+
+<Ojo>
+Con 3 filas de prueba no se nota. Cuenta las consultas en tus pruebas, o mira el registro con datos de verdad.
+</Ojo>
+
+<Ojo>
+No es culpa de GORM. Con SQL a mano se cae igual: basta con una consulta dentro de un `for`.
+</Ojo>
+
+## En resumen
+
+- Consulta dentro de un bucle: **N+1**.
+- `Preload` lo deja en 2.
+- Cuenta las consultas, no solo el tiempo.

@@ -1,0 +1,34 @@
+---
+minutos: 5
+pregunta: "La caja puede traer cinco tipos distintos. ¿Cinco aserciones seguidas?"
+resumen: "switch v := x.(type) elige según el tipo que hay dentro, y en cada caso v ya tiene ese tipo."
+ejercicios:
+  - {"tipo":"predice","id":"elige","ejemplo":"interfaces/switch-de-tipos/elige","bien":"En cada caso `v` ya es del tipo correcto.","mal":"2.5 es un `float64`: ¿hay un caso para él?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"predice","id":"nulo","ejemplo":"interfaces/switch-de-tipos/nulo","bien":"`nil` tiene su propio caso, y una interfaz también vale.","mal":"El segundo valor cumple la interfaz `error`.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"laboratorio","id":"suma","enunciado":"Suma los números, sean `int` o texto con un número. Ignora lo demás.","inicio":"interfaces/switch-de-tipos/suma_inicio","solucion":"interfaces/switch-de-tipos/suma_solucion","exige":[{"patron":"case string","mensaje":"Añade un caso para `string`."}],"bien":"Cada tipo, su tratamiento.","mal":"Añade `case string:` y convierte con `strconv.Atoi`."}
+---
+## Míralo
+
+<Camino variable="x" valores={["42","\"hola\"","[]int{1, 2}","nil","3.5"]} ramas={[["case int","`v` es un entero: puedes sumarle",[0]],["case string","`v` es un texto: puedes usar `len`",[1]],["case []int","`v` es una lista: puedes recorrerla",[2]],["case nil","La caja está vacía",[3]],["default","Cualquier otro tipo",[4]]]} />
+
+## La idea
+
+`x.(type)` solo se puede escribir **en un `switch`**. En cada caso, `v` cambia de tipo:
+
+<Ejemplo archivo="interfaces/switch-de-tipos/describir" />
+
+## Varios tipos en un caso
+
+<Ejemplo archivo="interfaces/switch-de-tipos/varios" />
+
+Ahí `v` seguiría siendo `any`, porque Go no sabe cuál de los tres es.
+
+<Ojo>
+Si te encuentras escribiendo un `switch` con **tus propios tipos**, quizá falte un método en una interfaz. En vez de preguntar qué es, pídele que lo haga.
+</Ojo>
+
+## En resumen
+
+- `switch v := x.(type)` elige **por tipo**.
+- En cada caso, `v` ya es de ese tipo.
+- `case nil` atrapa la caja vacía.

@@ -1,0 +1,44 @@
+---
+minutos: 6
+pregunta: "¿Por qué casi todo proyecto de Go tiene un archivo go.mod?"
+resumen: "Un módulo es la carpeta de tu proyecto con un go.mod, que guarda su nombre, la versión de Go y sus dependencias."
+ejercicios:
+  - {"tipo":"opciones","id":"crea","opciones":["Un archivo `go.mod`","Una carpeta `tienda`","Un programa listo para usar"],"enunciado":"¿Qué crea `go mod init tienda`?","correcta":0,"bien":"Crea el archivo en la carpeta donde estás.","mal":"Mira qué aparece después de la orden."}
+  - {"tipo":"opciones","id":"guarda","opciones":["El nombre del módulo, la versión de Go y sus dependencias","Tu código","La salida de tu programa"],"enunciado":"¿Qué guarda `go.mod`?","correcta":0,"bien":"Con eso, otra persona obtiene las mismas versiones que tú.","mal":"Es una ficha del proyecto."}
+  - {"tipo":"ordena","id":"empezar","enunciado":"Empiezas un proyecto. Ordena los pasos.","lineas":["Crear la carpeta y entrar en ella","go mod init tienda","Escribir main.go","go run ."],"titulo":"Ordena los hechos","bien":"Es la rutina de cada proyecto nuevo.","mal":"`go run .` necesita que ya exista el código."}
+---
+## Míralo
+
+<Flujo etapas={[["mkdir tienda","Una carpeta vacía"],["go mod init tienda","Aparece `go.mod`"],["main.go","Tu código"],["go run .","Funciona"]]} />
+
+## La idea
+
+Un **módulo** es tu proyecto: una carpeta con un archivo `go.mod`. Lo crea Go y se lee fácil:
+
+<Compara lados={[{n:"Terminal",c:"$ go mod init tienda\ngo: creating new go.mod: module tienda"},{n:"go.mod",c:"module tienda\n\ngo 1.27.3",t:"El nombre del módulo y la versión de Go."}]} />
+
+## Módulo, paquete, archivo
+
+<Tarjetas datos={[["Todo el proyecto","módulo","Tiene un `go.mod`"],["Una carpeta","paquete","Agrupa código que va junto"],["Un texto","archivo","Termina en `.go`"]]} />
+
+## Qué nombre ponerle
+
+Para aprender, cualquiera: `tienda`, `prueba`. Si lo vas a publicar, usa su dirección, como `github.com/ana/tienda`. Así otros proyectos sabrán **dónde encontrarlo**.
+
+<Ojo>
+Sin `go.mod`, esto es lo que dice `go run .`:
+
+<Compara lados={[{n:"Terminal",c:"go: go.mod file not found in current directory\nor any parent directory; see 'go help modules'",t:"Estás en otra carpeta, o te faltó `go mod init`."}]} />
+</Ojo>
+
+<OtroLenguaje>
+**JavaScript:** `go.mod` se parece a `package.json`, pero sin guiones ni ajustes.
+
+**C#:** ocupa el lugar del `.csproj`. **Java:** el del `pom.xml` o `build.gradle`.
+</OtroLenguaje>
+
+## En resumen
+
+- Cada proyecto es un **módulo**, con su `go.mod`.
+- Se crea con `go mod init nombre`.
+- Una carpeta es un **paquete**.

@@ -1,0 +1,36 @@
+---
+minutos: 4
+pregunta: "Un «hola» con internet ocupa 9 MB. ¿Por qué, y se puede bajar?"
+resumen: "Dentro va todo: tu código, las librerías y el motor de Go. Quitar los datos de depuración ahorra un tercio."
+ejercicios:
+  - {"tipo":"opciones","id":"quita","opciones":["Datos para depuradores; los `panic` siguen mostrando la línea","Velocidad","Los mensajes de error"],"enunciado":"¿Qué pierdes con `-ldflags=\"-s -w\"`?","correcta":0,"bien":"Es seguro para casi todos.","mal":"Se quitan símbolos y datos DWARF. ¿Quién los usa?"}
+  - {"tipo":"opciones","id":"mas","opciones":["Quitar una librería enorme que apenas usas","Nombres de variables más cortos","Menos comentarios"],"enunciado":"Ya usas `-s -w`. ¿Qué suele ahorrar más?","correcta":0,"bien":"Ni los nombres ni los comentarios llegan al ejecutable.","mal":"¿Qué ocupa de verdad?"}
+  - {"tipo":"ordena","id":"baja","enunciado":"Ordena de más cómodo y seguro a más arriesgado.","lineas":["`-ldflags=\"-s -w\"`","Quitar librerías que no usas","Comprimir con UPX"],"titulo":"Ordena los hechos","bien":"UPX tarda en arrancar y algunos antivirus lo bloquean.","mal":"¿Cuál no cambia nada de tu código?"}
+---
+## Míralo
+
+<Memoria titulo="El mismo programa, en megas" pasos={[{t:"Un programa que habla por HTTPS, en Windows.",f:[{n:"normal",c:["8,9 MB"],on:[0]},{n:"-s -w",c:[""]},{n:"linux",c:[""]}]},{t:"Sin datos de depuración: un tercio menos.",f:[{n:"normal",c:["8,9 MB"]},{n:"-s -w",c:["6,1 MB"],on:[0]},{n:"linux",c:[""]}]},{t:"Para Linux, algo menos todavía.",f:[{n:"normal",c:["8,9 MB"]},{n:"-s -w",c:["6,1 MB"]},{n:"linux",c:["5,9 MB"],on:[0]}]}]} />
+
+## La idea
+
+<Archivo texto={"$ go build -trimpath -ldflags=\"-s -w\" -o app ."} />
+
+<Tarjetas datos={[["Sin símbolos","-s","No hay tabla de nombres"],["Sin depuración","-w","No hay datos DWARF"],["Sin rutas","-trimpath","No aparece `C:/Users/tu-nombre`"]]} />
+
+`-trimpath` casi no ahorra, pero quita **tus carpetas** de los mensajes. Úsalo siempre al publicar.
+
+## Buscar qué ocupa
+
+<Archivo texto={"$ go list -deps . | find /c /v \"\"      # Windows\n$ go list -deps . | wc -l              # Linux y macOS\n$ go run github.com/Zxilly/go-size-analyzer/cmd/gsa@latest app"} />
+
+La primera cuenta los paquetes que arrastras. La última abre un mapa con lo que pesa cada uno.
+
+<Ojo>
+¿Merece la pena? Para un servidor, 9 MB no son nada. Sí importa en una herramienta que se descarga mucho, en un aparato pequeño o en el navegador.
+</Ojo>
+
+## En resumen
+
+- `-s -w`: un tercio menos sin perder nada importante.
+- `-trimpath` quita tus rutas.
+- Lo que más pesa son las **librerías**.

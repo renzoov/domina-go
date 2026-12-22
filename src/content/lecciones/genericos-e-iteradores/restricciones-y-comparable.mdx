@@ -1,0 +1,44 @@
+---
+minutos: 5
+pregunta: "Quieres buscar un valor en una lista. Para eso hace falta ==. ¿Lo tienen todos los tipos?"
+resumen: "Una restricción dice qué debe saber hacer el tipo. comparable exige == y cmp.Ordered permite usar < y >."
+ejercicios:
+  - {"tipo":"opciones","id":"cual","opciones":["`cmp.Ordered`","`any`","`comparable`"],"enunciado":"Escribes una función `mayor(a, b)`. ¿Qué restricción necesita?","correcta":0,"bien":"`comparable` da `==`, pero no `>`.","mal":"¿Qué operador vas a usar?"}
+  - {"tipo":"detective","id":"lista","enunciado":"Toca la línea que no compila.","ejemplo":"genericos-e-iteradores/restricciones-y-comparable/lista.falla","bien":"Los *slices* no admiten `==`, así que no son `comparable`.","mal":"¿Cuál de los tres tipos no se puede comparar?","linea":10}
+  - {"tipo":"laboratorio","id":"buscar","enunciado":"Arregla la restricción para que `posicion` compile.","inicio":"genericos-e-iteradores/restricciones-y-comparable/buscar_inicio","solucion":"genericos-e-iteradores/restricciones-y-comparable/buscar_solucion","exige":[{"patron":"comparable","mensaje":"La restricción debe ser `comparable`."}],"bien":"Así está escrita `slices.Index`.","mal":"La función usa `==`."}
+---
+## Míralo
+
+Cuanto más pides, menos tipos entran y **más puedes hacer**.
+
+<Camino variable="tipo" valores={["int","string","bool","struct con textos","[]int"]} ramas={[["cmp.Ordered","Admite `==`, `<` y `>`",[0,1]],["comparable","Solo `==` y `!=`",[2,3]],["any","Ni siquiera `==`",[4]]]} />
+
+## La idea
+
+La restricción va detrás del nombre: `[T comparable]`. Es un contrato con **dos lados**:
+
+<Tarjetas datos={[["Quien llama","cumple","Solo tipos que valgan"],["Quien escribe","puede usar","Lo que promete la restricción"]]} />
+
+<Ejemplo archivo="genericos-e-iteradores/restricciones-y-comparable/mayor" />
+
+## Una interfaz también vale
+
+Cualquier interfaz sirve de restricción. Así exiges **métodos**:
+
+<Ejemplo archivo="genericos-e-iteradores/restricciones-y-comparable/metodo" />
+
+## Las claves de un mapa
+
+Un mapa necesita `==` en sus claves, así que la suya siempre es `comparable`:
+
+<Ejemplo archivo="genericos-e-iteradores/restricciones-y-comparable/claves" />
+
+<Ojo>
+Pide **lo mínimo**. Si solo guardas valores, `any`. Si comparas, `comparable`. Si ordenas, `cmp.Ordered`.
+</Ojo>
+
+## En resumen
+
+- La restricción dice **qué se puede hacer** con `T`.
+- `comparable` da `==`; `cmp.Ordered`, también `<` y `>`.
+- Una interfaz normal exige métodos.

@@ -1,0 +1,40 @@
+---
+minutos: 5
+pregunta: "Tu código funciona. ¿Por qué quien lo revisa dice que «no parece Go»?"
+resumen: "Go tiene costumbres: nombres cortos, errores primero, el camino feliz a la izquierda y nada de capas por si acaso."
+ejercicios:
+  - {"tipo":"opciones","id":"nombre","opciones":["`pedido.Nuevo`","`pedido.NuevoPedido`","`pedido.PedidoFactory`"],"enunciado":"El paquete se llama `pedido`. ¿Cómo llamas a su función de crear?","correcta":0,"bien":"Quien lo usa ya escribe `pedido.` delante.","mal":"Lee en voz alta cómo queda la llamada."}
+  - {"tipo":"opciones","id":"interfaz","opciones":["Todavía no","Sí, por si acaso","Sí, siempre una por struct"],"enunciado":"Tienes un solo `Almacen` y nadie más lo cumple. ¿Haces una interfaz?","correcta":0,"bien":"Nacerá donde se use, el día que haga falta.","mal":"¿Quién la necesita hoy?"}
+  - {"tipo":"laboratorio","id":"plano","enunciado":"Aplana `Precio`: errores primero y sin `else`. Debe hacer lo mismo.","inicio":"entrega-y-buenas-costumbres/codigo-que-parece-go/plano_inicio","solucion":"entrega-y-buenas-costumbres/codigo-que-parece-go/plano_solucion","exige":[{"patron":"if n (<= 0|< 1)","mensaje":"Empieza por el error: `if n <= 0`."}],"bien":"Se lee de arriba abajo, sin volver atrás.","mal":"Da la vuelta a la primera condición y sal pronto."}
+---
+## Míralo
+
+<Compara lados={[{n:"Traído de otro lenguaje",c:"type IUserService interface {\n\tGetUserById(userId int) (*User, error)\n}\ntype UserServiceImpl struct{ … }\nfunc (this *UserServiceImpl) …",t:"Interfaz por costumbre, *Impl*, *this*, *Get*."},{n:"Go",c:"package usuario\n\ntype Almacen struct{ db *sql.DB }\n\nfunc (a *Almacen) Buscar(\n\tctx context.Context, id int) (Usuario, error)",t:"Un struct, nombres cortos y `ctx` primero."}]} />
+
+## Las costumbres que más se notan
+
+<Tarjetas datos={[["Nombres","cortos si viven poco","`i`, `r`, `ctx`; largos si van lejos"],["Siglas","enteras","`ID`, `URL`, `HTTP`"],["Paquetes","una palabra","Nunca `utils` ni `common`"],["Errores","minúscula y sin punto","`abrir config: %w`"],["Leer","sin Get","`p.Nombre()`"]]} />
+
+## El camino feliz, a la izquierda
+
+<Ejemplo archivo="entrega-y-buenas-costumbres/codigo-que-parece-go/feliz" />
+
+Los problemas salen pronto. Lo normal se lee recto, sin escalones.
+
+## Que te ayuden las herramientas
+
+<Archivo texto={"$ gofmt -l .                # formato: no se discute\n$ go vet ./...              # errores probables\n$ go fix ./...              # pasa tu código a las formas nuevas\n$ staticcheck ./...         # muchas costumbres"} />
+
+`go fix` cambia, por ejemplo, un `for i := 0; i < n; i++` por `for i := range n`. Mira la diferencia antes de guardarla.
+
+<Ojo>
+**Un poco de copia es mejor que un poco de dependencia.** Tres líneas repetidas no piden una librería ni una abstracción.
+</Ojo>
+
+<Fuentes de={[["Go Code Review Comments","https://go.dev/wiki/CodeReviewComments"],["Effective Go","https://go.dev/doc/effective_go"]]} />
+
+## En resumen
+
+- El nombre del paquete ya **dice** la mitad.
+- Errores primero; lo normal, a la izquierda.
+- Ni interfaces ni capas «por si acaso».

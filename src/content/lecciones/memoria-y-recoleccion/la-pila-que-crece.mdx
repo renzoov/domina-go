@@ -1,0 +1,35 @@
+---
+minutos: 5
+pregunta: "Cada goroutine empieza con unos pocos KB. ¿Y si necesita más?"
+resumen: "Go reserva una pila del doble de tamaño, copia la antigua y sigue. Tu código no se entera."
+ejercicios:
+  - {"tipo":"ordena","id":"crecer","enunciado":"La pila se queda corta. Ordena lo que hace Go.","lineas":["Al entrar en la función, comprueba si cabe","Reserva otra del doble de tamaño","Copia todo y corrige los punteros","Libera la antigua y sigue"],"titulo":"Ordena los hechos","bien":"Y es una sola pieza seguida, no trozos sueltos.","mal":"Lo primero es darse cuenta de que no cabe."}
+  - {"tipo":"opciones","id":"limite","opciones":["Al llegar a 1 GB, el programa se cae con `stack overflow`","Nada: crece para siempre","Devuelve un error"],"enunciado":"Una función se llama a sí misma sin parar. ¿Qué pasa?","correcta":0,"bien":"Es `fatal error`: `recover` no lo atrapa.","mal":"Hay un tope, y no se puede recuperar."}
+  - {"tipo":"opciones","id":"encoge","opciones":["No: el recolector la reduce a la mitad si usa menos de un cuarto","Sí, para siempre","Hay que llamar a `runtime.Shrink`"],"enunciado":"La pila creció mucho y ya no hace falta. ¿Se queda así?","correcta":0,"bien":"Una goroutine que tuvo un pico no se lleva esa memoria para siempre.","mal":"¿Quién pasa de vez en cuando a mirar la memoria?"}
+  - {"tipo":"laboratorio","id":"hondo","enunciado":"Suma los números de una lista enlazada muy larga. En tu PC la versión recursiva funciona; aquí se cae, porque la pila del navegador no crece. Hazla con un **bucle**.","inicio":"memoria-y-recoleccion/la-pila-que-crece/hondo_inicio","solucion":"memoria-y-recoleccion/la-pila-que-crece/hondo_solucion","exige":[{"patron":"for\\s","mensaje":"Usa un bucle."}],"bien":"Misma suma, con una sola función en la pila.","mal":"`for ; n != nil; n = n.Sig { t += n.Valor }`."}
+---
+## Míralo
+
+<Memoria titulo="Crecer es mudarse" pasos={[{t:"Una pila pequeña. Quedan pocos sitios.",f:[{n:"pila de 2 KB",c:["main","leer","",""]}]},{t:"Otra función. Ya no cabe nada más.",f:[{n:"pila de 2 KB",c:["main","leer","trocear","validar"],on:[2,3]}]},{t:"Go reserva una del **doble** y copia todo.",f:[{n:"pila de 2 KB",c:["main","leer","trocear","validar"]},{n:"pila de 4 KB",c:["main","leer","trocear","validar","","","",""],on:[0,1,2,3]}]},{t:"La antigua se libera. El programa sigue como si nada.",f:[{n:"pila de 4 KB",c:["main","leer","trocear","validar","guardar","","",""],on:[4]}]}]} />
+
+## La idea
+
+Es como cambiarse a una mesa más grande cuando llega más gente. Mudarse cuesta un poco, pero al doblar cada vez pasa muy pocas veces.
+
+<Ejemplo archivo="memoria-y-recoleccion/la-pila-que-crece/recursiva_pc" />
+
+En muchos lenguajes esto se caería. En Go la pila crece hasta **1 GB** en equipos de 64 bits.
+
+<PorDentro>
+Por esto no puedes guardar la dirección de una variable como número: si la pila se muda, Go corrige los punteros, pero no sabe que ese número era una dirección.
+</PorDentro>
+
+<Ojo>
+Una recursión sin final no da un error que puedas atrapar: `goroutine stack exceeds 1000000000-byte limit` y adiós al programa. Si la profundidad la decide un dato de fuera, pon un tope.
+</Ojo>
+
+## En resumen
+
+- Empieza pequeña y **se dobla** cuando no cabe.
+- Se copia entera, y el recolector la encoge.
+- El tope es 1 GB, y pasarlo tumba el programa.

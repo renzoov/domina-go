@@ -1,0 +1,914 @@
+@@@ arreglos | 5
+P: Una semana tiene siete días, siempre. ¿Cómo guardas siete valores juntos?
+R: Un arreglo guarda una cantidad fija de valores del mismo tipo. Su tamaño es parte del tipo y se copia entero.
+E predice cuenta
+~~~
+func main() {
+	var notas [4]int
+	notas[1] = 9
+	fmt.Println(notas, len(notas))
+}
+~~~
++ Las que no tocas quedan en su valor cero.
+! La posición 1 es la segunda casilla.
+E predice copia
+~~~
+func main() {
+	a := [2]string{"x", "y"}
+	b := a
+	b[0] = "z"
+	fmt.Println(a[0], b[0])
+}
+~~~
++ `b` es otra caja completa.
+! Asignar un arreglo copia todas sus casillas.
+E detective fuera falla
+? Toca la línea que no compila.
+~~~
+func main() {
+	dias := [3]string{"lun", "mar", "mié"}
+	fmt.Println(dias[0])
+	fmt.Println(dias[2])
+	fmt.Println(dias[3]) //!
+}
+~~~
++ Con 3 casillas, la última posición es la 2.
+! Se empieza a contar en 0.
+---
+## Míralo
+
+Casillas seguidas, numeradas desde 0.
+
+<Memoria titulo="var litros [5]int" pasos={[{t:"Cinco casillas. Todas nacen en 0.",f:[{n:"litros",c:[0,0,0,0,0]}]},{t:"`litros[0] = 8` escribe en la primera.",f:[{n:"litros",c:[8,0,0,0,0],on:[0]}]},{t:"`litros[4] = 3` escribe en la última. La posición 5 no existe.",f:[{n:"litros",c:[8,0,0,0,3],on:[4]}]},{t:"`otro := litros` copia **las cinco**.",f:[{n:"litros",c:[8,0,0,0,3]},{n:"otro",c:[8,0,0,0,3]}]},{t:"Cambiar `otro` no toca a `litros`.",f:[{n:"litros",c:[8,0,0,0,3]},{n:"otro",c:[1,0,0,0,3],on:[0]}]}]} />
+
+## La idea
+
+El tamaño va **antes** del tipo, y es parte de él: `[5]int` y `[6]int` son tipos distintos.
+
+~~~ go crear
+colores := [3]string{"rojo", "verde", "azul"}
+primos := [...]int{2, 3, 5, 7} // Go cuenta por ti
+
+fmt.Println(colores[1], len(colores))
+fmt.Println(primos, len(primos))
+fmt.Println(primos == [4]int{2, 3, 5, 7})
+~~~
+
+Dos arreglos del mismo tipo se comparan con `==`, casilla a casilla.
+
+## Cuándo usarlo
+
+<Tarjetas datos={[["Tamaño fijo de verdad","arreglo","Un tablero de 8 por 8"],["Todo lo demás","slice","Crece y se comparte"]]} />
+
+En la práctica usarás casi siempre *slices*. Pero **por debajo de cada slice hay un arreglo**, y por eso empezamos aquí.
+
+<Ojo>
+Si la posición se calcula al ejecutar, el compilador no puede avisarte. El programa se detiene:
+
+~~~ go indice falla
+notas := [3]int{7, 8, 9}
+suma := 0
+for i := 0; i <= len(notas); i++ {
+	suma += notas[i]
+}
+fmt.Println(suma)
+~~~
+
+El `<=` da una vuelta de más.
+</Ojo>
+
+## En resumen
+
+- `[5]int` son cinco enteros, ni más ni menos.
+- Las posiciones van de **0 a len-1**.
+- Al asignarlo se **copia entero**.
+
+@@@ slices | 6
+P: No sabes cuántos clientes llegarán. ¿Dónde guardas una lista que cambia de tamaño?
+R: Un slice es una ventana sobre un arreglo. Se corta con [desde:hasta], y hasta no se incluye.
+E predice corte
+~~~
+func main() {
+	letras := []string{"a", "b", "c", "d", "e"}
+	fmt.Println(letras[1:3])
+}
+~~~
++ Incluye la posición 1 y no llega a la 3.
+! El segundo número no entra.
+E predice orillas
+~~~
+func main() {
+	n := []int{10, 20, 30, 40}
+	fmt.Println(n[:2], n[3:])
+}
+~~~
++ Sin el primer número empieza en 0; sin el segundo, llega al final.
+! ¿Qué supone Go cuando falta un número?
+E opciones tipo
+? ¿Cuál es un *slice*?
+* `[]int{1, 2, 3}`
+- `[3]int{1, 2, 3}`
+- `[...]int{1, 2, 3}`
++ Los corchetes vacíos dicen «sin tamaño fijo».
+! Mira qué hay dentro de los corchetes.
+E laboratorio centro
+? Guarda en `centro` los tres valores del medio, cortando `datos`.
+~~~
+func main() {
+	datos := []int{1, 5, 6, 7, 9}
+	centro := datos
+
+	fmt.Println(centro)
+}
+~~~
+~~~
+func main() {
+	datos := []int{1, 5, 6, 7, 9}
+	centro := datos[1:4]
+
+	fmt.Println(centro)
+}
+~~~
+= datos\[ => Corta `datos` con `[desde:hasta]`.
++ Cortar no copia nada: solo cambia la ventana.
+! Empieza en la posición 1 y termina antes de la 4.
+---
+## Míralo
+
+Mueve los bordes de la ventana.
+
+<Juega modo="ventana" />
+
+## La idea
+
+Un *slice* es una **ventana** sobre un arreglo. Dice dónde empieza y cuántas casillas se ven. No guarda los datos: los mira.
+
+<Compara lados={[{n:"Arreglo",c:"a := [3]int{1, 2, 3}",t:"El tamaño está escrito y es fijo."},{n:"Slice",c:"s := []int{1, 2, 3}",t:"Corchetes vacíos. Puede crecer."}]} />
+
+~~~ go cortar
+dias := []string{"lun", "mar", "mié", "jue", "vie"}
+
+fmt.Println(dias[0:2])
+fmt.Println(dias[:2])
+fmt.Println(dias[3:])
+fmt.Println(dias[len(dias)-1])
+~~~
+
+## Añadir
+
+`append` pone un valor al final y **devuelve** el *slice* nuevo. Por eso se vuelve a guardar:
+
+~~~ go anadir
+cola := []string{"Ana"}
+cola = append(cola, "Beto")
+cola = append(cola, "Caro", "Dani")
+fmt.Println(cola, len(cola))
+~~~
+
+<PorDentro>
+Un *slice* son tres datos: una flecha a la primera casilla, la **longitud** y la **capacidad**. En un equipo de 64 bits, 24 bytes, tenga 3 elementos o un millón.
+</PorDentro>
+
+<Ojo>
+Go no acepta posiciones negativas. El último elemento es `s[len(s)-1]`, no `s[-1]`.
+</Ojo>
+
+<OtroLenguaje>
+**JavaScript:** se usa como un `Array`. **C#:** como `List<T>`. **Java:** como `ArrayList`. La diferencia es que dos *slices* pueden compartir los mismos datos.
+</OtroLenguaje>
+
+## En resumen
+
+- `[]int` es un *slice*: una **ventana** a un arreglo.
+- `s[1:3]` incluye la 1 y **no** la 3.
+- `s = append(s, x)` añade al final.
+
+@@@ longitud-y-capacidad | 5
+P: Un vaso tiene agua hasta la mitad. ¿Cuánto hay y cuánto cabe?
+R: len dice cuántos elementos tiene un slice. cap, cuántos caben antes de necesitar otro arreglo.
+E predice make
+~~~
+func main() {
+	s := make([]int, 2, 5)
+	fmt.Println(len(s), cap(s), s)
+}
+~~~
++ Dos elementos visibles y sitio para cinco.
+! El primer número de `make` es la longitud y el segundo, la capacidad.
+E predice ceros
+~~~
+func main() {
+	s := make([]int, 3)
+	s = append(s, 7)
+	fmt.Println(s)
+}
+~~~
++ `make([]int, 3)` ya crea tres ceros. El 7 va después.
+! ¿Cuántos elementos tiene antes del `append`?
+E opciones reserva
+? Vas a añadir 1000 elementos con `append`. ¿Cómo lo preparas?
+* `make([]int, 0, 1000)`
+- `make([]int, 1000)`
+- `[1000]int{}`
++ Vacío y con sitio reservado.
+! Debe empezar **sin** elementos.
+---
+## Míralo
+
+<Memoria titulo="s := make([]int, 2, 5)" pasos={[{t:"Hay sitio para 5 y se ven 2. `len` es 2 y `cap` es 5.",f:[{n:"s",c:[0,0,"","",""],v:[0,2]}]},{t:"`append(s, 7)`: cabe, así que usa la siguiente casilla.",f:[{n:"s",c:[0,0,7,"",""],v:[0,3],on:[2]}]},{t:"Otros dos y queda lleno: `len` y `cap` valen 5.",f:[{n:"s",c:[0,0,7,8,9],v:[0,5],on:[3,4]}]}]} />
+
+## La idea
+
+<Tarjetas datos={[["Cuántos hay","len(s)","Lo que puedes leer"],["Cuántos caben","cap(s)","Hasta el final del arreglo"],["Lo que sobra","cap - len","Sitio para crecer sin mudarse"]]} />
+
+~~~ go medir
+s := make([]string, 0, 3)
+fmt.Println(len(s), cap(s))
+
+s = append(s, "uno", "dos")
+fmt.Println(len(s), cap(s), s)
+~~~
+
+## Reservar de antemano
+
+Si sabes cuántos serán, **resérvalos**. El programa trabaja menos:
+
+~~~ go cuadrados
+n := 5
+cuadrados := make([]int, 0, n)
+for i := range n {
+	cuadrados = append(cuadrados, i*i)
+}
+fmt.Println(cuadrados)
+~~~
+
+<Ojo>
+`make([]int, 5)` no reserva: crea **cinco ceros**. Si luego haces `append`, quedan delante. Para reservar hace falta el 0: `make([]int, 0, 5)`.
+
+Y leer entre `len` y `cap` no se puede:
+
+~~~ go mas_alla falla
+s := make([]int, 2, 5)
+i := 3
+fmt.Println(s[i])
+~~~
+</Ojo>
+
+## En resumen
+
+- `len` es lo que **hay**; `cap`, lo que **cabe**.
+- `make([]T, 0, n)` reserva sin crear elementos.
+- Solo se puede leer hasta `len`.
+
+@@@ append-y-la-mudanza | 6
+P: El arreglo está lleno y llega uno más. ¿Dónde lo mete Go?
+R: Cuando no cabe, append crea un arreglo mayor, copia los datos y devuelve un slice nuevo.
+E opciones guardar
+? ¿Por qué se escribe `s = append(s, x)` y no solo `append(s, x)`?
+* Porque `append` devuelve un *slice* que puede ser otro
+- Porque queda más bonito
+- Para que `x` no se borre
++ Si hubo mudanza, el nuevo está en otro lugar.
+! ¿Qué pasa con la dirección cuando no cabe?
+E detective pierde falla
+? Toca la línea que no compila.
+~~~
+func main() {
+	s := []int{1, 2}
+	s = append(s, 3)
+	append(s, 4) //!
+	fmt.Println(s)
+}
+~~~
++ Go te obliga a guardar el resultado.
+! Una de las llamadas no usa lo que devuelve.
+E predice largo
+~~~
+func main() {
+	a := []int{1, 2, 3}
+	b := append(a, 4)
+	fmt.Println(len(a), len(b))
+}
+~~~
++ `a` sigue con sus 3. El *slice* de 4 es `b`.
+! `append` no cambia la longitud de `a`.
+---
+## Míralo
+
+Empieza con sitio para dos. Pulsa `append` y espera a que no quepa.
+
+<Juega modo="crece" />
+
+## La idea
+
+Mientras hay sitio, `append` solo escribe. Cuando se acaba, hace una **mudanza**: pide un arreglo mayor, copia todo y añade el nuevo.
+
+<Memoria pasos={[{t:"`s` está lleno: 2 de 2.",f:[{n:"viejo",c:["a","b"]}]},{t:"No cabe otro. Go pide un arreglo más grande.",f:[{n:"viejo",c:["a","b"]},{n:"nuevo",c:["","","",""]}]},{t:"Copia los que había.",f:[{n:"viejo",c:["a","b"]},{n:"nuevo",c:["a","b","",""]}],l:[["0.0","1.0"],["0.1","1.1"]]},{t:"Y añade el nuevo. `append` te devuelve **este**.",f:[{n:"viejo",c:["a","b"]},{n:"nuevo",c:["a","b","c",""],on:[2]}]}]} />
+
+~~~ go mudanzas
+s := make([]int, 0, 2)
+antes := cap(s)
+for i := range 9 {
+	s = append(s, i)
+	if cap(s) != antes {
+		fmt.Println("mudanza al llegar a", len(s), "elementos: de", antes, "a", cap(s))
+		antes = cap(s)
+	}
+}
+~~~
+
+## Por qué crece de más
+
+Si reservara de uno en uno, se mudaría **en cada append**. Al crecer de más, las mudanzas son pocas.
+
+<Tarjetas datos={[["Pequeño","el doble","Mientras tiene pocos elementos"],["Grande","menos","Crece en menor proporción"],["Exacto","no prometido","Puede cambiar entre versiones"]]} />
+
+<Ojo>
+No escribas código que dependa del número exacto de `cap` tras un `append`. Go lo ajusta entre versiones.
+</Ojo>
+
+## En resumen
+
+- Si cabe, escribe; si no, **se muda**.
+- Guarda siempre el resultado: `s = append(s, x)`.
+- Si sabes el tamaño, resérvalo y evita mudanzas.
+
+@@@ dos-slices-un-mismo-arreglo | 6
+P: Cortas un trozo de una lista y lo cambias. ¿Por qué cambió la original?
+R: Al cortar un slice, los dos comparten el mismo arreglo. Escribir en uno se ve en el otro.
+E predice comparte
+~~~
+func main() {
+	a := []int{1, 2, 3, 4}
+	b := a[1:3]
+	b[0] = 99
+	fmt.Println(a)
+}
+~~~
++ `b[0]` es la misma casilla que `a[1]`.
+! ¿Qué casilla de `a` mira `b[0]`?
+E predice pisa
+~~~
+func main() {
+	a := []int{1, 2, 3, 4}
+	b := a[:2]
+	b = append(b, 99)
+	fmt.Println(a)
+}
+~~~
++ `b` tenía sitio, así que escribió encima del 3.
+! `b` ve dos casillas, pero su capacidad llega más lejos.
+E laboratorio separa
+? `copia` no debe afectar a `original`. Usa `slices.Clone`.
+~~~
+func main() {
+	original := []string{"a", "b", "c"}
+	copia := original
+	copia[0] = "X"
+	fmt.Println(original, copia)
+}
+~~~
+~~~
+func main() {
+	original := []string{"a", "b", "c"}
+	copia := slices.Clone(original)
+	copia[0] = "X"
+	fmt.Println(original, copia)
+}
+~~~
+= slices\.Clone => Usa `slices.Clone`. Tendrás que importar `slices`.
++ Dos listas y dos arreglos.
+! Añade `"slices"` a las importaciones.
+---
+## Míralo
+
+<Memoria pasos={[{t:"`a` mira las cuatro casillas.",f:[{n:"a",c:["→"]},{n:"arreglo",c:[1,2,3,4]}],l:[["0.0","1.0"]]},{t:"`b := a[1:3]` mira las del medio. **No copia nada**.",f:[{n:"a y b",c:["→ a","→ b"]},{n:"arreglo",c:[1,2,3,4],v:[1,3]}],l:[["0.0","1.0"],["0.1","1.1"]]},{t:"`b[0] = 99` escribe en la casilla que también ve `a`.",f:[{n:"a y b",c:["→ a","→ b"]},{n:"arreglo",c:[1,99,3,4],v:[1,3],on:[1]}],l:[["0.0","1.0"],["0.1","1.1"]]}]} />
+
+## La idea
+
+Cortar es rapidísimo porque **no copia**. El precio es que compartes: quien escribe, escribe para todos.
+
+~~~ go compartir
+notas := []int{5, 6, 7, 8}
+primeras := notas[:2]
+
+primeras[0] = 10
+fmt.Println(notas)
+~~~
+
+## La trampa del append
+
+`append` sobre un trozo puede **pisar** la lista original, si queda capacidad:
+
+~~~ traza pisar
+a := []int{1, 2, 3, 4} //#a
+b := a[:2] //#b
+b = append(b, 99) //#c
+fmt.Println(a) //#d
+fmt.Println(b) //#e
+::
+#a | Cuatro elementos. | a=[1 2 3 4]
+#b | Dos visibles, pero `cap(b)` es 4. | a=[1 2 3 4]; b=[1 2]; cap(b)=4
+#c | Hay sitio: escribe en la tercera casilla, que era de `a`. | a=[1 2 99 4]; b=[1 2 99]; cap(b)=4
+#d | El 3 se perdió. |  | [1 2 99 4]
+#e | `b` está como esperabas. |  | [1 2 99]
+~~~
+
+<Ojo>
+Este fallo solo aparece **cuando sobra capacidad**. Con una lista llena, `append` se muda y no pisa nada. Por eso a veces parece funcionar.
+</Ojo>
+
+En la siguiente lección verás dos formas de evitarlo.
+
+## En resumen
+
+- Cortar **comparte** el arreglo.
+- Escribir en un trozo cambia la original.
+- `append` sobre un trozo puede pisar datos.
+
+@@@ copiar-y-recortar-sin-sorpresas | 6
+P: ¿Cómo te llevas un trozo de una lista sin que nadie más lo toque?
+R: slices.Clone crea una copia independiente. Con a[i:j:j], el siguiente append se muda en vez de pisar.
+E predice clon
+~~~
+func main() {
+	a := []int{1, 2, 3}
+	b := slices.Clone(a)
+	b[0] = 50
+	fmt.Println(a[0], b[0])
+}
+~~~
++ `Clone` crea otro arreglo.
+! ¿Comparten el arreglo después de `Clone`?
+E predice copiar
+~~~
+func main() {
+	origen := []int{1, 2, 3, 4}
+	destino := make([]int, 2)
+	n := copy(destino, origen)
+	fmt.Println(n, destino)
+}
+~~~
++ `copy` llena solo lo que cabe y dice cuántos copió.
+! ¿Cuántas casillas tiene `destino`?
+E laboratorio tope
+? Limita la capacidad de `b` para que el `append` no pise a `a`.
+~~~
+func main() {
+	a := []int{1, 2, 3, 4}
+	b := a[:2]
+	b = append(b, 99)
+	fmt.Println(a, b)
+}
+~~~
+~~~
+func main() {
+	a := []int{1, 2, 3, 4}
+	b := a[:2:2]
+	b = append(b, 99)
+	fmt.Println(a, b)
+}
+~~~
++ El tercer número pone el tope de la capacidad.
+! Escribe un tercer número dentro de los corchetes.
+---
+## Míralo
+
+<Compara lados={[{n:"Comparte",c:"b := a[1:3]",t:"Rápido. Escribir afecta a los dos."},{n:"Comparte con tope",c:"b := a[1:3:3]",t:"Leer comparte. Un `append` se muda."},{n:"Independiente",c:"b := slices.Clone(a[1:3])",t:"Otro arreglo. Nadie más lo toca."}]} />
+
+<Memoria titulo="b := a[:2:2]" pasos={[{t:"El tercer número marca hasta dónde llega la capacidad: aquí, 2.",f:[{n:"a",c:[1,2,3,4],v:[0,2],d:"`len(b)` es 2 y `cap(b)` también"}]},{t:"`append(b, 99)` no tiene sitio: se muda.",f:[{n:"a",c:[1,2,3,4]},{n:"b",c:[1,2,99,""],on:[2]}]}]} />
+
+## La idea
+
+¿Vas a **guardar o cambiar** el trozo? Cópialo. ¿Solo lo vas a leer un momento? Compártelo.
+
+~~~ go tres_formas
+a := []int{1, 2, 3, 4}
+
+copia := slices.Clone(a[1:3])
+copia[0] = 99
+
+tope := a[:2:2]
+tope = append(tope, 77)
+
+fmt.Println(a)
+fmt.Println(copia, tope)
+~~~
+
+## Quitar un elemento
+
+~~~ go quitar
+cola := []string{"Ana", "Beto", "Caro", "Dani"}
+cola = slices.Delete(cola, 1, 2) // desde la 1, sin llegar a la 2
+fmt.Println(cola)
+
+cola = slices.Insert(cola, 1, "Eva")
+fmt.Println(cola)
+~~~
+
+<Ojo>
+Un trozo pequeño mantiene vivo **todo** el arreglo. Si guardas 10 elementos de una lista de un millón, clónalos y el resto se podrá liberar.
+</Ojo>
+
+`copy(destino, origen)` es la forma clásica. Copia lo que quepa en `destino`, así que créalo antes con su tamaño.
+
+## En resumen
+
+- `slices.Clone` da una copia **independiente**.
+- `a[i:j:j]` evita que `append` pise.
+- Para quitar e insertar: `slices.Delete` y `slices.Insert`.
+
+@@@ slice-nil-y-slice-vacio | 5
+P: Una lista sin elementos y una lista que no existe. ¿Son lo mismo?
+R: Un slice nil tiene longitud 0 y se puede recorrer y usar con append. Para saber si está vacío, usa len.
+E predice nulo
+~~~
+func main() {
+	var s []int
+	fmt.Println(len(s), s == nil)
+	s = append(s, 5)
+	fmt.Println(s, s == nil)
+}
+~~~
++ `append` funciona aunque el *slice* sea `nil`.
+! El valor cero de un *slice* es `nil`.
+E opciones vacio
+? ¿Cómo compruebas que una lista no tiene elementos?
+* `len(s) == 0`
+- `s == nil`
+- `s == []int{}`
++ Vale para las dos: la `nil` y la vacía.
+! Una lista vacía puede no ser `nil`.
+E opciones json
+? ¿Dónde se nota la diferencia entre `nil` y vacío?
+* Al convertir a JSON: sale `null` o `[]`
+- Al recorrerla con `range`
+- Al usar `append`
++ Es el caso en que conviene elegir.
+! Para recorrer y añadir se comportan igual.
+---
+## Míralo
+
+<Memoria pasos={[{t:"`var s []int` es `nil`: no mira a ningún arreglo.",f:[{n:"s",c:["nil"],d:"`len` 0, `cap` 0"}]},{t:"`v := []int{}` está vacío, pero existe.",f:[{n:"s",c:["nil"],d:"`len` 0, `cap` 0"},{n:"v",c:["vacío"],d:"`len` 0, `cap` 0"}]},{t:"`append` funciona con los dos.",f:[{n:"s",c:[5],on:[0]},{n:"v",c:[5],on:[0]}]}]} />
+
+## La idea
+
+El valor cero de un *slice* es `nil`, y se puede usar **sin prepararlo**:
+
+~~~ go util
+var compras []string // nil
+
+fmt.Println("hay", len(compras))
+for _, c := range compras {
+	fmt.Println(c) // cero vueltas
+}
+compras = append(compras, "pan")
+fmt.Println(compras)
+~~~
+
+<Tarjetas datos={[["Funciona con nil","len, range","Cero elementos, cero vueltas"],["También","append","Crea el arreglo"],["No funciona","s[0]","No hay casilla que leer"]]} />
+
+## Cuándo se nota
+
+Al mandar datos por la red en JSON:
+
+~~~ go json
+var nada []int
+vacia := []int{}
+
+a, _ := json.Marshal(nada)
+b, _ := json.Marshal(vacia)
+fmt.Println(string(a), string(b))
+~~~
+
+Si quien lo recibe espera una lista, usa la vacía.
+
+<Ojo>
+Pregunta siempre con `len(s) == 0`. Comparar con `nil` se equivoca con las listas vacías.
+</Ojo>
+
+<OtroLenguaje>
+En Java, C# y JavaScript, una lista `null` falla al recorrerla. En Go una lista `nil` se comporta como **vacía**.
+</OtroLenguaje>
+
+## En resumen
+
+- `var s []int` es `nil` y **ya se puede usar**.
+- Pregunta con `len(s) == 0`.
+- En JSON, `nil` es `null` y vacío es `[]`.
+
+@@@ el-paquete-slices | 6
+P: Buscar, ordenar, invertir… ¿Hay que escribir esos bucles cada vez?
+R: El paquete slices trae las tareas comunes: Contains, Index, Sort, Max, Reverse y más.
+E predice busca
+~~~
+func main() {
+	n := []int{4, 8, 15}
+	fmt.Println(slices.Contains(n, 8), slices.Index(n, 99))
+}
+~~~
++ `Index` da -1 cuando no lo encuentra.
+! El 8 está. El 99 no: ¿qué posición sería?
+E predice ordena
+~~~
+func main() {
+	n := []int{3, 1, 2}
+	slices.Sort(n)
+	fmt.Println(n, slices.Max(n))
+}
+~~~
++ `Sort` cambia el mismo *slice*.
+! Después de `Sort`, `n` ya está en orden.
+E laboratorio podio
+? Ordena los puntajes de mayor a menor e imprime los tres primeros.
+~~~
+func main() {
+	puntos := []int{40, 95, 62, 88, 71}
+
+	// Ordena y dale la vuelta
+
+	fmt.Println(puntos[:3])
+}
+~~~
+~~~
+func main() {
+	puntos := []int{40, 95, 62, 88, 71}
+
+	slices.Sort(puntos)
+	slices.Reverse(puntos)
+
+	fmt.Println(puntos[:3])
+}
+~~~
+= slices\. => Usa las funciones del paquete `slices`.
++ Ordenar, invertir y cortar.
+! `slices.Sort` y después `slices.Reverse`. No olvides importar `slices`.
+---
+## Míralo
+
+<Flujo etapas={[["[40 95 62]","Tus datos"],["slices.Sort","[40 62 95]"],["slices.Reverse","[95 62 40]"],["[:2]","[95 62]"]]} />
+
+## La idea
+
+Desde **Go 1.21**, el paquete `slices` reúne lo que antes se escribía a mano. Sirve para listas de cualquier tipo.
+
+<Tarjetas datos={[["¿Está?","Contains","Da `true` o `false`"],["¿Dónde?","Index","Da -1 si no está"],["En orden","Sort","Cambia la lista"],["El mayor","Max","Falla si está vacía"],["Al revés","Reverse","Cambia la lista"],["¿Iguales?","Equal","Elemento a elemento"]]} />
+
+~~~ go varias
+frutas := []string{"pera", "uva", "kiwi"}
+
+fmt.Println(slices.Contains(frutas, "uva"))
+fmt.Println(slices.Index(frutas, "kiwi"))
+
+slices.Sort(frutas)
+fmt.Println(frutas)
+fmt.Println(slices.Equal(frutas, []string{"kiwi", "pera", "uva"}))
+~~~
+
+## Ordenar a tu manera
+
+`SortFunc` recibe una función que compara dos elementos. `cmp.Compare` hace el trabajo:
+
+~~~ go por_largo
+palabras := []string{"manzana", "uva", "kiwi"}
+slices.SortFunc(palabras, func(a, b string) int {
+	return cmp.Compare(len(a), len(b))
+})
+fmt.Println(palabras)
+~~~
+
+<Ojo>
+`Sort` y `Reverse` **cambian tu lista**. Si quieres conservar la original, clónala antes.
+</Ojo>
+
+Verás código antiguo con el paquete `sort`. Sigue funcionando; para listas, `slices` es más sencillo y suele ser más rápido.
+
+## En resumen
+
+- Antes de escribir un bucle, mira en **`slices`**.
+- `Sort` y `Reverse` cambian la lista.
+- `SortFunc` ordena con tu propia regla.
+
+@@@ slices-de-slices | 5
+P: Un tablero tiene filas y columnas. ¿Cómo lo guardas?
+R: Un slice de slices forma filas. Cada fila es independiente y puede tener su propia longitud.
+E predice celda
+~~~
+func main() {
+	t := [][]int{
+		{1, 2, 3},
+		{4, 5, 6},
+	}
+	fmt.Println(t[1][0], len(t), len(t[0]))
+}
+~~~
++ Fila 1, columna 0. Dos filas de tres.
+! Primero va la fila y después la columna.
+E detective vacia falla
+? El programa se detiene. Toca la línea que falla.
+~~~
+func main() {
+	tablero := make([][]int, 3)
+	fmt.Println(len(tablero))
+	tablero[0][0] = 1 //!
+	fmt.Println(tablero)
+}
+~~~
++ Hay tres filas, pero las tres son `nil`.
+! `make` creó las filas. ¿Quién creó las columnas?
+E laboratorio crear
+? Crea un tablero de 2 filas y 3 columnas lleno de puntos `"."`.
+~~~
+func main() {
+	tablero := make([][]string, 2)
+
+	// Crea cada fila y llénala
+
+	for _, fila := range tablero {
+		fmt.Println(strings.Join(fila, " "))
+	}
+}
+~~~
+~~~
+func main() {
+	tablero := make([][]string, 2)
+
+	for f := range tablero {
+		tablero[f] = make([]string, 3)
+		for c := range tablero[f] {
+			tablero[f][c] = "."
+		}
+	}
+
+	for _, fila := range tablero {
+		fmt.Println(strings.Join(fila, " "))
+	}
+}
+~~~
++ Primero las filas y luego cada columna.
+! Recorre las filas con `for f := range tablero` y crea cada una con `make`.
+---
+## Míralo
+
+Cada fila es un *slice* aparte.
+
+<Memoria titulo="tablero := make([][]int, 2)" pasos={[{t:"`make` crea dos filas. Todavía son `nil`.",f:[{n:"tablero",c:["nil","nil"]}]},{t:"Se crea la primera fila.",f:[{n:"tablero",c:["fila 0","nil"]},{n:"fila 0",c:[0,0,0]}],l:[["0.0","1.0"]]},{t:"Y la segunda.",f:[{n:"tablero",c:["fila 0","fila 1"]},{n:"fila 0",c:[0,0,0]},{n:"fila 1",c:[0,0,0]}],l:[["0.0","1.0"],["0.1","2.0"]]},{t:"`tablero[1][2] = 7`: fila 1, columna 2.",f:[{n:"tablero",c:["fila 0","fila 1"]},{n:"fila 0",c:[0,0,0]},{n:"fila 1",c:[0,0,7],on:[2]}],l:[["0.0","1.0"],["0.1","2.0"]]}]} />
+
+## La idea
+
+`[][]int` se lee «lista de listas de enteros». Se accede con dos posiciones: **fila y columna**.
+
+~~~ go tres_en_raya
+tablero := [][]string{
+	{"X", "O", "X"},
+	{"O", "X", "O"},
+	{"O", "X", "X"},
+}
+tablero[0][1] = "-"
+for _, fila := range tablero {
+	fmt.Println(strings.Join(fila, " "))
+}
+~~~
+
+## Crearlo por código
+
+~~~ go por_codigo
+filas, columnas := 2, 4
+tabla := make([][]int, filas)
+for f := range tabla {
+	tabla[f] = make([]int, columnas)
+	for c := range tabla[f] {
+		tabla[f][c] = f*columnas + c
+	}
+}
+fmt.Println(tabla)
+~~~
+
+## Filas de distinto largo
+
+~~~ go dientes
+semana := [][]string{
+	{"correr"},
+	{},
+	{"nadar", "leer", "cocinar"},
+}
+for dia, tareas := range semana {
+	fmt.Println("día", dia, "tiene", len(tareas))
+}
+~~~
+
+<Ojo>
+Si el tamaño es fijo, un arreglo de arreglos es más simple: `var t [3][3]string` ya está listo y se copia entero.
+</Ojo>
+
+## En resumen
+
+- `[][]T` es una lista de listas.
+- Se lee `t[fila][columna]`.
+- Con `make` hay que crear **cada fila**.
+
+@@@ reto | 14
+P: Ventanas, mudanzas y arreglos compartidos. ¿Gestionas una lista de espera sin sorpresas?
+R: Reto de la sección: cortar, añadir, copiar y ordenar slices en una lista de espera.
+A slices
+? ¿Qué contiene `s[2:4]` si `s` es `[10 20 30 40 50]`?
+* `[30 40]`
+- `[20 30 40]`
+- `[30 40 50]`
++ Posiciones 2 y 3.
+A append-y-la-mudanza
+? ¿Cuándo crea `append` un arreglo nuevo?
+* Cuando no queda capacidad
+- Siempre
+- Nunca
++ Si cabe, usa el sitio que hay.
+A dos-slices-un-mismo-arreglo
+? `b := a[:2]` y luego `b[0] = 9`. ¿Qué pasa con `a`?
+* `a[0]` también es 9
+- No cambia
+- Pierde un elemento
++ Comparten el arreglo.
+A slice-nil-y-slice-vacio
+? ¿Se puede hacer `append` a un *slice* `nil`?
+* Sí, sin prepararlo
+- No, el programa se detiene
+- Solo si se usa `make` antes
++ Es su valor cero, y es útil.
+E predice trozos
+~~~
+func main() {
+	a := []int{1, 2, 3, 4, 5}
+	b := a[1:4]
+	c := b[1:]
+	c[0] = 0
+	fmt.Println(a, len(c))
+}
+~~~
++ `c[0]` es `b[1]`, que es `a[2]`.
+! Los tres miran el mismo arreglo. Cuenta las casillas.
+E predice reserva
+~~~
+func main() {
+	s := make([]int, 2)
+	s = append(s, 1)
+	t := make([]int, 0, 2)
+	t = append(t, 1)
+	fmt.Println(len(s), len(t))
+}
+~~~
++ El primero ya tenía dos ceros.
+! `make([]int, 2)` crea elementos; `make([]int, 0, 2)` solo reserva.
+E detective guarda falla
+? Toca la línea que no compila.
+~~~
+func main() {
+	n := []int{5, 3}
+	slices.Sort(n)
+	append(n, 9) //!
+	fmt.Println(n)
+}
+~~~
++ `Sort` cambia la lista; `append` devuelve otra.
+! Una de estas funciones devuelve algo que hay que guardar.
+E laboratorio espera
+? Completa `atender`: devuelve los `n` primeros **como copia independiente** y el resto de la cola. Si hay menos de `n`, atiende a todos.
+~~~
+func atender(cola []string, n int) (atendidos, resto []string) {
+	return nil, cola
+}
+
+func main() {
+	cola := []string{"Ana", "Beto", "Caro", "Dani"}
+
+	hoy, cola := atender(cola, 3)
+	hoy[0] = "ANA"
+	fmt.Println(hoy, cola)
+
+	hoy, cola = atender(cola, 5)
+	fmt.Println(hoy, len(cola))
+}
+~~~
+~~~
+func atender(cola []string, n int) (atendidos, resto []string) {
+	n = min(n, len(cola))
+	return slices.Clone(cola[:n]), cola[n:]
+}
+
+func main() {
+	cola := []string{"Ana", "Beto", "Caro", "Dani"}
+
+	hoy, cola := atender(cola, 3)
+	hoy[0] = "ANA"
+	fmt.Println(hoy, cola)
+
+	hoy, cola = atender(cola, 5)
+	fmt.Println(hoy, len(cola))
+}
+~~~
+= slices\.Clone|copy\(|append\(\[\]string => Los atendidos deben ser una copia: usa `slices.Clone`.
++ Cortar para repartir y clonar para no compartir.
+! `min(n, len(cola))` evita cortar más de lo que hay. Después corta con `[:n]` y `[n:]`.
+---
+## Lo que vas a usar
+
+<Tarjetas datos={[["Cortar","[:n] y [n:]","Primeros y resto"],["No pasarse","min","El menor de dos números"],["No compartir","Clone","Una copia propia"]]} />

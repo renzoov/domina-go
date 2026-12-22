@@ -1,0 +1,32 @@
+---
+minutos: 5
+pregunta: "Un usuario pide el archivo `../../claves.txt`. ¿Se lo das?"
+resumen: "os.Root abre una carpeta y no deja salir de ella, ni con .. ni con enlaces."
+ejercicios:
+  - {"tipo":"predice","id":"fuera","ejemplo":"archivos-y-datos/encerrar-el-acceso-con-os-root/fuera","bien":"Da error sin mirar siquiera si existe.","mal":"La ruta intenta salir de `publico`.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"join","opciones":["`Join` resuelve los `..` y puede salir de la carpeta","Porque es más lento","Porque no funciona en Linux"],"enunciado":"¿Por qué no basta con `filepath.Join(\"publico\", nombre)`?","correcta":0,"bien":"`Join(\"publico\", \"../claves\")` da `claves`.","mal":"¿Qué ruta queda al unir `publico` y `../claves`?"}
+  - {"tipo":"laboratorio","id":"servir","enunciado":"Completa `leer`: que solo entregue archivos de dentro de `carpeta`.","inicio":"archivos-y-datos/encerrar-el-acceso-con-os-root/servir_inicio","solucion":"archivos-y-datos/encerrar-el-acceso-con-os-root/servir_solucion","exige":[{"patron":"os\\.OpenRoot\\(","mensaje":"Abre la carpeta con `os.OpenRoot`."}],"bien":"La clave está a salvo, aunque el nombre venga de fuera.","mal":"`raiz, err := os.OpenRoot(carpeta)` y luego `raiz.ReadFile(nombre)`."}
+---
+## Míralo
+
+<Arbol titulo="Una carpeta con paredes" pasos={[{t:"El servidor quiere ofrecer solo lo que hay en `publico`.",n:"disco; publico<disco*; claves.txt<disco; hola.txt<publico*"},{t:"Con `Join`, el nombre `../claves.txt` **se escapa**.",n:"disco!; publico<disco; claves.txt|robado<disco!; hola.txt<publico"},{t:"Con `os.OpenRoot(\"publico\")`, salir es un **error**.",n:"disco~; publico|Root<disco*; claves.txt<disco~; hola.txt<publico*"}]} />
+
+## La idea
+
+El ataque se llama *path traversal*: pedir un nombre con `..` para llegar a otra carpeta. `os.Root` lo impide en cada operación:
+
+<Ejemplo archivo="archivos-y-datos/encerrar-el-acceso-con-os-root/paredes" />
+
+También vigila los **enlaces simbólicos** que apuntan fuera.
+
+<Tarjetas datos={[["Leer","raiz.Open","Y `ReadFile`"],["Escribir","raiz.Create","Y `WriteFile`"],["Como carpeta","raiz.FS()","Para `fs.WalkDir` o un servidor web"]]} />
+
+<Ojo>
+Úsalo siempre que el nombre venga **de fuera**: una petición, un archivo comprimido, un formulario.
+</Ojo>
+
+## En resumen
+
+- `os.OpenRoot(carpeta)` pone paredes.
+- Ni `..` ni los enlaces salen.
+- Con nombres ajenos, `os.Root` y no `Join`.

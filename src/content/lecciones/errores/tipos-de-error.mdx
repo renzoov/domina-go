@@ -1,0 +1,40 @@
+---
+minutos: 6
+pregunta: "No basta con saber que falló: necesitas el código, el campo o la línea. ¿Dónde los guardas?"
+resumen: "Un tipo de error lleva datos propios. errors.As lo busca entre las capas y, desde Go 1.26, errors.AsType lo hace más corto."
+ejercicios:
+  - {"tipo":"predice","id":"datos","ejemplo":"errores/tipos-de-error/datos","bien":"`e` es el error de dentro, con sus campos.","mal":"`e.Codigo` es un número normal.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"cual","opciones":["Un error conocido y `errors.Is`","Un tipo de error y `errors.As`","Comparar textos"],"enunciado":"Solo necesitas saber si fue «no encontrado», sin más datos. ¿Qué usas?","correcta":0,"bien":"Un tipo propio compensa cuando hay datos que leer.","mal":"¿Hay algún dato que sacar?"}
+  - {"tipo":"laboratorio","id":"campo","enunciado":"Imprime solo el nombre del campo que falló: «revisa: correo».","inicio":"errores/tipos-de-error/campo_inicio","solucion":"errores/tipos-de-error/campo_solucion","exige":[{"patron":"errors\\.As","mensaje":"Usa `errors.AsType` o `errors.As`."}],"bien":"Recuperas el error original con todos sus campos.","mal":"`if e, ok := errors.AsType[*ErrCampo](err); ok { … }`."}
+---
+## Míralo
+
+<Compara lados={[{n:"Hasta Go 1.25",c:"var e *ErrCampo\nif errors.As(err, &e) {\n\tfmt.Println(e.Campo)\n}",t:"Declarar antes y pasar la dirección."},{n:"Desde Go 1.26",c:"if e, ok := errors.AsType[*ErrCampo](err); ok {\n\tfmt.Println(e.Campo)\n}",t:"Una línea. Si el tipo no es un error, no compila."}]} />
+
+## La idea
+
+Cualquier tipo con `Error() string` es un error. Si es un *struct*, puede llevar **datos**:
+
+<Ejemplo archivo="errores/tipos-de-error/saldo" />
+
+`AsType` recorre las capas, como `errors.Is`, pero busca **por tipo**.
+
+## ¿Is o As?
+
+<Tarjetas datos={[["¿Es este error?","errors.Is","Compara con una variable"],["¿Es de este tipo?","errors.AsType","Te da sus datos"]]} />
+
+## Con los de Go también
+
+<Ejemplo archivo="errores/tipos-de-error/numerror" />
+
+<Ojo>
+Si `Error()` tiene receptor por puntero, el tipo es `*ErrSaldo`, con asterisco, tanto al crearlo como al buscarlo.
+</Ojo>
+
+<Fuentes de={[["Notas de Go 1.26: errors.AsType","https://go.dev/doc/go1.26"]]} />
+
+## En resumen
+
+- Un tipo de error lleva **datos** además del mensaje.
+- `errors.AsType[*T](err)` lo encuentra entre las capas.
+- En código anterior a Go 1.26 verás `errors.As(err, &e)`.

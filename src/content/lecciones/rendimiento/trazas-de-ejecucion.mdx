@@ -1,0 +1,42 @@
+---
+minutos: 6
+pregunta: "El perfil dice que apenas usas el procesador, pero tarda. ¿Dónde está el tiempo?"
+resumen: "Esperando. Una traza apunta cada cambio de cada goroutine: cuándo corre, cuándo espera y a qué."
+ejercicios:
+  - {"tipo":"opciones","id":"cual","opciones":["Una traza","Un perfil de CPU","Un perfil de memoria"],"enunciado":"Una petición tarda 2 s y gasta 5 ms de procesador. ¿Qué usas?","correcta":0,"bien":"El de CPU solo ve los 5 ms. Los otros 1995 son espera.","mal":"¿Qué herramienta ve lo que **no** se está ejecutando?"}
+  - {"tipo":"opciones","id":"hueco","opciones":["Un candado que las pone en fila","Falta memoria","Sobran procesadores"],"enunciado":"En la traza, de 4 procesadores solo trabaja uno, con 8 goroutines listas para lo mismo. ¿Qué sospechas?","correcta":0,"bien":"Se ve como una escalera: una detrás de otra.","mal":"¿Qué hace que solo pueda pasar una a la vez?"}
+  - {"tipo":"laboratorio","id":"desglose","enunciado":"Con los eventos de **una** goroutine, suma cuánto estuvo en cada estado. Cada evento dice a qué estado pasa y en qué milisegundo.","inicio":"rendimiento/trazas-de-ejecucion/desglose_inicio","solucion":"rendimiento/trazas-de-ejecucion/desglose_solucion","bien":"90 de 100 esperando. Optimizar el cálculo no serviría de nada.","mal":"Cada estado dura hasta el evento siguiente; el último, hasta `fin`."}
+---
+## Míralo
+
+<Carriles archivo="rendimiento/trazas-de-ejecucion/fila" nombres={["main","a","b"]} pasos={[
+  [[11,0,0],"Dos goroutines para ir más rápido.",["corre","espera","espera"]],
+  [[18,14,13],"a trabaja con el candado cogido. b no puede.",["espera","corre","espera"]],
+  [[18,15,13],"a lo suelta, y solo entonces pasa b.",["espera","corre","espera"],[1,2,"candado"]],
+  [[18,0,14],"b trabaja sola. **Nunca hubo dos a la vez.**",["espera","fin","corre"]],
+  [[18,0,0],"Tardó igual que con una. La traza lo enseña.",["corre","fin","fin"]],
+]} />
+
+## La idea
+
+<Archivo texto={"$ go test -bench Todo -trace t.out\n$ go tool trace t.out"} />
+
+Se abre en el navegador. Verás una fila por procesador, con lo que ejecutó en cada instante, y análisis de lo que esperó cada goroutine.
+
+<Tarjetas datos={[["Corre","usa procesador","Lo ve también el perfil"],["Lista","espera su turno","Faltan procesadores"],["Espera","canal, red, candado","Mira a qué"]]} />
+
+## Poner nombre a tus partes
+
+<Ejemplo archivo="rendimiento/trazas-de-ejecucion/partes_pc" />
+
+Luego, en *User-defined tasks*, ves cuánto tardó cada «pedido» y en qué parte.
+
+<Ojo>
+Una traza apunta mucho: unos segundos ya son varios megas. Graba poco rato, justo cuando pasa el problema.
+</Ojo>
+
+## En resumen
+
+- Perfil: qué **ejecutas**. Traza: también qué **esperas**.
+- `go test -trace` o `runtime/trace`, y `go tool trace`.
+- Tareas y regiones ponen nombre a tus partes.

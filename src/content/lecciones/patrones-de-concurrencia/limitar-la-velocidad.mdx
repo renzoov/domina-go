@@ -1,0 +1,38 @@
+---
+minutos: 5
+pregunta: "Una API te permite 5 peticiones por segundo. A la sexta, te bloquea. ¿Cómo no pasarte?"
+resumen: "Un limitador reparte fichas: cada petición gasta una y se reponen con el tiempo."
+ejercicios:
+  - {"tipo":"opciones","id":"rafaga","opciones":["10 fichas por segundo y hasta 3 acumuladas","3 por segundo y 10 acumuladas","10 peticiones en total"],"enunciado":"`rate.NewLimiter(10, 3)`: ¿qué significan los números?","correcta":0,"bien":"El segundo número es la ráfaga: lo que puedes gastar de golpe.","mal":"Primero el ritmo; después, el tamaño del cubo."}
+  - {"tipo":"opciones","id":"cual","opciones":["Rechazas con `Allow` y el código 429","Las haces esperar con `Wait` sin límite","Las ignoras"],"enunciado":"Tu **servidor** recibe demasiadas peticiones. ¿Esperas o rechazas?","correcta":0,"bien":"Una cola sin fin acaba con la memoria.","mal":"¿Quién paga la espera: tú o quien pregunta?"}
+  - {"tipo":"laboratorio","id":"cubo","enunciado":"Escribe el corazón de un limitador: `Pedir` gasta una ficha si queda; `Reponer` añade `n`, sin pasar del máximo.","inicio":"patrones-de-concurrencia/limitar-la-velocidad/cubo_inicio","solucion":"patrones-de-concurrencia/limitar-la-velocidad/cubo_solucion","bien":"Un cubo de fichas: así funcionan casi todos los limitadores.","mal":"`min(c.Fichas+n, c.Max)` evita pasarse."}
+---
+## Míralo
+
+<Memoria titulo="Un cubo con fichas" pasos={[{t:"Caben 3 fichas. Está lleno.",f:[{n:"cubo",c:["●","●","●"]},{n:"petición",c:[""]}]},{t:"Cada petición gasta una. Tres seguidas pasan **de golpe**.",f:[{n:"cubo",c:["","",""]},{n:"petición",c:["pasa","pasa","pasa"],on:[0,1,2]}]},{t:"La cuarta no tiene ficha: espera o se rechaza.",f:[{n:"cubo",c:["","",""]},{n:"petición",c:["espera"],on:[0]}]},{t:"Las fichas vuelven a un ritmo fijo.",f:[{n:"cubo",c:["●","",""],on:[0]},{n:"petición",c:["pasa"],on:[0]}]}]} />
+
+## La idea
+
+`golang.org/x/time/rate`, también del equipo de Go:
+
+<Ejemplo archivo="patrones-de-concurrencia/limitar-la-velocidad/ficha" />
+
+<Compara lados={[{n:"Allow",c:"if !l.Allow() {\n\t// 429: vuelve luego\n}",t:"Contesta ya. Para **tu** servidor."},{n:"Wait",c:"if err := l.Wait(ctx); err != nil {\n\treturn err\n}",t:"Espera su turno. Para **llamar** a otros."}]} />
+
+<Ejemplo archivo="patrones-de-concurrencia/limitar-la-velocidad/espera" />
+
+## Limitar cuántas **a la vez**
+
+No es lo mismo que limitar el ritmo. Para eso basta un canal con sitio:
+
+<Ejemplo archivo="patrones-de-concurrencia/limitar-la-velocidad/alavez" />
+
+<Ojo>
+En un servidor, un limitador **por persona**: con uno para todos, alguien abusando deja fuera al resto.
+</Ojo>
+
+## En resumen
+
+- **Ritmo**: `rate.Limiter`. **A la vez**: un canal o `SetLimit`.
+- `Allow` rechaza y `Wait` espera.
+- Uno por persona.

@@ -1,0 +1,31 @@
+---
+minutos: 5
+pregunta: "Una goroutine calcula sin parar. ¿Las demás no corren nunca?"
+resumen: "Un vigilante mira cada poco: si alguna lleva más de 10 milisegundos, Go la interrumpe y la manda a la cola."
+ejercicios:
+  - {"tipo":"opciones","id":"tiempo","opciones":["Unos 10 milisegundos","Hasta que termine","1 segundo"],"enunciado":"¿Cuánto puede correr seguida una goroutine, si hay otras esperando?","correcta":0,"bien":"Suficiente para trabajar, y poco para que alguien lo note.","mal":"Es un tiempo que no percibirías."}
+  - {"tipo":"opciones","id":"antes","opciones":["No se podía interrumpir: podía congelar el programa","Lo mismo que ahora","No compilaba"],"enunciado":"Antes de Go 1.14, ¿qué pasaba con `for { x++ }`?","correcta":0,"bien":"Solo se interrumpía al llamar a una función.","mal":"¿Cuándo miraba Go si había que parar?"}
+  - {"tipo":"opciones","id":"cancelar","opciones":["No: solo lo pausa. Para pararlo, el cálculo tiene que mirar `ctx`","Sí, se para solo","Sí, con `runtime.Stop`"],"enunciado":"¿Sirve esto para detener un cálculo que ya no quieres?","correcta":0,"bien":"Interrumpir es repartir turnos, no cancelar.","mal":"Tras la pausa, ¿qué hace la goroutine?"}
+  - {"tipo":"laboratorio","id":"suelta","enunciado":"`Sumar` no hace caso si la cancelan. Haz que mire el `ctx` cada 1000 vueltas y devuelva el error.","inicio":"el-planificador/interrumpir-a-quien-no-suelta/suelta_inicio","solucion":"el-planificador/interrumpir-a-quien-no-suelta/suelta_solucion","exige":[{"patron":"ctx\\.(Err|Done)\\(\\)","mensaje":"Mira el contexto dentro del bucle."}],"bien":"Mirarlo en cada vuelta costaría más que la suma. Cada mil, no se nota.","mal":"`if i%1000 == 0 && ctx.Err() != nil { return 0, ctx.Err() }`."}
+---
+## Míralo
+
+<Planificador titulo="Nadie se queda con el sitio" pasos={[{t:"G1 calcula y no suelta. G2 y G3 esperan.",n:"P0 M1: G1! | G2 G3; vigilante: sysmon"},{t:"El vigilante ve que lleva 10 ms y avisa a su hilo.",n:"P0 M1: G1! | G2 G3; vigilante: sysmon*"},{t:"G1 se para donde esté y pasa a la cola global.",n:"P0 M1: G2* | G3; vigilante: sysmon; cola global: G1*"},{t:"Más tarde seguirá justo donde se quedó.",n:"P0 M1: G3 | ; vigilante: sysmon; cola global: G1"}]} />
+
+## La idea
+
+`sysmon` es un hilo especial que no necesita P. Se despierta, mira y se vuelve a dormir: cada 20 microsegundos si hay movimiento, y hasta 10 milisegundos si no.
+
+<Ejemplo archivo="el-planificador/interrumpir-a-quien-no-suelta/turno_pc" />
+
+Con un solo P y un bucle que no espera a nada, la otra goroutine **también** tiene su turno. En el navegador no hay señales para interrumpir: ahí este programa no terminaría, y por eso solo se puede copiar.
+
+<Ojo>
+Si algo va a tirones no es culpa de este reparto casi nunca. Mira una traza, en la sección 34, antes de tocar nada.
+</Ojo>
+
+## En resumen
+
+- Cada **10 ms**, turno para otra.
+- `sysmon` vigila desde fuera.
+- Pausar no es cancelar: para eso, `ctx`.

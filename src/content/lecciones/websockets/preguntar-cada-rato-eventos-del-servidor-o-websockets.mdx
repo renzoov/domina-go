@@ -1,0 +1,34 @@
+---
+minutos: 5
+pregunta: "Quieres que el precio cambie en pantalla sin recargar. ¿Quién avisa a quién?"
+resumen: "Preguntar cada rato es lo más simple. Los eventos del servidor avisan en un sentido. Un WebSocket, en los dos."
+ejercicios:
+  - {"tipo":"opciones","id":"panel","opciones":["Eventos del servidor (SSE)","WebSockets","Correo"],"enunciado":"Un panel que solo **muestra** precios en directo. ¿Qué eliges?","correcta":0,"bien":"Solo habla el servidor, y es HTTP normal.","mal":"¿El navegador tiene algo que contar?"}
+  - {"tipo":"opciones","id":"juego","opciones":["WebSockets","Eventos del servidor","Preguntar cada 5 segundos"],"enunciado":"Un juego: tu movimiento sale y el de los demás llega, 20 veces por segundo. ¿Qué eliges?","correcta":0,"bien":"Los dos hablan, y muy a menudo.","mal":"¿En cuántos sentidos van los mensajes?"}
+  - {"tipo":"opciones","id":"informe","opciones":["Preguntar cada 5 segundos","Un WebSocket abierto dos minutos","Recargar sin parar"],"enunciado":"Un informe que tarda dos minutos. ¿Cómo sabes que ha acabado?","correcta":0,"bien":"Lo más simple que funcione.","mal":"¿Importa enterarse 4 segundos tarde?"}
+---
+## Míralo
+
+<Charla entre={["Navegador","Servidor"]} pasos={[{t:"**Preguntar cada rato**: ¿hay algo?",m:"0>1 GET /precio"},{t:"Casi siempre, no.",m:"1>0 igual que antes"},{t:"**Eventos del servidor**: una petición que no se cierra…",m:"0>1 GET /eventos"},{t:"…y por ella va avisando.",m:"1>0 precio: 250"},{t:"**WebSocket**: se abre una vez…",m:"0>1 ¿hablamos por WebSocket?"},{t:"…y cualquiera habla cuando quiere.",m:"1>0 precio: 260"},{t:"Sin que nadie pregunte antes.",m:"0>1 compro 3"}]} />
+
+## Elegir
+
+<Camino variable="tu caso" valores={["basta con saberlo en unos segundos","solo avisa el servidor","hablan los dos, y a menudo"]} ramas={[["Preguntar cada rato","Una petición normal",[0]],["Eventos del servidor","HTTP que no termina",[1]],["WebSocket","Una conexión abierta",[2]]]} />
+
+## Eventos del servidor, en Go
+
+Es HTTP normal que se escribe a trozos. No necesita librería:
+
+<Ejemplo archivo="websockets/preguntar-cada-rato-eventos-del-servidor-o-websockets/eventos" />
+
+En el navegador se reciben con `new EventSource("/eventos")`, que además **reconecta solo**.
+
+<Ojo>
+Un WebSocket cuesta más: gestionar conexiones, cortes, permisos y varias copias del servidor. Elígelo cuando de verdad hablen los dos.
+</Ojo>
+
+## En resumen
+
+- Unos segundos de retraso valen: **pregunta**.
+- Solo avisa el servidor: **eventos**.
+- Hablan los dos: **WebSocket**.

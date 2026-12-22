@@ -1,0 +1,52 @@
+---
+import Base from '../layouts/Base.astro';
+import '../styles/apoyo.css';
+import Dibujo from '../components/DibujoProyecto.astro';
+import { NIVELES, PROYECTOS } from '../data/proyectos';
+import { lineas } from '../data/temario';
+import verificados from '../data/proyectos-verificados.json';
+const secciones = lineas.flatMap((l) => l.secciones);
+const antes = (n: number) => { const s = secciones.find((x) => x.n === n), l = s?.lecciones.find((x) => x.publicada); if (!s || !l) throw new Error(`Proyectos: no hay sección ${n}`); return { url: l.url, titulo: s.titulo.replace(/`/g, '') }; };
+// Tamaños del bento: suman 36 casillas, 9 filas de 4 sin huecos
+const tam = (n: number) => ([2, 5, 14].includes(n) ? 'grande' : [3, 11, 13].includes(n) ? 'alta' : [6, 10, 12, 18].includes(n) ? 'ancha vuelta' : [9, 17].includes(n) ? 'ancha' : '');
+const web = PROYECTOS.filter((p) => p.web).length, listos = PROYECTOS.filter((p) => p.slug);
+const enCamino = PROYECTOS.length - listos.length;
+---
+<Base proyectos titulo="Proyectos · domina.go" descripcion={`${PROYECTOS.length} proyectos para practicar Go: ${web} en el navegador y ${PROYECTOS.length - web} en tu PC.`}>
+  <main id="contenido" class="ap">
+    <header class="py-h"><h1>Ahora, <em>constrúyelo</em></h1>
+      <p>{PROYECTOS.length} programas completos: {web} se hacen aquí mismo y {PROYECTOS.length - web}, en tu PC.{!!enCamino && <b> {listos.length === 1 ? `Ya puedes construir el ${listos[0].n}` : `Ya puedes construir el ${listos.map((p) => p.n).join(', el ').replace(/, el (\d+)$/, ' y el $1')}`}; los demás están en camino.</b>}</p></header>
+    <ul class="bento">{PROYECTOS.map((p) => { const a = antes(p.antes); return (
+      <li class:list={[`v-${p.nivel}`, tam(p.n)]} style={`--a:p${p.n}`}>
+        <b class="py-num" aria-hidden="true">{p.n}</b>
+        <div class="py-d"><Dibujo n={p.n} /></div>
+        <div class="py-t"><p class="py-n"><b>{NIVELES[p.nivel]}</b><span>{p.web ? 'En el navegador' : 'En tu PC'}</span></p>
+          <h2><span class="oculto">Proyecto {p.n}: </span>{p.titulo}</h2><p class="py-r">{p.resumen}</p>
+          <p class="py-k">{p.temas.map((t) => <span>{t}</span>)}</p>
+          {p.slug && <a class="bt py-b" href={`/proyectos/${p.slug}`} data-pasos={verificados[p.slug as keyof typeof verificados].pasos.length} data-slug={p.slug}>Empezar<span class="oculto">: {p.titulo}</span></a>}
+          <a class="py-a" href={a.url} title={a.titulo}>Prepárate: sección {p.antes}<span class="oculto">, {a.titulo}</span></a></div>
+      </li>); })}</ul>
+  </main>
+</Base>
+<style is:global>
+  .v-facil.v-facil{--c:#94a2ff}.v-intermedio.v-intermedio{--c:var(--a2)}.v-avanzado.v-avanzado{--c:var(--a3)}
+  .ap>.py-h{display:block;margin-bottom:24px}.ap .py-h p{max-width:70ch}.py-h b{color:var(--a2)}
+  .bento{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:14px;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(300px,auto);grid-template-areas:"p1 p2 p2 p3" "p4 p2 p2 p3" "p5 p5 p6 p6" "p5 p5 p7 p8" "p9 p9 p10 p10" "p11 p12 p12 p13" "p11 p14 p14 p13" "p15 p14 p14 p16" "p17 p17 p18 p18"}
+  .bento li{grid-area:var(--a);position:relative;display:flex;flex-direction:column;gap:14px;padding:18px;border:1px solid color-mix(in srgb,var(--c) 48%,transparent);border-radius:20px;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 17%,var(--fondo)),var(--fondo) 70%);transition:border-color .2s,box-shadow .25s,translate .2s}
+  .bento li:hover{border-color:var(--c);translate:0 -3px;box-shadow:0 0 34px color-mix(in srgb,var(--c) 34%,transparent)}
+  .py-num{position:absolute;left:-1px;top:-1px;display:grid;place-items:center;min-width:58px;height:50px;padding:0 14px;border-radius:20px 0 18px 0;background:var(--c);color:#05060f;font:700 1.75rem/1 var(--fh)}.bento .grande .py-num{min-width:74px;height:64px;font-size:2.35rem}.bento li:not(.ancha) .py-d{margin-top:34px}
+  .py-d{flex:1 1 0;min-height:96px}.py-n{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:.92rem;color:var(--texto2)}.py-n b{color:var(--c)}.bento h2{margin:4px 0 5px;font-size:1.28rem;line-height:1.18;color:#fff}.py-r{color:var(--texto2);font-size:1rem;line-height:1.42}
+  .py-b{margin:14px 16px 0 0}
+  .py-k{display:none;flex-wrap:wrap;gap:6px;margin-top:10px}.py-k span{padding:2px 10px;border:1px solid color-mix(in srgb,var(--c) 55%,transparent);border-radius:99px;font-size:.9rem;font-weight:600}.py-a{display:inline-block;margin-top:10px;color:var(--c);font-weight:700;font-size:.95rem;text-decoration:underline;text-underline-offset:4px}.py-a:hover{color:#fff}
+  .bento .grande{padding:26px;gap:22px}.bento .grande h2{font-size:2.1rem}.bento .grande .py-r{font-size:1.14rem}
+  .bento :is(.grande,.alta) .py-k{display:flex}
+  /* Las anchas llevan el dibujo al lado; se alternan */
+  @media(min-width:620px){.bento .ancha{flex-direction:row;align-items:center;gap:22px;padding:22px}.bento .vuelta{flex-direction:row-reverse}.bento .ancha>:not(.py-num){flex:1 1 0;min-width:0}.bento .ancha .py-k{display:flex}}
+  @media(max-width:1100px){.bento{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"p1 p1" "p2 p2" "p2 p2" "p3 p4" "p5 p5" "p5 p5" "p6 p6" "p7 p8" "p9 p9" "p10 p10" "p11 p11" "p12 p12" "p13 p13" "p14 p14" "p14 p14" "p15 p16" "p17 p17" "p18 p18"}}
+  @media(max-width:619px){.bento{grid-template-columns:minmax(0,1fr);grid-template-areas:none;grid-auto-rows:auto}.bento li{grid-area:auto}.bento li .py-d{flex:none;height:150px;margin-top:34px}.bento .alta .py-d{height:220px}.bento .py-k{display:flex}.bento .grande{padding:18px}.bento .grande h2{font-size:1.6rem}}
+</style>
+<script>
+  import { datos } from '../scripts/progreso';
+  const { ej } = datos();
+  document.querySelectorAll<HTMLElement>('[data-slug]').forEach((b) => { const n = Object.keys(ej).filter((k) => k.startsWith(`proyecto/${b.dataset.slug}#`)).length, t = +b.dataset.pasos!; if (n) b.firstChild!.textContent = n >= t ? 'Terminado: volver a verlo' : `Seguir: ${n} de ${t} pasos`; });
+</script>

@@ -1,0 +1,13 @@
+---
+// Dos termómetros marcan 0: uno midió, el otro no. La segunda variable los distingue.
+const t = [{ n: 'Nadie ha medido', m: 'false', c: 'var(--a3)' }, { n: 'Midió 0 grados', m: 'true', c: 'var(--a2)' }];
+---
+<div class="dc" data-dos>
+  <div class="dc-g">{t.map((x) => <figure style={`--c:${x.c}`}><svg viewBox="0 0 120 150" aria-hidden="true"><path d="M48 24a12 12 0 0 1 24 0v70a24 24 0 1 1-24 0Z" fill="#05060f" stroke="#d6dcff" stroke-width="3" /><circle cx="60" cy="114" r="15" fill="#7a8bff" /><path d="M60 110V66" stroke="#7a8bff" stroke-width="10" stroke-linecap="round" />{[36, 51, 66, 81].map((y) => <path d={`M80 ${y}h${y === 66 ? 16 : 9}`} stroke="#d6dcff" stroke-width="2.5" />)}<text x="101" y="71" fill="#fff" font-size="15" font-weight="700">0</text></svg><figcaption><code>temperatura: 0</code><code class="m">medida: {x.m}</code><b class="m">{x.n}</b><b class="q">¿Midió o no?</b></figcaption></figure>)}</div>
+  <button type="button" class="bt" aria-pressed="false">Añadir la variable medida</button>
+</div>
+<style>
+  .dc{display:grid;gap:14px;justify-items:start}.dc-g{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}figure{margin:0;display:flex;align-items:center;gap:8px;padding:12px;border:1px solid var(--borde);border-radius:12px;background:#05060f;transition:border-color .3s}figure svg{width:104px;flex:none}figcaption{display:grid;gap:4px}figcaption code{color:#fff;white-space:nowrap;font-size:.9rem}.m{display:none}.ve .m{display:block;color:var(--c)!important}.ve .q{display:none}.ve figure{border-color:var(--c)}
+  @media(max-width:1500px){figure{flex-direction:column;text-align:center}}
+</style>
+<script>document.querySelectorAll<HTMLElement>('[data-dos]').forEach((d) => { const b = d.querySelector('button')!; b.onclick = () => { const v = d.classList.toggle('ve'); b.setAttribute('aria-pressed', String(v)); b.textContent = v ? 'Quitar la variable medida' : 'Añadir la variable medida'; }; });</script>

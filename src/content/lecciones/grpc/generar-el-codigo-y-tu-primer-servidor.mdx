@@ -1,0 +1,38 @@
+---
+minutos: 6
+pregunta: "Tienes el contrato. ¿Cuánto falta para que funcione?"
+resumen: "Una orden genera los tipos y la interfaz. Tú escribes un struct con las funciones y lo registras."
+ejercicios:
+  - {"tipo":"ordena","id":"pasos","enunciado":"Ordena el camino.","lineas":["Escribir el `.proto`","`buf generate`","Escribir un struct con las funciones","Registrarlo en el servidor","Escuchar en un puerto"],"titulo":"Ordena los hechos","bien":"Como en GraphQL: el contrato manda.","mal":"¿De dónde salen los tipos?"}
+  - {"tipo":"opciones","id":"incrusta","opciones":["Para que siga compilando cuando el contrato gane funciones nuevas","Para ir más rápido","Para cifrar"],"enunciado":"¿Para qué se incrusta `UnimplementedInventarioServer`?","correcta":0,"bien":"Las que falten contestan `Unimplemented`.","mal":"Mañana añaden una función. ¿Qué le pasa a tu struct?"}
+  - {"tipo":"opciones","id":"getters","opciones":["No se rompe si `r` es `nil`","Es más rápido","`Id` es privado"],"enunciado":"¿Por qué usar `r.GetId()` y no `r.Id`?","correcta":0,"bien":"Muy útil encadenando: `r.GetProducto().GetNombre()`.","mal":"¿Qué pasa si no enviaron ese mensaje?"}
+---
+## Míralo
+
+<Flujo etapas={[["inventario.proto","El contrato"],["buf generate","Una orden"],["inventario.pb.go","Los mensajes"],["inventario_grpc.pb.go","Servidor y cliente"],["Tu struct","Las funciones"]]} />
+
+## Generar
+
+`buf` trabaja con dos archivos: `buf.yaml` dice dónde están los contratos, y este, qué generar.
+
+<Archivo nombre={"buf.gen.yaml"} texto={"version: v2\nplugins:\n  - local: [go, tool, protoc-gen-go]\n    out: gen\n    opt: paths=source_relative\n  - local: [go, tool, protoc-gen-go-grpc]\n    out: gen\n    opt: paths=source_relative"} />
+
+<Archivo texto={"$ go get -tool google.golang.org/protobuf/cmd/protoc-gen-go@latest\n$ go get -tool google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest\n$ go run github.com/bufbuild/buf/cmd/buf@latest generate"} />
+
+La forma clásica es `protoc`, y la verás en muchos proyectos. Hace lo mismo con más opciones en la línea.
+
+## El servidor
+
+<Ejemplo archivo="grpc/generar-el-codigo-y-tu-primer-servidor/servidor" />
+
+<Ojo>
+`GracefulStop` espera a las llamadas abiertas. Si hay flujos que no terminan, ponle un plazo y después `Stop`.
+</Ojo>
+
+<Fuentes de={[["gRPC en Go","https://grpc.io/docs/languages/go/"],["Buf","https://buf.build/docs/"]]} />
+
+## En resumen
+
+- `buf generate` crea mensajes, servidor y cliente.
+- Tu struct incrusta `Unimplemented…Server`.
+- `GracefulStop` para apagar bien.

@@ -1,0 +1,997 @@
+@@@ database-sql-y-los-controladores | 6
+P: Hoy usas SQLite y mañana PostgreSQL. ¿Reescribes el programa?
+R: database/sql es la forma común de hablar con cualquier base de datos SQL. Un controlador traduce para cada una.
+E opciones guion
+? ¿Por qué el controlador se importa con `_` delante?
+* Solo hace falta que se registre; tu código no lo nombra
+- Porque es opcional
+- Porque es privado
++ Tú usas `sql.Open("sqlite", …)` y él responde a ese nombre.
+! ¿Usas su nombre en alguna línea?
+E opciones open
+? `sql.Open` no da error, pero la base de datos está apagada. ¿Por qué?
+* `Open` no se conecta todavía
+- Es un fallo de Go
+- Usa una copia
++ Se conecta al usarla. Compruébalo con `PingContext`.
+! ¿Cuándo se abre de verdad la primera conexión?
+E ordena usa
+? Ordena los primeros pasos.
+1. Importar el controlador con `_`
+2. `sql.Open`
+3. `defer db.Close()`
+4. `db.PingContext(ctx)`
+5. Consultar
++ Si el `Ping` falla, mejor saberlo al arrancar.
+! ¿Qué compruebas antes de la primera consulta?
+---
+## Míralo
+
+<Arbol titulo="Un mismo código, varias bases" pasos={[{t:"Tu programa habla siempre con `database/sql`.",n:"tu programa*; database/sql<tu programa*; sqlite<database/sql; pgx<database/sql; mysql<database/sql"},{t:"El **controlador** traduce para SQLite…",n:"tu programa; database/sql<tu programa; sqlite<database/sql*; pgx<database/sql; mysql<database/sql"},{t:"…o para PostgreSQL. Cambia la importación y el nombre.",n:"tu programa; database/sql<tu programa; sqlite<database/sql; pgx<database/sql*; mysql<database/sql"}]} />
+
+## La idea
+
+Usaremos **SQLite**: una base de datos entera en un archivo, sin servidor. Con `modernc.org/sqlite` no hace falta ni un compilador de C.
+
+~~~ go abre
+import (
+	"context"
+	"database/sql"
+	"fmt"
+
+	_ "modernc.org/sqlite" // se registra solo
+)
+
+func main() {
+	db, err := sql.Open("sqlite", "tienda.db")
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	defer db.Close()
+
+	ctx := context.Background()
+	if err := db.PingContext(ctx); err != nil {
+		fmt.Println("no contesta:", err)
+		return
+	}
+	_, err = db.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS productos (
+		id INTEGER PRIMARY KEY,
+		nombre TEXT NOT NULL,
+		precio INTEGER NOT NULL)`)
+	fmt.Println("tabla lista:", err == nil)
+}
+~~~
+
+<Tarjetas datos={[["Cambiar algo","ExecContext","Crear, insertar, borrar"],["Una fila","QueryRowContext","Buscar por su clave"],["Varias filas","QueryContext","Listas"]]} />
+
+## Los controladores más usados
+
+<Compara lados={[{n:"SQLite",c:"modernc.org/sqlite",t:"Un archivo. Escritorio, pruebas y webs pequeñas."},{n:"PostgreSQL",c:"github.com/jackc/pgx/v5/stdlib",t:"El más elegido para una web."},{n:"MySQL",c:"github.com/go-sql-driver/mysql",t:"También sirve para MariaDB."}]} />
+
+<Ojo>
+El precio, en **céntimos** y con un entero. Con `float64`, 0.1 + 0.2 no da 0.3.
+</Ojo>
+
+<Ojo>
+El SQL cambia un poco entre bases: SQLite usa `?` para los datos y PostgreSQL `$1`.
+</Ojo>
+
+## En resumen
+
+- `database/sql` es común; el controlador, de cada base.
+- `Open` no conecta: comprueba con `PingContext`.
+- Usa siempre las versiones con `Context`.
+@@@ el-grupo-de-conexiones | 5
+P: Cien peticiones a la vez y una base de datos que admite veinte conexiones. ¿Quién ordena la cola?
+R: sql.DB no es una conexión: es un grupo de ellas. Las presta, espera a que las devuelvas y las reutiliza.
+E opciones cuantas
+? ¿Cuántas veces llamas a `sql.Open` en tu programa?
+* Una, al arrancar
+- Una por petición
+- Una por tabla
++ `*sql.DB` lo comparten todas las goroutines.
+! ¿Es una conexión, o un grupo de ellas?
+E opciones defecto
+? Sin configurar nada, ¿cuántas conexiones puede abrir?
+* Todas las que quiera
+- 1
+- 10
++ Con mucho tráfico, puede agotar las de la base de datos.
+! El valor por defecto de `SetMaxOpenConns` es 0, que significa…
+E detective presta
+? Con una sola conexión, este programa se queda parado en la segunda consulta. Toca la línea que nunca devuelve la suya.
+~~~
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"time"
+
+	_ "modernc.org/sqlite"
+)
+
+func main() {
+	db, _ := sql.Open("sqlite", ":memory:")
+	defer db.Close()
+	db.SetMaxOpenConns(1)
+	db.Query("SELECT 1") //!
+
+	ctx, cancelar := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	defer cancelar()
+	fmt.Println(db.PingContext(ctx))
+}
+~~~
++ Nadie llama a `rows.Close()`, así que la conexión sigue prestada.
+! ¿Qué consulta no guarda ni cierra su resultado?
+E laboratorio grupo
+? Un grupo de conexiones es un canal con sitio. Completa `Prestar`: espera una libre, o falla si `ctx` termina.
+~~~
+type Grupo struct{ libres chan string }
+
+func Nuevo(nombres ...string) *Grupo {
+	g := &Grupo{libres: make(chan string, len(nombres))}
+	for _, n := range nombres {
+		g.libres <- n
+	}
+	return g
+}
+
+func (g *Grupo) Prestar(ctx context.Context) (string, error) {
+	return "", nil
+}
+
+func (g *Grupo) Devolver(c string) { g.libres <- c }
+
+func main() {
+	g := Nuevo("c1")
+	ctx, cancelar := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	defer cancelar()
+	c, err := g.Prestar(ctx)
+	fmt.Println(c, err)
+	_, err = g.Prestar(ctx)
+	fmt.Println(err)
+	g.Devolver(c)
+	fmt.Println(g.Prestar(context.Background()))
+}
+~~~
+~~~
+type Grupo struct{ libres chan string }
+
+func Nuevo(nombres ...string) *Grupo {
+	g := &Grupo{libres: make(chan string, len(nombres))}
+	for _, n := range nombres {
+		g.libres <- n
+	}
+	return g
+}
+
+func (g *Grupo) Prestar(ctx context.Context) (string, error) {
+	select {
+	case c := <-g.libres:
+		return c, nil
+	case <-ctx.Done():
+		return "", ctx.Err()
+	}
+}
+
+func (g *Grupo) Devolver(c string) { g.libres <- c }
+
+func main() {
+	g := Nuevo("c1")
+	ctx, cancelar := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	defer cancelar()
+	c, err := g.Prestar(ctx)
+	fmt.Println(c, err)
+	_, err = g.Prestar(ctx)
+	fmt.Println(err)
+	g.Devolver(c)
+	fmt.Println(g.Prestar(context.Background()))
+}
+~~~
+= ctx\.Done\(\) => Compite con `ctx.Done()`.
++ Eso hace `sql.DB` cuando todas están ocupadas.
+! Un `select` con `<-g.libres` y `<-ctx.Done()`.
+---
+## Míralo
+
+<Memoria titulo="Dos conexiones para tres peticiones" pasos={[{t:"Hay dos conexiones abiertas y libres.",f:[{n:"libres",c:["c1","c2"]},{n:"peticiones",c:["A","B","C"]}]},{t:"A y B se llevan una cada una.",f:[{n:"libres",c:["",""]},{n:"peticiones",c:["A: c1","B: c2","C"],on:[0,1]}]},{t:"C tiene que **esperar**.",f:[{n:"libres",c:["",""]},{n:"peticiones",c:["A: c1","B: c2","C: espera"],on:[2]}]},{t:"A termina y devuelve la suya. C la reutiliza.",f:[{n:"libres",c:["",""]},{n:"peticiones",c:["A: lista","B: c2","C: c1"],on:[2]}],l:[["1.0","1.2"]]}]} />
+
+## La idea
+
+Abrir una conexión cuesta varios milisegundos. `sql.DB` las guarda abiertas y las presta.
+
+~~~ go ajustes
+import (
+	"database/sql"
+	"fmt"
+	"time"
+
+	_ "modernc.org/sqlite"
+)
+
+func main() {
+	db, err := sql.Open("sqlite", ":memory:")
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	defer db.Close()
+	db.SetMaxOpenConns(20)                  // nunca más de 20
+	db.SetMaxIdleConns(20)                  // guarda abiertas las que sobran
+	db.SetConnMaxLifetime(30 * time.Minute) // y renuévalas
+
+	fmt.Println(db.Stats().MaxOpenConnections)
+}
+~~~
+
+<Tarjetas datos={[["Tope","SetMaxOpenConns","Menos que las que admite la base"],["En reserva","SetMaxIdleConns","Por defecto, solo 2"],["Vigilar","db.Stats().WaitCount","Si crece, falta alguna"]]} />
+
+## ¿Cuándo se devuelve?
+
+<Compara lados={[{n:"Sola",c:"db.ExecContext(…)\ndb.QueryRowContext(…).Scan(…)",t:"Al terminar la llamada."},{n:"La devuelves tú",c:"rows, err := db.QueryContext(…)\ndefer rows.Close()",t:"Al cerrar las filas, o al recorrerlas todas."}]} />
+
+<Ojo>
+Si tienes 4 copias de tu programa con 20 conexiones cada una, la base de datos ve **80**. Reparte el total.
+</Ojo>
+
+## En resumen
+
+- Un solo `sql.DB` para todo el programa.
+- Pon **siempre** un máximo.
+- Quien no cierra sus filas, retiene una conexión.
+@@@ consultar-y-recorrer | 6
+P: Una consulta devuelve mil filas. ¿Cómo las conviertes en una lista de Go?
+R: QueryContext da un cursor. Se avanza con Next, se copia con Scan y al final se revisa Err.
+E ordena recorre
+? Ordena el recorrido de una consulta.
+1. `rows, err := db.QueryContext(…)`
+2. `defer rows.Close()`
+3. `for rows.Next()`
+4. `rows.Scan(&p.ID, &p.Nombre)`
+5. `return lista, rows.Err()`
++ Sin mirar `Err`, un corte a mitad parecería una lista completa.
+! Se parece mucho a `bufio.Scanner`.
+E opciones norows
+? Buscas por `id` y no hay ninguna fila. ¿Qué devuelve `Scan`?
+* `sql.ErrNoRows`
+- `nil`, con todo a cero
+- `io.EOF`
++ Se comprueba con `errors.Is` y se traduce a «no existe».
+! Es un error con nombre propio.
+E detective orden
+? El nombre sale en el precio y Scan falla. Toca la línea.
+~~~
+import (
+	"database/sql"
+	"fmt"
+
+	_ "modernc.org/sqlite"
+)
+
+func main() {
+	db, _ := sql.Open("sqlite", ":memory:")
+	defer db.Close()
+	var nombre string
+	var precio int
+	fila := db.QueryRow("SELECT 'pan', 250")
+	err := fila.Scan(&precio, &nombre) //!
+	fmt.Println(err != nil)
+}
+~~~
++ `Scan` va por **posición**, no por nombre: el mismo orden que el `SELECT`.
+! Compara el orden de las columnas con el de las variables.
+---
+## Míralo
+
+<Memoria titulo="Un cursor que baja" pasos={[{t:"La consulta está lista, pero aún no has leído nada.",f:[{n:"filas",c:["pan 250","té 500","sal 90"]},{n:"p",c:[""]}]},{t:"`Next` baja a la primera y `Scan` la **copia** en tu variable.",f:[{n:"filas",c:["pan 250","té 500","sal 90"],on:[0]},{n:"p",c:["pan 250"],on:[0]}],l:[["0.0","1.0"]]},{t:"Otra vuelta.",f:[{n:"filas",c:["pan 250","té 500","sal 90"],on:[1]},{n:"p",c:["té 500"],on:[0]}],l:[["0.1","1.0"]]},{t:"Cuando no hay más, `Next` da `false`. Mira `rows.Err()`.",f:[{n:"filas",c:["pan 250","té 500","sal 90"]},{n:"p",c:["sal 90"]}]}]} />
+
+## Varias filas
+
+~~~ go lista
+import (
+	"context"
+	"database/sql"
+	"fmt"
+
+	_ "modernc.org/sqlite"
+)
+
+type Producto struct {
+	ID     int
+	Nombre string
+	Precio int
+}
+
+func Productos(ctx context.Context, db *sql.DB) ([]Producto, error) {
+	rows, err := db.QueryContext(ctx, `SELECT id, nombre, precio FROM productos ORDER BY nombre`)
+	if err != nil {
+		return nil, fmt.Errorf("listar productos: %w", err)
+	}
+	defer rows.Close()
+
+	var lista []Producto
+	for rows.Next() {
+		var p Producto
+		if err := rows.Scan(&p.ID, &p.Nombre, &p.Precio); err != nil {
+			return nil, err
+		}
+		lista = append(lista, p)
+	}
+	return lista, rows.Err()
+}
+
+func main() {
+	db, _ := sql.Open("sqlite", ":memory:")
+	defer db.Close()
+	db.SetMaxOpenConns(1) // en memoria, cada conexión sería otra base
+	db.Exec(`CREATE TABLE productos (id INTEGER PRIMARY KEY, nombre TEXT, precio INTEGER);
+		INSERT INTO productos (nombre, precio) VALUES ('pan', 250), ('té', 500)`)
+
+	fmt.Println(Productos(context.Background(), db))
+}
+~~~
+
+## Una sola
+
+~~~ go una
+import (
+	"database/sql"
+	"errors"
+	"fmt"
+
+	_ "modernc.org/sqlite"
+)
+
+var ErrNoExiste = errors.New("no existe")
+
+func nombre(db *sql.DB, id int) (string, error) {
+	var n string
+	err := db.QueryRow(`SELECT nombre FROM productos WHERE id = ?`, id).Scan(&n)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", fmt.Errorf("producto %d: %w", id, ErrNoExiste)
+	}
+	return n, err
+}
+
+func main() {
+	db, _ := sql.Open("sqlite", ":memory:")
+	defer db.Close()
+	db.SetMaxOpenConns(1)
+	db.Exec(`CREATE TABLE productos (id INTEGER PRIMARY KEY, nombre TEXT);
+		INSERT INTO productos VALUES (1, 'pan')`)
+
+	fmt.Println(nombre(db, 1))
+	fmt.Println(nombre(db, 9))
+}
+~~~
+
+<Ojo>
+No escribas `SELECT *`. El día que alguien añada una columna, `Scan` fallará en todas partes.
+</Ojo>
+
+<Ojo>
+Nunca leas una tabla entera sin límite. Pide páginas: `WHERE id > ? ORDER BY id LIMIT 50`.
+</Ojo>
+
+## En resumen
+
+- `Query`, `defer Close`, `Next`, `Scan`, `Err`.
+- `Scan` va por **posición**.
+- `sql.ErrNoRows` se traduce a tu propio error.
+@@@ parametros-e-inyeccion-sql | 5
+P: Alguien escribe en el buscador `' OR '1'='1`. ¿Por qué ve los datos de todo el mundo?
+R: Si pegas textos, lo que escriben se vuelve SQL. Los parámetros viajan aparte y nunca se ejecutan.
+E predice pega
+~~~
+func main() {
+	nombre := "x' OR '1'='1"
+	consulta := "SELECT * FROM clientes WHERE nombre = '" + nombre + "'"
+	fmt.Println(consulta)
+}
+~~~
++ `'1'='1'` siempre es cierto: devuelve **toda** la tabla.
+! Escribe el resultado letra por letra: mira cómo se cierran las comillas.
+E opciones tabla
+? ¿Se puede pasar el nombre de una columna como parámetro?
+* No: solo valores. Las columnas, de una lista tuya
+- Sí, con `?`
+- Sí, con comillas
++ `ORDER BY ?` ordena por un texto fijo, no por esa columna.
+! Los parámetros son datos, no trozos de SQL.
+E laboratorio ordenar
+? Completa `orden`: convierte lo que pide la persona en un `ORDER BY` seguro. Lo desconocido, por `id`.
+~~~
+func orden(pedido string) string {
+	return " ORDER BY " + pedido // peligroso
+}
+
+func main() {
+	for _, p := range []string{"precio", "nombre", "precio; DROP TABLE productos"} {
+		fmt.Println(orden(p))
+	}
+}
+~~~
+~~~
+func orden(pedido string) string {
+	switch pedido {
+	case "precio", "nombre":
+		return " ORDER BY " + pedido
+	}
+	return " ORDER BY id"
+}
+
+func main() {
+	for _, p := range []string{"precio", "nombre", "precio; DROP TABLE productos"} {
+		fmt.Println(orden(p))
+	}
+}
+~~~
++ Solo salen textos que has escrito tú.
+! Un `switch` con los permitidos, y `id` para el resto.
+---
+## Míralo
+
+<Compara lados={[{n:"Pegando",c:"\"… WHERE nombre = '\" + n + \"'\"\n\n… WHERE nombre = 'x' OR '1'='1'",t:"Lo que escriben **cambia la consulta**."},{n:"Con parámetros",c:"\"… WHERE nombre = ?\", n\n\nbusca a quien se llame\nx' OR '1'='1",t:"Es solo un texto raro. No encuentra a nadie."}]} />
+
+## La idea
+
+El SQL y los datos viajan **por separado**. La base de datos ya sabe qué es orden y qué es dato:
+
+~~~ go segura
+import (
+	"database/sql"
+	"fmt"
+
+	_ "modernc.org/sqlite"
+)
+
+func main() {
+	db, _ := sql.Open("sqlite", ":memory:")
+	defer db.Close()
+	db.SetMaxOpenConns(1)
+	db.Exec(`CREATE TABLE clientes (nombre TEXT); INSERT INTO clientes VALUES ('Ana'), ('Beto')`)
+
+	malo := "x' OR '1'='1"
+	var pegando, seguro int
+	db.QueryRow("SELECT count(*) FROM clientes WHERE nombre = '" + malo + "'").Scan(&pegando)
+	db.QueryRow("SELECT count(*) FROM clientes WHERE nombre = ?", malo).Scan(&seguro)
+	fmt.Println("pegando:", pegando, "con parámetro:", seguro)
+}
+~~~
+
+## Listas y búsquedas
+
+<Tarjetas datos={[["Empieza por","LIKE ? || '%'","Escapa `%` y `_` si vienen de fuera"],["Uno de varios","IN (?, ?, ?)","Un `?` por valor"],["Orden y columnas","una lista tuya","Nunca lo que escriben"]]} />
+
+<Ojo>
+Nunca uses `fmt.Sprintf` para meter datos en un SQL. Ni aunque sea un número, ni aunque sea «solo para uso interno».
+</Ojo>
+
+## En resumen
+
+- Los datos, siempre como **parámetros**.
+- `?` en SQLite y MySQL; `$1` en PostgreSQL.
+- Los nombres de columnas, de una lista tuya.
+@@@ valores-nulos | 5
+P: Un cliente no dejó su teléfono. ¿Guardas un texto vacío, o «no lo sé»?
+R: NULL es «no hay dato» y no cabe en un string. sql.Null o un puntero guardan el valor y si existe.
+E predice null
+~~~
+func main() {
+	var a sql.Null[string]
+	b := sql.Null[string]{V: "", Valid: true}
+	fmt.Println(a.Valid, b.Valid, a.V == b.V)
+}
+~~~
++ Los dos textos están vacíos, pero solo en uno hay un dato.
+! `Valid` dice si hay algo; `V`, qué.
+E opciones scan
+? Lees una columna `NULL` en un `string` normal. ¿Qué pasa?
+* `Scan` da error
+- Queda vacío
+- Queda «NULL»
++ Mejor un error que confundir «vacío» con «no sé».
+! ¿Cabe «no hay dato» en un `string`?
+E opciones evita
+? ¿Cuál es la forma más simple de no pelear con los nulos?
+* `NOT NULL` en las columnas que siempre tienen dato
+- Poner `NULL` en todas
+- Guardar «N/A»
++ Los nulos, solo donde «no lo sé» tenga sentido.
+! Se decide al crear la tabla.
+---
+## Míralo
+
+<Memoria titulo="Vacío no es lo mismo que nulo" pasos={[{t:"En la tabla: Ana dejó su teléfono, Beto lo dejó vacío y Caro no contestó.",f:[{n:"teléfono",c:["999","\"\"","NULL"]}]},{t:"Un `string` puede guardar los dos primeros.",f:[{n:"teléfono",c:["999","\"\"","NULL"],on:[0,1]},{n:"string",c:["999","\"\"","error"]}]},{t:"`sql.Null` guarda **dos** cosas: el valor y si existe.",f:[{n:"teléfono",c:["999","\"\"","NULL"],on:[2]},{n:"V",c:["999","\"\"","\"\""]},{n:"Valid",c:["true","true","false"],on:[2]}]}]} />
+
+## La idea
+
+~~~ go telefono
+import (
+	"database/sql"
+	"fmt"
+
+	_ "modernc.org/sqlite"
+)
+
+func main() {
+	db, _ := sql.Open("sqlite", ":memory:")
+	defer db.Close()
+	var tel sql.Null[string]
+	if err := db.QueryRow("SELECT NULL").Scan(&tel); err != nil {
+		fmt.Println(err)
+		return
+	}
+	if tel.Valid {
+		fmt.Println("llamar al", tel.V)
+	} else {
+		fmt.Println("sin teléfono")
+	}
+
+	var texto string
+	fmt.Println(db.QueryRow("SELECT NULL").Scan(&texto) != nil)
+}
+~~~
+
+## Tres formas
+
+<Compara lados={[{n:"sql.Null[T]",c:"var tel sql.Null[string]",t:"Claro y sin punteros. En JSON sale con `V` y `Valid`."},{n:"Puntero",c:"var tel *string",t:"`nil` si no hay. En JSON sale `null`: útil en una API."},{n:"COALESCE",c:"SELECT COALESCE(tel, '')",t:"Que lo resuelva el SQL, si da igual distinguirlos."}]} />
+
+<Ojo>
+En SQL, `NULL = NULL` **no** es verdadero. Para buscar los que no tienen: `WHERE telefono IS NULL`.
+</Ojo>
+
+## En resumen
+
+- `NULL` es «no hay dato», no «vacío».
+- `sql.Null[T]` o un puntero.
+- `NOT NULL` siempre que puedas.
+@@@ transacciones | 6
+P: Restas 100 de una cuenta, se va la luz y no llegas a sumarlos en la otra. ¿Dónde está el dinero?
+R: Una transacción agrupa varios cambios: se guardan todos o ninguno.
+E ordena transfiere
+? Ordena una transferencia segura.
+1. `tx, err := db.BeginTx(ctx, nil)`
+2. `defer tx.Rollback()`
+3. Restar de una cuenta
+4. Sumar en la otra
+5. `return tx.Commit()`
++ Tras `Commit`, el `Rollback` pendiente ya no hace nada.
+! El `defer` protege todo lo que viene después.
+E detective fuera
+? Uno de los cambios no se deshace al cancelar. Toca la línea.
+~~~
+import (
+	"database/sql"
+	"fmt"
+	"os"
+	"path/filepath"
+
+	_ "modernc.org/sqlite"
+)
+
+func main() {
+	dir, _ := os.MkdirTemp("", "banco")
+	db, _ := sql.Open("sqlite", filepath.Join(dir, "b.db"))
+	defer db.Close()
+	db.Exec(`CREATE TABLE c (n TEXT, saldo INTEGER); INSERT INTO c VALUES ('ana', 100)`)
+	tx, _ := db.Begin()
+	db.Exec(`UPDATE c SET saldo = 0`) //!
+	tx.Exec(`DELETE FROM c WHERE n = 'nadie'`)
+	tx.Rollback()
+	var s int
+	db.QueryRow(`SELECT saldo FROM c`).Scan(&s)
+	fmt.Println(s)
+}
+~~~
++ Usa `db`, no `tx`: va por otra conexión, fuera de la transacción.
+! Dentro de una transacción, todo va con `tx`.
+E opciones error
+? Falla el segundo cambio y haces `return err` sin `Commit`. ¿Qué queda guardado?
+* Nada: el `defer tx.Rollback()` deshace todo
+- El primer cambio
+- Los dos
++ Todo o nada.
+! ¿Qué hace el `defer`?
+E laboratorio enTx
+? Escribe `enTx`: empieza, ejecuta `f` y confirma; si `f` falla, deshace y devuelve su error.
+~~~
+type Tx interface {
+	Commit() error
+	Rollback() error
+}
+
+func enTx(empezar func() (Tx, error), f func(Tx) error) error {
+	return nil
+}
+
+type falsa struct{}
+
+func (falsa) Commit() error   { fmt.Println("confirmo"); return nil }
+func (falsa) Rollback() error { fmt.Println("deshago"); return nil }
+
+func main() {
+	empezar := func() (Tx, error) { return falsa{}, nil }
+	fmt.Println(enTx(empezar, func(Tx) error { return nil }))
+	fmt.Println(enTx(empezar, func(Tx) error { return errors.New("sin saldo") }))
+}
+~~~
+~~~
+type Tx interface {
+	Commit() error
+	Rollback() error
+}
+
+func enTx(empezar func() (Tx, error), f func(Tx) error) error {
+	tx, err := empezar()
+	if err != nil {
+		return err
+	}
+	if err := f(tx); err != nil {
+		return errors.Join(err, tx.Rollback())
+	}
+	return tx.Commit()
+}
+
+type falsa struct{}
+
+func (falsa) Commit() error   { fmt.Println("confirmo"); return nil }
+func (falsa) Rollback() error { fmt.Println("deshago"); return nil }
+
+func main() {
+	empezar := func() (Tx, error) { return falsa{}, nil }
+	fmt.Println(enTx(empezar, func(Tx) error { return nil }))
+	fmt.Println(enTx(empezar, func(Tx) error { return errors.New("sin saldo") }))
+}
+~~~
+= Rollback\(\) => Si `f` falla, llama a `tx.Rollback()`.
++ Con esta función, olvidarse del `Commit` ya no es posible.
+! `errors.Join` ignora los `nil`, así que puedes unir los dos errores.
+---
+## Míralo
+
+<Memoria titulo="Todo o nada" pasos={[{t:"Ana quiere pasar 100 a Beto.",f:[{n:"guardado",c:["Ana 100","Beto 0"]}]},{t:"Empieza la transacción: los cambios van **aparte**.",f:[{n:"guardado",c:["Ana 100","Beto 0"]},{n:"en la tx",c:["Ana 0","Beto 0"],on:[0]}]},{t:"Si algo falla aquí, se tira la copia. Nadie notó nada.",f:[{n:"guardado",c:["Ana 100","Beto 0"]},{n:"en la tx",c:["Ana 0","Beto 100"],on:[1]}]},{t:"`Commit`: los dos cambios se guardan **a la vez**.",f:[{n:"guardado",c:["Ana 0","Beto 100"],on:[0,1]}]}]} />
+
+## La idea
+
+~~~ go banco
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+
+	_ "modernc.org/sqlite"
+)
+
+var ErrSaldo = errors.New("saldo insuficiente")
+
+func transferir(ctx context.Context, db *sql.DB, de, a string, monto int) error {
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback() // no hace nada si ya hubo Commit
+
+	r, err := tx.ExecContext(ctx,
+		`UPDATE cuentas SET saldo = saldo - ? WHERE nombre = ? AND saldo >= ?`, monto, de, monto)
+	if err != nil {
+		return err
+	}
+	if n, err := r.RowsAffected(); err != nil || n == 0 {
+		return errors.Join(ErrSaldo, err)
+	}
+	if _, err := tx.ExecContext(ctx,
+		`UPDATE cuentas SET saldo = saldo + ? WHERE nombre = ?`, monto, a); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func main() {
+	db, _ := sql.Open("sqlite", ":memory:")
+	defer db.Close()
+	db.SetMaxOpenConns(1)
+	db.Exec(`CREATE TABLE cuentas (nombre TEXT, saldo INTEGER);
+		INSERT INTO cuentas VALUES ('ana', 100), ('beto', 0)`)
+
+	ctx := context.Background()
+	fmt.Println(transferir(ctx, db, "ana", "beto", 70))
+	fmt.Println(transferir(ctx, db, "ana", "beto", 70))
+	var beto int
+	db.QueryRow(`SELECT saldo FROM cuentas WHERE nombre = 'beto'`).Scan(&beto)
+	fmt.Println("beto", beto)
+}
+~~~
+
+El saldo se comprueba **dentro** del `UPDATE`. Leerlo antes y restar después dejaría sitio para una carrera.
+
+<Ojo>
+Dentro de la transacción usa siempre `tx`. Un solo `db` por despiste va por otra conexión.
+</Ojo>
+
+<Ojo>
+Hazlas cortas. Mientras dura, otras pueden estar esperando: nada de llamar a otra API a mitad.
+</Ojo>
+
+## En resumen
+
+- `BeginTx`, `defer Rollback` y `Commit`.
+- Todo o nada.
+- Dentro, **solo** `tx`.
+@@@ migraciones | 5
+P: Tu programa necesita una columna nueva. ¿Cómo la añades en tu equipo, en el de otra persona y en producción, igual en los tres?
+R: Cada cambio de la base de datos es un archivo numerado. El programa aplica, en orden, los que falten.
+E opciones edita
+? Una migración ya aplicada tiene un error. ¿Qué haces?
+* Escribir otra nueva que lo corrija
+- Editar el archivo
+- Borrar la tabla
++ La vieja ya se ejecutó en otros sitios: no volverá a correr.
+! ¿Se volverá a ejecutar en producción?
+E ordena columna
+? Quieres renombrar una columna **sin parar** el servicio. Ordena.
+1. Añadir la columna nueva
+2. Escribir en las dos y copiar lo antiguo
+3. Leer solo de la nueva
+4. Borrar la vieja
++ Durante un rato conviven la versión vieja y la nueva de tu programa.
+! Se borra lo último, cuando ya nadie lo usa.
+E laboratorio pendientes
+? Completa `pendientes`: qué archivos faltan por aplicar, en orden.
+~~~
+func pendientes(archivos []string, hechos map[string]bool) []string {
+	return archivos
+}
+
+func main() {
+	archivos := []string{"0003_indices.sql", "0001_clientes.sql", "0002_pedidos.sql"}
+	fmt.Println(pendientes(archivos, map[string]bool{"0001_clientes.sql": true}))
+	fmt.Println(archivos[0])
+}
+~~~
+~~~
+func pendientes(archivos []string, hechos map[string]bool) []string {
+	var faltan []string
+	for _, a := range archivos {
+		if !hechos[a] {
+			faltan = append(faltan, a)
+		}
+	}
+	slices.Sort(faltan)
+	return faltan
+}
+
+func main() {
+	archivos := []string{"0003_indices.sql", "0001_clientes.sql", "0002_pedidos.sql"}
+	fmt.Println(pendientes(archivos, map[string]bool{"0001_clientes.sql": true}))
+	fmt.Println(archivos[0])
+}
+~~~
++ Es el corazón de cualquier herramienta de migraciones. Y no toca la lista original.
+! Junta los que no están en `hechos` y ordena esa lista nueva con `slices.Sort`.
+---
+## Míralo
+
+<Memoria titulo="Solo lo que falta" pasos={[{t:"En tu carpeta hay tres cambios numerados.",f:[{n:"carpeta",c:["0001","0002","0003"]},{n:"producción",c:["0001","",""]}]},{t:"La base de datos recuerda cuáles ya tiene. Falta el 0002…",f:[{n:"carpeta",c:["0001","0002","0003"],on:[1]},{n:"producción",c:["0001","0002",""],on:[1]}],l:[["0.1","1.1"]]},{t:"…y el 0003. Siempre en orden y una sola vez.",f:[{n:"carpeta",c:["0001","0002","0003"],on:[2]},{n:"producción",c:["0001","0002","0003"],on:[2]}],l:[["0.2","1.2"]]}]} />
+
+## La idea
+
+~~~ archivo migraciones/0002_telefono.sql
+ALTER TABLE clientes ADD COLUMN telefono TEXT;
+~~~
+
+Este programa cabe en una pantalla y hace lo esencial:
+
+~~~ go migra
+import (
+	"database/sql"
+	"fmt"
+	"io/fs"
+	"testing/fstest"
+
+	_ "modernc.org/sqlite"
+)
+
+func Migrar(db *sql.DB, archivos fs.FS) error {
+	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS migraciones (nombre TEXT PRIMARY KEY)`); err != nil {
+		return err
+	}
+	lista, err := fs.Glob(archivos, "*.sql") // ya viene en orden
+	if err != nil {
+		return err
+	}
+	for _, nombre := range lista {
+		if err := aplicar(db, archivos, nombre); err != nil {
+			return fmt.Errorf("%s: %w", nombre, err)
+		}
+	}
+	return nil
+}
+
+func aplicar(db *sql.DB, archivos fs.FS, nombre string) error {
+	tx, err := db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	var hecha int
+	if err := tx.QueryRow(`SELECT count(*) FROM migraciones WHERE nombre = ?`, nombre).Scan(&hecha); err != nil || hecha > 0 {
+		return err
+	}
+	texto, err := fs.ReadFile(archivos, nombre)
+	if err != nil {
+		return err
+	}
+	if _, err := tx.Exec(string(texto)); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`INSERT INTO migraciones VALUES (?)`, nombre); err != nil {
+		return err
+	}
+	fmt.Println("aplicada", nombre)
+	return tx.Commit()
+}
+
+func main() {
+	db, _ := sql.Open("sqlite", ":memory:")
+	defer db.Close()
+	db.SetMaxOpenConns(1)
+	archivos := fstest.MapFS{ // en tu programa, una carpeta con embed.FS
+		"0001_clientes.sql": {Data: []byte(`CREATE TABLE clientes (nombre TEXT)`)},
+		"0002_telefono.sql": {Data: []byte(`ALTER TABLE clientes ADD COLUMN telefono TEXT`)},
+	}
+	fmt.Println(Migrar(db, archivos))
+	fmt.Println(Migrar(db, archivos)) // la segunda vez, nada que hacer
+}
+~~~
+
+## Con una herramienta
+
+En un equipo, usa una hecha. Añade bloqueo, para que dos copias no migren a la vez, y vuelta atrás.
+
+<Tarjetas datos={[["goose","SQL o Go","Se puede usar dentro del programa"],["golang-migrate","SQL","Muchas bases de datos"],["Atlas","esquema final","Calcula él los cambios"]]} />
+
+<Ojo>
+Antes de tocar producción, prueba la migración con una **copia** de los datos reales. Una tabla grande puede quedarse bloqueada minutos.
+</Ojo>
+
+## En resumen
+
+- Un cambio, un archivo **numerado**.
+- La base recuerda los que ya tiene.
+- Lo aplicado no se edita: se corrige con otro.
+@@@ reto | 14
+P: Un almacén que nunca vende más de lo que tiene, aunque compren dos a la vez. ¿Lo consigues?
+R: Reto de la sección: consultas, nulos, inyección, transacciones y una capa de datos que se puede probar.
+A database-sql-y-los-controladores
+? ¿Cuándo se conecta `sql.Open`?
+* Cuando haga falta, no al llamarla
+- En ese momento
+- Nunca
++ Por eso existe `PingContext`.
+A el-grupo-de-conexiones
+? ¿Qué es un `*sql.DB`?
+* Un grupo de conexiones
+- Una conexión
+- Una tabla
++ Uno para todo el programa.
+A parametros-e-inyeccion-sql
+? ¿Cómo entra un dato en una consulta?
+* Como parámetro
+- Con `Sprintf`
+- Sumando textos
++ Los datos nunca se ejecutan.
+A transacciones
+? Dentro de una transacción, ¿con qué consultas?
+* Con `tx`
+- Con `db`
+- Con cualquiera
++ `db` iría por otra conexión.
+E predice nulos
+~~~
+func main() {
+	precios := []sql.Null[int]{{V: 5, Valid: true}, {}, {V: 0, Valid: true}}
+	suma, con := 0, 0
+	for _, p := range precios {
+		if p.Valid {
+			suma += p.V
+			con++
+		}
+	}
+	fmt.Println(suma, con)
+}
+~~~
++ El cero cuenta como dato; el nulo, no.
+! ¿Cuántos tienen `Valid` en `true`?
+E opciones carrera
+? «Leo el stock, compruebo en Go y luego resto». ¿Qué puede fallar?
+* Dos compras leen lo mismo y las dos pasan
+- Nada, si es rápido
+- El SQL no resta
++ Compruébalo en el propio `UPDATE … WHERE stock >= ?`.
+! ¿Qué puede ocurrir entre leer y restar?
+E laboratorio almacen
+? Completa `Vender` para que sea «todo o nada»: si falta **cualquier** producto, no se resta ninguno.
+~~~
+var ErrStock = errors.New("no hay suficiente")
+
+type Almacen struct {
+	mu    sync.Mutex
+	stock map[string]int
+}
+
+func (a *Almacen) Vender(pedido map[string]int) error {
+	for p, n := range pedido {
+		a.stock[p] -= n
+	}
+	return nil
+}
+
+func main() {
+	a := &Almacen{stock: map[string]int{"pan": 5, "té": 1}}
+	fmt.Println(a.Vender(map[string]int{"pan": 2, "té": 3}))
+	fmt.Println(a.stock)
+
+	var wg sync.WaitGroup
+	var vendidos atomic.Int32
+	for range 20 {
+		wg.Go(func() {
+			if a.Vender(map[string]int{"pan": 1}) == nil {
+				vendidos.Add(1)
+			}
+		})
+	}
+	wg.Wait()
+	fmt.Println(vendidos.Load(), a.stock)
+}
+~~~
+~~~
+var ErrStock = errors.New("no hay suficiente")
+
+type Almacen struct {
+	mu    sync.Mutex
+	stock map[string]int
+}
+
+func (a *Almacen) Vender(pedido map[string]int) error {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	for p, n := range pedido {
+		if a.stock[p] < n {
+			return fmt.Errorf("%s: %w", p, ErrStock)
+		}
+	}
+	for p, n := range pedido {
+		a.stock[p] -= n
+	}
+	return nil
+}
+
+func main() {
+	a := &Almacen{stock: map[string]int{"pan": 5, "té": 1}}
+	fmt.Println(a.Vender(map[string]int{"pan": 2, "té": 3}))
+	fmt.Println(a.stock)
+
+	var wg sync.WaitGroup
+	var vendidos atomic.Int32
+	for range 20 {
+		wg.Go(func() {
+			if a.Vender(map[string]int{"pan": 1}) == nil {
+				vendidos.Add(1)
+			}
+		})
+	}
+	wg.Wait()
+	fmt.Println(vendidos.Load(), a.stock)
+}
+~~~
+= Lock\(\) => Veinte compras a la vez: usa el candado.
+= %w => Di qué producto falta: `fmt.Errorf("%s: %w", p, ErrStock)`.
++ Comprobar todo y después cambiar todo, sin que nadie se cuele: es una transacción.
+! Dos bucles bajo el mismo candado: primero se comprueba y luego se resta.
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["Lock","Nadie más entra"],["Comprobar todo","¿Hay de cada uno?"],["Restar todo","O nada"],["Unlock","El siguiente"]]} />

@@ -1,0 +1,40 @@
+---
+minutos: 4
+pregunta: "Declaras [T any] y al llamar no escribes ningún tipo. ¿Cómo lo sabe Go?"
+resumen: "Go deduce los tipos a partir de los argumentos. Si un tipo solo aparece en el resultado, hay que escribirlo."
+ejercicios:
+  - {"tipo":"detective","id":"resultado","enunciado":"Toca la línea que no compila.","ejemplo":"genericos-e-iteradores/inferencia-de-tipos/resultado.falla","bien":"No hay ningún argumento de donde deducir `T`.","mal":"¿En cuál no hay pistas sobre `T`?","linea":12}
+  - {"tipo":"predice","id":"deduce","ejemplo":"genericos-e-iteradores/inferencia-de-tipos/deduce","bien":"Una letra entre comillas simples es una runa: `int32`.","mal":"Recuerda los tipos que Go da por defecto a las constantes.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"laboratorio","id":"par","enunciado":"La línea marcada no compila. Escribe el tipo que falta para que `convertir` devuelva `float64`.","inicio":"genericos-e-iteradores/inferencia-de-tipos/par_inicio","solucion":"genericos-e-iteradores/inferencia-de-tipos/par_solucion","exige":[{"patron":"convertir\\[float64","mensaje":"Indica el tipo del resultado: `convertir[float64](7)`."}],"bien":"Escribes solo el que Go no puede deducir; el otro lo saca del 7.","mal":"Entre el nombre y el paréntesis van los corchetes."}
+---
+## Míralo
+
+<Flujo etapas={[["mayor(3, 9)","Lo que escribes"],["3 y 9 son int","Mira los argumentos"],["T = int","Rellena el hueco"],["mayor[int](3, 9)","Lo que ejecuta"]]} />
+
+## La idea
+
+Go mira **lo que le pasas** y deduce el tipo. Casi nunca hay que escribirlo.
+
+<Ejemplo archivo="genericos-e-iteradores/inferencia-de-tipos/deducir" />
+
+En la segunda, `1` se habría tomado como `int`. Al escribir `[float64]` decides tú.
+
+<Tarjetas datos={[["Se deduce","de los argumentos","`mayor(3, 9)`"],["Se escribe","solo en el resultado","`vacia[string]()`"],["A medias","los primeros","`convertir[float64](7)`"]]} />
+
+## También con funciones
+
+Una función genérica puede ir directamente donde se espera una función concreta:
+
+<Ejemplo archivo="genericos-e-iteradores/inferencia-de-tipos/como_valor" />
+
+`aplicar` pide un `func(int) int`, así que `T` tiene que ser `int`.
+
+<Ojo>
+Si dos argumentos no coinciden, no hay deducción posible: con `mayor[T cmp.Ordered](a, b T)`, si `x` es `int` e `y` es `float64`, `mayor(x, y)` no compila. Convierte uno de los dos.
+</Ojo>
+
+## En resumen
+
+- Go **deduce** los tipos a partir de los argumentos.
+- Escríbelos cuando solo aparezcan en el **resultado**.
+- Pon primero los que haya que escribir a mano.

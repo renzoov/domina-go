@@ -1,0 +1,36 @@
+---
+minutos: 4
+pregunta: "Dos oficinas crean clientes sin hablar entre sí. ¿Cómo evitan darles el mismo número?"
+resumen: "Un UUID es un identificador de 128 bits que se crea en cualquier sitio sin repetirse. Go lo trae desde la 1.27."
+ejercicios:
+  - {"tipo":"predice","id":"compara","ejemplo":"archivos-y-datos/identificadores-con-uuid/compara","bien":"Es un arreglo de 16 bytes: se compara con `==`.","mal":"Las mayúsculas, ¿cambian el valor?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"cual","opciones":["`uuid.NewV7()`, porque empieza por la fecha","`uuid.NewV4()`, porque es al azar","`uuid.Nil()`"],"enunciado":"Vas a usarlo como clave en una tabla que crece mucho. ¿Cuál conviene?","correcta":0,"bien":"Los nuevos van al final de la tabla y el índice trabaja menos.","mal":"¿Cuáles salen ya ordenados por fecha?"}
+  - {"tipo":"opciones","id":"secreto","opciones":["No: para secretos usa `crypto/rand` y un permiso","Sí, siempre","Solo el v7"],"enunciado":"¿Sirve un UUID como contraseña o para un enlace secreto?","correcta":0,"bien":"Un v7 además cuenta cuándo se creó.","mal":"Identificar no es lo mismo que proteger."}
+---
+## Míralo
+
+<Compara lados={[{n:"v4: al azar",c:"f47ac10b-58cc-4372-a567-…\n2c5ea4c0-4067-4a1b-8f3e-…\n9b1deb4d-3b7d-4bad-9bdd-…",t:"Sin orden ninguno."},{n:"v7: fecha y azar",c:"0193f1a2-7c40-7…\n0193f1a2-7c41-7…\n0193f1a2-9d05-7…",t:"Los más nuevos, al final."}]} />
+
+## La idea
+
+<Ejemplo archivo="archivos-y-datos/identificadores-con-uuid/crea" />
+
+<Tarjetas datos={[["Para casi todo","uuid.New","Hoy, un v4"],["Claves de base de datos","uuid.NewV7","Se ordena por fecha"],["Leer","uuid.Parse","Revisa que sea válido"]]} />
+
+En JSON sale como texto, sin hacer nada:
+
+<Ejemplo archivo="archivos-y-datos/identificadores-con-uuid/texto" />
+
+## ¿Número o UUID?
+
+<Camino variable="caso" valores={["una sola base de datos","se crean en varios sitios","que no adivinen cuántos hay"]} ramas={[["Un solo sitio","Un número automático es más simple",[0]],["Varios sitios","UUID: nadie tiene que preguntar",[1]],["No dar pistas","UUID v4: el 8 no lleva al 9",[2]]]} />
+
+<Ojo>
+Antes de Go 1.27 se usaba la librería `github.com/google/uuid`. La verás en casi todos los proyectos; los identificadores son los mismos.
+</Ojo>
+
+## En resumen
+
+- `uuid.New()` para lo normal; `NewV7()` para claves ordenadas.
+- Se comparan con `==`.
+- Identifican, pero **no protegen**.

@@ -1,0 +1,20 @@
+---
+// Cajas de memoria por pasos. Paso: {t: texto, f: filas, l: flechas}. Fila: {n: nombre, c: celdas, on: encendidas, v: [desde, hasta] ventana, d: detalle}.
+// Una flecha va de «fila.celda» a «fila.celda», contando desde 0. Una celda vacía ('') es un hueco reservado.
+import { enLinea } from '../../lib/resaltar';
+import Mandos from './Mandos.astro';
+interface Fila { n: string; c: (string | number)[]; on?: number[]; v?: [number, number]; d?: string }
+interface Props { titulo?: string; pasos: { t: string; f: Fila[]; l?: [string, string][] }[] }
+const { titulo, pasos } = Astro.props;
+const cambio = (k: number, i: number, j: number) => { const a = pasos[k - 1]?.f.find((x) => x.n === pasos[k].f[i].n); return k > 0 && String(a?.c[j]) !== String(pasos[k].f[i].c[j]); };
+for (const p of pasos) for (const x of (p.l ?? []).flat()) { const [i, j] = x.split('.').map(Number); if (p.f[i]?.c[j] === undefined) throw new Error(`Flecha «${x}» sin celda en: ${p.t}`); }
+---
+<div class="panel mm" data-pasos={JSON.stringify(pasos.map((p) => enLinea(p.t)))}>
+  {titulo && <header>{titulo}</header>}
+  <div class="mm-e"><svg class="lazos" aria-hidden="true"></svg>{pasos.map((p, k) => <div data-cuadro hidden={k > 0} data-lazos={JSON.stringify(p.l ?? [])}>
+    {p.f.map((f, i) => <div class="mm-f"><b class="mm-n">{f.n}</b><div class="mm-c">{f.c.map((c, j) => <span data-c={`${i}.${j}`} class:list={{ on: f.on?.includes(j), hueco: c === '', nueva: cambio(k, i, j), ven: f.v && j >= f.v[0] && j < f.v[1], ini: f.v?.[0] === j, fin: f.v && f.v[1] - 1 === j }}>{c === '' ? '·' : c}</span>)}</div>{f.d && <small set:html={enLinea(f.d)} />}</div>)}
+  </div>)}</div>
+  <p class="fr" aria-live="polite" set:html={enLinea(pasos[0].t)} />
+  <Mandos n={pasos.length} />
+</div>
+<script>import '../../scripts/pasos';</script>

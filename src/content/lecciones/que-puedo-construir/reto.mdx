@@ -1,0 +1,17 @@
+---
+minutos: 12
+pregunta: "Has terminado la ruta 2. ¿Qué vas a construir?"
+resumen: "Reto de la sección: elige bien la herramienta y une varias piezas en un programa pequeño."
+autoevaluacion:
+  - {"repasa":"microservicios","opciones":["Con uno, bien ordenado","Con veinte","Con tantos como tablas"],"enunciado":"¿Con cuántos servicios empiezas?","correcta":0,"bien":"Ya habrá tiempo de separar."}
+  - {"repasa":"herramientas-de-terminal","opciones":["Algo que tú vayas a usar","El más difícil","El de moda"],"enunciado":"¿Cuál es el mejor primer proyecto?","correcta":0,"bien":"Y que se pueda terminar."}
+  - {"repasa":"go-en-el-navegador","opciones":["En tu navegador","En un servidor","En la nube"],"enunciado":"¿Dónde se ejecutan los ejercicios de esta web?","correcta":0,"bien":"Go, convertido a WebAssembly."}
+  - {"repasa":"agentes-e-inteligencia-artificial","opciones":["Tu programa","El modelo","El navegador"],"enunciado":"¿Quién ejecuta la herramienta que pide el modelo?","correcta":0,"bien":"Con tus permisos y tus límites."}
+ejercicios:
+  - {"tipo":"opciones","id":"elige","opciones":["Un programa pequeño que mire cada hora y envíe un aviso","Doce microservicios","Una aplicación de móvil"],"enunciado":"Quieres avisar a tu familia cuando baje el precio de un vuelo. ¿Qué montas?","correcta":0,"bien":"Un `Ticker`, una petición y un mensaje.","mal":"¿Qué es lo mínimo que resuelve el problema?"}
+  - {"tipo":"ordena","id":"proyecto","enunciado":"Ordena un proyecto que se termina.","lineas":["Decidir qué problema resuelve, en una frase","Hacer lo mínimo que funcione","Usarlo unos días","Mejorar lo que más moleste"],"titulo":"Ordena los hechos","bien":"Usarlo te dice qué hacer después mejor que cualquier plan.","mal":"No mejores algo que nadie ha usado."}
+  - {"tipo":"laboratorio","id":"vigia","enunciado":"Une piezas de toda la ruta: `Vigilar` revisa todas las webs **a la vez**, con 50 ms de plazo para cada una, y devuelve las que fallan, ordenadas.","inicio":"que-puedo-construir/reto/vigia_inicio","solucion":"que-puedo-construir/reto/vigia_solucion","exige":[{"patron":"WithTimeout","mensaje":"Da a cada web un plazo con `context.WithTimeout`."},{"patron":"go func|wg\\.Go|\\.Go\\(","mensaje":"Revísalas a la vez, cada una en su goroutine."}],"bien":"Goroutines, plazo, errores y un candado. Ponle un `Ticker` y un correo, y tienes un vigilante de verdad.","mal":"Una goroutine por web con `wg.Go`; dentro, `context.WithTimeout`. Protege la lista con un `Mutex` y ordénala al final. Cada fallo: `web: error`."}
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["Una goroutine por web","wg.Go"],["Plazo","WithTimeout"],["Apuntar fallos","Con candado"],["Ordenar","Y listo"]]} />

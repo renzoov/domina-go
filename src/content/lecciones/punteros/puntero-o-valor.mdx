@@ -1,0 +1,42 @@
+---
+minutos: 5
+pregunta: "¿Copio el dato o paso su dirección? Hay una regla sencilla."
+resumen: "Usa valores por defecto. Pasa a punteros si hay que modificar, si el dato es grande o si puede faltar."
+ejercicios:
+  - {"tipo":"opciones","id":"pequeno","opciones":["Dos valores","Dos punteros","Da igual, pero siempre punteros"],"enunciado":"Una función calcula la distancia entre dos puntos de dos números. ¿Qué recibe?","correcta":0,"bien":"Son pequeños y no los cambia.","mal":"No cambia nada y copiar 16 bytes es baratísimo."}
+  - {"tipo":"opciones","id":"slice","opciones":["No: el *slice* ya lleva una flecha","Sí, para no copiar el millón","Sí, siempre"],"enunciado":"Una función solo lee un *slice* de un millón de elementos. ¿Hace falta un puntero?","correcta":0,"bien":"Se copian 24 bytes, no el millón.","mal":"¿Qué se copia al pasar un *slice*?"}
+  - {"tipo":"predice","id":"local","ejemplo":"punteros/puntero-o-valor/local","bien":"Devolver la dirección de una variable local es seguro en Go.","mal":"Go mantiene viva la variable mientras alguien la mire.","enunciado":"¿Qué imprime este programa?"}
+---
+## Míralo
+
+¿Qué necesitas? Elige.
+
+<Camino variable="caso" valores={["un número","cambiar un saldo","un struct enorme","una edad que puede faltar","una fecha"]} ramas={[["Hay que cambiarlo","Puntero: `*Cuenta`",[1]],["Es muy grande","Puntero: evita copiarlo",[2]],["Puede no estar","Puntero: `nil` es «falta»",[3]],["Todo lo demás","Valor: simple y seguro",[0,4]]]} />
+
+## La idea
+
+**Empieza por el valor.** Es más fácil de razonar: nadie más puede cambiarlo y nunca es `nil`.
+
+<Compara lados={[{n:"Valor",c:"func area(r Rectangulo) int",t:"Una copia propia. Sin sorpresas."},{n:"Puntero",c:"func mover(j *Jugador)",t:"El mismo dato. Puede cambiar, puede ser `nil`."}]} />
+
+## Lo que ya comparte
+
+*Slices*, mapas, canales y funciones ya llevan **una flecha dentro**. Los textos también, y además no cambian. Rara vez necesitan un `*`.
+
+<Ejemplo archivo="punteros/puntero-o-valor/ya_comparte" />
+
+<PorDentro>
+Una variable vive en la **pila**, que se limpia sola al salir de la función, o en el *heap*, del que se ocupa el recolector de basura. Si devuelves su dirección, Go la pone en el *heap*. No lo decides tú, y por eso un puntero **no siempre es más rápido**.
+</PorDentro>
+
+<Ojo>
+No uses punteros «por velocidad» sin medir. Copiar un *struct* pequeño suele costar menos que guardarlo en el *heap*.
+</Ojo>
+
+<Fuentes de={[["FAQ de Go: ¿cuándo uso un puntero?","https://go.dev/doc/faq#methods_on_values_or_pointers"]]} />
+
+## En resumen
+
+- Por defecto, **valores**.
+- Puntero para **modificar**, para datos grandes o para lo que puede faltar.
+- *Slices*, mapas y textos no suelen necesitarlo.

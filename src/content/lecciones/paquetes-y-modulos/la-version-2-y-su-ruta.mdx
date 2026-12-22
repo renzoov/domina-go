@@ -1,0 +1,42 @@
+---
+minutos: 5
+pregunta: "Necesitas romper la compatibilidad. ¿Cómo publicas la versión 2 sin dejar a nadie tirado?"
+resumen: "Desde la v2, la versión mayor forma parte de la ruta. Así v1 y v2 pueden convivir en un programa."
+ejercicios:
+  - {"tipo":"opciones","id":"ruta","opciones":["`github.com/ana/fechas/v3`","`github.com/ana/fechas@v3`","`github.com/ana/fechas3`"],"enunciado":"¿Cómo se importa la versión 3 de `github.com/ana/fechas`?","correcta":0,"bien":"La versión mayor va al final de la ruta.","mal":"Se escribe dentro del `import`, sin `@`."}
+  - {"tipo":"opciones","id":"nombre","opciones":["`fechas`","`v3`","`fechasv3`"],"enunciado":"Importas `\"github.com/ana/fechas/v3\"`. ¿Con qué nombre la usas?","correcta":0,"bien":"El nombre sigue siendo el del paquete.","mal":"¿Qué dice la línea `package` de esa librería?"}
+  - {"tipo":"opciones","id":"conviven","opciones":["Las dos están en el programa, sin chocar","No compila","Go sube a todos a v2"],"enunciado":"Una dependencia usa `fechas` v1 y tú usas `fechas/v2`. ¿Qué pasa?","correcta":0,"bien":"Con rutas distintas, son módulos distintos.","mal":"¿Tienen la misma ruta?"}
+---
+## Míralo
+
+<Arbol titulo="Dos versiones en paz" pasos={[{t:"Una librería que usas depende de la v1.",n:"app; reportes<app; fechas|v1.8<reportes*"},{t:"Tú quieres la v2, que cambió funciones. Tiene **otra ruta**.",n:"app; reportes<app; fechas|v1.8<reportes; fechas/v2|v2.0<app*"},{t:"Conviven. Cada parte usa la suya y nadie tiene que cambiar a la vez.",n:"app*; reportes<app*; fechas|v1.8<reportes*; fechas/v2|v2.0<app*"}]} />
+
+## La idea
+
+La regla: **si dos versiones no son compatibles, no pueden llamarse igual**.
+
+<Archivo nombre={"go.mod"} texto={"module github.com/ana/fechas/v2\n\ngo 1.27"} />
+
+<Archivo nombre={"main.go"} texto={"import (\n\t\"github.com/ana/fechas/v2\" // se usa como fechas.Sumar\n)"} />
+
+Tres pasos para publicarla: cambia la línea `module`, cambia tus `import` internos y etiqueta `v2.0.0`.
+
+<Tarjetas datos={[["v0 y v1","…/fechas","Sin nada al final"],["v2","…/fechas/v2","Otra ruta"],["v3","…/fechas/v3","Y así siempre"]]} />
+
+## Dos a la vez
+
+Si necesitas las dos, da otro nombre a una:
+
+<Ejemplo archivo="paquetes-y-modulos/la-version-2-y-su-ruta/alias" />
+
+La propia biblioteca de Go lo usa: `math/rand/v2` y `encoding/json/v2`.
+
+<Ojo>
+Subir a v2 cuesta trabajo **a todos tus usuarios**. Antes, prueba a añadir una función nueva y dejar la vieja con un comentario `// Deprecated: usa …`.
+</Ojo>
+
+## En resumen
+
+- Desde la v2, la versión mayor va **en la ruta**.
+- Rutas distintas pueden convivir.
+- La mejor v2 es la que no hizo falta.

@@ -1,0 +1,40 @@
+---
+minutos: 5
+pregunta: "`time.Sleep(5)` duerme un instante que ni notas. ¿Cinco qué?"
+resumen: "Una duración es un número de nanosegundos con su propio tipo. Se escribe con unidades: 5 * time.Second."
+ejercicios:
+  - {"tipo":"predice","id":"suma","ejemplo":"tiempo-y-registros/duraciones/suma","bien":"Se imprime legible y se convierte cuando quieras.","mal":"90 minutos es una hora y media.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"detective","id":"tipos","enunciado":"No compila. Toca la línea.","ejemplo":"tiempo-y-registros/duraciones/tipos.falla","bien":"`segundos` es `int` y hay que convertirlo: `time.Duration(segundos) * time.Second`.","mal":"Un `2` escrito a mano se adapta; una variable `int`, no.","linea":11}
+  - {"tipo":"opciones","id":"mide","opciones":["`inicio := time.Now()` y al final `time.Since(inicio)`","`time.Sleep`","Restando los segundos del reloj a mano"],"enunciado":"¿Cómo mides cuánto tarda una función?","correcta":0,"bien":"`Since` usa un reloj que no salta si cambias la hora del equipo.","mal":"Una marca al empezar y otra al acabar."}
+---
+## Míralo
+
+<Flujo etapas={[["1","Un nanosegundo"],["time.Millisecond","Un millón"],["time.Second","Mil millones"],["time.Hour","3600 segundos"]]} />
+
+## La idea
+
+`time.Duration` es un entero que cuenta **nanosegundos**. Las constantes hacen de unidad:
+
+<Ejemplo archivo="tiempo-y-registros/duraciones/unidades" />
+
+## Desde texto
+
+Útil en una configuración:
+
+<Ejemplo archivo="tiempo-y-registros/duraciones/texto" />
+
+## Entre dos momentos
+
+<Ejemplo archivo="tiempo-y-registros/duraciones/entre" />
+
+<Compara lados={[{n:"No se entiende",c:"func Esperar(tiempo int)",t:"¿Segundos? ¿Milisegundos?"},{n:"Se entiende",c:"func Esperar(d time.Duration)",t:"Quien llama escribe `2 * time.Second`."}]} />
+
+<Ojo>
+No existe `time.Day`, a propósito: con el cambio de hora hay días de 23 y de 25 horas. Para días de calendario, `AddDate`.
+</Ojo>
+
+## En resumen
+
+- Una duración siempre lleva **unidad**.
+- Una variable `int` hay que convertirla con `time.Duration(n)`.
+- `time.Since` mide cuánto tardó algo.

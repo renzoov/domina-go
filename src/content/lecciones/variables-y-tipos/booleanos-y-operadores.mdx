@@ -1,0 +1,44 @@
+---
+minutos: 5
+pregunta: "¿Cómo le preguntas algo a un programa para que responda sí o no?"
+resumen: "Un bool vale true o false. Se combina con &&, || y !, y Go deja de evaluar en cuanto sabe la respuesta."
+ejercicios:
+  - {"tipo":"predice","id":"combina","ejemplo":"variables-y-tipos/booleanos-y-operadores/combina","bien":"Con `&&` hacen falta las dos cosas.","mal":"Una de las dos condiciones no se cumple.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"corto","opciones":["No la evalúa","La evalúa igual","La convierte en `false`"],"enunciado":"En `a || b`, si `a` es `true`, ¿qué hace Go con `b`?","correcta":0,"bien":"Ya sabe la respuesta. Se llama cortocircuito.","mal":"Prueba el camino con «hay cupón»."}
+  - {"tipo":"detective","id":"numero","enunciado":"Toca la línea que no compila.","ejemplo":"variables-y-tipos/booleanos-y-operadores/numero.falla","bien":"`total` es un número. En Go un número no vale como sí o no.","mal":"`&&` solo une valores `bool`.","linea":9}
+---
+## Míralo
+
+¿Hay descuento? La regla es `cupon || total > 100`. Elige un caso.
+
+<Camino variable="caso" valores={["cupón y 20","sin cupón y 150","sin cupón y 20"]} ramas={[["cupon","Verdadero. Go ya no mira el total",[0]],["total > 100","Verdadero, por el total",[1]],["ninguna","Falso: sin descuento",[2]]]} />
+
+## La idea
+
+Una comparación da un **`bool`**: `true` o `false`. Con tres operadores se combinan:
+
+<Tarjetas datos={[["Y","&&","Las dos deben cumplirse"],["O","||","Basta con una"],["No","!","Le da la vuelta"]]} />
+
+<Ejemplo archivo="variables-y-tipos/booleanos-y-operadores/compara" />
+
+## Deja de mirar cuando ya sabe
+
+Go evalúa de izquierda a derecha y **se detiene** en cuanto conoce la respuesta. Eso permite protegerse:
+
+<Ejemplo archivo="variables-y-tipos/booleanos-y-operadores/protege" />
+
+Si calculara la segunda parte, dividiría entre cero.
+
+<Ojo>
+`=` asigna y `==` compara. Y no se encadenan: `1 < x < 10` no compila. Se escribe `1 < x && x < 10`.
+</Ojo>
+
+<OtroLenguaje>
+**JavaScript y C:** allí `0` o `""` valen como falso. En Go no: una condición tiene que ser un `bool`.
+</OtroLenguaje>
+
+## En resumen
+
+- Comparar da `true` o `false`.
+- `&&` pide **las dos**, `||` pide **una**.
+- Go no evalúa lo que ya no hace falta.

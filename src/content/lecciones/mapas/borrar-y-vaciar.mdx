@@ -1,0 +1,34 @@
+---
+minutos: 4
+pregunta: "Un cliente se va. ¿Cómo lo sacas del mapa?"
+resumen: "delete quita una clave y no falla si no existe. clear, desde Go 1.21, vacía el mapa entero."
+ejercicios:
+  - {"tipo":"predice","id":"borra","ejemplo":"mapas/borrar-y-vaciar/borra","bien":"Borrar `z`, que no existe, no hace nada.","mal":"¿Cuántas claves de las borradas existían?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"predice","id":"vacia","ejemplo":"mapas/borrar-y-vaciar/vacia","bien":"En un *slice*, `clear` pone ceros, pero no lo acorta.","mal":"`clear` se comporta distinto con un *slice*.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"laboratorio","id":"agotados","enunciado":"Quita del mapa los productos con 0 unidades.","inicio":"mapas/borrar-y-vaciar/agotados_inicio","solucion":"mapas/borrar-y-vaciar/agotados_solucion","bien":"En Go se puede borrar mientras se recorre.","mal":"`for nombre, n := range stock` te da cada par."}
+---
+## Míralo
+
+<Memoria pasos={[{t:"Tres pares.",f:[{n:"clave",c:["ana","beto","caro"]},{n:"valor",c:[31,27,45]}]},{t:"`delete(edades, \"beto\")` quita el par entero.",f:[{n:"clave",c:["ana","","caro"]},{n:"valor",c:[31,"",45]}]},{t:"`delete` con una clave que no existe: no pasa nada.",f:[{n:"clave",c:["ana","","caro"]},{n:"valor",c:[31,"",45]}]},{t:"`clear(edades)` lo deja vacío.",f:[{n:"clave",c:["","",""]},{n:"valor",c:["","",""]}]}]} />
+
+## La idea
+
+<Tarjetas datos={[["Quitar una","delete(m, k)","No falla si no está"],["Quitar todas","clear(m)","Desde Go 1.21"]]} />
+
+<Ejemplo archivo="mapas/borrar-y-vaciar/quitar" />
+
+## Borrar mientras recorres
+
+En muchos lenguajes eso falla. En Go **está permitido**: cada clave borrada simplemente no aparece más.
+
+<Ojo>
+`clear` vacía **el mismo mapa**. Si otra variable lo comparte, también lo verá vacío. Para dejar el otro intacto, asigna un mapa nuevo:
+
+<Ejemplo archivo="mapas/borrar-y-vaciar/compartido" />
+</Ojo>
+
+## En resumen
+
+- `delete(m, clave)` quita un par, **exista o no**.
+- `clear(m)` vacía el mapa.
+- Puedes borrar mientras lo recorres.

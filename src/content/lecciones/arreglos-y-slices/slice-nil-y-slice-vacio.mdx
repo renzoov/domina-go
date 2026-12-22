@@ -1,0 +1,42 @@
+---
+minutos: 5
+pregunta: "Una lista sin elementos y una lista que no existe. ¿Son lo mismo?"
+resumen: "Un slice nil tiene longitud 0 y se puede recorrer y usar con append. Para saber si está vacío, usa len."
+ejercicios:
+  - {"tipo":"predice","id":"nulo","ejemplo":"arreglos-y-slices/slice-nil-y-slice-vacio/nulo","bien":"`append` funciona aunque el *slice* sea `nil`.","mal":"El valor cero de un *slice* es `nil`.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"vacio","opciones":["`len(s) == 0`","`s == nil`","`s == []int{}`"],"enunciado":"¿Cómo compruebas que una lista no tiene elementos?","correcta":0,"bien":"Vale para las dos: la `nil` y la vacía.","mal":"Una lista vacía puede no ser `nil`."}
+  - {"tipo":"opciones","id":"json","opciones":["Al convertir a JSON: sale `null` o `[]`","Al recorrerla con `range`","Al usar `append`"],"enunciado":"¿Dónde se nota la diferencia entre `nil` y vacío?","correcta":0,"bien":"Es el caso en que conviene elegir.","mal":"Para recorrer y añadir se comportan igual."}
+---
+## Míralo
+
+<Memoria pasos={[{t:"`var s []int` es `nil`: no mira a ningún arreglo.",f:[{n:"s",c:["nil"],d:"`len` 0, `cap` 0"}]},{t:"`v := []int{}` está vacío, pero existe.",f:[{n:"s",c:["nil"],d:"`len` 0, `cap` 0"},{n:"v",c:["vacío"],d:"`len` 0, `cap` 0"}]},{t:"`append` funciona con los dos.",f:[{n:"s",c:[5],on:[0]},{n:"v",c:[5],on:[0]}]}]} />
+
+## La idea
+
+El valor cero de un *slice* es `nil`, y se puede usar **sin prepararlo**:
+
+<Ejemplo archivo="arreglos-y-slices/slice-nil-y-slice-vacio/util" />
+
+<Tarjetas datos={[["Funciona con nil","len, range","Cero elementos, cero vueltas"],["También","append","Crea el arreglo"],["No funciona","s[0]","No hay casilla que leer"]]} />
+
+## Cuándo se nota
+
+Al mandar datos por la red en JSON:
+
+<Ejemplo archivo="arreglos-y-slices/slice-nil-y-slice-vacio/json" />
+
+Si quien lo recibe espera una lista, usa la vacía.
+
+<Ojo>
+Pregunta siempre con `len(s) == 0`. Comparar con `nil` se equivoca con las listas vacías.
+</Ojo>
+
+<OtroLenguaje>
+En Java, C# y JavaScript, una lista `null` falla al recorrerla. En Go una lista `nil` se comporta como **vacía**.
+</OtroLenguaje>
+
+## En resumen
+
+- `var s []int` es `nil` y **ya se puede usar**.
+- Pregunta con `len(s) == 0`.
+- En JSON, `nil` es `null` y vacío es `[]`.

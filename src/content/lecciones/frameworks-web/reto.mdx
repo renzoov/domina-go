@@ -1,0 +1,17 @@
+---
+minutos: 14
+pregunta: "¿Escribes tu propio mini framework? Son menos de sesenta líneas."
+resumen: "Reto de la sección: grupos, middleware y funciones que devuelven error, solo con net/http."
+autoevaluacion:
+  - {"repasa":"que-resuelve-un-framework-y-que-ya-trae-go","opciones":["Si usa `http.Handler`","Su logotipo","Cuántas peticiones por segundo dice"],"enunciado":"¿Qué mirarías primero en un framework?","correcta":0,"bien":"De eso depende lo atado que quedas."}
+  - {"repasa":"la-misma-api-con-chi","opciones":["El mismo que en `net/http`","`*chi.Context`","Cualquiera"],"enunciado":"¿Qué tipo tienen las funciones en chi?","correcta":0,"bien":"Por eso es fácil entrar y salir."}
+  - {"repasa":"la-misma-api-con-gin","opciones":["Las reglas de validación","El nombre en JSON","La ruta"],"enunciado":"¿Qué lleva la etiqueta `binding`?","correcta":0,"bien":"`required`, `min=3`…"}
+  - {"repasa":"echo-y-fiber","opciones":["Fiber","Echo","Gin"],"enunciado":"¿Cuál no está hecho sobre `net/http`?","correcta":0,"bien":"Usa `fasthttp`."}
+ejercicios:
+  - {"tipo":"predice","id":"prefijo","ejemplo":"frameworks-web/reto/prefijo","bien":"El de dentro no sabe que vive bajo `/v1`.","mal":"`StripPrefix` quita el principio de la ruta.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"cuando","opciones":["Que quizá te conviene uno hecho y mantenido","Que vas por buen camino","Que Go es corto"],"enunciado":"Tu mini framework tiene ya 600 líneas. ¿Qué te está diciendo?","correcta":0,"bien":"Mantenerlo también cuesta.","mal":"¿Quién arreglará sus fallos dentro de dos años?"}
+  - {"tipo":"laboratorio","id":"mini","enunciado":"Completa `App`: `Usar` añade una capa a todas las rutas siguientes, y un error devuelto se contesta con `{\"error\":…}` y su código (500 si no es un `Fallo`).","inicio":"frameworks-web/reto/mini_inicio","solucion":"frameworks-web/reto/mini_solucion","exige":[{"patron":"errors\\.As","mensaje":"Distingue tu `Fallo` con `errors.AsType` o `errors.As`."}],"bien":"La clave de la base de datos no salió. Ya sabes qué hay dentro de un framework.","mal":"Si no es un `Fallo`, contesta 500 y «algo falló». Las capas, de atrás hacia delante."}
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["Usar","Guarda la capa"],["Ruta","Envuelve la función"],["¿error?","Fallo o 500"],["ServeMux","Hace el resto"]]} />

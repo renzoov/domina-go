@@ -1,0 +1,961 @@
+@@@ carreras-de-datos | 6
+P: Dos personas suman 1 a la misma cuenta a la vez. ¿Por qué a veces solo sube 1?
+R: Hay carrera cuando dos goroutines tocan el mismo dato a la vez y una de ellas escribe. El resultado no se puede predecir.
+E opciones carrera
+? ¿Cuándo hay una carrera de datos?
+* Dos goroutines usan el mismo dato sin ponerse de acuerdo, y al menos una escribe
+- Dos goroutines leen el mismo dato
+- Una goroutine es más rápida que otra
++ Si todas solo leen, no hay problema.
+! Leer no cambia nada. ¿Qué tiene que ocurrir?
+E ordena pierde
+? Ordena cómo se pierde una suma.
+1. A lee 5
+2. B lee 5
+3. A guarda 6
+4. B guarda 6
++ Dos sumas y solo sube uno: B no vio lo de A.
+! Las dos leen antes de que nadie guarde.
+E detective comparte
+? Este programa tiene una carrera. Toca la línea donde ocurre.
+~~~
+func main() {
+	var wg sync.WaitGroup
+	total := 0
+	for i := range 100 {
+		wg.Go(func() {
+			total += i //!
+		})
+	}
+	wg.Wait()
+	fmt.Println(total <= 4950)
+}
+~~~
++ Cien goroutines escriben en `total` sin turnos.
+! Busca el dato que tocan todas a la vez.
+E laboratorio aparte
+? Quita la carrera **sin candados**: cada goroutine escribe en su propio hueco de `partes` y al final se suma.
+~~~
+func sumar(n int) int {
+	var wg sync.WaitGroup
+	partes := make([]int, n)
+	total := 0
+	for i := range n {
+		wg.Go(func() {
+			total += i // carrera
+		})
+	}
+	wg.Wait()
+	_ = partes
+	return total
+}
+
+func main() {
+	fmt.Println(sumar(100))
+}
+~~~
+~~~
+func sumar(n int) int {
+	var wg sync.WaitGroup
+	partes := make([]int, n)
+	for i := range n {
+		wg.Go(func() {
+			partes[i] = i
+		})
+	}
+	wg.Wait()
+	total := 0
+	for _, p := range partes {
+		total += p
+	}
+	return total
+}
+
+func main() {
+	fmt.Println(sumar(100))
+}
+~~~
+= partes\[i\]\s*= => Cada goroutine guarda en `partes[i]`.
++ Huecos distintos son datos distintos: no chocan.
+! Dentro, `partes[i] = i`. La suma va después de `wg.Wait()`.
+---
+## Míralo
+
+`n++` parece un paso, pero son tres: **leer, sumar y guardar**.
+
+<Memoria titulo="Dos goroutines y un solo dato" pasos={[{t:"`n` vale 5. A y B quieren sumar 1.",f:[{n:"n",c:[5]},{n:"A",c:[""]},{n:"B",c:[""]}]},{t:"A lee: ve un 5.",f:[{n:"n",c:[5],on:[0]},{n:"A",c:[5],on:[0]},{n:"B",c:[""]}],l:[["0.0","1.0"]]},{t:"Antes de que A guarde, B **también** lee 5.",f:[{n:"n",c:[5],on:[0]},{n:"A",c:[5]},{n:"B",c:[5],on:[0]}],l:[["0.0","2.0"]]},{t:"A guarda 6.",f:[{n:"n",c:[6],on:[0]},{n:"A",c:[6],on:[0]},{n:"B",c:[5]}]},{t:"B guarda **otro** 6. Una suma se ha perdido.",f:[{n:"n",c:[6],on:[0]},{n:"A",c:[6]},{n:"B",c:[6],on:[0]}]}]} />
+
+## La idea
+
+Una **carrera de datos** ocurre cuando dos goroutines usan el mismo dato a la vez y al menos una escribe.
+
+~~~ go pierde
+func main() {
+	var wg sync.WaitGroup
+	n := 0
+	for range 1000 {
+		wg.Go(func() { n++ }) // carrera
+	}
+	wg.Wait()
+	fmt.Println("¿llega a pasarse de 1000?", n > 1000)
+}
+~~~
+
+Aquí `n` puede acabar en 1000, en 987 o en otro número. Cambia en cada ejecución, y en tu equipo puede salir bien **siempre** hasta el día que importa.
+
+## Tres formas de evitarla
+
+<Tarjetas datos={[["No compartir","cada una lo suyo","La más simple"],["Pasarlo","un canal","El dato cambia de manos"],["Por turnos","sync.Mutex","De una en una"]]} />
+
+~~~ go aparte
+func main() {
+	notas := []int{12, 18, 15}
+	dobles := make([]int, len(notas))
+	var wg sync.WaitGroup
+	for i, n := range notas {
+		wg.Go(func() { dobles[i] = n * 2 }) // cada una en su hueco
+	}
+	wg.Wait()
+	fmt.Println(dobles)
+}
+~~~
+
+<Ojo>
+Con un **mapa** es peor: si Go detecta dos escrituras a la vez, corta el programa con `concurrent map writes`. No se puede capturar con `recover`.
+</Ojo>
+
+<OtroLenguaje>
+**JavaScript y Python:** tu código suele ir en un solo hilo y esto casi no se ve. En Go las goroutines corren de verdad a la vez, en varios núcleos.
+</OtroLenguaje>
+
+## En resumen
+
+- Mismo dato, a la vez y alguien escribe: **carrera**.
+- El resultado cambia de una vez a otra.
+- Lo mejor es **no compartir**.
+@@@ el-detector | 5
+P: Una carrera puede no verse en cien pruebas. ¿Cómo la encuentras?
+R: Con -race, Go vigila cada lectura y escritura y te dice las dos líneas que chocan.
+E opciones encuentra
+? `go test -race` no avisa de nada. ¿Puedes estar seguro de que no hay carreras?
+* No: solo ve lo que se ejecutó
+- Sí, siempre
+- Solo en Linux
++ Si tus pruebas no pasan por ese código, no lo ve.
+! El detector mira el programa mientras corre.
+E opciones donde
+? ¿Dónde conviene usar `-race`?
+* En las pruebas, y en cada cambio que se sube
+- En producción, siempre
+- Solo cuando algo falla
++ Va de 2 a 20 veces más lento, y gasta más memoria. Demasiado para producción.
+! Cuesta tiempo y memoria. ¿Dónde te lo puedes permitir?
+E opciones lee
+? El aviso trae dos bloques: `Read at` y `Previous write at`. ¿Qué son?
+* Los dos sitios que chocaron
+- Dos errores distintos
+- El arreglo sugerido
++ Hay que ponerlos de acuerdo entre sí.
+! Una carrera es siempre cosa de dos.
+---
+## Míralo
+
+<Flujo etapas={[["go test -race","Tu programa, vigilado"],["Cada lectura y escritura","Se apunta quién y cuándo"],["¿Dos sin acuerdo?","DATA RACE"],["Las dos líneas","Con su archivo y número"]]} />
+
+## La idea
+
+Añade `-race` a lo que ya haces: `go test -race`, `go run -race` o `go build -race`.
+
+~~~ archivo main.go
+package main
+
+import "fmt"
+
+func main() {
+	n := 0
+	listo := make(chan bool)
+	go func() {
+		n++
+		listo <- true
+	}()
+	n++
+	<-listo
+	fmt.Println(n)
+}
+~~~
+
+~~~ consola
+$ go run -race main.go
+==================
+WARNING: DATA RACE
+Read at 0x00c0000180a8 by goroutine 8:
+  main.main.func1()
+      /app/main.go:9 +0x33
+
+Previous write at 0x00c0000180a8 by main goroutine:
+  main.main()
+      /app/main.go:12 +0x116
+
+Goroutine 8 (running) created at:
+  main.main()
+      /app/main.go:8 +0xf9
+==================
+2
+Found 1 data race(s)
+exit status 66
+~~~
+
+## Leer el aviso
+
+<Tarjetas datos={[["Quién llega ahora","Read o Write at","Con su línea"],["Con quién choca","Previous write at","La otra línea"],["De dónde salió","created at","El `go` que la lanzó"]]} />
+
+El programa sigue hasta el final, pero termina con código **66**: así tus pruebas automáticas se enteran.
+
+<Ojo>
+No ignores un aviso «porque el resultado es correcto». El detector no se inventa carreras: si avisa, la hay.
+</Ojo>
+
+<PorDentro>
+Necesita `cgo`, así que en Windows hace falta un compilador de C instalado. En Linux y macOS suele funcionar sin más.
+</PorDentro>
+
+## En resumen
+
+- `go test -race` en cada cambio.
+- Señala **las dos** líneas que chocan.
+- Solo ve lo que se ejecuta.
+@@@ mutex-y-rwmutex | 7
+P: Un probador de ropa con cerrojo: entra uno y los demás esperan. ¿Y en tu código?
+R: Un Mutex deja pasar a una goroutine cada vez. Lock para entrar, Unlock para salir, y mejor con defer.
+E predice cuenta
+~~~
+func main() {
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	n := 0
+	for range 500 {
+		wg.Go(func() {
+			mu.Lock()
+			defer mu.Unlock()
+			n += 2
+		})
+	}
+	wg.Wait()
+	fmt.Println(n)
+}
+~~~
++ Con turnos, no se pierde ninguna.
+! 500 veces, de dos en dos y sin choques.
+E detective olvido falla
+? El programa se queda parado. Toca la línea donde se atasca.
+~~~
+type Caja struct {
+	mu    sync.Mutex
+	total int
+}
+
+func (c *Caja) Total() int {
+	c.mu.Lock() //!
+	defer c.mu.Unlock()
+	return c.total
+}
+
+func (c *Caja) Sumar(n int) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.total += n
+	fmt.Println(c.Total())
+}
+
+func main() {
+	var c Caja
+	c.Sumar(5)
+}
+~~~
++ `Sumar` ya tiene el candado y `Total` lo pide otra vez. Un `Mutex` no se puede cerrar dos veces.
+! `Sumar` llama a otro método **antes** de soltar.
+E opciones copia
+? ¿Por qué los métodos de un struct con `Mutex` llevan receptor puntero?
+* Con una copia, cada uno tendría su propio candado
+- Porque así va más rápido
+- Es solo una costumbre
++ `go vet` lo avisa: *passes lock by value*.
+! ¿Qué pasa si cada persona lleva su propia puerta?
+E laboratorio contador
+? Haz seguro `Visitas`: que muchas goroutines puedan llamar a `Anotar` a la vez.
+~~~
+type Visitas struct {
+	porPagina map[string]int
+}
+
+func NuevasVisitas() *Visitas { return &Visitas{porPagina: map[string]int{}} }
+
+func (v *Visitas) Anotar(p string) { v.porPagina[p]++ }
+
+func (v *Visitas) De(p string) int { return v.porPagina[p] }
+
+func main() {
+	v := NuevasVisitas()
+	var wg sync.WaitGroup
+	for range 1000 {
+		wg.Go(func() { v.Anotar("/inicio") })
+	}
+	wg.Wait()
+	fmt.Println(v.De("/inicio"))
+}
+~~~
+~~~
+type Visitas struct {
+	mu        sync.Mutex
+	porPagina map[string]int
+}
+
+func NuevasVisitas() *Visitas { return &Visitas{porPagina: map[string]int{}} }
+
+func (v *Visitas) Anotar(p string) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	v.porPagina[p]++
+}
+
+func (v *Visitas) De(p string) int {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	return v.porPagina[p]
+}
+
+func main() {
+	v := NuevasVisitas()
+	var wg sync.WaitGroup
+	for range 1000 {
+		wg.Go(func() { v.Anotar("/inicio") })
+	}
+	wg.Wait()
+	fmt.Println(v.De("/inicio"))
+}
+~~~
+= sync\.(RW)?Mutex => Añade un `sync.Mutex` al struct.
+= Lock\(\)[\s\S]*Lock\(\) => Protege también la lectura en `De`.
++ También la lectura: leer mientras otro escribe es una carrera.
+! Un campo `mu sync.Mutex`, y `Lock` con `defer Unlock` en los dos métodos.
+---
+## Míralo
+
+~~~ carriles turno | main, otra
+func main() {
+	var mu sync.Mutex
+	saldo := 100
+	mu.Lock() //#l
+	listo := make(chan bool)
+	go func() {
+		mu.Lock() //#o
+		saldo += 50 //#s
+		mu.Unlock() //#u
+		listo <- true //#f
+	}()
+	saldo -= 30 //#r
+	mu.Unlock() //#x
+	<-listo //#w
+	fmt.Println(saldo) //#p
+}
+::
+l,- | `main` cierra el candado. Entra ella. | corre; no
+r,o | La otra lo pide: está ocupado, así que **espera**. | corre; espera
+x,o | `main` termina y suelta. | corre; espera | 0>1 candado
+w,s | Ahora entra la otra, sola. | espera; corre
+w,u | Y suelta al acabar. | espera; corre
+w,f | Avisa de que ha terminado. | corre; corre | 1>0 listo
+p,- | Siempre 120, en cualquier orden. | corre; fin
+~~~
+
+## La idea
+
+Entre `Lock` y `Unlock` solo hay **una** goroutine. El candado se guarda junto a lo que protege:
+
+~~~ go cuenta-segura
+type Cuenta struct {
+	mu    sync.Mutex // protege saldo
+	saldo int
+}
+
+func (c *Cuenta) Ingresar(n int) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.saldo += n
+}
+
+func (c *Cuenta) Saldo() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.saldo
+}
+
+func main() {
+	var c Cuenta
+	var wg sync.WaitGroup
+	for range 100 {
+		wg.Go(func() { c.Ingresar(10) })
+	}
+	wg.Wait()
+	fmt.Println(c.Saldo())
+}
+~~~
+
+No hay que crearlo: su valor cero ya es un candado abierto.
+
+## Muchos leen, pocos escriben
+
+<Compara lados={[{n:"sync.Mutex",c:"mu.Lock()\nmu.Unlock()",t:"Uno cada vez, lea o escriba. Empieza por este."},{n:"sync.RWMutex",c:"mu.RLock()   // leer\nmu.RUnlock()\nmu.Lock()    // escribir\nmu.Unlock()",t:"Muchos lectores a la vez, o un solo escritor."}]} />
+
+`RWMutex` compensa si se lee muchísimo más de lo que se escribe **y** cada lectura tarda. Si no, es más lento.
+
+<Ojo>
+Mantén el candado **poco tiempo**. Nunca lo tengas cerrado mientras esperas a la red o a un canal.
+</Ojo>
+
+<Ojo>
+Dos candados pedidos en orden distinto se bloquean entre sí: A espera a B y B espera a A. Pídelos siempre en el **mismo orden**.
+</Ojo>
+
+## En resumen
+
+- `Lock`, `defer Unlock`, y poco código en medio.
+- Protege **leer** y escribir.
+- Empieza con `Mutex`; `RWMutex`, solo si lo mides.
+@@@ sync-once-y-sus-variantes | 5
+P: Diez peticiones llegan a la vez y todas necesitan cargar la configuración. ¿Se carga diez veces?
+R: sync.OnceValue ejecuta algo una sola vez, aunque lo pidan muchas goroutines, y guarda el resultado.
+E predice veces
+~~~
+func main() {
+	cargar := sync.OnceValue(func() int {
+		fmt.Println("cargando")
+		return 7
+	})
+	fmt.Println(cargar() + cargar())
+}
+~~~
++ «cargando» sale una vez; la segunda llamada usa lo guardado.
+! ¿Cuántas veces corre la función de dentro?
+E opciones falla
+? `cargar := sync.OnceValues(leerArchivo)` falla la primera vez. ¿Qué hace la segunda llamada?
+* Devuelve el mismo error, sin reintentar
+- Lo intenta otra vez
+- Hace `panic`
++ Se guarda lo que salió, sea bueno o malo.
+! «Una vez» quiere decir una, también si sale mal.
+E laboratorio una
+? Haz que `Config` se cargue una sola vez, aunque la pidan 50 goroutines.
+~~~
+var cargas atomic.Int64
+
+func leer() string {
+	cargas.Add(1)
+	return "es"
+}
+
+var Config = leer // ← una sola vez
+
+func main() {
+	var wg sync.WaitGroup
+	for range 50 {
+		wg.Go(func() { Config() })
+	}
+	wg.Wait()
+	fmt.Println(Config(), cargas.Load())
+}
+~~~
+~~~
+var cargas atomic.Int64
+
+func leer() string {
+	cargas.Add(1)
+	return "es"
+}
+
+var Config = sync.OnceValue(leer)
+
+func main() {
+	var wg sync.WaitGroup
+	for range 50 {
+		wg.Go(func() { Config() })
+	}
+	wg.Wait()
+	fmt.Println(Config(), cargas.Load())
+}
+~~~
+= sync\.OnceValue\( => Envuelve `leer` con `sync.OnceValue`.
++ Una línea, y quien la usa no nota nada.
+! `var Config = sync.OnceValue(leer)`.
+---
+## Míralo
+
+~~~ carriles unavez | main, otra
+func main() {
+	cargar := sync.OnceValue(func() string { //#n
+		fmt.Println("abro el archivo") //#a
+		return "listo"
+	})
+	hecho := make(chan string)
+	go func() { hecho <- cargar() }() //#g
+	fmt.Println(cargar()) //#c
+	fmt.Println(<-hecho) //#r
+}
+::
+n,- | Preparar no carga nada todavía. | corre; no
+c,g | Las dos lo piden casi a la vez. Una llega primero. | corre; corre
+a,g | La primera **lo hace**. La otra espera. | corre; espera
+r,g | Terminó: las dos reciben el mismo valor. | corre; corre | 1>0 listo
+~~~
+
+## La idea
+
+~~~ go valor
+type Config struct{ Idioma string }
+
+var config = sync.OnceValue(func() Config {
+	fmt.Println("leyendo configuración…")
+	return Config{Idioma: "es"}
+})
+
+func main() {
+	fmt.Println("arranca")
+	fmt.Println(config().Idioma)
+	fmt.Println(config().Idioma)
+}
+~~~
+
+Se carga la **primera vez que hace falta**. Si nadie la pide, nunca.
+
+<Tarjetas datos={[["Un valor","sync.OnceValue","Lo más común"],["Valor y error","sync.OnceValues","Para leer un archivo"],["Solo hacerlo","sync.OnceFunc","Cerrar una conexión"]]} />
+
+## La forma de siempre
+
+En código anterior a 2023 verás `sync.Once`, con el resultado en una variable aparte:
+
+~~~ go clasica
+var (
+	una   sync.Once
+	datos []string
+)
+
+func Datos() []string {
+	una.Do(func() { datos = []string{"pan", "té"} })
+	return datos
+}
+
+func main() {
+	fmt.Println(Datos(), len(Datos()))
+}
+~~~
+
+<Ojo>
+Si la carga puede fallar por algo pasajero, como la red, `Once` no sirve: guardaría el error para siempre.
+</Ojo>
+
+## En resumen
+
+- `OnceValue`: se hace una vez y se recuerda.
+- Las que llegan a la vez **esperan** a la primera.
+- Los errores también se recuerdan.
+@@@ atomicos | 5
+P: ¿Hace falta un candado entero para sumar 1?
+R: Los tipos de sync/atomic hacen una operación pequeña de un solo golpe, sin que nadie se cuele.
+E predice suma
+~~~
+func main() {
+	var n atomic.Int64
+	var wg sync.WaitGroup
+	for range 200 {
+		wg.Go(func() { n.Add(3) })
+	}
+	wg.Wait()
+	fmt.Println(n.Load())
+}
+~~~
++ Leer, sumar y guardar ocurren de una vez.
+! 200 sumas de 3 sin perder ninguna.
+E detective dos
+? Parece atómico, pero puede perder sumas. Toca la línea.
+~~~
+func main() {
+	var n atomic.Int64
+	var wg sync.WaitGroup
+	for range 100 {
+		wg.Go(func() {
+			n.Store(n.Load() + 1) //!
+		})
+	}
+	wg.Wait()
+	fmt.Println(n.Load() <= 100)
+}
+~~~
++ Son **dos** pasos: entre leer y guardar cabe otra goroutine. Usa `n.Add(1)`.
+! Cada operación es segura por separado. ¿Y dos seguidas?
+E opciones varios
+? Tienes que cambiar `saldo` **y** `movimientos` a la vez. ¿Qué usas?
+* Un `Mutex`
+- Dos atómicos
+- Nada
++ Con dos atómicos alguien vería uno cambiado y el otro no.
+! Lo atómico protege un solo dato.
+---
+## Míralo
+
+<Compara lados={[{n:"n++",c:"leer 5\n   ← aquí cabe otra\nsumar\n   ← y aquí\nguardar 6",t:"Tres pasos."},{n:"n.Add(1)",c:"leer, sumar y guardar",t:"Uno solo. Nadie se cuela."}]} />
+
+## La idea
+
+~~~ go contador
+func main() {
+	var visitas atomic.Int64
+	var wg sync.WaitGroup
+	for range 1000 {
+		wg.Go(func() { visitas.Add(1) })
+	}
+	wg.Wait()
+	fmt.Println(visitas.Load())
+}
+~~~
+
+<Tarjetas datos={[["Sumar","n.Add(1)","Devuelve el nuevo"],["Leer","n.Load()","El valor de ahora"],["Poner","n.Store(5)","Lo reemplaza"],["Sí o no","atomic.Bool","«Ya está cerrado»"]]} />
+
+## Cambiar algo entero
+
+`atomic.Pointer` cambia de una vez un valor completo, por ejemplo una configuración nueva. Quien está leyendo ve la vieja o la nueva, nunca media:
+
+~~~ go cambia
+type Config struct {
+	Idioma string
+	Tema   string
+}
+
+func main() {
+	var actual atomic.Pointer[Config]
+	actual.Store(&Config{"es", "claro"})
+
+	vieja := actual.Load()
+	actual.Store(&Config{"en", "oscuro"})
+
+	fmt.Println(*vieja, *actual.Load())
+}
+~~~
+
+## Solo si sigue igual
+
+`CompareAndSwap` cambia el valor **si nadie lo tocó** antes. Sirve para que solo gane una:
+
+~~~ go gana
+func main() {
+	var ocupado atomic.Bool
+	fmt.Println(ocupado.CompareAndSwap(false, true))
+	fmt.Println(ocupado.CompareAndSwap(false, true))
+}
+~~~
+
+<Ojo>
+No mezcles: si un dato se toca con `atomic`, se toca **siempre** con `atomic`. Los tipos `atomic.Int64` lo hacen imposible de olvidar.
+</Ojo>
+
+## En resumen
+
+- Un contador o un interruptor: **atómico**.
+- Varios datos a la vez: `Mutex`.
+- `Load` y luego `Store` no es atómico.
+@@@ sync-pool-y-sync-map | 5
+P: Tu servidor crea y tira el mismo tipo de búfer miles de veces por segundo. ¿Se puede reciclar?
+R: sync.Pool recicla objetos temporales; sync.Map es un mapa para casos muy concretos. Son herramientas de especialista.
+E opciones pool
+? Guardas conexiones a la base de datos en un `sync.Pool`. ¿Qué puede pasar?
+* Desaparecen sin avisar y sin cerrarse
+- Nada, es su uso normal
+- Que vayan más lentas
++ El recolector puede vaciarlo cuando quiera. Es solo para cosas que da igual perder.
+! ¿Qué hace el recolector con lo que hay dentro?
+E detective sucio
+? El segundo texto sale mezclado con el primero. ¿Qué línea debía limpiar el búfer? Toca donde se saca.
+~~~
+func main() {
+	hojas := sync.Pool{New: func() any { return new(bytes.Buffer) }}
+	a := new(bytes.Buffer)
+	a.WriteString("uno")
+	hojas.Put(a)
+	b := a //!
+	b.WriteString("dos")
+	fmt.Println(b.String())
+}
+~~~
++ Lo reciclado llega **usado**. Tras `Get`, siempre `b.Reset()`.
+! Es el momento de coger una hoja que ya estaba escrita.
+E opciones mapa
+? Para casi cualquier mapa compartido, ¿qué conviene?
+* Un `map` normal con un `Mutex`
+- `sync.Map`
+- Un `map` sin nada
++ Conserva los tipos y suele ser igual de rápido.
+! `sync.Map` guarda `any` y pierde los tipos.
+---
+## Míralo
+
+<Memoria titulo="Una bandeja de hojas para reciclar" pasos={[{t:"La bandeja está vacía. `Get` **crea** una hoja nueva.",f:[{n:"bandeja",c:[""]},{n:"en uso",c:["hoja 1"],on:[0]}]},{t:"Al terminar, `Put` la deja en la bandeja.",f:[{n:"bandeja",c:["hoja 1"],on:[0]},{n:"en uso",c:[""]}]},{t:"El siguiente `Get` se lleva **la misma**. No se crea nada.",f:[{n:"bandeja",c:[""]},{n:"en uso",c:["hoja 1"],on:[0]}],l:[["0.0","1.0"]]},{t:"El recolector puede vaciar la bandeja en cualquier momento.",f:[{n:"bandeja",c:["(vacía)"],on:[0]},{n:"en uso",c:[""]}]}]} />
+
+## Reciclar con `sync.Pool`
+
+~~~ go recicla
+var hojas = sync.Pool{New: func() any { return new(bytes.Buffer) }}
+
+func saludo(nombre string) string {
+	b := hojas.Get().(*bytes.Buffer)
+	b.Reset() // llega usada: límpiala
+	defer hojas.Put(b)
+	b.WriteString("Hola, ")
+	b.WriteString(nombre)
+	return b.String()
+}
+
+func main() {
+	fmt.Println(saludo("Ana"))
+	fmt.Println(saludo("Beto"))
+}
+~~~
+
+Tiene sentido cuando un perfil muestra que se va mucho tiempo en crear lo mismo. Antes, no.
+
+## Un mapa para muchas goroutines
+
+~~~ go mapa
+func main() {
+	var m sync.Map
+	m.Store("ana", 18)
+	v, ok := m.Load("ana")
+	fmt.Println(v, ok)
+	_, estaba := m.LoadOrStore("ana", 99)
+	fmt.Println(estaba)
+}
+~~~
+
+<Compara lados={[{n:"map + Mutex",c:"mu.Lock()\nnotas[\"ana\"] = 18\nmu.Unlock()",t:"Casi siempre. Con tipos."},{n:"sync.Map",c:"m.Store(\"ana\", 18)",t:"Claves que se escriben una vez y se leen miles, o cada goroutine con las suyas."}]} />
+
+<Ojo>
+Después de `Put`, no toques el objeto: ya puede estar en manos de otra goroutine.
+</Ojo>
+
+## En resumen
+
+- `sync.Pool` recicla lo temporal. **Mide** antes.
+- `Reset` al sacar; nada delicado dentro.
+- Mapa compartido: `map` y `Mutex`.
+@@@ canal-o-candado | 5
+P: «No te comuniques compartiendo memoria; comparte memoria comunicándote». ¿Y eso qué quiere decir?
+R: Usa canales para pasar datos o avisar, y candados para proteger un dato que se queda quieto.
+E opciones cache
+? Una caché en memoria que todos consultan. ¿Qué usas?
+* Un `Mutex`
+- Un canal
+- Una goroutine por clave
++ El dato se queda en su sitio y muchos lo miran.
+! ¿El dato viaja o está quieto?
+E opciones tareas
+? Una lista de fotos por procesar, repartida entre cuatro goroutines. ¿Qué usas?
+* Un canal
+- Un `Mutex`
+- Un atómico
++ Cada foto pasa a manos de una sola goroutine.
+! El trabajo va de una mano a otra.
+E opciones contador
+? Un contador de peticiones. ¿Qué usas?
+* `atomic.Int64`
+- Un canal
+- `sync.Map`
++ Una operación, un dato.
+! Es lo más pequeño que se puede compartir.
+---
+## Míralo
+
+<Camino variable="necesitas" valores={["repartir trabajo","avisar de que algo terminó","contar visitas","una caché compartida"]} ramas={[["Pasar un dato a otra goroutine","**Canal**: cambia de dueño",[0]],["Avisar","**Canal**, `context` o `WaitGroup`",[1]],["Un número o un sí/no","**Atómico**",[2]],["Proteger algo que se queda","**Mutex**",[3]]]} />
+
+## La idea
+
+El lema quiere decir: en vez de que todos toquen el mismo dato, **pásalo**. Quien lo tiene en la mano es su único dueño.
+
+<Compara lados={[{n:"Canal",c:"trabajo <- foto\n// ya no la toco",t:"El dato **viaja**."},{n:"Candado",c:"c.mu.Lock()\nc.fotos[id] = foto\nc.mu.Unlock()",t:"El dato **se queda**."}]} />
+
+## El mismo contador, dos veces
+
+~~~ go concanal
+func main() {
+	sumas, total := make(chan int), make(chan int)
+	go func() { // la única que toca n
+		n := 0
+		for s := range sumas {
+			n += s
+		}
+		total <- n
+	}()
+	for range 100 {
+		sumas <- 1
+	}
+	close(sumas)
+	fmt.Println(<-total)
+}
+~~~
+
+~~~ go concandado
+func main() {
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	n := 0
+	for range 100 {
+		wg.Go(func() { mu.Lock(); n++; mu.Unlock() })
+	}
+	wg.Wait()
+	fmt.Println(n)
+}
+~~~
+
+Los dos son correctos. Para un contador, el candado se entiende antes; un atómico, todavía más.
+
+<Ojo>
+No fuerces canales por «ser más Go». La librería de Go está llena de `Mutex`. Elige lo que se lea más claro.
+</Ojo>
+
+## En resumen
+
+- ¿El dato **viaja**? Canal.
+- ¿El dato **se queda**? `Mutex`.
+- ¿Es un número suelto? Atómico.
+@@@ reto | 14
+P: Un marcador que miles de personas votan a la vez. ¿Lo haces sin perder ni un voto?
+R: Reto de la sección: proteger datos compartidos, elegir la herramienta y evitar los bloqueos.
+A carreras-de-datos
+? ¿Qué hace falta para que haya carrera?
+* Acceso a la vez, sin acuerdo, y que alguien escriba
+- Dos lecturas a la vez
+- Más de un núcleo
++ Solo leer nunca es carrera.
+A el-detector
+? ¿Qué ve `-race`?
+* Solo el código que se ejecuta
+- Todo el código escrito
+- Solo los mapas
++ Por eso importan las pruebas.
+A mutex-y-rwmutex
+? ¿Hay que cerrar el candado para leer?
+* Sí
+- No
+- Solo si es un número
++ Leer mientras otro escribe es una carrera.
+A canal-o-candado
+? El dato pasa de una goroutine a otra. ¿Qué usas?
+* Un canal
+- Un `Mutex`
+- `sync.Pool`
++ El dato viaja.
+E predice once
+~~~
+func main() {
+	var una sync.Once
+	var n atomic.Int32
+	for i := range 3 {
+		una.Do(func() { n.Add(int32(i) + 5) })
+		n.Add(1)
+	}
+	fmt.Println(n.Load())
+}
+~~~
++ `Do` corre solo la primera vez y suma 5. Luego, tres unos.
+! La función de `Do` se ejecuta con `i` igual a 0, y nada más.
+E detective cerrado falla
+? El programa se bloquea. Toca la línea donde se queda esperando.
+~~~
+func main() {
+	var mu sync.Mutex
+	votos := map[string]int{}
+	for _, v := range []string{"ana", "", "beto"} {
+		mu.Lock() //!
+		if v == "" {
+			continue
+		}
+		votos[v]++
+		mu.Unlock()
+	}
+	fmt.Println(votos)
+}
+~~~
++ Con el voto vacío, `continue` se salta `Unlock`. La vuelta siguiente espera para siempre.
+! ¿Qué camino sale del bucle sin soltar el candado?
+E laboratorio marcador
+? Completa `Marcador`: votos seguros y `Primero`, que devuelve quien va ganando (en empate, el primero por orden alfabético).
+~~~
+type Marcador struct {
+	votos map[string]int
+}
+
+func Nuevo() *Marcador { return &Marcador{votos: map[string]int{}} }
+
+func (m *Marcador) Votar(a string) {
+	m.votos[a]++
+}
+
+func (m *Marcador) Primero() (string, int) {
+	return "", 0
+}
+
+func main() {
+	m := Nuevo()
+	var wg sync.WaitGroup
+	for i := range 900 {
+		wg.Go(func() { m.Votar([]string{"caro", "ana", "beto"}[i%3]) })
+	}
+	wg.Wait()
+	fmt.Println(m.Primero())
+	m.Votar("caro")
+	fmt.Println(m.Primero())
+}
+~~~
+~~~
+type Marcador struct {
+	mu    sync.Mutex
+	votos map[string]int
+}
+
+func Nuevo() *Marcador { return &Marcador{votos: map[string]int{}} }
+
+func (m *Marcador) Votar(a string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.votos[a]++
+}
+
+func (m *Marcador) Primero() (string, int) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	mejor, max := "", 0
+	for _, a := range slices.Sorted(maps.Keys(m.votos)) {
+		if m.votos[a] > max {
+			mejor, max = a, m.votos[a]
+		}
+	}
+	return mejor, max
+}
+
+func main() {
+	m := Nuevo()
+	var wg sync.WaitGroup
+	for i := range 900 {
+		wg.Go(func() { m.Votar([]string{"caro", "ana", "beto"}[i%3]) })
+	}
+	wg.Wait()
+	fmt.Println(m.Primero())
+	m.Votar("caro")
+	fmt.Println(m.Primero())
+}
+~~~
+= sync\.(RW)?Mutex => El mapa necesita un `sync.Mutex`.
+= defer \w+\.\w*\.?R?Unlock\(\)|defer m\. => Suelta con `defer`.
++ Ni un voto perdido, y un empate con regla clara.
+! Recorre `slices.Sorted(maps.Keys(m.votos))` y quédate con el mayor usando `>`.
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["Mutex","Junto al mapa"],["defer Unlock","En cada método"],["slices.Sorted","Orden fijo"],["El mayor","Con `>`, gana el primero"]]} />

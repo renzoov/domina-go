@@ -1,0 +1,40 @@
+---
+minutos: 5
+pregunta: "¿Hace falta un candado entero para sumar 1?"
+resumen: "Los tipos de sync/atomic hacen una operación pequeña de un solo golpe, sin que nadie se cuele."
+ejercicios:
+  - {"tipo":"predice","id":"suma","ejemplo":"memoria-compartida/atomicos/suma","bien":"Leer, sumar y guardar ocurren de una vez.","mal":"200 sumas de 3 sin perder ninguna.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"detective","id":"dos","enunciado":"Parece atómico, pero puede perder sumas. Toca la línea.","ejemplo":"memoria-compartida/atomicos/dos","bien":"Son **dos** pasos: entre leer y guardar cabe otra goroutine. Usa `n.Add(1)`.","mal":"Cada operación es segura por separado. ¿Y dos seguidas?","linea":14}
+  - {"tipo":"opciones","id":"varios","opciones":["Un `Mutex`","Dos atómicos","Nada"],"enunciado":"Tienes que cambiar `saldo` **y** `movimientos` a la vez. ¿Qué usas?","correcta":0,"bien":"Con dos atómicos alguien vería uno cambiado y el otro no.","mal":"Lo atómico protege un solo dato."}
+---
+## Míralo
+
+<Compara lados={[{n:"n++",c:"leer 5\n   ← aquí cabe otra\nsumar\n   ← y aquí\nguardar 6",t:"Tres pasos."},{n:"n.Add(1)",c:"leer, sumar y guardar",t:"Uno solo. Nadie se cuela."}]} />
+
+## La idea
+
+<Ejemplo archivo="memoria-compartida/atomicos/contador" />
+
+<Tarjetas datos={[["Sumar","n.Add(1)","Devuelve el nuevo"],["Leer","n.Load()","El valor de ahora"],["Poner","n.Store(5)","Lo reemplaza"],["Sí o no","atomic.Bool","«Ya está cerrado»"]]} />
+
+## Cambiar algo entero
+
+`atomic.Pointer` cambia de una vez un valor completo, por ejemplo una configuración nueva. Quien está leyendo ve la vieja o la nueva, nunca media:
+
+<Ejemplo archivo="memoria-compartida/atomicos/cambia" />
+
+## Solo si sigue igual
+
+`CompareAndSwap` cambia el valor **si nadie lo tocó** antes. Sirve para que solo gane una:
+
+<Ejemplo archivo="memoria-compartida/atomicos/gana" />
+
+<Ojo>
+No mezcles: si un dato se toca con `atomic`, se toca **siempre** con `atomic`. Los tipos `atomic.Int64` lo hacen imposible de olvidar.
+</Ojo>
+
+## En resumen
+
+- Un contador o un interruptor: **atómico**.
+- Varios datos a la vez: `Mutex`.
+- `Load` y luego `Store` no es atómico.

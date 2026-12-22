@@ -1,0 +1,38 @@
+---
+minutos: 5
+pregunta: "El mapa responde 0. ¿El precio es cero o el producto no existe?"
+resumen: "Al leer un mapa puedes pedir un segundo valor, ok, que dice si la clave estaba."
+ejercicios:
+  - {"tipo":"predice","id":"ok","ejemplo":"mapas/existe-la-clave-el-segundo-valor/ok","bien":"`pan` está, aunque valga 0. `leche` no.","mal":"`ok` habla de la clave, no del valor.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"cuando","opciones":["Cuando el valor cero también es un dato válido","Siempre","Solo con claves de texto"],"enunciado":"¿Cuándo hace falta el `ok`?","correcta":0,"bien":"Para contar, el valor cero basta.","mal":"Piensa en un producto con 0 unidades."}
+  - {"tipo":"laboratorio","id":"precio","enunciado":"Completa `buscar`: si el producto existe, devuelve «pan cuesta 120»; si no, «no vendemos leche».","inicio":"mapas/existe-la-clave-el-segundo-valor/precio_inicio","solucion":"mapas/existe-la-clave-el-segundo-valor/precio_solucion","bien":"El agua gratis existe; la leche no.","mal":"`p, ok := precios[nombre]` te da los dos datos."}
+---
+## Míralo
+
+Elige un producto y mira qué responde el mapa.
+
+<Camino variable="stock[producto]" valores={["pan: 12","agua: 0","leche: no está"]} ramas={[["ok es true","La clave existe. El valor es de fiar, aunque sea 0",[0,1]],["ok es false","No existe. El 0 es solo el valor cero",[2]]]} />
+
+## La idea
+
+Una lectura normal no distingue «vale cero» de «no está». Pide **dos valores** y lo sabrás:
+
+<Ejemplo archivo="mapas/existe-la-clave-el-segundo-valor/dos" />
+
+## En una línea
+
+Junto con el `if`, queda como lo verás en casi todo programa:
+
+<Ejemplo archivo="mapas/existe-la-clave-el-segundo-valor/en_if" />
+
+<Tarjetas datos={[["Solo el valor","v := m[k]","Para contar o sumar"],["Valor y presencia","v, ok := m[k]","Si el cero es un dato"],["Solo presencia","_, ok := m[k]","Si el valor no importa"]]} />
+
+<Ojo>
+`ok` es un nombre por costumbre, no una palabra especial. El mismo patrón aparece con canales y aserciones de tipo.
+</Ojo>
+
+## En resumen
+
+- `v, ok := m[clave]` dice si la clave **estaba**.
+- Úsalo cuando el cero sea un dato válido.
+- Se combina muy bien con `if`.

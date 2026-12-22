@@ -1,0 +1,18 @@
+---
+minutos: 14
+pregunta: "Funciones que reciben funciones, que recuerdan y que limpian al salir. ¿Las juntas?"
+resumen: "Reto de la sección: funciones con varios resultados, cierres y defer en una caja registradora."
+autoevaluacion:
+  - {"repasa":"devolver-varios-valores","opciones":["Que todo salió bien","Que falló","Que el número es 0"],"enunciado":"Una función devuelve `(int, error)`. ¿Qué significa que el error sea `nil`?","correcta":0,"bien":"Primero se mira el error y después el resultado."}
+  - {"repasa":"cierres","opciones":["No, cada una tiene la suya","Sí","Solo si se llaman igual"],"enunciado":"Llamas dos veces a `contador()` y guardas las dos funciones. ¿Comparten la cuenta?","correcta":0,"bien":"Cada llamada crea variables nuevas."}
+  - {"repasa":"defer","opciones":["El último que se escribió","El primero que se escribió","Los tres a la vez"],"enunciado":"Hay tres `defer` en una función. ¿Cuál se ejecuta primero?","correcta":0,"bien":"Es una pila."}
+  - {"repasa":"todo-se-pasa-por-valor","opciones":["Sí, comparten los datos","No, es una copia completa","No compila"],"enunciado":"Pasas un `[]int` a una función que hace `l[0] = 9`. ¿Cambia tu lista?","correcta":0,"bien":"Se copia la flecha, no los elementos."}
+ejercicios:
+  - {"tipo":"predice","id":"mezcla","ejemplo":"funciones/reto/mezcla","bien":"Las dos funciones comparten la misma `n`.","mal":"Las dos nacieron en la misma llamada.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"predice","id":"pila","ejemplo":"funciones/reto/pila","bien":"Los pendientes salen al revés y cada uno guardó su número.","mal":"Primero «ya», y luego la pila desde arriba.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"detective","id":"recibe","enunciado":"Toca la línea que no compila.","ejemplo":"funciones/reto/recibe.falla","bien":"`doble(2)` ya es un número. Se esperaba una función.","mal":"Una lleva paréntesis y la otra no.","linea":13}
+  - {"tipo":"laboratorio","id":"caja","enunciado":"`abrirCaja` devuelve una función `cobrar`. Si el monto no es positivo, debe devolver el total sin cambios y el error «monto inválido». Si lo es, lo suma y devuelve el total.","inicio":"funciones/reto/caja_inicio","solucion":"funciones/reto/caja_solucion","bien":"Un cierre que valida, acumula y avisa.","mal":"`total` nace fuera de la función interior, y el error se crea con `errors.New(\"monto inválido\")`."}
+---
+## Lo que vas a usar
+
+<Tarjetas datos={[["Recordar","cierre","El total vive entre cobros"],["Avisar","error","Un segundo resultado"],["Limpiar","defer","Cerrar la caja al final"]]} />

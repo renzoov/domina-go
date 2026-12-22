@@ -1,0 +1,39 @@
+---
+minutos: 6
+pregunta: "Quieres ejecutar `saludar -veces 3 Ana`. ¿Cómo lee tu programa el 3 y el nombre?"
+resumen: "os.Args trae todo como texto. El paquete flag convierte, da valores por defecto y escribe la ayuda."
+ejercicios:
+  - {"tipo":"predice","id":"resto","ejemplo":"programas-de-terminal/argumentos-y-flag/resto","bien":"Las opciones primero; lo que sobra queda en `Args`.","mal":"¿Qué palabras no pertenecen a ninguna opción?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"asterisco","opciones":["`flag.Int` devuelve un puntero, que se rellena en `Parse`","Porque es obligatorio","Para multiplicar"],"enunciado":"¿Por qué se escribe `*veces` y no `veces`?","correcta":0,"bien":"El valor no se conoce hasta leer los argumentos.","mal":"¿Qué devuelve `flag.Int`?"}
+  - {"tipo":"detective","id":"parse","enunciado":"Da igual lo que escribas: siempre sale 8080. Toca la línea que está fuera de sitio.","ejemplo":"programas-de-terminal/argumentos-y-flag/parse","bien":"Lee el valor **antes** de `Parse`.","mal":"¿En qué momento se rellena `puerto`?","linea":11}
+  - {"tipo":"laboratorio","id":"repite","enunciado":"Completa `ejecutar`: acepta `-veces` y `-grito`, y saluda a cada nombre.","inicio":"programas-de-terminal/argumentos-y-flag/repite_inicio","solucion":"programas-de-terminal/argumentos-y-flag/repite_solucion","exige":[{"patron":"\\.Bool\\(","mensaje":"Crea la opción con `fs.Bool`."}],"bien":"Recibe los argumentos y dónde escribir: se puede probar sin terminal.","mal":"`grito := fs.Bool(\"grito\", false, \"…\")`. Con mayúsculas: «HOLA, BETO»."}
+---
+## Míralo
+
+<Memoria titulo="saludar -veces 3 Ana" pasos={[{t:"La terminal parte la línea por espacios. Todo son **textos**.",f:[{n:"os.Args",c:["saludar","-veces","3","Ana"]}]},{t:"`flag` reconoce `-veces` y convierte su valor a número.",f:[{n:"os.Args",c:["saludar","-veces","3","Ana"],on:[1,2]},{n:"*veces",c:[3],on:[0]}],l:[["0.2","1.0"]]},{t:"Lo que no es una opción queda en `flag.Args()`.",f:[{n:"os.Args",c:["saludar","-veces","3","Ana"],on:[3]},{n:"*veces",c:[3]},{n:"Args()",c:["Ana"],on:[0]}],l:[["0.3","2.0"]]}]} />
+
+## La idea
+
+<Archivo nombre={"main.go"} texto={"func main() {\n\tveces := flag.Int(\"veces\", 1, \"cuántas veces saluda\")\n\tflag.Parse()\n\tfor range *veces {\n\t\tfmt.Println(\"Hola,\", flag.Arg(0))\n\t}\n}"} />
+
+<Archivo texto={"$ go run . -veces 2 Ana\nHola, Ana\nHola, Ana\n$ go run . -h\nUsage of saludar:\n  -veces int\n    \tcuántas veces saluda (default 1)"} />
+
+La ayuda se escribe sola con tus textos.
+
+<Tarjetas datos={[["Número","flag.Int","`-veces 3`"],["Sí o no","flag.Bool","`-grito`"],["Tiempo","flag.Duration","`-espera 2s`"],["Texto","flag.String","`-salida a.txt`"]]} />
+
+## Una función que se puede probar
+
+Un `FlagSet` propio recibe los argumentos que tú le des:
+
+<Ejemplo archivo="programas-de-terminal/argumentos-y-flag/propio" />
+
+<Ojo>
+Las opciones van **antes** que los nombres. En `saludar Ana -veces 3`, `flag` se detiene en «Ana» y no mira el resto.
+</Ojo>
+
+## En resumen
+
+- `flag` convierte, pone valores por defecto y escribe la ayuda.
+- Llama a `Parse` antes de leer los valores.
+- `flag.Args()` son los nombres sueltos.

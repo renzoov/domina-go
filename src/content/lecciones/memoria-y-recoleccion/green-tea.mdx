@@ -1,0 +1,39 @@
+---
+minutos: 5
+pregunta: "¿Qué cambió en el recolector de Go 1.26?"
+resumen: "Antes iba de objeto en objeto, saltando por la memoria. Green Tea espera a juntar varios de la misma página y los mira de una pasada."
+ejercicios:
+  - {"tipo":"opciones","id":"salto","opciones":["Cada salto obliga a traer otro trozo de memoria al procesador","Porque son muchos","Porque había que ordenarlos"],"enunciado":"¿Por qué era lento saltar de objeto en objeto?","correcta":0,"bien":"El procesador se pasaba el rato esperando a la memoria.","mal":"¿Qué es más rápido: leer lo que tienes al lado o ir a buscarlo lejos?"}
+  - {"tipo":"opciones","id":"mejora","opciones":["Entre un 10 % y un 40 % menos de trabajo del recolector, si lo usas mucho","Todo el programa, el doble de rápido","Menos memoria"],"enunciado":"¿Qué mejora anuncian las notas de Go 1.26?","correcta":0,"bien":"Si tu programa apenas crea basura, no notarás nada.","mal":"¿Es una mejora de todo el programa o de una parte?"}
+  - {"tipo":"opciones","id":"hacer","opciones":["Nada: viene activado","Llamar a `runtime.GreenTea()`","Usar otro tipo de puntero"],"enunciado":"¿Qué tienes que cambiar en tu código?","correcta":0,"bien":"Actualizar Go y ya está.","mal":"Desde 1.26 es el recolector normal."}
+  - {"tipo":"laboratorio","id":"paginas","enunciado":"Agrupa las direcciones por página de 8192 bytes, como hace Green Tea. Devuelve las páginas en el orden en que aparecen y cuántos objetos tiene cada una.","inicio":"memoria-y-recoleccion/green-tea/paginas_inicio","solucion":"memoria-y-recoleccion/green-tea/paginas_solucion","bien":"Seis objetos y solo tres viajes a la memoria.","mal":"`p := d / 8192`. Si aún no la habías contado, apúntala en `orden`."}
+---
+## Míralo
+
+<Memoria titulo="Los mismos seis objetos" pasos={[{t:"Hay que mirar seis objetos, repartidos en tres páginas.",f:[{n:"página 0",c:["A","C","F"]},{n:"página 1",c:["B","E",""]},{n:"página 2",c:["D","",""]}]},{t:"**Antes**: A y después B, en otra página. Un salto.",f:[{n:"página 0",c:["A","C","F"],on:[0]},{n:"página 1",c:["B","E",""],on:[0]},{n:"página 2",c:["D","",""]}]},{t:"Luego C, y otro salto a D… cinco saltos en total.",f:[{n:"página 0",c:["A","C","F"],on:[1]},{n:"página 1",c:["B","E",""]},{n:"página 2",c:["D","",""],on:[0]}]},{t:"**Green Tea**: apunta la página y espera. Cuando le toca, mira A, C y F juntos.",f:[{n:"página 0",c:["A","C","F"],on:[0,1,2]},{n:"página 1",c:["B","E",""]},{n:"página 2",c:["D","",""]}]},{t:"Después toda la página 1, y la 2. **Dos saltos.**",f:[{n:"página 0",c:["A","C","F"]},{n:"página 1",c:["B","E",""],on:[0,1]},{n:"página 2",c:["D","",""]}]}]} />
+
+## La idea
+
+Imagina un cartero. Antes iba casa por casa en el orden de las cartas, cruzando la ciudad cada vez. Ahora las junta **por calle**.
+
+Los tres colores siguen igual. Lo que cambia es la lista de pendientes: ya no tiene objetos, tiene **páginas**.
+
+<Tarjetas datos={[["Marcado","un bit por objeto","Se usa"],["Mirado","otro bit por objeto","Ya se siguieron sus punteros"],["La diferencia","lo que falta","Y se mira junto"]]} />
+
+## Desde cuándo
+
+<Linea hitos={[["1.25","Para probar","Había que activarlo al compilar."],["1.26","Para todos","Es el recolector normal."]]} />
+
+En procesadores recientes usa además instrucciones que miran muchos objetos a la vez. Las notas estiman ahí otro 10 % menos.
+
+<Ojo>
+Sirve para objetos **pequeños**. Los grandes se siguen mirando uno a uno.
+</Ojo>
+
+<Fuentes de={[["Notas de Go 1.26","https://go.dev/doc/go1.26"],["El recolector Green Tea","https://go.dev/blog/greenteagc"]]} />
+
+## En resumen
+
+- Junta los objetos de cada página y los mira **de una vez**.
+- Entre un 10 % y un 40 % menos de trabajo de recolección.
+- No tienes que hacer nada.

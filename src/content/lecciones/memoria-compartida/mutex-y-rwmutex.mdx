@@ -1,0 +1,49 @@
+---
+minutos: 7
+pregunta: "Un probador de ropa con cerrojo: entra uno y los demás esperan. ¿Y en tu código?"
+resumen: "Un Mutex deja pasar a una goroutine cada vez. Lock para entrar, Unlock para salir, y mejor con defer."
+ejercicios:
+  - {"tipo":"predice","id":"cuenta","ejemplo":"memoria-compartida/mutex-y-rwmutex/cuenta","bien":"Con turnos, no se pierde ninguna.","mal":"500 veces, de dos en dos y sin choques.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"detective","id":"olvido","enunciado":"El programa se queda parado. Toca la línea donde se atasca.","ejemplo":"memoria-compartida/mutex-y-rwmutex/olvido.falla","bien":"`Sumar` ya tiene el candado y `Total` lo pide otra vez. Un `Mutex` no se puede cerrar dos veces.","mal":"`Sumar` llama a otro método **antes** de soltar.","linea":14}
+  - {"tipo":"opciones","id":"copia","opciones":["Con una copia, cada uno tendría su propio candado","Porque así va más rápido","Es solo una costumbre"],"enunciado":"¿Por qué los métodos de un struct con `Mutex` llevan receptor puntero?","correcta":0,"bien":"`go vet` lo avisa: *passes lock by value*.","mal":"¿Qué pasa si cada persona lleva su propia puerta?"}
+  - {"tipo":"laboratorio","id":"contador","enunciado":"Haz seguro `Visitas`: que muchas goroutines puedan llamar a `Anotar` a la vez.","inicio":"memoria-compartida/mutex-y-rwmutex/contador_inicio","solucion":"memoria-compartida/mutex-y-rwmutex/contador_solucion","exige":[{"patron":"sync\\.(RW)?Mutex","mensaje":"Añade un `sync.Mutex` al struct."},{"patron":"Lock\\(\\)[\\s\\S]*Lock\\(\\)","mensaje":"Protege también la lectura en `De`."}],"bien":"También la lectura: leer mientras otro escribe es una carrera.","mal":"Un campo `mu sync.Mutex`, y `Lock` con `defer Unlock` en los dos métodos."}
+---
+## Míralo
+
+<Carriles archivo="memoria-compartida/mutex-y-rwmutex/turno" nombres={["main","otra"]} pasos={[
+  [[11,0],"`main` cierra el candado. Entra ella.",["corre","no"]],
+  [[19,14],"La otra lo pide: está ocupado, así que **espera**.",["corre","espera"]],
+  [[20,14],"`main` termina y suelta.",["corre","espera"],[0,1,"candado"]],
+  [[21,15],"Ahora entra la otra, sola.",["espera","corre"]],
+  [[21,16],"Y suelta al acabar.",["espera","corre"]],
+  [[21,17],"Avisa de que ha terminado.",["corre","corre"],[1,0,"listo"]],
+  [[22,0],"Siempre 120, en cualquier orden.",["corre","fin"]],
+]} />
+
+## La idea
+
+Entre `Lock` y `Unlock` solo hay **una** goroutine. El candado se guarda junto a lo que protege:
+
+<Ejemplo archivo="memoria-compartida/mutex-y-rwmutex/cuenta_segura" />
+
+No hay que crearlo: su valor cero ya es un candado abierto.
+
+## Muchos leen, pocos escriben
+
+<Compara lados={[{n:"sync.Mutex",c:"mu.Lock()\nmu.Unlock()",t:"Uno cada vez, lea o escriba. Empieza por este."},{n:"sync.RWMutex",c:"mu.RLock()   // leer\nmu.RUnlock()\nmu.Lock()    // escribir\nmu.Unlock()",t:"Muchos lectores a la vez, o un solo escritor."}]} />
+
+`RWMutex` compensa si se lee muchísimo más de lo que se escribe **y** cada lectura tarda. Si no, es más lento.
+
+<Ojo>
+Mantén el candado **poco tiempo**. Nunca lo tengas cerrado mientras esperas a la red o a un canal.
+</Ojo>
+
+<Ojo>
+Dos candados pedidos en orden distinto se bloquean entre sí: A espera a B y B espera a A. Pídelos siempre en el **mismo orden**.
+</Ojo>
+
+## En resumen
+
+- `Lock`, `defer Unlock`, y poco código en medio.
+- Protege **leer** y escribir.
+- Empieza con `Mutex`; `RWMutex`, solo si lo mides.

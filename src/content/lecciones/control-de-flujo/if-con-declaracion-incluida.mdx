@@ -1,0 +1,50 @@
+---
+minutos: 6
+pregunta: "Un programa llega a un cruce. ¿Cómo decide por dónde seguir?"
+resumen: "if ejecuta un bloque solo si se cumple una condición. En Go puede declarar una variable que solo vive ahí."
+ejercicios:
+  - {"tipo":"predice","id":"nota","ejemplo":"control-de-flujo/if-con-declaracion-incluida/nota","bien":"7 no llega a 9, pero sí a 5.","mal":"Revisa las condiciones de arriba abajo y quédate con la primera que se cumple.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"detective","id":"vida","enunciado":"Toca la línea que no compila.","ejemplo":"control-de-flujo/if-con-declaracion-incluida/vida.falla","bien":"`n` nació en el `if` y murió con él.","mal":"¿Hasta dónde vive una variable declarada en el `if`?","linea":9}
+  - {"tipo":"laboratorio","id":"entrada","enunciado":"La entrada cuesta 0 para menores de 6 años, 50 para menores de 18 y 100 para el resto. Completa la función.","inicio":"control-de-flujo/if-con-declaracion-incluida/entrada_inicio","solucion":"control-de-flujo/if-con-declaracion-incluida/entrada_solucion","exige":[{"patron":"if","mensaje":"Usa `if` para decidir según la edad."}],"bien":"Los casos especiales salen antes y el normal queda al final.","mal":"Empieza por los menores de 6 y devuelve 0."}
+---
+## Míralo
+
+Elige una nota y sigue la corriente.
+
+<Camino variable="nota" valores={["10","7","5","3"]} ramas={[["nota >= 9","Escribe «excelente»",[0]],["nota >= 5","Escribe «aprobado»",[1,2]],["else","Escribe «a repasar»",[3]]]} />
+
+## La idea
+
+Go revisa las condiciones **en orden** y entra solo en la primera que se cumple. Sin paréntesis alrededor, y con llaves siempre.
+
+<Ejemplo archivo="control-de-flujo/if-con-declaracion-incluida/clima" />
+
+## Declarar dentro del if
+
+Antes de la condición puedes crear una variable. Se separan con `;`:
+
+<Traza archivo="control-de-flujo/if-con-declaracion-incluida/con_declaracion" pasos={[
+  [9, "Un texto que parece un número.", {"texto":"\"42\""}],
+  [10, "Se crean `n` y `err`, y se pregunta si hubo error. No lo hubo.", {"texto":"\"42\"","n":"42","err":"nil"}],
+  [12, "`n` sigue viva en el `else if`. 42 es mayor que 40."],
+  [13, "Entra por aquí.", undefined, "42 es grande"],
+  [15, "Fuera del `if`, `n` y `err` ya no existen.", {"texto":"\"42\""}, "fin"],
+]} />
+
+Es la forma más común de tratar errores en Go.
+
+<Ojo>
+El `else` va en la misma línea que la llave que cierra:
+
+<Ejemplo archivo="control-de-flujo/if-con-declaracion-incluida/else_abajo.falla" />
+</Ojo>
+
+<OtroLenguaje>
+Go no tiene el operador `condición ? a : b`. Se escribe un `if` normal.
+</OtroLenguaje>
+
+## En resumen
+
+- Se entra en **la primera** condición que se cumple.
+- `if x := f(); x > 0` declara `x` solo para ese `if`.
+- Llaves siempre, paréntesis no.

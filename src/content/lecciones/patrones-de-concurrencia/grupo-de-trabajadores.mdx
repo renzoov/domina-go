@@ -1,0 +1,42 @@
+---
+minutos: 6
+pregunta: "Mil fotos por encoger. ¿Lanzas mil goroutines a la vez?"
+resumen: "Un número fijo de goroutines recoge trabajo de un mismo canal hasta que se acaba."
+ejercicios:
+  - {"tipo":"opciones","id":"cuantos","opciones":["Unos 8","1000","1"],"enunciado":"El trabajo es calcular sin parar, en un equipo de 8 núcleos. ¿Cuántos trabajadores?","correcta":0,"bien":"Más no van más rápido: ya no hay núcleos libres.","mal":"¿Cuántas cosas puede hacer de verdad a la vez?"}
+  - {"tipo":"ordena","id":"cierra","enunciado":"Ordena el final de un grupo de trabajadores.","lineas":["Se envía el último trabajo","`close(trabajos)`","Cada trabajador sale de su `for range`","`wg.Wait()` termina","`close(resultados)`"],"titulo":"Ordena los hechos","bien":"Se cierra cada canal cuando ya nadie va a escribir en él.","mal":"Los resultados se cierran al final."}
+  - {"tipo":"predice","id":"suma","ejemplo":"patrones-de-concurrencia/grupo-de-trabajadores/suma","bien":"1 + 4 + 9 + 16. No importa quién hizo cada uno.","mal":"Suma los cuadrados de 1 a 4.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"laboratorio","id":"grupo","enunciado":"Completa `procesar`: `n` trabajadores aplican `f`, y el resultado conserva el **orden** de la entrada.","inicio":"patrones-de-concurrencia/grupo-de-trabajadores/grupo_inicio","solucion":"patrones-de-concurrencia/grupo-de-trabajadores/grupo_solucion","exige":[{"patron":"wg\\.Go\\(|go func","mensaje":"Lanza los trabajadores como goroutines."},{"patron":"salida\\[i\\]\\s*=","mensaje":"Guarda cada resultado en `salida[i]`."}],"bien":"Enviar el **índice** es el truco para conservar el orden.","mal":"`for range n { wg.Go(…) }`, y luego envía cada `i`."}
+---
+## Míralo
+
+<Carriles archivo="patrones-de-concurrencia/grupo-de-trabajadores/grupo2" nombres={["main","uno","dos"]} pasos={[
+  [[9,0,0],"Un canal de trabajo y otro de resultados.",["corre","no","no"]],
+  [[19,13,13],"Dos trabajadores esperan en el **mismo** canal.",["corre","espera","espera"]],
+  [[19,14,13],"La primera foto la coge uno cualquiera.",["corre","corre","espera"],[0,1,"foto 0"]],
+  [[19,14,14],"La segunda, el otro.",["corre","corre","corre"],[0,2,"foto 1"]],
+  [[19,13,14],"Quien queda libre coge la siguiente.",["corre","corre","corre"],[0,1,"foto 2"]],
+  [[21,13,13],"No hay más: se **cierra** el canal.",["corre","espera","espera"]],
+  [[22,16,16],"Los dos salen de su bucle y terminan.",["espera","fin","fin"]],
+  [[23,0,0],"Tres fotos, dos trabajadores.",["corre","fin","fin"]],
+]} />
+
+## La idea
+
+Es una caja de tareas y un número **fijo** de manos:
+
+<Ejemplo archivo="patrones-de-concurrencia/grupo-de-trabajadores/fotos" />
+
+## ¿Cuántos?
+
+<Tarjetas datos={[["Calcular","los núcleos","`runtime.GOMAXPROCS(0)`"],["Esperar a la red","decenas","Hasta donde aguante el otro lado"],["Base de datos","sus conexiones","Más, solo hacen cola"]]} />
+
+<Ojo>
+Las goroutines son baratas; lo que hacen, no. Mil descargas a la vez agotan conexiones, memoria o la paciencia de la API.
+</Ojo>
+
+## En resumen
+
+- Un canal y **n** goroutines con `for range`.
+- Quien envía, cierra.
+- El orden de salida cambia: envía índices si te importa.

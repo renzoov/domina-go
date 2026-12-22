@@ -1,0 +1,68 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import '../styles/apoyo.css';
+import { lineas, totales } from '../data/temario';
+import { enLinea } from '../lib/resaltar';
+const ejs = new Map((await getCollection('lecciones')).map((e) => [e.id, e.data.ejercicios.map((x) => `${e.id}#${x.id}`)]));
+const totalEj = [...ejs.values()].flat().length;
+const RAYO = 'M66 4 14 74h36L34 136 90 56H54z';
+---
+<Base titulo="Mi progreso · domina.go" descripcion="Lo que llevas aprendido, guardado solo en este navegador.">
+  <main id="contenido" class="ap">
+    <header>
+      <div><h1>Tu <em>energía</em></h1><p>Cada lección que lees enciende un poco más el tablero. Se guarda solo en este navegador, sin cuentas.</p>
+        <a class="pg-s" data-sigue href="/"><svg viewBox="0 0 26 32" aria-hidden="true"><path d="M17 1 3 17h9l-3 14L23 14h-9z" /></svg><span><small data-sigue-r>Empieza por aquí</small><b data-sigue-t></b></span></a></div>
+      <section class="panel pg-e"><svg viewBox="0 0 104 140" role="img" aria-label="Energía acumulada"><defs><clipPath id="ra"><path d={RAYO} /></clipPath></defs><path d={RAYO} class="v" /><g clip-path="url(#ra)"><g data-nivel><path class="ola" d="M-104 6q13-9 26 0t26 0 26 0 26 0 26 0 26 0 26 0 26 0 26 0 26 0V160H-104z" /></g></g><path d={RAYO} class="b" /></svg>
+        <div><p class="pg-p"><b data-por>0</b> %</p><ul><li><b data-n="lec">0</b> de {totales.publicadas} lecciones</li><li><b data-n="ej">0</b> de {totalEj} ejercicios</li><li><b data-n="reto">0</b> de {lineas.flatMap((l) => l.secciones).length} retos</li></ul></div>
+        <div class="pg-d"><p data-dias-t></p><div data-dias aria-hidden="true"></div></div></section>
+    </header>
+    {lineas.map((l, k) => <section class={`pg-l l${k}`} data-linea><h2>{l.titulo}<span data-ln></span></h2>
+      <div class="pg-t">{l.secciones.map((s) => <button type="button" data-s={s.n} aria-expanded="false" aria-controls={`s-${s.n}`} data-lec={JSON.stringify(s.lecciones.filter((x) => !x.reto).map((x) => x.id))}><i aria-hidden="true"></i><b>{s.n}</b><span set:html={enLinea(s.titulo)} /><small data-c></small></button>)}</div>
+      {l.secciones.map((s) => <div class="pg-x" id={`s-${s.n}`} data-x={s.n} hidden><h3>{s.n}. <Fragment set:html={enLinea(s.titulo)} /></h3><ol>{s.lecciones.map((x) => <li data-id={x.id} data-reto={x.reto || undefined} data-ej={JSON.stringify(ejs.get(x.id) ?? [])}><a href={x.url}><i aria-hidden="true"></i><span set:html={enLinea(x.reto ? 'Reto' : x.titulo)} /><small></small></a></li>)}</ol></div>)}</section>)}
+    <section class="panel pg-c"><h2>Llévatelo a otro equipo</h2><p>Si borras los datos del navegador, esto se pierde. Guarda una copia y ábrela donde quieras: se suma a lo que tengas allí.</p>
+      <div class="bts"><button type="button" class="bt" data-baja>Guardar una copia</button><label class="bt d">Abrir una copia<input type="file" accept="application/json,.json" class="oculto" data-sube /></label><button type="button" class="bt d pg-b" data-borra>Empezar de cero</button><button type="button" class="bt d" data-no hidden>No, déjalo</button></div><p role="status" data-aviso></p></section>
+  </main>
+</Base>
+<style>
+  .l0{--c:#94a2ff}.l1{--c:var(--a2)}.l2{--c:var(--a3)}
+  .pg-s{display:inline-flex;align-items:center;gap:16px;margin-top:24px;padding:14px 22px;border:1px solid var(--a2);border-radius:14px;background:color-mix(in srgb,var(--a2) 12%,var(--fondo));max-width:100%}.pg-s:hover{background:color-mix(in srgb,var(--a2) 26%,var(--fondo))}.pg-s svg{flex:none;width:26px;fill:var(--a2);filter:drop-shadow(0 0 8px var(--a2))}.pg-s small{display:block;color:var(--a2);font-weight:700;font-size:.97rem}.pg-s b{font:700 1.25rem/1.25 var(--fh)}
+  .pg-e{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px 26px;align-items:center}.pg-e svg{width:150px;overflow:visible}.pg-e .v{fill:#ffffff12}.pg-e .b{fill:none;stroke:var(--a2);stroke-width:2.5;stroke-linejoin:round;filter:drop-shadow(0 0 6px #ffe14daa)}.pg-e [data-nivel]{transition:transform 1.1s cubic-bezier(.3,1.2,.5,1);transform:translateY(140px)}.ola{fill:var(--a2);animation:ola 2.6s linear infinite}@keyframes ola{to{transform:translateX(52px)}}
+  .pg-p{font:700 1.8rem var(--fh);color:var(--a2)}.pg-p b{font-size:4rem;line-height:1}.pg-e ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:3px;color:var(--texto2)}.pg-e li b{color:#fff}.pg-d{grid-column:1/-1;color:var(--texto2);font-size:.97rem}.pg-d div{display:flex;align-items:flex-end;gap:5px;height:48px;margin-top:7px}.pg-d div :global(i){flex:1;min-height:5px;border-radius:3px;background:#ffffff26}.pg-d div :global(i.on){background:var(--a3);box-shadow:0 0 10px #ff5fa888}
+  .pg-l{margin-top:34px}.pg-l>h2{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;font-size:1.8rem;color:var(--c);margin-bottom:14px}.pg-l>h2 span{font:600 1rem var(--ft);color:var(--texto2)}
+  .pg-t{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:12px}
+  .pg-t button{--p:0;position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 11px;align-items:center;min-height:86px;padding:12px 14px 16px;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);border-radius:12px;background:color-mix(in srgb,var(--c) 5%,var(--fondo));text-align:left;overflow:hidden}
+  .pg-t button::after{content:"";position:absolute;left:0;bottom:0;height:5px;width:calc(var(--p)*100%);background:var(--c);box-shadow:0 0 14px var(--c);transition:width .8s}.pg-t i{position:absolute;right:-6px;top:-12px;width:62px;height:94px;background:var(--c);opacity:.07;clip-path:polygon(60% 0,0 58%,45% 58%,32% 100%,100% 38%,55% 38%)}
+  .pg-t b{font:700 1.65rem var(--fh);color:var(--c)}.pg-t span{font-weight:600;line-height:1.25;font-size:.97rem}.pg-t small{grid-column:2;color:var(--texto2);font-size:.9rem}.pg-t button>:not(i){position:relative;z-index:1}.pg-t button:hover{background:color-mix(in srgb,var(--c) 17%,var(--fondo))}.pg-t [aria-expanded=true]{border-color:var(--c);box-shadow:0 0 0 1px var(--c)}
+  .pg-t .llena{background:var(--c);color:var(--sobre)}.pg-t .llena:hover{background:var(--c);filter:brightness(1.12)}.pg-t .llena :is(b,small){color:var(--sobre)}.pg-t .llena i{background:#fff;opacity:.22;animation:brilla 2.4s ease-in-out infinite alternate}@keyframes brilla{to{opacity:.42}}.pg-t :global(code){color:inherit}
+  .pg-x{margin-top:14px;padding:18px 20px;border:1px solid var(--c);border-radius:14px;background:color-mix(in srgb,var(--c) 7%,var(--fondo))}.pg-x h3{font-size:1.25rem;color:var(--c);margin-bottom:10px}.pg-x h3 :global(code){color:inherit}.pg-x ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:4px 18px}
+  .pg-x a{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:11px;align-items:center;min-height:42px;padding:6px 10px;border-radius:8px}.pg-x a:hover{background:color-mix(in srgb,var(--c) 20%,transparent)}.pg-x a i{width:13px;height:19px;background:#ffffff40;clip-path:polygon(60% 0,0 58%,45% 58%,32% 100%,100% 38%,55% 38%)}.pg-x .on i{background:var(--c)}.pg-x a small{color:var(--texto2);font-size:.9rem}.pg-x .on small{color:var(--c)}
+  .pg-c{margin-top:42px}.pg-c>p{color:var(--texto2);max-width:66ch;margin-bottom:16px}.pg-c label{cursor:pointer}.pg-c label:focus-within{outline:3px solid var(--a3);outline-offset:3px}.pg-b{border-color:var(--a3)!important}.pg-b.seguro{background:var(--a3);color:#14060d}.pg-c [data-aviso]{margin:14px 0 0;color:var(--a2);min-height:1.6em}
+  @media(max-width:520px){.pg-e{grid-template-columns:104px minmax(0,1fr);gap:8px 16px}.pg-e svg{width:104px}.pg-p b{font-size:3rem}.pg-t{grid-template-columns:1fr 1fr;gap:9px}.pg-t button{grid-template-columns:minmax(0,1fr);padding:10px 11px 14px}.pg-t small{grid-column:1}.pg-x{padding:14px 10px}}
+  @media(prefers-reduced-motion:reduce){.ola,.pg-t i{animation:none!important}.pg-e [data-nivel],.pg-t button::after{transition:none}}
+</style>
+<script>
+  import { borrar, datos, exportar, importar } from '../scripts/progreso';
+  const q = <T extends HTMLElement>(s: string, d: ParentNode = document) => [...d.querySelectorAll<T>(s)], q1 = <T extends HTMLElement>(s: string, d: ParentNode = document) => q<T>(s, d)[0];
+  const bs = q<HTMLButtonElement>('[data-s]'), lis = q('.pg-x li'), lecs = lis.filter((l) => !l.dataset.reto), idsEj = new Set(lis.flatMap((l) => JSON.parse(l.dataset.ej!) as string[]));
+  const abre = (n?: string) => bs.forEach((b) => { const si = b.dataset.s === n; b.setAttribute('aria-expanded', String(si)); q1(`[data-x="${b.dataset.s}"]`).hidden = !si; });
+  bs.forEach((b) => { b.onclick = () => abre(b.getAttribute('aria-expanded') === 'true' ? undefined : b.dataset.s); });
+  const pinta = () => {
+    const { leidas, ej } = datos(), lee = (x: HTMLElement) => x.dataset.id! in leidas; let siguiente: HTMLElement | undefined;
+    lis.forEach((l) => { const e = JSON.parse(l.dataset.ej!) as string[], h = e.filter((i) => ej[i]).length, si = lee(l); l.classList.toggle('on', si); q1('small', l).textContent = si ? (h < e.length ? `Leída, ${h}/${e.length}` : 'Completa') : h ? `${h}/${e.length} ejercicios` : ''; if (!si && !siguiente) siguiente = l; });
+    bs.forEach((b) => { const ids = JSON.parse(b.dataset.lec!) as string[], h = ids.filter((i) => i in leidas).length; b.style.setProperty('--p', String(h / ids.length)); b.classList.toggle('llena', h === ids.length); q1('[data-c]', b).textContent = h === ids.length ? 'Completa' : `${h} de ${ids.length}`; });
+    q('[data-linea]').forEach((s) => { const x = q('.pg-x li:not([data-reto])', s); q1('[data-ln]', s).textContent = `${x.filter(lee).length} de ${x.length} lecciones`; });
+    const n = lecs.filter(lee).length, por = (n / lecs.length) * 100; q1('[data-n=lec]').textContent = String(n); q1('[data-n=ej]').textContent = String(Object.keys(ej).filter((i) => idsEj.has(i)).length); q1('[data-n=reto]').textContent = String(lis.filter((l) => l.dataset.reto && lee(l)).length);
+    q1('[data-por]').textContent = String(n && por < 1 ? 1 : Math.floor(por)); (document.querySelector('[data-nivel]') as SVGGElement).style.transform = `translateY(${n ? 132 - por * 1.36 : 140}px)`;
+    const dia = (k: number) => { const f = new Date(); f.setUTCDate(f.getUTCDate() - k); return f.toISOString().slice(0, 10); }, porDia = Array.from({ length: 14 }, (_, k) => Object.entries(leidas).filter(([, f]) => f === dia(13 - k)).length), max = Math.max(1, ...porDia), dias = porDia.filter(Boolean).length;
+    q1('[data-dias]').replaceChildren(...porDia.map((c) => { const i = document.createElement('i'); if (c) { i.className = 'on'; i.style.height = `${20 + (c / max) * 80}%`; } return i; })); q1('[data-dias-t]').textContent = dias ? `Últimos 14 días: leíste ${dias === 1 ? 'un día' : `${dias} días`}` : 'Últimos 14 días: aún nada. Hoy es buen día.';
+    const a = q1<HTMLAnchorElement>('[data-sigue]'), d = siguiente ?? lis[0]; a.href = q1<HTMLAnchorElement>('a', d).href; q1('[data-sigue-t]').textContent = siguiente ? (d.dataset.reto ? `Reto: ${q1('h3', d.closest('.pg-x')!).textContent!.replace(/^\d+\.\s*/, '')}` : q1('span', d).textContent) : 'Lo leíste todo'; q1('[data-sigue-r]').textContent = !siguiente ? 'Tablero encendido' : n ? 'Sigue por aquí' : 'Empieza por aquí';
+    return d.closest<HTMLElement>('.pg-x')!.dataset.x;
+  };
+  abre(pinta()); document.addEventListener('domina:progreso', pinta); addEventListener('storage', pinta);
+  const aviso = q1('[data-aviso]'), borra = q1<HTMLButtonElement>('[data-borra]'), no = q1<HTMLButtonElement>('[data-no]'), calma = () => { borra.classList.remove('seguro'); borra.textContent = 'Empezar de cero'; no.hidden = true; };
+  q1('[data-baja]').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([exportar()], { type: 'application/json' })); a.download = `domina-go-${new Date().toISOString().slice(0, 10)}.json`; a.click(); URL.revokeObjectURL(a.href); aviso.textContent = 'Copia guardada en tus descargas.'; };
+  q1<HTMLInputElement>('[data-sube]').onchange = async (e) => { const i = e.target as HTMLInputElement, f = i.files?.[0]; if (!f) return; aviso.textContent = importar(await f.text()) ? 'Listo: la copia se sumó a lo que tenías.' : 'Ese archivo no es una copia de domina.go. No he cambiado nada.'; i.value = ''; };
+  borra.onclick = () => { if (!borra.classList.contains('seguro')) { borra.classList.add('seguro'); borra.textContent = 'Sí, borrar todo'; no.hidden = false; aviso.textContent = 'Se borrará lo que llevas en este navegador, y no se puede deshacer.'; return; } borrar(); calma(); aviso.textContent = 'Todo a cero.'; };
+  no.onclick = () => { calma(); aviso.textContent = ''; borra.focus(); };
+</script>

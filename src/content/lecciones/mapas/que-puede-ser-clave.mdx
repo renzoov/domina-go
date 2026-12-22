@@ -1,0 +1,36 @@
+---
+minutos: 5
+pregunta: "¿Puede una lista ser la clave de un mapa?"
+resumen: "Una clave tiene que poder compararse con ==. Valen números, textos, arreglos y structs; no slices, mapas ni funciones."
+ejercicios:
+  - {"tipo":"opciones","id":"valida","opciones":["`[]int`","`[2]int`","`string`"],"enunciado":"¿Cuál **no** puede ser clave?","correcta":0,"bien":"Un *slice* no se puede comparar con `==`.","mal":"¿Cuál no admite `==`?"}
+  - {"tipo":"predice","id":"coordenada","ejemplo":"mapas/que-puede-ser-clave/coordenada","bien":"Dos arreglos con los mismos valores son la misma clave.","mal":"La clave son los dos números juntos.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"detective","id":"lista","enunciado":"Toca la línea que no compila.","ejemplo":"mapas/que-puede-ser-clave/lista.falla","bien":"`invalid map key type []string`.","mal":"Mira el tipo de la clave de cada mapa.","linea":8}
+---
+## Míralo
+
+Go necesita saber si dos claves son iguales. Elige un tipo.
+
+<Camino variable="clave" valores={["string","int","[2]int","struct","[]int","map"]} ramas={[["Admite ==","Sirve como clave",[0,1,2,3]],["No admite ==","No compila: `invalid map key type`",[4,5]]]} />
+
+## La idea
+
+Cualquier tipo que admita `==` vale. Un *struct* también, si todos sus campos lo admiten. Es la forma más limpia de usar **dos datos como clave**:
+
+<Ejemplo archivo="mapas/que-puede-ser-clave/struct" />
+
+<Compara lados={[{n:"Frágil",c:"m[\"12-A\"] = \"Ana\"",t:"Juntar textos invita a equivocarse."},{n:"Claro",c:"m[Asiento{12, \"A\"}] = \"Ana\"",t:"Cada dato conserva su tipo."}]} />
+
+<Ojo>
+Con decimales hay una sorpresa: si `a` vale 0.1 y `b` vale 0.2, `a + b` y `0.3` son **claves distintas**. Evita `float64` como clave.
+</Ojo>
+
+<PorDentro>
+Un *slice* podría cambiar después de guardarlo, y el mapa ya no lo encontraría en su grupo. Por eso Go no lo permite.
+</PorDentro>
+
+## En resumen
+
+- La clave debe admitir **`==`**.
+- Un *struct* sirve para claves de varios datos.
+- *Slices*, mapas y funciones **no** valen.

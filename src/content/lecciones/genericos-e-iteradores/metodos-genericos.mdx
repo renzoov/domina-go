@@ -1,0 +1,39 @@
+---
+minutos: 5
+pregunta: "Pila[int] tiene métodos. ¿Y si uno de ellos necesita su propio tipo?"
+resumen: "Desde Go 1.27, un método puede declarar sus propios parámetros de tipo. Antes había que usar una función suelta."
+ejercicios:
+  - {"tipo":"predice","id":"convierte","ejemplo":"genericos-e-iteradores/metodos-genericos/convierte","bien":"Entra una lista de textos y sale una de enteros.","mal":"La función convierte cada texto en su longitud.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"version","opciones":["Go 1.27","Go 1.18","Go 1.21"],"enunciado":"¿Desde qué versión puede un método tener sus propios parámetros de tipo?","correcta":0,"bien":"En Go 1.18 llegaron las funciones y los tipos genéricos, pero no esto.","mal":"Es una novedad de 2026."}
+  - {"tipo":"opciones","id":"interfaz","opciones":["No","Sí, desde Go 1.27","Solo si es `any`"],"enunciado":"¿Puede una interfaz pedir un método genérico?","correcta":0,"bien":"Los métodos genéricos no cuentan para cumplir interfaces.","mal":"Es el límite que se mantuvo."}
+  - {"tipo":"laboratorio","id":"reducir","enunciado":"Añade a `Lista` el método `Reducir`, que recorre la lista acumulando un resultado de tipo `R`.","inicio":"genericos-e-iteradores/metodos-genericos/reducir_inicio","solucion":"genericos-e-iteradores/metodos-genericos/reducir_solucion","exige":[{"patron":"Reducir\\[","mensaje":"`Reducir` necesita su propio parámetro de tipo: `Reducir[R any]`."}],"bien":"Un método que hasta 2026 no se podía escribir.","mal":"`func (l Lista[T]) Reducir[R any](inicio R, f func(R, T) R) R {`."}
+---
+## Míralo
+
+<Compara lados={[{n:"Hasta Go 1.26",c:"func Transformar[T, U any](l Lista[T], f func(T) U) Lista[U]\n\nTransformar(nombres, largo)",t:"Una función suelta. No se podía encadenar."},{n:"Desde Go 1.27",c:"func (l Lista[T]) Transformar[U any](f func(T) U) Lista[U]\n\nnombres.Transformar(largo)",t:"Un método con su propio hueco, `U`."}]} />
+
+## La idea
+
+`T` pertenece **al tipo** y se fija al crearlo. `U` pertenece **al método** y se decide en cada llamada.
+
+<Ejemplo archivo="genericos-e-iteradores/metodos-genericos/cadena" />
+
+## Dónde ya se usa
+
+En Go 1.27, el generador de números al azar `rand.Rand` estrenó un método genérico, `N`, que devuelve el mismo tipo que recibe.
+
+<Ejemplo archivo="genericos-e-iteradores/metodos-genericos/azar" />
+
+<Ojo>
+Una interfaz **no puede pedir** métodos genéricos, y un método genérico no sirve para cumplir una interfaz.
+
+Y con `go 1.26` o menos en `go.mod`, no compila.
+</Ojo>
+
+<Fuentes de={[["Notas de Go 1.27","https://go.dev/doc/go1.27"]]} />
+
+## En resumen
+
+- Desde **Go 1.27**, un método puede tener su propio `[U any]`.
+- Permite **encadenar** transformaciones.
+- No cuentan para las interfaces.

@@ -1,0 +1,34 @@
+---
+minutos: 5
+pregunta: "Un fallo raro ocurre una vez al día. ¿Grabas trazas las 24 horas?"
+resumen: "Grabas siempre, pero solo guardas los últimos segundos en memoria. Cuando algo va mal, los escribes en un archivo."
+ejercicios:
+  - {"tipo":"opciones","id":"avion","opciones":["Graba sin parar, borra lo viejo y se mira después del problema","Es negra","Solo graba cuando hay un fallo"],"enunciado":"¿Por qué se parece a la caja negra de un avión?","correcta":0,"bien":"Al saltar la alarma, lo interesante ya ha pasado, y lo tienes.","mal":"Si empezara a grabar con el fallo, ¿qué se perdería?"}
+  - {"tipo":"opciones","id":"cuando","opciones":["Cuando una petición tarda demasiado","En cada petición","Al arrancar"],"enunciado":"¿Cuándo la escribes en disco?","correcta":0,"bien":"Y solo la primera vez, o llenarás el disco.","mal":"¿Qué momento quieres poder investigar?"}
+  - {"tipo":"laboratorio","id":"anillo","enunciado":"Haz una caja negra de textos: `Anotar` guarda el momento y el texto; `Volcar(ahora)` devuelve los de los últimos `Edad` segundos.","inicio":"rendimiento/la-caja-negra/anillo_inicio","solucion":"rendimiento/la-caja-negra/anillo_solucion","bien":"Funcione una hora o un mes, ocupa lo mismo.","mal":"Al anotar, borra las que tengan `seg <= ahora-Edad`. Al volcar, borra igual y junta los textos."}
+---
+## Míralo
+
+<Memoria titulo="Guardar solo lo último" pasos={[{t:"Graba cada segundo. Caben cinco.",f:[{n:"en memoria",c:["1","2","3","4","5"],on:[4]},{n:"en disco",c:[""]}]},{t:"Llega el 6: el 1 se olvida.",f:[{n:"en memoria",c:["2","3","4","5","6"],on:[4]},{n:"en disco",c:[""]}]},{t:"En el 8, una petición tarda demasiado.",f:[{n:"en memoria",c:["4","5","6","7","8"],on:[4]},{n:"en disco",c:[""]}]},{t:"Se escribe lo que hay: también lo que pasó **antes** del aviso.",f:[{n:"en memoria",c:["4","5","6","7","8"]},{n:"en disco",c:["4","5","6","7","8"],on:[0,1,2,3,4]}]}]} />
+
+## La idea
+
+<Ejemplo archivo="rendimiento/la-caja-negra/grabador_pc" />
+
+Ese archivo se abre como cualquier traza: `go tool trace caja.trace`.
+
+## En un servidor
+
+<Archivo nombre={"caja.go"} texto={"var unaVez sync.Once\n\nfunc vigilar(caja *trace.FlightRecorder, sig http.Handler) http.Handler {\n\treturn http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {\n\t\tinicio := time.Now()\n\t\tsig.ServeHTTP(w, r)\n\t\tif time.Since(inicio) > 500*time.Millisecond {\n\t\t\tunaVez.Do(func() { guardar(caja) })\n\t\t}\n\t})\n}"} />
+
+<Ojo>
+Solo puede haber **una** caja en marcha en todo el programa. Arráncala en `main`.
+</Ojo>
+
+<Fuentes de={[["La caja negra de Go","https://go.dev/blog/flight-recorder"]]} />
+
+## En resumen
+
+- `trace.FlightRecorder` guarda **los últimos segundos**.
+- `WriteTo` cuando detectas el problema.
+- Una por programa, y guarda solo la primera vez.

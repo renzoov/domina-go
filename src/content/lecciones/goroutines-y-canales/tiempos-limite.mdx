@@ -1,0 +1,43 @@
+---
+minutos: 6
+pregunta: "Un servicio no contesta. ¿Cuánto esperas antes de rendirte?"
+resumen: "Con time.After dentro de un select, una espera tiene límite. Un canal con espacio evita dejar goroutines colgadas."
+ejercicios:
+  - {"tipo":"predice","id":"tarde","ejemplo":"goroutines-y-canales/tiempos-limite/tarde","bien":"El límite llegó diez veces antes que la respuesta.","mal":"Compara 500 con 50 milisegundos.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"espacio","opciones":["Para que la goroutine entregue y termine aunque nadie la espere ya","Para que responda antes","Porque `select` lo exige"],"enunciado":"¿Por qué ese canal lleva espacio para uno?","correcta":0,"bien":"Sin espacio, quedaría bloqueada para siempre al enviar.","mal":"`main` se fue por el otro caso. ¿Quién recibe entonces?"}
+  - {"tipo":"opciones","id":"que","opciones":["Un canal que recibe un valor cuando pasa `d`","Un error cuando pasa `d`","Nada: solo pausa"],"enunciado":"¿Qué devuelve `time.After(d)`?","correcta":0,"bien":"Por eso encaja en un `select`.","mal":"Va detrás de `<-`."}
+  - {"tipo":"laboratorio","id":"limite","enunciado":"Completa `pedir`: devuelve la respuesta, o `ErrTarde` si pasan 100 ms.","inicio":"goroutines-y-canales/tiempos-limite/limite_inicio","solucion":"goroutines-y-canales/tiempos-limite/limite_solucion","exige":[{"patron":"select\\s*\\{","mensaje":"Usa un `select` con dos casos."},{"patron":"time\\.After\\(","mensaje":"El límite sale de `time.After`."}],"bien":"Responde a tiempo, o dice que no pudo.","mal":"Dos casos: `case r := <-c` y `case <-time.After(100 * time.Millisecond)`."}
+---
+## Míralo
+
+<Carriles archivo="goroutines-y-canales/tiempos-limite/limite" nombres={["main","servicio"]} pasos={[
+  [[15,9],"`main` pide algo a un servicio lento.",["corre","corre"]],
+  [[16,9],"Espera en dos canales: la respuesta y el **reloj**.",["espera","corre"]],
+  [[20,9],"Pasa un segundo. El reloj avisa primero.",["corre","corre"]],
+]} />
+
+## La idea
+
+`time.After(d)` te da un canal. Cuando pasa ese tiempo, **llega un valor**. En un `select`, compite con tu respuesta.
+
+<Flujo etapas={[["Pedir","En otra goroutine"],["Esperar","`select` con dos casos"],["Gana uno","Respuesta o reloj"]]} />
+
+## Límite para todo el trabajo
+
+Si el reloj está **fuera** del bucle, el límite vale para el conjunto. Dentro, empezaría de nuevo en cada vuelta.
+
+<Ejemplo archivo="goroutines-y-canales/tiempos-limite/conjunto" />
+
+<Ojo>
+Rendirse **no detiene** al otro: `servicio` sigue trabajando sin que nadie lo escuche. Para avisarle hace falta `context`, en la sección 20.
+</Ojo>
+
+<PorDentro>
+Desde Go 1.23, un reloj que ya nadie usa se limpia solo, aunque no haya sonado. En código anterior verás `time.NewTimer` con `Stop` para evitar que se acumularan.
+</PorDentro>
+
+## En resumen
+
+- `<-time.After(d)` en un `select` pone un **límite**.
+- Fuera del bucle, el límite es para todo.
+- Deja **espacio para uno**, para que nadie quede colgado.

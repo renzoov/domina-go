@@ -1,0 +1,41 @@
+---
+minutos: 6
+pregunta: "Tu web funciona, pero al llamar a la API desde otro dominio el navegador la bloquea. ¿Quién tiene la culpa?"
+resumen: "El navegador protege a las personas. CORS da permiso para leer desde otro origen; CrossOriginProtection impide que otra web actúe en tu nombre."
+ejercicios:
+  - {"tipo":"opciones","id":"quien","opciones":["El navegador","Tu servidor","El cortafuegos"],"enunciado":"¿Quién aplica las reglas de CORS?","correcta":0,"bien":"Por eso con `curl` siempre funciona.","mal":"¿Dónde aparece el mensaje de error?"}
+  - {"tipo":"opciones","id":"asterisco","opciones":["No: hay que decir el origen exacto","Sí, es lo mejor","Solo con `POST`"],"enunciado":"Tu API usa cookies. ¿Sirve `Access-Control-Allow-Origin: *`?","correcta":0,"bien":"Con cookies, el navegador rechaza el asterisco.","mal":"¿Quieres que **cualquier** web lea los datos de quien ha entrado?"}
+  - {"tipo":"predice","id":"csrf","ejemplo":"servicios-web/cors-y-proteccion-entre-origenes/csrf","bien":"El `POST` que viene de otra web se rechaza con 403.","mal":"Uno viene de tu propia página y el otro, de una ajena.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"laboratorio","id":"permitir","enunciado":"Completa `cors`: si el `Origin` está en la lista, repítelo en `Access-Control-Allow-Origin`.","inicio":"servicios-web/cors-y-proteccion-entre-origenes/permitir_inicio","solucion":"servicios-web/cors-y-proteccion-entre-origenes/permitir_solucion","exige":[{"patron":"slices\\.Contains\\(","mensaje":"Comprueba la lista con `slices.Contains`."}],"bien":"Una lista cerrada, sin asteriscos ni «que termine en».","mal":"`if o := r.Header.Get(\"Origin\"); slices.Contains(permitidos, o)`."}
+---
+## Míralo
+
+<Charla entre={["mala.com","Navegador","banco.com"]} pasos={[{t:"Ana tiene abierta su cuenta y visita otra web.",m:"0>1 una página con trampa"},{t:"La trampa envía un formulario al banco **desde el navegador de Ana**.",m:"1>2 POST /transferir (Sec-Fetch-Site: cross-site)"},{t:"El navegador dice de dónde viene. El banco lo mira y se niega.",m:"2>1 403!"}]} />
+
+Ese ataque se llama **CSRF**.
+
+## Que no actúen en tu nombre
+
+Desde Go 1.25 viene hecho. Envuelve todo tu servidor:
+
+<Ejemplo archivo="servicios-web/cors-y-proteccion-entre-origenes/protege" />
+
+No necesita códigos ocultos en los formularios. `GET` siempre pasa: por eso un `GET` **nunca** debe cambiar nada.
+
+## Que otra web pueda leer
+
+Por defecto, `tienda.com` no puede leer lo que contesta `api.com`. **CORS** son las cabeceras que lo permiten:
+
+<Tarjetas datos={[["Quién","Access-Control-Allow-Origin","`https://tienda.com`"],["Qué métodos","Access-Control-Allow-Methods","`GET, POST`"],["Con cookies","Access-Control-Allow-Credentials","`true`"]]} />
+
+Antes de un `PUT` o un JSON, el navegador pregunta con `OPTIONS`. Contéstale con esas cabeceras y un 204.
+
+<Ojo>
+CORS **abre** una puerta; no protege tu API. Quien no use un navegador se lo salta: comprueba siempre la sesión.
+</Ojo>
+
+## En resumen
+
+- `CrossOriginProtection`: nadie actúa por ti.
+- CORS: quién puede **leer** desde otro origen.
+- Una lista exacta, nunca `*` con cookies.

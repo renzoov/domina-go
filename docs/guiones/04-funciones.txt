@@ -1,0 +1,1212 @@
+@@@ parametros-y-resultados | 6
+P: Repites las mismas cinco líneas en tres sitios. ¿Cómo les pones un nombre?
+R: Una función recibe parámetros y devuelve un resultado. En Go el tipo va después de cada nombre.
+E predice doble
+~~~
+func doble(n int) int {
+	return n * 2
+}
+
+func main() {
+	fmt.Println(doble(3) + doble(4))
+}
+~~~
++ Cada llamada se cambia por su resultado: 6 + 8.
+! Calcula cada llamada por separado y luego suma.
+E detective falta falla
+? Toca la línea donde Go señala el fallo.
+~~~
+func mayor(a, b int) int {
+	if a > b {
+		return a
+	}
+} //!
+
+func main() {
+	fmt.Println(mayor(3, 5))
+}
+~~~
++ Si `a` no es mayor, la función termina sin devolver nada.
+! ¿Qué pasa cuando `a > b` es falso?
+E laboratorio area
+? Escribe la función `area`, que recibe el ancho y el alto y devuelve su producto.
+~~~
+// Escribe aquí la función area
+
+func main() {
+	fmt.Println(area(4, 5))
+	fmt.Println(area(10, 3))
+}
+~~~
+~~~
+func area(ancho, alto int) int {
+	return ancho * alto
+}
+
+func main() {
+	fmt.Println(area(4, 5))
+	fmt.Println(area(10, 3))
+}
+~~~
++ Dos parámetros del mismo tipo comparten el `int`.
+! Empieza con `func area(ancho, alto int) int {`.
+---
+## Míralo
+
+Los datos entran, la función trabaja y sale un resultado.
+
+~~~ traza llama
+func precioFinal(precio, descuento int) int { //#c
+	rebaja := precio * descuento / 100 //#d
+	return precio - rebaja //#e
+}
+
+func main() {
+	camisa := 80 //#a
+	total := precioFinal(camisa, 25) //#b
+	fmt.Println("Pagas", total) //#f
+}
+::
+#a | Empezamos en `main`. | camisa=80
+#b | Se llama a la función. `main` espera aquí.
+#c | Los parámetros reciben una copia de los valores. | precio=80; descuento=25
+#d | La función tiene sus propias variables. | precio=80; descuento=25; rebaja=20
+#e | `return` entrega el resultado y termina la función.
+#f | De vuelta en `main`, con el resultado guardado. | camisa=80; total=60 | Pagas 60
+~~~
+
+## La idea
+
+<Flujo etapas={[["func","La palabra que la crea"],["precioFinal","Su nombre"],["(precio, descuento int)","Lo que recibe"],["int","Lo que devuelve"]]} />
+
+Si varios parámetros seguidos son del mismo tipo, basta ponerlo **al final**: `precio, descuento int`.
+
+## Con y sin resultado
+
+~~~ go sin_resultado
+func saludar(nombre string) {
+	fmt.Println("Hola,", nombre)
+}
+
+func iniciales(nombre, apellido string) string {
+	return nombre[:1] + apellido[:1]
+}
+
+func main() {
+	saludar("Ana")
+	fmt.Println(iniciales("Ana", "Torres"))
+}
+~~~
+
+<Ojo>
+Si prometes un resultado, **todos los caminos** deben devolverlo. Si no, sale `missing return`.
+</Ojo>
+
+<OtroLenguaje>
+Go no tiene parámetros con valor por defecto, ni dos funciones con el mismo nombre y distintos parámetros. Se usan nombres distintos.
+</OtroLenguaje>
+
+## En resumen
+
+- `func nombre(parametros) resultado`.
+- El tipo va **después** del nombre.
+- `return` entrega el valor y termina la función.
+
+@@@ devolver-varios-valores | 6
+P: Una división da un cociente y un resto. ¿Cómo devuelves los dos?
+R: Una función de Go puede devolver varios valores. Es la base de cómo se tratan los errores.
+E predice cambia
+~~~
+func alReves(a, b string) (string, string) {
+	return b, a
+}
+
+func main() {
+	x, y := alReves("uno", "dos")
+	fmt.Println(x, y)
+}
+~~~
++ Se reciben en el orden en que se devuelven.
+! `x` recibe lo primero que se devuelve.
+E detective uno falla
+? Toca la línea que no compila.
+~~~
+func partes(total int) (int, int) {
+	return total / 2, total % 2
+}
+
+func main() {
+	a, b := partes(7)
+	fmt.Println(a, b)
+	c := partes(9) //!
+	fmt.Println(c)
+}
+~~~
++ Devuelve dos valores y solo hay sitio para uno.
+! ¿Cuántas variables hacen falta para recibirlos?
+E laboratorio minmax
+? Completa la función para que devuelva primero el menor y después el mayor.
+~~~
+func ordenar(a, b int) (int, int) {
+	return a, b
+}
+
+func main() {
+	fmt.Println(ordenar(3, 8))
+	fmt.Println(ordenar(9, 2))
+}
+~~~
+~~~
+func ordenar(a, b int) (int, int) {
+	if a > b {
+		return b, a
+	}
+	return a, b
+}
+
+func main() {
+	fmt.Println(ordenar(3, 8))
+	fmt.Println(ordenar(9, 2))
+}
+~~~
++ `Println` también acepta los dos valores de golpe.
+! Si `a` es mayor, devuélvelos al revés.
+---
+## Míralo
+
+~~~ traza reparto
+func repartir(dulces, ninos int) (int, int) { //#b
+	return dulces / ninos, dulces % ninos //#c
+}
+
+func main() {
+	cadaUno, sobran := repartir(17, 5) //#a
+	fmt.Println("Cada uno:", cadaUno) //#d
+	fmt.Println("Sobran:", sobran) //#e
+}
+::
+#a | Dos variables esperan dos resultados.
+#b | Entran 17 y 5. | dulces=17; ninos=5
+#c | Se calculan los dos y salen juntos, en orden.
+#d | El primero cayó en la primera variable. | cadaUno=3; sobran=2 | Cada uno: 3
+#e | Y el segundo, en la segunda. |  | Sobran: 2
+~~~
+
+## La idea
+
+Los tipos de los resultados van **entre paréntesis**. Quien llama los recibe separados por comas, y con `_` descarta lo que no quiera.
+
+~~~ go descarta
+func repartir(dulces, ninos int) (int, int) {
+	return dulces / ninos, dulces % ninos
+}
+
+func main() {
+	_, sobran := repartir(17, 5)
+	fmt.Println("Solo me importa lo que sobra:", sobran)
+}
+~~~
+
+## El uso más común: resultado y error
+
+Por costumbre, el error va **el último**. Si es `nil`, todo salió bien.
+
+~~~ go con_error
+func dividir(a, b int) (int, error) {
+	if b == 0 {
+		return 0, errors.New("no se puede dividir entre cero")
+	}
+	return a / b, nil
+}
+
+func main() {
+	r, err := dividir(10, 2)
+	fmt.Println(r, err)
+
+	r, err = dividir(10, 0)
+	fmt.Println(r, err)
+}
+~~~
+
+<Tarjetas datos={[["Resultado y error","n, err","Puede fallar"],["Valor y existe","v, ok","Puede no estar"],["Dos datos","x, y","Van siempre juntos"]]} />
+
+<Ojo>
+Con más de tres resultados cuesta recordar el orden. Es señal de que hace falta un *struct*, que verás en la sección 9.
+</Ojo>
+
+## En resumen
+
+- `func f() (int, error)` devuelve **dos valores**.
+- Se reciben en orden: `n, err := f()`.
+- El error va siempre **al final**.
+
+@@@ resultados-con-nombre | 5
+P: Una función devuelve (int, int). ¿Cuál es el ancho y cuál el alto?
+R: Los resultados pueden tener nombre. Documentan la función y empiezan con su valor cero.
+E predice cero
+~~~
+func estado() (codigo int, activo bool) {
+	codigo = 7
+	return
+}
+
+func main() {
+	fmt.Println(estado())
+}
+~~~
++ `activo` nació en `false` y nadie lo cambió.
+! ¿Cuánto vale un resultado al que nadie le da valor?
+E opciones cuando
+? ¿Cuándo ayudan más los nombres?
+* Cuando hay dos resultados del mismo tipo
+- Cuando la función no devuelve nada
+- Siempre, en todas las funciones
++ `(ancho, alto int)` se entiende; `(int, int)` no.
+! ¿En qué caso es fácil confundirse?
+E opciones desnudo
+? ¿Por qué se evita el `return` sin valores en funciones largas?
+* Porque hay que buscar arriba qué se devuelve
+- Porque es más lento
+- Porque no compila
++ En una función de cuatro líneas no molesta.
+! Piensa en quien lee el código.
+---
+## Míralo
+
+~~~ traza medidas
+func medir(area, ancho int) (alto, sobra int) { //#a
+	alto = area / ancho //#b
+	sobra = area % ancho //#c
+	return //#d
+}
+
+func main() {
+	fmt.Println(medir(50, 8)) //#e
+}
+::
+#a | `alto` y `sobra` ya existen al entrar, con su valor cero. | area=50; ancho=8; alto=0; sobra=0
+#b | Se les asigna con `=`, porque ya están declaradas. | area=50; ancho=8; alto=6; sobra=0
+#c | La otra. | area=50; ancho=8; alto=6; sobra=2
+#d | Un `return` solo devuelve lo que valgan en ese momento.
+#e | Llegan los dos valores. | - | 6 2
+~~~
+
+## La idea
+
+<Compara lados={[{n:"Sin nombres",c:"func medir(area, ancho int) (int, int)",t:"¿Qué es cada uno? Hay que leer el cuerpo."},{n:"Con nombres",c:"func medir(area, ancho int) (alto, sobra int)",t:"La firma lo explica sola."}]} />
+
+Aunque tengan nombre, puedes devolver con valores. Suele ser **lo más claro**:
+
+~~~ go explicito
+func medir(area, ancho int) (alto, sobra int) {
+	return area / ancho, area % ancho
+}
+
+func main() {
+	alto, sobra := medir(50, 8)
+	fmt.Println("alto", alto, "sobra", sobra)
+}
+~~~
+
+<Ojo>
+Dentro de un `if`, un `:=` puede **tapar** el resultado con nombre. Si ese bloque termina en un `return` solo, no compila:
+
+~~~ go tapado falla
+func leer(texto string) (n int, err error) {
+	if texto != "" {
+		n, err := strconv.Atoi(texto)
+		if err != nil {
+			return
+		}
+		fmt.Println(n)
+	}
+	return
+}
+
+func main() {
+	fmt.Println(leer("5"))
+}
+~~~
+</Ojo>
+
+Los nombres tienen otro uso: que un `defer` pueda cambiar el resultado. Lo verás en «Las trampas de `defer`».
+
+## En resumen
+
+- `(ancho, alto int)` **explica** qué devuelve.
+- Empiezan en su valor cero.
+- Prefiere `return` con valores en funciones largas.
+
+@@@ cantidad-variable-de-argumentos | 5
+P: Println acepta uno, tres o diez valores. ¿Cómo lo hace?
+R: Un parámetro con ... recibe cualquier cantidad de valores y dentro es un slice. Al llamar, ... reparte un slice.
+E predice cuantos
+~~~
+func contar(nombres ...string) int {
+	return len(nombres)
+}
+
+func main() {
+	fmt.Println(contar("Ana", "Beto"), contar())
+}
+~~~
++ También puede llamarse sin nada: entonces la lista está vacía.
+! La segunda llamada no lleva ningún valor.
+E detective lista falla
+? Toca la línea que no compila.
+~~~
+func sumar(numeros ...int) int {
+	total := 0
+	for _, n := range numeros {
+		total += n
+	}
+	return total
+}
+
+func main() {
+	notas := []int{7, 9, 10}
+	fmt.Println(sumar(7, 9))
+	fmt.Println(sumar(notas)) //!
+}
+~~~
++ Falta repartirla: `sumar(notas...)`.
+! Se esperan números sueltos y llega una lista.
+E laboratorio mayor
+? Escribe el cuerpo de `mayor`, que devuelve el número más grande de los que reciba. Siempre recibirá al menos uno.
+~~~
+func mayor(numeros ...int) int {
+	return 0
+}
+
+func main() {
+	fmt.Println(mayor(4, 9, 2))
+	fmt.Println(mayor(-5, -1, -8))
+}
+~~~
+~~~
+func mayor(numeros ...int) int {
+	m := numeros[0]
+	for _, n := range numeros {
+		if n > m {
+			m = n
+		}
+	}
+	return m
+}
+
+func main() {
+	fmt.Println(mayor(4, 9, 2))
+	fmt.Println(mayor(-5, -1, -8))
+}
+~~~
++ Empezar por el primero hace que funcione también con negativos.
+! Si empiezas en 0, los negativos nunca ganan.
+---
+## Míralo
+
+Los valores sueltos se juntan en una lista.
+
+<Memoria titulo="sumar(7, 9, 10)" pasos={[{t:"Llamas con tres números sueltos.",f:[{n:"llamada",c:[7,9,10]}]},{t:"Go los junta en un *slice* llamado `numeros`.",f:[{n:"llamada",c:[7,9,10]},{n:"numeros",c:[7,9,10]}],l:[["0.0","1.0"],["0.1","1.1"],["0.2","1.2"]]},{t:"Dentro de la función lo recorres como cualquier lista.",f:[{n:"numeros",c:[7,9,10],on:[0,1,2],d:"`len(numeros)` es 3"}]}]} />
+
+## La idea
+
+`...int` significa **cero o más enteros**. Solo puede ser el último parámetro.
+
+~~~ go sumar
+func sumar(titulo string, numeros ...int) {
+	total := 0
+	for _, n := range numeros {
+		total += n
+	}
+	fmt.Println(titulo, total)
+}
+
+func main() {
+	sumar("Notas:", 7, 9, 10)
+	sumar("Una:", 5)
+	sumar("Nada:")
+}
+~~~
+
+## Al revés: repartir una lista
+
+Si ya tienes un *slice*, pon `...` **después** al llamar:
+
+<Compara lados={[{n:"Al recibir",c:"func sumar(numeros ...int)",t:"Junta."},{n:"Al llamar",c:"sumar(notas...)",t:"Reparte."}]} />
+
+~~~ go reparte
+func juntar(palabras ...string) string {
+	return strings.Join(palabras, "-")
+}
+
+func main() {
+	partes := []string{"2026", "12", "22"}
+	fmt.Println(juntar(partes...))
+	fmt.Println(juntar("a", "b"))
+}
+~~~
+
+<Ojo>
+Con `notas...` no se copia la lista. Si la función cambia un elemento, **cambia el tuyo**.
+
+~~~ go sin_copia
+func borrarPrimero(n ...int) {
+	n[0] = 0
+}
+
+func main() {
+	notas := []int{7, 9}
+	borrarPrimero(notas...)
+	fmt.Println(notas)
+}
+~~~
+</Ojo>
+
+## En resumen
+
+- `...int` recibe **cualquier cantidad** de enteros.
+- Dentro es un *slice*.
+- `lista...` reparte un *slice* al llamar.
+
+@@@ funciones-como-valores | 6
+P: Una función guarda pasos. ¿Y si pudieras guardar la función en una variable?
+R: En Go las funciones son valores. Se guardan en variables, se pasan como parámetro y se devuelven.
+E predice aplica
+~~~
+func aplicar(n int, f func(int) int) int {
+	return f(f(n))
+}
+
+func main() {
+	masTres := func(x int) int { return x + 3 }
+	fmt.Println(aplicar(10, masTres))
+}
+~~~
++ La función se aplica dos veces: 13 y luego 16.
+! Fíjate en `f(f(n))`.
+E opciones parentesis
+? ¿Qué diferencia hay entre `saludar` y `saludar()`?
+* La primera es la función; la segunda la ejecuta
+- Ninguna
+- La primera no compila nunca
++ Sin paréntesis puedes guardarla o pasarla.
+! Los paréntesis significan «hazlo ahora».
+E laboratorio filtra
+? Completa `filtrar` para que devuelva solo los números que cumplen la condición.
+~~~
+func filtrar(numeros []int, cumple func(int) bool) []int {
+	var salida []int
+
+	// Recorre numeros y añade los que cumplan
+
+	return salida
+}
+
+func main() {
+	n := []int{3, 8, 12, 5, 20}
+	fmt.Println(filtrar(n, func(x int) bool { return x > 7 }))
+	fmt.Println(filtrar(n, func(x int) bool { return x%2 == 1 }))
+}
+~~~
+~~~
+func filtrar(numeros []int, cumple func(int) bool) []int {
+	var salida []int
+
+	for _, n := range numeros {
+		if cumple(n) {
+			salida = append(salida, n)
+		}
+	}
+
+	return salida
+}
+
+func main() {
+	n := []int{3, 8, 12, 5, 20}
+	fmt.Println(filtrar(n, func(x int) bool { return x > 7 }))
+	fmt.Println(filtrar(n, func(x int) bool { return x%2 == 1 }))
+}
+~~~
++ Una función, dos filtros distintos.
+! `salida = append(salida, n)` añade un número a la lista.
+---
+## Míralo
+
+La misma máquina hace cosas distintas según la función que le des.
+
+<Flujo etapas={[["[1 2 3]","La lista"],["cambiar(lista, f)","Recorre y llama a `f`"],["f = doble","`n * 2`"],["[2 4 6]","El resultado"]]} />
+
+~~~ go cambiar
+func cambiar(lista []int, f func(int) int) []int {
+	var salida []int
+	for _, n := range lista {
+		salida = append(salida, f(n))
+	}
+	return salida
+}
+
+func doble(n int) int { return n * 2 }
+
+func main() {
+	n := []int{1, 2, 3}
+	fmt.Println(cambiar(n, doble))
+	fmt.Println(cambiar(n, func(x int) int { return x * x }))
+}
+~~~
+
+## La idea
+
+El tipo de una función es **lo que recibe y lo que devuelve**: `func(int) int`. Cualquier función con esa forma encaja.
+
+La segunda llamada usa una función **anónima**: se escribe donde hace falta, sin nombre.
+
+## Guardarlas
+
+~~~ go calculadora
+operaciones := map[string]func(int, int) int{
+	"+": func(a, b int) int { return a + b },
+	"-": func(a, b int) int { return a - b },
+}
+fmt.Println(operaciones["+"](7, 5))
+fmt.Println(operaciones["-"](7, 5))
+~~~
+
+<Ojo>
+El valor cero de una función es `nil`. Llamarla hace caer el programa:
+
+~~~ go nula falla
+var tarea func()
+fmt.Println(tarea == nil)
+tarea()
+~~~
+</Ojo>
+
+<OtroLenguaje>
+**JavaScript:** equivale a `x => x * 2`, pero Go siempre escribe los tipos y el `return`.
+
+**C# y Java:** hace el papel de `Func<int, int>` o `Function<Integer, Integer>`.
+</OtroLenguaje>
+
+## En resumen
+
+- Una función es **un valor** más.
+- Su tipo es su forma: `func(int) int`.
+- Sin paréntesis la pasas; con paréntesis la ejecutas.
+
+@@@ cierres | 6
+P: Una función termina y sus variables desaparecen. ¿Siempre?
+R: Un cierre es una función que usa variables de donde nació y las mantiene vivas entre llamadas.
+E predice cuenta
+~~~
+func contador() func() int {
+	n := 0
+	return func() int {
+		n++
+		return n
+	}
+}
+
+func main() {
+	a := contador()
+	a()
+	a()
+	fmt.Println(a())
+}
+~~~
++ `n` sobrevive entre llamadas: 1, 2 y 3.
+! ¿Se reinicia `n` en cada llamada?
+E predice separados
+~~~
+func contador() func() int {
+	n := 0
+	return func() int {
+		n++
+		return n
+	}
+}
+
+func main() {
+	a, b := contador(), contador()
+	a()
+	a()
+	fmt.Println(a(), b())
+}
+~~~
++ Cada contador tiene su propia `n`.
+! `contador()` se llamó dos veces: ¿cuántas `n` hay?
+E laboratorio alcancia
+? `alcancia` debe devolver una función que suma lo que recibe y devuelve el total acumulado.
+~~~
+func alcancia() func(int) int {
+	return func(monto int) int {
+		total := 0
+		total += monto
+		return total
+	}
+}
+
+func main() {
+	guardar := alcancia()
+	fmt.Println(guardar(50))
+	fmt.Println(guardar(30))
+	fmt.Println(guardar(20))
+}
+~~~
+~~~
+func alcancia() func(int) int {
+	total := 0
+	return func(monto int) int {
+		total += monto
+		return total
+	}
+}
+
+func main() {
+	guardar := alcancia()
+	fmt.Println(guardar(50))
+	fmt.Println(guardar(30))
+	fmt.Println(guardar(20))
+}
+~~~
++ `total` tiene que nacer fuera de la función interior.
+! Ahora `total` nace de nuevo en cada llamada.
+---
+## Míralo
+
+~~~ traza recuerda
+func contador() func() int {
+	n := 0 //#b
+	return func() int { //#c
+		n++ //#e
+		return n
+	}
+}
+
+func main() {
+	siguiente := contador() //#a
+	fmt.Println(siguiente()) //#d
+	fmt.Println(siguiente()) //#f
+	fmt.Println(siguiente()) //#g
+}
+::
+#a | Se llama a `contador`.
+#b | Nace `n`. | n=0
+#c | Devuelve una función que usa `n`. Go la mantiene viva. | siguiente=función; n=0
+#d | Primera llamada.
+#e | Cambia **la misma** `n`. | siguiente=función; n=1 | 1
+#f | Segunda. `n` seguía en 1. | siguiente=función; n=2 | 2
+#g | Y tercera. | siguiente=función; n=3 | 3
+~~~
+
+## La idea
+
+Un **cierre** es una función con mochila: se lleva las variables que usa del lugar donde nació. No una copia, **las variables mismas**.
+
+<Memoria titulo="Dos contadores, dos mochilas" pasos={[{t:"Cada llamada a `contador()` crea su propia `n`.",f:[{n:"función",c:["a","b"]},{n:"n",c:[0,0]}],l:[["0.0","1.0"],["0.1","1.1"]]},{t:"Llamar a `a` dos veces solo mueve la suya.",f:[{n:"función",c:["a","b"]},{n:"n",c:[2,0],on:[0]}],l:[["0.0","1.0"],["0.1","1.1"]]}]} />
+
+## Para qué sirve
+
+Para **preparar** una función con datos ya puestos:
+
+~~~ go descuento
+func rebaja(porciento int) func(int) int {
+	return func(precio int) int {
+		return precio - precio*porciento/100
+	}
+}
+
+func main() {
+	verano := rebaja(20)
+	liquidacion := rebaja(50)
+	fmt.Println(verano(100), liquidacion(100))
+}
+~~~
+
+<Ojo>
+Como comparte la variable, ve los cambios que hagas después:
+
+~~~ go despues
+tasa := 10
+calcular := func(x int) int { return x * tasa }
+tasa = 3
+fmt.Println(calcular(5))
+~~~
+</Ojo>
+
+<PorDentro>
+Go nota que `n` se usa después de terminar la función y la guarda en el *heap*, la memoria que no se borra al salir.
+</PorDentro>
+
+## En resumen
+
+- Un cierre **recuerda** las variables de donde nació.
+- Las comparte, no las copia.
+- Cada llamada que lo crea hace variables nuevas.
+
+@@@ defer | 6
+P: Abres un archivo y hay cinco formas de salir de la función. ¿Cómo te aseguras de cerrarlo?
+R: defer deja una llamada pendiente para cuando la función termine. Se ejecutan de la última a la primera.
+E predice orden
+~~~
+func main() {
+	defer fmt.Println("uno")
+	defer fmt.Println("dos")
+	fmt.Println("tres")
+}
+~~~
++ Primero lo normal, y luego los pendientes desde el último.
+! Los `defer` esperan al final y salen al revés.
+E predice sale
+~~~
+func revisar(n int) {
+	defer fmt.Println("adiós", n)
+	if n > 5 {
+		return
+	}
+	fmt.Println("pequeño")
+}
+
+func main() {
+	revisar(9)
+	revisar(2)
+}
+~~~
++ `defer` se cumple aunque salgas antes con `return`.
+! Se ejecuta salgas por donde salgas.
+E ordena fichero
+? Ordena el uso de un recurso: abrir, dejar pendiente el cierre, usar.
+~~~
+func abrir() { fmt.Println("abierto") }
+func cerrar() { fmt.Println("cerrado") }
+
+func main() {
+	//[
+	abrir()
+	defer cerrar()
+	fmt.Println("trabajando")
+	//]
+}
+~~~
++ El cierre queda escrito junto a la apertura.
+! Primero hay que abrir.
+E laboratorio luces
+? Al salir de la sala, las luces deben apagarse siempre, incluso cuando está vacía. Añade una sola línea.
+~~~
+func usarSala(personas int) {
+	fmt.Println("luces encendidas")
+	if personas == 0 {
+		fmt.Println("nadie")
+		return
+	}
+	fmt.Println("reunión")
+}
+
+func main() {
+	usarSala(0)
+	usarSala(3)
+}
+~~~
+~~~
+func usarSala(personas int) {
+	fmt.Println("luces encendidas")
+	defer fmt.Println("luces apagadas")
+	if personas == 0 {
+		fmt.Println("nadie")
+		return
+	}
+	fmt.Println("reunión")
+}
+
+func main() {
+	usarSala(0)
+	usarSala(3)
+}
+~~~
+= defer => Usa `defer`.
++ Una línea y ningún camino se te escapa.
+! Ponla justo después de encender las luces.
+---
+## Míralo
+
+Los pendientes se apilan. El último que entra es **el primero que sale**.
+
+<Memoria titulo="La pila de defer" pasos={[{t:"La función empieza. No hay nada pendiente.",f:[{n:"pila",c:[""]}]},{t:"`defer cerrarPuerta()` queda apuntado, sin ejecutarse.",f:[{n:"pila",c:["cerrarPuerta"]}]},{t:"`defer apagarLuz()` se pone encima.",f:[{n:"pila",c:["cerrarPuerta","apagarLuz"]}]},{t:"La función termina. Sale primero la última.",f:[{n:"pila",c:["cerrarPuerta",""]},{n:"se ejecuta",c:["apagarLuz"],on:[0]}]},{t:"Y después la primera.",f:[{n:"pila",c:["",""]},{n:"se ejecuta",c:["apagarLuz","cerrarPuerta"],on:[1]}]}]} />
+
+## La idea
+
+Escribes la limpieza **junto a** lo que hay que limpiar. Go la hace al salir, sea por el final, por un `return` o por un fallo.
+
+~~~ traza taller
+func trabajar() {
+	fmt.Println("abre la puerta") //#a
+	defer fmt.Println("cierra la puerta") //#b
+	fmt.Println("enciende la luz") //#c
+	defer fmt.Println("apaga la luz") //#d
+	fmt.Println("trabaja") //#e
+} //#f
+
+func main() {
+	trabajar()
+}
+::
+#a | Se ejecuta ya. |  | abre la puerta
+#b | Queda pendiente. | pendientes=1
+#c | Se ejecuta ya. |  | enciende la luz
+#d | Otro pendiente, encima del anterior. | pendientes=2
+#e | El trabajo. |  | trabaja
+#f | Fin de la función: sale el último. | pendientes=1 | apaga la luz
+#f | Y luego el primero. | pendientes=0 | cierra la puerta
+~~~
+
+## Dónde lo verás
+
+<Tarjetas datos={[["Archivos","defer f.Close()","Justo después de abrir"],["Candados","defer mu.Unlock()","Justo después de cerrar"],["Medir","defer medir()","Cuánto tardó la función"]]} />
+
+<Ojo>
+Se ejecuta al salir de **la función**, no del bloque. Dentro de un bucle largo, los pendientes se acumulan hasta el final.
+</Ojo>
+
+<OtroLenguaje>
+Hace el trabajo de `finally`, y también de `using` en C# o `try-with-resources` en Java.
+</OtroLenguaje>
+
+## En resumen
+
+- `defer` deja una llamada **para el final** de la función.
+- Se cumple siempre, también con `return`.
+- El orden es inverso: **última en entrar, primera en salir**.
+
+@@@ las-trampas-de-defer | 6
+P: Dejas pendiente imprimir x. Luego cambias x. ¿Qué se imprime?
+R: defer calcula sus argumentos en el momento, no al final. Una función anónima sí ve los últimos valores.
+E predice pronto
+~~~
+func main() {
+	x := 1
+	defer fmt.Println("pendiente:", x)
+	x = 2
+	fmt.Println("ahora:", x)
+}
+~~~
++ El 1 quedó apuntado al escribir el `defer`.
+! ¿Cuándo se lee `x`: al dejarlo pendiente o al final?
+E predice tarde
+~~~
+func main() {
+	x := 1
+	defer func() { fmt.Println("pendiente:", x) }()
+	x = 2
+}
+~~~
++ La función lee `x` cuando se ejecuta, al final.
+! Ahora `x` está dentro de una función: es un cierre.
+E predice resultado
+~~~
+func precio() (total int) {
+	defer func() { total += 10 }()
+	return 5
+}
+
+func main() {
+	fmt.Println(precio())
+}
+~~~
++ `return 5` guarda 5 en `total`, y el `defer` aún puede cambiarlo.
+! El resultado tiene nombre, y el `defer` corre después del `return`.
+---
+## Míralo
+
+~~~ traza foto
+x := 1 //#a
+defer fmt.Println("foto:", x) //#b
+defer func() { fmt.Println("en vivo:", x) }() //#c
+x = 99 //#d
+fmt.Println("fin de main") //#e
+::
+#a | `x` vale 1. | x=1
+#b | El argumento se lee **ahora**. Queda apuntado un 1. | x=1; apuntado=1
+#c | Aquí no hay argumentos: la función leerá `x` cuando corra.
+#d | `x` cambia. El 1 apuntado no. | x=99; apuntado=1
+#e | Termina `main`. |  | fin de main
+#c | Sale el último `defer`: mira `x` en vivo. |  | en vivo: 99
+#b | Y el primero usa su foto. |  | foto: 1
+~~~
+
+## La idea
+
+<Compara lados={[{n:"Foto",c:"defer fmt.Println(x)",t:"`x` se lee al escribir la línea."},{n:"En vivo",c:"defer func() {\n\tfmt.Println(x)\n}()",t:"`x` se lee al final. No olvides los `()`."}]} />
+
+La foto a veces es justo lo que quieres. Aquí guarda la hora de inicio:
+
+~~~ go medir
+func medir(nombre string, inicio time.Time) {
+	tardo := time.Since(inicio) < time.Second
+	fmt.Println(nombre, "tardó menos de un segundo:", tardo)
+}
+
+func main() {
+	defer medir("main", time.Now())
+	fmt.Println("trabajando")
+}
+~~~
+
+## Trampa del bucle
+
+Los cierres pendientes se acumulan. Saca el cuerpo a una **función** para que se cierre en cada vuelta:
+
+~~~ go bucle
+func procesar(n int) {
+	fmt.Println("abre", n)
+	defer fmt.Println("cierra", n)
+}
+
+func main() {
+	for i := range 2 {
+		procesar(i)
+	}
+}
+~~~
+
+<Ojo>
+`os.Exit` y `log.Fatal` terminan el programa **sin ejecutar** los `defer`.
+</Ojo>
+
+## En resumen
+
+- Los argumentos se leen **al escribir** el `defer`.
+- Una función anónima ve los valores **del final**.
+- En un bucle, saca el cuerpo a otra función.
+
+@@@ todo-se-pasa-por-valor | 6
+P: Le das una variable a una función y la función la cambia. ¿Cambia la tuya?
+R: Go siempre copia lo que pasas. Con un slice o un mapa, la copia sigue mirando a los mismos datos.
+E predice numero
+~~~
+func subir(n int) {
+	n = n + 100
+}
+
+func main() {
+	puntos := 5
+	subir(puntos)
+	fmt.Println(puntos)
+}
+~~~
++ La función cambió su copia.
+! ¿`n` y `puntos` son la misma caja?
+E predice lista
+~~~
+func tachar(l []string) {
+	l[0] = "X"
+}
+
+func main() {
+	letras := []string{"a", "b"}
+	tachar(letras)
+	fmt.Println(letras)
+}
+~~~
++ Se copió el *slice*, pero los elementos son los mismos.
+! La copia de un *slice* mira al mismo arreglo.
+E laboratorio devuelve
+? `subir` no consigue cambiar el nivel. Haz que devuelva el nuevo valor y guárdalo.
+~~~
+func subir(nivel int) {
+	nivel++
+}
+
+func main() {
+	nivel := 3
+	subir(nivel)
+	fmt.Println("Nivel", nivel)
+}
+~~~
+~~~
+func subir(nivel int) int {
+	return nivel + 1
+}
+
+func main() {
+	nivel := 3
+	nivel = subir(nivel)
+	fmt.Println("Nivel", nivel)
+}
+~~~
++ Devolver el valor nuevo es la forma más clara.
+! La función debe terminar en `int` y usar `return`.
+---
+## Míralo
+
+Un número y un *slice* se pasan igual: copiando. Mira qué se copia en cada caso.
+
+<Memoria titulo="Un número" pasos={[{t:"`puntos` vale 5.",f:[{n:"puntos",c:[5]}]},{t:"Al llamar, `n` recibe **una copia**.",f:[{n:"puntos",c:[5]},{n:"n",c:[5]}]},{t:"La función cambia `n`. `puntos` ni se entera.",f:[{n:"puntos",c:[5]},{n:"n",c:[105],on:[0]}]}]} />
+
+<Memoria titulo="Un slice" pasos={[{t:"`letras` mira a un arreglo.",f:[{n:"letras",c:["→"]},{n:"arreglo",c:["a","b"]}],l:[["0.0","1.0"]]},{t:"`l` es una copia de la **flecha**, no de los datos.",f:[{n:"letras y l",c:["→","→"]},{n:"arreglo",c:["a","b"]}],l:[["0.0","1.0"],["0.1","1.0"]]},{t:"Cambiar `l[0]` cambia el arreglo que miran los dos.",f:[{n:"letras y l",c:["→","→"]},{n:"arreglo",c:["X","b"],on:[0]}],l:[["0.0","1.0"],["0.1","1.0"]]}]} />
+
+## La idea
+
+Go **siempre copia**. La diferencia está en qué hay dentro de lo copiado:
+
+<Tarjetas datos={[["Copia completa","int, string, struct","Cambiarla no te afecta"],["También completa","[3]int","Un arreglo se copia entero"],["Copia la flecha","slice, mapa","Los datos se comparten"]]} />
+
+~~~ go los_dos
+func cambiar(arreglo [2]int, lista []int) {
+	arreglo[0] = 99
+	lista[0] = 99
+}
+
+func main() {
+	a := [2]int{1, 2}
+	l := []int{1, 2}
+	cambiar(a, l)
+	fmt.Println(a, l)
+}
+~~~
+
+## Si quieres que cambie el tuyo
+
+Hay dos caminos: **devolver** el valor nuevo, o pasar un **puntero**, que verás en la sección 8.
+
+<Ojo>
+`append` dentro de una función no alarga tu lista: la tuya guarda su propia longitud. Por eso `append` siempre se devuelve.
+
+~~~ go anade
+func anadir(l []int) {
+	l = append(l, 3)
+	fmt.Println("dentro:", l)
+}
+
+func main() {
+	l := []int{1, 2}
+	anadir(l)
+	fmt.Println("fuera: ", l)
+}
+~~~
+</Ojo>
+
+<OtroLenguaje>
+**JavaScript, Java y C#:** allí un objeto se comparte al pasarlo. En Go, un *struct* **se copia**.
+</OtroLenguaje>
+
+## En resumen
+
+- Go **copia** todo lo que pasas.
+- En un *slice* o un mapa se copia la flecha y se comparten los datos.
+- Para cambiar lo de fuera, devuelve el valor o usa un puntero.
+
+@@@ reto | 14
+P: Funciones que reciben funciones, que recuerdan y que limpian al salir. ¿Las juntas?
+R: Reto de la sección: funciones con varios resultados, cierres y defer en una caja registradora.
+A devolver-varios-valores
+? Una función devuelve `(int, error)`. ¿Qué significa que el error sea `nil`?
+* Que todo salió bien
+- Que falló
+- Que el número es 0
++ Primero se mira el error y después el resultado.
+A cierres
+? Llamas dos veces a `contador()` y guardas las dos funciones. ¿Comparten la cuenta?
+* No, cada una tiene la suya
+- Sí
+- Solo si se llaman igual
++ Cada llamada crea variables nuevas.
+A defer
+? Hay tres `defer` en una función. ¿Cuál se ejecuta primero?
+* El último que se escribió
+- El primero que se escribió
+- Los tres a la vez
++ Es una pila.
+A todo-se-pasa-por-valor
+? Pasas un `[]int` a una función que hace `l[0] = 9`. ¿Cambia tu lista?
+* Sí, comparten los datos
+- No, es una copia completa
+- No compila
++ Se copia la flecha, no los elementos.
+E predice mezcla
+~~~
+func crear() (func(), func() int) {
+	n := 0
+	return func() { n += 5 }, func() int { return n }
+}
+
+func main() {
+	sumar, leer := crear()
+	sumar()
+	sumar()
+	fmt.Println(leer())
+}
+~~~
++ Las dos funciones comparten la misma `n`.
+! Las dos nacieron en la misma llamada.
+E predice pila
+~~~
+func main() {
+	for i := range 3 {
+		defer fmt.Print(i, " ")
+	}
+	fmt.Print("ya ")
+}
+~~~
++ Los pendientes salen al revés y cada uno guardó su número.
+! Primero «ya», y luego la pila desde arriba.
+E detective recibe falla
+? Toca la línea que no compila.
+~~~
+func aplicar(n int, f func(int) int) int {
+	return f(n)
+}
+
+func doble(n int) int { return n * 2 }
+
+func main() {
+	fmt.Println(aplicar(4, doble))
+	fmt.Println(aplicar(4, doble(2))) //!
+}
+~~~
++ `doble(2)` ya es un número. Se esperaba una función.
+! Una lleva paréntesis y la otra no.
+E laboratorio caja
+? `abrirCaja` devuelve una función `cobrar`. Si el monto no es positivo, debe devolver el total sin cambios y el error «monto inválido». Si lo es, lo suma y devuelve el total.
+~~~
+func abrirCaja() func(int) (int, error) {
+	return func(monto int) (int, error) {
+		return 0, nil
+	}
+}
+
+func main() {
+	cobrar := abrirCaja()
+	defer fmt.Println("caja cerrada")
+
+	fmt.Println(cobrar(200))
+	fmt.Println(cobrar(-5))
+	fmt.Println(cobrar(50))
+	_ = errors.New
+}
+~~~
+~~~
+func abrirCaja() func(int) (int, error) {
+	total := 0
+	return func(monto int) (int, error) {
+		if monto <= 0 {
+			return total, errors.New("monto inválido")
+		}
+		total += monto
+		return total, nil
+	}
+}
+
+func main() {
+	cobrar := abrirCaja()
+	defer fmt.Println("caja cerrada")
+
+	fmt.Println(cobrar(200))
+	fmt.Println(cobrar(-5))
+	fmt.Println(cobrar(50))
+}
+~~~
++ Un cierre que valida, acumula y avisa.
+! `total` nace fuera de la función interior, y el error se crea con `errors.New("monto inválido")`.
+---
+## Lo que vas a usar
+
+<Tarjetas datos={[["Recordar","cierre","El total vive entre cobros"],["Avisar","error","Un segundo resultado"],["Limpiar","defer","Cerrar la caja al final"]]} />

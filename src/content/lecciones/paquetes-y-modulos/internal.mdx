@@ -1,0 +1,38 @@
+---
+minutos: 5
+pregunta: "Compartes un paquete entre tus programas, pero no quieres que lo use nadie más. ¿Se puede?"
+resumen: "Lo que está dentro de una carpeta internal solo se puede importar desde el árbol donde vive."
+ejercicios:
+  - {"tipo":"opciones","id":"quien","opciones":["Cualquier paquete dentro de `tienda`","Cualquiera que descargue el módulo","Solo la carpeta `internal`"],"enunciado":"¿Quién puede importar `tienda/internal/caja`?","correcta":0,"bien":"Todo lo que cuelga de la carpeta que contiene a `internal`.","mal":"Mira qué carpeta está **justo encima** de `internal`."}
+  - {"tipo":"opciones","id":"hondo","opciones":["Solo lo que está dentro de `tienda/web`","Todo `tienda`","Nadie"],"enunciado":"¿Y `tienda/web/internal/plantillas`?","correcta":0,"bien":"La puerta se cierra a la altura de `web`.","mal":"La regla mira al padre de `internal`."}
+  - {"tipo":"opciones","id":"para","opciones":["Puedes cambiarlo sin romper a otros","Corre más rápido","Nadie puede leer su código"],"enunciado":"¿Qué ganas al poner un paquete en `internal`?","correcta":0,"bien":"Nadie de fuera depende de él.","mal":"El código se puede leer igual. ¿Qué no se puede hacer?"}
+---
+## Míralo
+
+<Arbol titulo="¿Quién puede importar caja?" pasos={[{t:"`caja` vive dentro de `internal`, y este dentro de `tienda`.",n:"tienda; web<tienda; internal<tienda*; caja<internal*; ajeno|otro módulo"},{t:"`web` cuelga de `tienda`: **puede** importarla.",n:"tienda*; web|puede<tienda*; internal<tienda; caja<internal*; ajeno|otro módulo"},{t:"Otro módulo **no puede**, aunque descargue `tienda`.",n:"tienda; web<tienda; internal<tienda; caja<internal; ajeno|no compila!"}]} />
+
+## La idea
+
+`internal` es una palabra especial para Go. La regla: solo puede entrar quien viva en **la carpeta que la contiene**, o más adentro.
+
+<Archivo texto={"$ go build .\npackage ejemplo.com/ajeno\n\tmain.go:3:8: use of internal package ejemplo.com/tienda/internal/caja not allowed"} />
+
+No es una costumbre: es un **error de compilación**.
+
+## Tres niveles de puerta
+
+<Tarjetas datos={[["Minúscula","redondea","Solo el paquete"],["internal","internal/caja","Solo tu módulo"],["Público","precios.ConIVA","Cualquiera"]]} />
+
+La propia biblioteca de Go lo usa mucho: `internal/bytealg` acelera búsquedas y nadie de fuera puede importarla.
+
+<Camino variable="paquete" valores={["cálculo que quiero ofrecer","acceso a mi base de datos","ayuda de una sola carpeta"]} ramas={[["Lo usarán otros","Fuera de `internal`, y con cuidado al cambiarlo",[0]],["Es de mi programa","En `internal/`",[1]],["Solo lo usa un paquete","Dentro de ese paquete, en minúscula",[2]]]} />
+
+<Ojo>
+Si tu proyecto es un **programa** y no una librería, casi todo puede ir en `internal`. Sacarlo después es fácil; esconder algo que otros ya usan, no.
+</Ojo>
+
+## En resumen
+
+- `internal` cierra la puerta **por compilador**.
+- Entra quien viva en la carpeta que lo contiene.
+- Dentro puedes cambiar todo sin avisar a nadie.

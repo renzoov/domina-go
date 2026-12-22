@@ -1,0 +1,14 @@
+---
+// Cuatro preguntas antes del Reto. Al fallar, enlaza la lección que conviene repasar.
+import { enLinea } from '../../lib/resaltar';
+import { todas } from '../../data/temario';
+interface Props { seccion: string; preguntas: { repasa: string; enunciado: string; opciones: string[]; correcta: number; bien: string }[] }
+const { seccion, preguntas } = Astro.props;
+const lec = (s: string) => { const t = todas.find((x) => x.leccion.id === `${seccion}/${s}`); if (!t) throw new Error(`No existe la lección «${seccion}/${s}»`); return t.leccion; };
+---
+<ol class="ae">{preguntas.map((p, i) => { const l = lec(p.repasa), n = p.opciones.length, g = (i * 2 + 1) % n; return (
+  <li data-ae={p.correcta}><p set:html={enLinea(p.enunciado)} /><div class="pr-ops">{p.opciones.map((_, k) => (k + g) % n).map((k) => <button type="button" data-o={k} set:html={enLinea(p.opciones[k])} />)}</div><p class="ae-n" role="status" hidden data-si={enLinea(p.bien)}>Conviene repasar <a href={l.url} set:html={enLinea(l.titulo)} />.</p></li>
+); })}</ol>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-ae]').forEach((l) => { const b = [...l.querySelectorAll<HTMLButtonElement>('button')], n = l.querySelector<HTMLElement>('.ae-n')!; b.forEach((x) => { x.onclick = () => { const ok = x.dataset.o === l.dataset.ae; x.className = ok ? 'bien' : 'mal'; n.hidden = false; if (ok) { b.forEach((y) => { y.disabled = true; }); n.innerHTML = '<b>Correcto.</b> ' + n.dataset.si; } else x.disabled = true; }; }); });
+</script>

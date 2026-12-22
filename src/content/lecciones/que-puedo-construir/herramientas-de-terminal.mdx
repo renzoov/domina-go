@@ -1,0 +1,36 @@
+---
+minutos: 4
+pregunta: "¿Qué tarea repites cada semana y te gustaría que fuera una orden?"
+resumen: "Una herramienta en Go es un archivo que se copia y funciona. Es el mejor primer proyecto: te sirve a ti desde el primer día."
+ejercicios:
+  - {"tipo":"opciones","id":"reparte","opciones":["Nada: compilas para su sistema","Go","Docker"],"enunciado":"Le pasas tu herramienta a alguien con otro sistema. ¿Qué tiene que instalar?","correcta":0,"bien":"`GOOS=darwin GOARCH=arm64 go build` y se la envías.","mal":"¿Qué lleva dentro el ejecutable?"}
+  - {"tipo":"opciones","id":"buena","opciones":["Algo que haces a mano cada semana","Un sistema operativo","Un navegador"],"enunciado":"¿Cuál es buena candidata?","correcta":0,"bien":"La usarás, y verás enseguida qué falta.","mal":"¿Cuál acabarías y usarías?"}
+  - {"tipo":"laboratorio","id":"duplicados","enunciado":"Una herramienta de verdad: `Repetidos` agrupa archivos con el mismo contenido. Devuelve los grupos de más de uno, con los nombres ordenados.","inicio":"que-puedo-construir/herramientas-de-terminal/duplicados_inicio","solucion":"que-puedo-construir/herramientas-de-terminal/duplicados_solucion","bien":"Cambia el mapa por `filepath.WalkDir` y ya limpia tu carpeta de fotos.","mal":"Agrupa por contenido (o por su `sha256`), quédate con los grupos de más de uno y ordénalos."}
+---
+## Míralo
+
+<Flujo etapas={[["Lo haces a mano","20 minutos por semana"],["Un main.go","Una tarde"],["go install","Ya es una orden tuya"],["Se la pasas a alguien","Un archivo"]]} />
+
+## Ideas que se terminan
+
+<Tarjetas datos={[["Ordenar descargas","por tipo y fecha","Sección 15"],["Fotos repetidas","por contenido","Secciones 15 y 13"],["Notas desde la terminal","con SQLite","Secciones 17 y 23"],["Revisar enlaces rotos","muchos a la vez","Secciones 14 y 21"]]} />
+
+## Herramientas famosas hechas en Go
+
+`gh`, de GitHub; `fzf`, para buscar en cualquier lista; `lazygit`, para usar git con teclas; `hugo`, para hacer webs. Todas son un solo archivo, y su código se puede leer.
+
+## Compilar para todo el mundo
+
+<Archivo texto={"$ GOOS=windows GOARCH=amd64 go build -o ordena.exe .\n$ GOOS=darwin  GOARCH=arm64 go build -o ordena-mac .\n$ GOOS=linux   GOARCH=amd64 go build -o ordena-linux ."} />
+
+En PowerShell: `$env:GOOS="linux"; go build -o ordena-linux .`
+
+<Ojo>
+Si borra o mueve archivos, que primero **enseñe** lo que haría, con una opción `-ensayo`. Y que no borre nada sin preguntar.
+</Ojo>
+
+## En resumen
+
+- Un archivo, para cualquier sistema, sin instalar nada.
+- Empieza por algo que **tú** uses.
+- Enseñar antes de borrar.

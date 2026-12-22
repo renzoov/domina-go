@@ -1,0 +1,36 @@
+---
+minutos: 4
+pregunta: "Docker, Kubernetes, Terraform y Prometheus tienen algo en común. ¿Qué?"
+resumen: "Están escritos en Go. Si sabes Go, puedes leerlos, ampliarlos y hacer tus propias herramientas para la nube."
+ejercicios:
+  - {"tipo":"opciones","id":"porque","opciones":["Un solo ejecutable, para cualquier sistema","Es el más antiguo","No necesita servidores"],"enunciado":"¿Por qué tantas herramientas de la nube eligieron Go?","correcta":0,"bien":"Copiar un archivo y listo, también dentro de un contenedor.","mal":"¿Qué hay que instalar en cada máquina?"}
+  - {"tipo":"opciones","id":"operador","opciones":["Compara lo que pediste con lo que hay, y lo corrige","Contesta el teléfono","Compila tu código"],"enunciado":"¿Qué hace un *operador* de Kubernetes?","correcta":0,"bien":"Un bucle que no termina nunca.","mal":"Quieres tres copias y hay dos. ¿Quién lo arregla?"}
+  - {"tipo":"laboratorio","id":"reconcilia","enunciado":"Escribe el corazón de un operador: `Acciones` compara lo que quieres con lo que hay y dice qué crear y qué borrar, por orden alfabético.","inicio":"que-puedo-construir/la-nube/reconcilia_inicio","solucion":"que-puedo-construir/la-nube/reconcilia_solucion","bien":"Así funcionan Kubernetes y Terraform por dentro: comparar y corregir.","mal":"Lo que quieres y no hay: `crear`. Lo que hay y no quieres: `borrar`. Al final, `slices.Sort`."}
+---
+## Míralo
+
+<Flujo etapas={[["Lo que quieres","3 copias"],["Lo que hay","2 copias"],["La diferencia","Falta 1"],["Actuar","Crear una"],["Otra vez","Sin parar"]]} />
+
+## Hechos en Go
+
+<Tarjetas datos={[["Docker","contenedores","Empaquetar y ejecutar"],["Kubernetes","muchas máquinas","Repartir y reponer"],["Terraform","infraestructura","Escrita como código"],["Prometheus","métricas","Medir y avisar"]]} />
+
+Esta web también usa algo así: el compilador que ejecuta tus ejercicios es el **oficial de Go**, escrito en Go y funcionando en tu navegador.
+
+## Qué puedes hacer tú
+
+<Archivo nombre={"main.go"} texto={"// Las bibliotecas que usan esas mismas herramientas\nimport (\n\t\"k8s.io/client-go/kubernetes\"                         // hablar con Kubernetes\n\t\"sigs.k8s.io/controller-runtime\"                      // escribir un operador\n\t\"github.com/hashicorp/terraform-plugin-framework\"     // enseñarle algo nuevo a Terraform\n\t\"github.com/prometheus/client_golang/prometheus\"      // publicar tus métricas\n)"} />
+
+Un buen comienzo: un programa que revise tus servidores cada minuto y te avise.
+
+<Ojo>
+No necesitas Kubernetes para una aplicación pequeña. Una máquina con un contenedor aguanta muchísimo más de lo que parece.
+</Ojo>
+
+<Fuentes de={[["Go para la nube","https://go.dev/solutions/cloud"],["Go para operaciones","https://go.dev/solutions/devops"]]} />
+
+## En resumen
+
+- Buena parte de la nube está **escrita en Go**.
+- El patrón: comparar lo que quieres con lo que hay.
+- Con sus bibliotecas puedes ampliarla.

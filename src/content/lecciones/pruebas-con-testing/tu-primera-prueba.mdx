@@ -1,0 +1,37 @@
+---
+minutos: 5
+pregunta: "¿Qué hay que instalar para probar en Go?"
+resumen: "Nada. Una función TestAlgo en un archivo _test.go y la orden go test."
+ejercicios:
+  - {"tipo":"predice","id":"sale","ejemplo":"pruebas-con-testing/tu-primera-prueba/sale","bien":"`Doble` está mal hecha, y la prueba la pilla.","mal":"¿Cuánto da `Doble(2)`, con ese código?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"nombre","opciones":["`func TestSumar(t *testing.T)` en `suma_test.go`","`func Testsumar(t *testing.T)` en `suma_test.go`","`func TestSumar(t *testing.T)` en `suma.go`"],"enunciado":"¿Cuál reconoce `go test`?","correcta":0,"bien":"`Test` y luego mayúscula, en un archivo `_test.go`.","mal":"Hay dos reglas: el nombre de la función y el del archivo."}
+  - {"tipo":"opciones","id":"error","opciones":["`Fatal` corta esa prueba; `Error` la deja seguir","`Fatal` cierra el programa","`Error` no la marca como fallida"],"enunciado":"¿Qué diferencia hay entre `t.Error` y `t.Fatal`?","correcta":0,"bien":"Usa `Fatal` si lo que sigue no tiene sentido sin eso.","mal":"Las dos la marcan en rojo."}
+  - {"tipo":"laboratorio","id":"escribe","enunciado":"Escribe la prueba: `Iniciales(\"ana ruiz\")` debe dar `\"AR\"`. La función tiene un fallo: arréglalo también.","inicio":"pruebas-con-testing/tu-primera-prueba/escribe_inicio.prueba","solucion":"pruebas-con-testing/tu-primera-prueba/escribe_solucion.prueba","exige":[{"patron":"t\\.(Error|Fatal)","mensaje":"La prueba debe avisar con `t.Errorf` si no sale «AR»."},{"patron":"ToUpper","mensaje":"Las iniciales van en mayúsculas: `strings.ToUpper`."}],"bien":"Primero en rojo y después en verde. Así se trabaja.","mal":"`if got != \"AR\" { t.Errorf(…) }`."}
+---
+## Míralo
+
+<Compara lados={[{n:"precio.go",c:"package tienda\n\nfunc Total(n, precio int) int {\n\treturn n * precio\n}",t:"Tu código."},{n:"precio_test.go",c:"package tienda\n\nimport \"testing\"\n\nfunc TestTotal(t *testing.T) {\n\tif got := Total(3, 5); got != 15 {\n\t\tt.Errorf(\"Total = %d\", got)\n\t}\n}",t:"Su prueba, al lado."}]} />
+
+## La idea
+
+<Ejemplo archivo="pruebas-con-testing/tu-primera-prueba/total.prueba" />
+
+No hay `assertEquals`: es un `if` de toda la vida. Si no llamas a `t.Error`, la prueba pasa.
+
+## Así se ve un fallo
+
+<Ejemplo archivo="pruebas-con-testing/tu-primera-prueba/roto.prueba.falla" />
+
+## Las órdenes
+
+<Tarjetas datos={[["Todo el proyecto","go test ./...","La que más usarás"],["Con detalle","go test -v","Una línea por prueba"],["Solo una","go test -run Total","Por su nombre"],["Otra vez","go test -count=1","Sin usar lo ya guardado"]]} />
+
+<Ojo>
+`(cached)` significa que nada ha cambiado y Go repite el resultado anterior. No es un error.
+</Ojo>
+
+## En resumen
+
+- `algo_test.go`, `TestAlgo(t *testing.T)`, `go test`.
+- Un `if` y `t.Errorf`.
+- `Fatal` corta; `Error` sigue.

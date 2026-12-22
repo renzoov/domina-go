@@ -1,0 +1,35 @@
+---
+minutos: 5
+pregunta: "Quieres registrar, medir y pedir permiso en cuarenta funciones. ¿Lo escribes cuarenta veces?"
+resumen: "Un interceptor es el middleware de gRPC: envuelve todas las llamadas. Y la conexión, con TLS en los dos sentidos."
+ejercicios:
+  - {"tipo":"opciones","id":"middleware","opciones":["A un middleware de HTTP","A un mensaje","A un canal"],"enunciado":"¿A qué se parece un interceptor?","correcta":0,"bien":"Recibe la llamada y decide si sigue.","mal":"¿Qué envolvía todas las rutas en la sección 21?"}
+  - {"tipo":"opciones","id":"mtls","opciones":["También el **cliente** demuestra quién es","Va más rápido","Cifra dos veces"],"enunciado":"¿Qué añade mTLS a TLS?","correcta":0,"bien":"Muy usado entre servicios internos.","mal":"La *m* es de «mutuo»."}
+  - {"tipo":"opciones","id":"flujos","opciones":["No: los flujos tienen el suyo","Sí","Solo los del servidor"],"enunciado":"Tienes un interceptor para llamadas normales. ¿Protege también los flujos?","correcta":0,"bien":"`ChainUnaryInterceptor` y `ChainStreamInterceptor`. Olvidar uno deja una puerta abierta.","mal":"Hay dos tipos de llamada."}
+  - {"tipo":"laboratorio","id":"permiso","enunciado":"Escribe `ConPermiso`: solo deja pasar si la ficha es `secreta`; si no, devuelve `ErrSinPermiso` **sin** llamar a la función.","inicio":"grpc/interceptores-permisos-y-conexion-segura/permiso_inicio","solucion":"grpc/interceptores-permisos-y-conexion-segura/permiso_solucion","bien":"Un solo sitio, cuarenta funciones protegidas.","mal":"Devuelve una función: mira `ctx.Value(clave{})` y, si no vale, `return \"\", ErrSinPermiso`."}
+---
+## Míralo
+
+<Flujo etapas={[["Llamada","Buscar(7)"],["Registro","Cuánto tarda"],["Permiso","¿Ficha válida?"],["Tu función","Solo si pasa todo"]]} />
+
+## La idea
+
+<Ejemplo archivo="grpc/interceptores-permisos-y-conexion-segura/interceptor" />
+
+La ficha de verdad se comprueba como en la sección 21: con comparación de tiempo constante, o la firma de un JWT.
+
+## Conexión segura
+
+<Archivo nombre={"servidor.go"} texto={"cert, err := tls.LoadX509KeyPair(\"servidor.pem\", \"servidor.key\")\ng := grpc.NewServer(grpc.Creds(credentials.NewTLS(&tls.Config{\n\tCertificates: []tls.Certificate{cert},\n\tClientAuth:   tls.RequireAndVerifyClientCert, // mTLS: que el cliente se identifique\n\tClientCAs:    autoridades,\n})))"} />
+
+<Tarjetas datos={[["insecure","solo en tu equipo","Todo viaja a la vista"],["TLS","el servidor se identifica","Lo mínimo fuera de casa"],["mTLS","los dos se identifican","Entre servicios"]]} />
+
+<Ojo>
+`insecure` aparece en todos los ejemplos, y de ahí pasa a producción. Búscalo en tu proyecto antes de publicar.
+</Ojo>
+
+## En resumen
+
+- Interceptor: middleware para gRPC.
+- Uno para llamadas normales y **otro** para flujos.
+- Fuera de tu equipo, siempre TLS.

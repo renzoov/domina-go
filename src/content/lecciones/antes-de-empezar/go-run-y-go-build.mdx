@@ -1,0 +1,40 @@
+---
+minutos: 5
+pregunta: "¿Cómo pasa tu archivo de texto a ser un programa?"
+resumen: "go run compila y ejecuta en un paso. go build deja un ejecutable que puedes copiar a otra máquina."
+ejercicios:
+  - {"tipo":"opciones","id":"run","opciones":["`go run .`","`go build` y luego copiar el archivo","`go version`"],"enunciado":"Estás probando cambios cada minuto. ¿Qué usas?","correcta":0,"bien":"Compila y ejecuta sin dejar archivos en tu carpeta.","mal":"Buscas la orden que hace todo en un paso."}
+  - {"tipo":"opciones","id":"build","opciones":["`go build`","`go run .`","Enviarle `main.go`"],"enunciado":"Quieres darle tu programa a alguien que no tiene Go. ¿Qué usas?","correcta":0,"bien":"El ejecutable ya lleva todo dentro.","mal":"Esa persona necesita un archivo que se abra solo."}
+  - {"tipo":"opciones","id":"otro","opciones":["Compilar con `GOOS=linux`","Instalar Go en el servidor","Comprar otra computadora"],"enunciado":"Tienes Windows y tu servidor es Linux. ¿Qué haces?","correcta":0,"bien":"A esto se le llama compilación cruzada.","mal":"Go puede preparar programas para otros sistemas."}
+---
+## Míralo
+
+<Compara lados={[{n:"go run",c:"$ go run .\nHola, mundo",t:"Compila en una carpeta temporal, ejecuta y no deja nada."},{n:"go build",c:"$ go build\n$ ls\ngo.mod  main.go  tienda\n$ ./tienda\nHola, mundo",t:"Deja un ejecutable. En Windows se llama `tienda.exe`."}]} />
+
+## La idea
+
+El punto de `go run .` significa **esta carpeta**. Go compila todos los archivos `.go` que hay en ella.
+
+<Flujo etapas={[["main.go","Lo que escribes"],["Compilar","Cada paquete por separado"],["Enlazar","Lo une todo"],["Ejecutable","Unos 2,5 MB"]]} />
+
+## Para otros sistemas
+
+Con dos palabras delante, Go compila para otra máquina **sin salir de la tuya**:
+
+<Compara lados={[{n:"Linux o Mac",c:"GOOS=linux GOARCH=arm64 go build"},{n:"PowerShell",c:"$env:GOOS=\"linux\"\n$env:GOARCH=\"arm64\"\ngo build"}]} />
+
+<Tarjetas datos={[["GOOS","sistema","`windows`, `linux`, `darwin`"],["GOARCH","procesador","`amd64`, `arm64`"],["En este curso","js/wasm","Así corre Go en tu navegador"]]} />
+
+<Ejemplo archivo="antes-de-empezar/go-run-y-go-build/donde" />
+
+La salida guardada es la de una computadora. Al pulsar Ejecutar, el mismo código corre en tu navegador.
+
+<Ojo>
+La segunda compilación es mucho más rápida que la primera. Go guarda lo que ya compiló y solo repite lo que cambió.
+</Ojo>
+
+## En resumen
+
+- `go run .` para **probar**.
+- `go build` para **repartir**.
+- `GOOS` y `GOARCH` eligen el sistema de destino.

@@ -1,0 +1,17 @@
+---
+minutos: 18
+pregunta: "Una API de notas entera: crear, leer, borrar, validar y contestar errores. ¿La escribes?"
+resumen: "Reto de la sección: rutas, JSON, validación, un middleware y datos seguros entre goroutines."
+autoevaluacion:
+  - {"repasa":"handler","opciones":["Cabeceras, código y cuerpo","Cuerpo, código y cabeceras","Da igual"],"enunciado":"¿En qué orden se escribe una respuesta?","correcta":0,"bien":"Al escribir el cuerpo, lo demás ya salió."}
+  - {"repasa":"middleware","opciones":["Un `Handler`, y otro `Handler`","Una petición, y una respuesta","Un texto"],"enunciado":"¿Qué recibe y qué devuelve un middleware?","correcta":0,"bien":"Por eso se encadenan."}
+  - {"repasa":"errores-de-una-api","opciones":["Al registro","A la respuesta","A ningún sitio"],"enunciado":"¿Dónde va el detalle de un error interno?","correcta":0,"bien":"Fuera, solo lo útil."}
+  - {"repasa":"consumir-otras-apis","opciones":["Un límite de tiempo","Una clave","Un `Mutex`"],"enunciado":"¿Qué debe llevar siempre un `http.Client`?","correcta":0,"bien":"Sin él, puede esperar para siempre."}
+ejercicios:
+  - {"tipo":"predice","id":"orden","ejemplo":"servicios-web/reto/orden","bien":"`{pagina}` es un solo trozo: `/a/b` tiene dos.","mal":"¿Cuántos trozos admite `{pagina}`?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"detective","id":"return","enunciado":"Con un JSON roto se contesta 400 **y** se guarda la nota. Toca la línea tras la que falta algo.","ejemplo":"servicios-web/reto/return","bien":"`http.Error` no detiene la función: falta `return`.","mal":"Después de avisar del error, ¿qué debería pasar?","linea":14}
+  - {"tipo":"laboratorio","id":"notas","enunciado":"Completa la API: `POST /notas` crea (201, o 422 si el texto está vacío), `GET /notas/{id}` la devuelve, y si no existe, 404.","inicio":"servicios-web/reto/notas_inicio","solucion":"servicios-web/reto/notas_solucion","exige":[{"patron":"Lock\\(\\)","mensaje":"Varias peticiones a la vez: usa el candado."},{"patron":"PathValue\\(","mensaje":"Lee el número con `r.PathValue(\"id\")`."}],"bien":"Una API completa, sin instalar nada.","mal":"Los avisos exactos son «falta el texto» y «no existe», con `http.Error` y `return`."}
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["Rutas","Método y {id}"],["Decode","Y validar"],["Mutex","Al tocar la lista"],["Código","201, 404 o 422"],["Encode","La respuesta"]]} />

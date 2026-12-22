@@ -1,0 +1,36 @@
+---
+minutos: 5
+pregunta: "Cada persona del equipo tiene otra versión de `stringer`. ¿Cómo usan todos la misma?"
+resumen: "La directiva tool de go.mod fija las herramientas del proyecto, y go tool las ejecuta con esa versión."
+ejercicios:
+  - {"tipo":"opciones","id":"anade","opciones":["`go get -tool ruta`","`go install ruta@latest`","Copiando el `.exe`"],"enunciado":"¿Cómo añades una herramienta al proyecto?","correcta":0,"bien":"Queda apuntada en `go.mod` con su versión.","mal":"`go install` la pone en tu equipo, no en el proyecto."}
+  - {"tipo":"opciones","id":"usa","opciones":["`go tool stringer`","Instalarlo aparte","Pedirte tu ejecutable"],"enunciado":"Un compañero descarga el proyecto. ¿Qué hace para usar `stringer`?","correcta":0,"bien":"Go lo descarga y lo compila la primera vez.","mal":"La versión ya está en `go.mod`."}
+  - {"tipo":"ordena","id":"equipo","enunciado":"Ordena cómo llega una herramienta a todo el equipo.","lineas":["`go get -tool golang.org/x/tools/cmd/stringer`","Subes `go.mod` y `go.sum`","Tu compañera descarga los cambios","Ella ejecuta `go tool stringer`"],"titulo":"Ordena los hechos","bien":"La misma versión para las dos, sin instalar nada.","mal":"Primero se apunta y después se comparte."}
+---
+## Míralo
+
+<Compara lados={[{n:"Cada uno la suya",c:"$ go install …/stringer@latest\n\nAna:  v0.30\nBeto: v0.54",t:"Generan archivos distintos y cada `commit` los cambia."},{n:"La del proyecto",c:"$ go tool stringer\n\nAna:  v0.54\nBeto: v0.54",t:"La versión está en `go.mod`."}]} />
+
+## La idea
+
+<Archivo texto={"$ go get -tool golang.org/x/tools/cmd/stringer\ngo: added golang.org/x/mod v0.44.0\ngo: added golang.org/x/sync v0.25.0\ngo: added golang.org/x/tools v0.54.0"} />
+
+<Archivo nombre={"go.mod"} texto={"module ejemplo.com/gen\n\ngo 1.27.3\n\ntool golang.org/x/tools/cmd/stringer\n\nrequire (\n\tgolang.org/x/mod v0.44.0 // indirect\n\tgolang.org/x/sync v0.25.0 // indirect\n\tgolang.org/x/tools v0.54.0 // indirect\n)"} />
+
+Se ejecuta con `go tool`, y sirve igual dentro de un `//go:generate`:
+
+<Archivo nombre={"dia.go"} texto={"//go:generate go tool stringer -type=Dia"} />
+
+<Tarjetas datos={[["Ver","go tool","Lista las disponibles"],["Subir todas","go get tool","A su última versión"],["Quitar","go get -tool x@none","Fuera de `go.mod`"]]} />
+
+<Ojo>
+Las dependencias de la herramienta entran en **tu** `go.mod` y pueden subir versiones que tú también usas. Si es muy grande, como `golangci-lint`, sus autores recomiendan instalarla aparte.
+</Ojo>
+
+Antes de Go 1.24 se usaba un truco: un archivo `tools.go` con importaciones vacías. Lo verás en proyectos antiguos.
+
+## En resumen
+
+- `go get -tool` la apunta en `go.mod`.
+- `go tool nombre` usa **esa** versión.
+- Nadie instala nada a mano.

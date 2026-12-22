@@ -1,0 +1,45 @@
+---
+minutos: 5
+pregunta: "Un Perro incluye a Animal. ¿Puedes pasarlo donde piden un Animal?"
+resumen: "Con embedding no hay parentesco: un tipo tiene a otro dentro, no es el otro. Los métodos de dentro no saben de fuera."
+ejercicios:
+  - {"tipo":"detective","id":"parentesco","enunciado":"Toca la línea que no compila.","ejemplo":"structs-y-metodos/embedding-no-es-herencia/parentesco.falla","bien":"Un `Perro` **tiene** un `Animal`, pero no **es** un `Animal`.","mal":"La función pide un tipo exacto.","linea":14}
+  - {"tipo":"predice","id":"llama","ejemplo":"structs-y-metodos/embedding-no-es-herencia/llama","bien":"`Mostrar` recibe una `Base` y no sabe que está dentro de un `Hijo`.","mal":"¿Qué receptor tiene `Mostrar`?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"comun","opciones":["Una interfaz con lo que necesitas de ellos","Un `Animal` incluido en los dos","Una clase padre"],"enunciado":"Quieres una función que acepte perros y gatos. ¿Qué usas?","correcta":0,"bien":"Es el tema de la próxima sección.","mal":"En Go, lo común se describe por lo que **saben hacer**."}
+---
+## Míralo
+
+<Compara lados={[{n:"Herencia, en otros lenguajes",c:"class Perro extends Animal",t:"Un perro **es** un animal. Vale donde pidan uno."},{n:"Embedding, en Go",c:"type Perro struct {\n\tAnimal\n}",t:"Un perro **tiene** un animal dentro, con atajos."}]} />
+
+## La idea
+
+El *embedding* es una **comodidad para escribir menos**. No crea familias de tipos.
+
+La prueba: un método de dentro no conoce lo que hay fuera.
+
+<Traza archivo="structs-y-metodos/embedding-no-es-herencia/no_cambia" pasos={[
+  [15, "Un perro, con un animal dentro."],
+  [16, "`Perro` tiene su propio `Sonido`."],
+  [12, "Gana el de fuera.", undefined, "guau"],
+  [17, "`Hablar` no está en `Perro`: sube el de `Animal`."],
+  [8, "Aquí `a` es **el animal**, no el perro."],
+  [7, "Así que usa el `Sonido` del animal. Con herencia habría dicho «guau».", undefined, "dice ..."],
+]} />
+
+## Entonces, ¿cómo comparto comportamiento?
+
+<Tarjetas datos={[["Reutilizar código","embedding","O un campo normal"],["Tratar igual a varios","interfaz","Lo que saben hacer"],["Cambiar una parte","función","Pásala como parámetro"]]} />
+
+<Ejemplo archivo="structs-y-metodos/embedding-no-es-herencia/interfaz" />
+
+<Ojo>
+Todo lo que incluyes **se ve desde fuera**. Si solo necesitas usarlo por dentro, ponlo en un campo normal en minúscula.
+</Ojo>
+
+<Fuentes de={[["FAQ de Go: ¿por qué no hay herencia de tipos?","https://go.dev/doc/faq#inheritance"]]} />
+
+## En resumen
+
+- *Embedding* es **tener**, no **ser**.
+- Los métodos de dentro no ven los de fuera.
+- Para tratar igual a varios tipos, usa **interfaces**.

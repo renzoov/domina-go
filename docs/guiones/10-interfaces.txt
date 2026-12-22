@@ -1,0 +1,1367 @@
+@@@ cumplir-sin-declararlo | 6
+P: Un enchufe no pregunta qué aparato es, solo si encaja. ¿Y si los tipos funcionaran así?
+R: Una interfaz es una lista de métodos. Un tipo la cumple solo con tenerlos, sin declararlo en ningún sitio.
+E predice recorre
+~~~
+type Figura interface{ Area() int }
+
+type Cuadro struct{ L int }
+type Rect struct{ A, B int }
+
+func (c Cuadro) Area() int { return c.L * c.L }
+func (r Rect) Area() int   { return r.A * r.B }
+
+func main() {
+	total := 0
+	for _, f := range []Figura{Cuadro{3}, Rect{2, 5}} {
+		total += f.Area()
+	}
+	fmt.Println(total)
+}
+~~~
++ Cada figura usa su propio `Area`: 9 + 10.
+! Calcula cada área y suma.
+E detective falta falla
+? Toca la línea que no compila.
+~~~
+type Sonoro interface{ Sonar() string }
+
+type Timbre struct{}
+type Piedra struct{}
+
+func (Timbre) Sonar() string { return "ding" }
+
+func tocar(s Sonoro) { fmt.Println(s.Sonar()) }
+
+func main() {
+	tocar(Timbre{})
+	tocar(Piedra{}) //!
+}
+~~~
++ `Piedra` no tiene el método `Sonar`.
+! ¿Cuál de los dos tipos tiene `Sonar`?
+E laboratorio pagos
+? Haz que `Efectivo` cumpla `Pago`. Debe devolver «efectivo: 30».
+~~~
+type Pago interface {
+	Cobrar(monto int) string
+}
+
+type Tarjeta struct{}
+
+func (Tarjeta) Cobrar(monto int) string {
+	return fmt.Sprint("tarjeta: ", monto)
+}
+
+type Efectivo struct{}
+
+func main() {
+	for _, p := range []Pago{Tarjeta{}, Efectivo{}} {
+		fmt.Println(p.Cobrar(30))
+	}
+}
+~~~
+~~~
+type Pago interface {
+	Cobrar(monto int) string
+}
+
+type Tarjeta struct{}
+
+func (Tarjeta) Cobrar(monto int) string {
+	return fmt.Sprint("tarjeta: ", monto)
+}
+
+type Efectivo struct{}
+
+func (Efectivo) Cobrar(monto int) string {
+	return fmt.Sprint("efectivo: ", monto)
+}
+
+func main() {
+	for _, p := range []Pago{Tarjeta{}, Efectivo{}} {
+		fmt.Println(p.Cobrar(30))
+	}
+}
+~~~
++ Con tener el método basta.
+! Copia la forma del método de `Tarjeta`.
+---
+## Míralo
+
+La interfaz pide un método: `Sonido() string`. ¿Quién encaja?
+
+<Camino variable="tipo" valores={["Perro","Gato","Mesa"]} ramas={[["Tiene Sonido() string","Encaja: es un `Animal`",[0,1]],["No lo tiene","No compila: `missing method Sonido`",[2]]]} />
+
+## La idea
+
+Una interfaz dice **qué sabe hacer** algo, no qué es. Cualquier tipo con esos métodos la cumple, **sin escribirlo en ningún lado**.
+
+~~~ go animales
+type Animal interface {
+	Sonido() string
+}
+
+type Perro struct{}
+type Gato struct{}
+
+func (Perro) Sonido() string { return "guau" }
+func (Gato) Sonido() string  { return "miau" }
+
+func presentar(a Animal) {
+	fmt.Println("Hace", a.Sonido())
+}
+
+func main() {
+	presentar(Perro{})
+	presentar(Gato{})
+}
+~~~
+
+`presentar` no conoce perros ni gatos. Mañana puedes crear un `Loro` y funcionará **sin tocarla**.
+
+<OtroLenguaje>
+**Java y C#:** allí escribes `implements` o `: IAnimal`. En Go no: hasta un tipo de otra librería puede cumplir una interfaz tuya.
+</OtroLenguaje>
+
+<Ojo>
+Si el método tiene receptor por puntero, solo cumple **el puntero**:
+
+~~~ go con_puntero falla
+type Contador interface{ Sumar() }
+
+type Reloj struct{ n int }
+
+func (r *Reloj) Sumar() { r.n++ }
+
+func main() {
+	var c Contador = Reloj{}
+	c.Sumar()
+}
+~~~
+
+Con `&Reloj{}` compila.
+</Ojo>
+
+## En resumen
+
+- Una interfaz es una **lista de métodos**.
+- Se cumple **sin declararlo**.
+- Con receptor por puntero, usa `&Tipo{}`.
+
+@@@ interfaces-pequenas | 6
+P: Println sabe imprimir tus tipos como tú quieras. ¿Quién se lo enseña?
+R: Las interfaces más usadas de Go tienen un solo método: String, Read y Write. Por eso casi todo encaja con todo.
+E predice string
+~~~
+type Hora struct{ H, M int }
+
+func (h Hora) String() string { return fmt.Sprintf("%02d:%02d", h.H, h.M) }
+
+func main() {
+	fmt.Println("Son las", Hora{9, 5})
+}
+~~~
++ `fmt` ve que tiene `String` y lo usa.
+! `%02d` rellena con un cero.
+E opciones ventaja
+? ¿Por qué conviene que una interfaz sea pequeña?
+* Porque la cumplen más tipos
+- Porque ocupa menos memoria
+- Porque Go limita el número de métodos
++ Con un solo método, casi cualquiera puede cumplirla.
+! ¿Qué es más fácil de cumplir: uno o diez métodos?
+E laboratorio mayus
+? Completa `Write` para que `Contador` sume los bytes que le llegan.
+~~~
+type Contador struct{ total int }
+
+func (c *Contador) Write(p []byte) (int, error) {
+	return len(p), nil
+}
+
+func main() {
+	var c Contador
+	fmt.Fprint(&c, "hola")
+	fmt.Fprint(&c, " mundo")
+	fmt.Println(c.total)
+}
+~~~
+~~~
+type Contador struct{ total int }
+
+func (c *Contador) Write(p []byte) (int, error) {
+	c.total += len(p)
+	return len(p), nil
+}
+
+func main() {
+	var c Contador
+	fmt.Fprint(&c, "hola")
+	fmt.Fprint(&c, " mundo")
+	fmt.Println(c.total)
+}
+~~~
++ Con un método, tu tipo ya sirve como destino de `Fprint`.
+! `len(p)` son los bytes de esta escritura.
+---
+## Míralo
+
+<Flujo etapas={[["Archivo, red, texto…","De donde salen los datos"],["io.Reader","Sabe leer"],["io.Copy","No le importa el origen ni el destino"],["io.Writer","Sabe escribir"],["Pantalla, archivo…","A donde van"]]} />
+
+~~~ go copiar
+origen := strings.NewReader("Hola desde un texto\n")
+n, err := io.Copy(os.Stdout, origen)
+fmt.Println(n, "bytes, error:", err)
+~~~
+
+## La idea
+
+Tres interfaces de **un solo método** unen casi toda la biblioteca de Go:
+
+<Tarjetas datos={[["fmt.Stringer","String() string","Cómo se ve al imprimir"],["io.Reader","Read(p []byte)","De donde se puede leer"],["io.Writer","Write(p []byte)","Donde se puede escribir"]]} />
+
+Por costumbre, el nombre es el del método acabado en `-er`: `Reader`, `Writer`, `Stringer`.
+
+## Stringer
+
+~~~ go pedido
+type Estado int
+
+const (
+	Pendiente Estado = iota
+	Enviado
+)
+
+func (e Estado) String() string {
+	if e == Enviado {
+		return "enviado"
+	}
+	return "pendiente"
+}
+
+func main() {
+	fmt.Println(Pendiente, Enviado)
+	fmt.Printf("El pedido está %v\n", Enviado)
+}
+~~~
+
+## Un destino cualquiera
+
+La misma función escribe en la pantalla o en un texto:
+
+~~~ go destino
+func saludar(w io.Writer, nombre string) {
+	fmt.Fprintf(w, "Hola, %s\n", nombre)
+}
+
+func main() {
+	saludar(os.Stdout, "Ana")
+
+	var b strings.Builder
+	saludar(&b, "Beto")
+	fmt.Println(len(b.String()), "bytes guardados")
+}
+~~~
+
+<Ojo>
+Dentro de `String()`, no uses `%v` con el propio valor: se llamaría a sí mismo **sin fin**.
+</Ojo>
+
+## En resumen
+
+- Cuanto **más pequeña** la interfaz, más tipos la cumplen.
+- `String()` decide cómo se imprime tu tipo.
+- `io.Reader` e `io.Writer` conectan archivos, red y textos.
+
+@@@ dentro-de-una-interfaz | 5
+P: Una variable de interfaz puede guardar un perro o un gato. ¿Qué hay dentro de la caja?
+R: Una interfaz guarda dos cosas: el tipo concreto y el valor. Vale nil solo si las dos están vacías.
+E predice tipo
+~~~
+func main() {
+	var x any = 42
+	fmt.Printf("%T ", x)
+	x = "hola"
+	fmt.Printf("%T\n", x)
+}
+~~~
++ La caja es la misma; el contenido cambia de tipo.
+! `%T` dice el tipo de lo que hay dentro.
+E predice iguales
+~~~
+func main() {
+	var a any = 5
+	var b any = 5
+	var c any = 5.0
+	fmt.Println(a == b, a == c)
+}
+~~~
++ Para ser iguales deben coincidir **tipo** y valor.
+! `5` es `int` y `5.0` es `float64`.
+E opciones dos
+? ¿Qué guarda una variable de tipo interfaz?
+* El tipo concreto y el valor
+- Solo el valor
+- Una copia de los métodos
++ Con el tipo sabe a qué método llamar.
+! ¿Cómo sabría si llamar al `Sonido` del perro o del gato?
+---
+## Míralo
+
+<Memoria titulo="var a Animal" pasos={[{t:"Una caja con dos huecos: tipo y valor. Vacía, es `nil`.",f:[{n:"tipo",c:["nil"]},{n:"valor",c:["nil"]}]},{t:"`a = Perro{\"Rex\"}`: guarda **qué es** y **sus datos**.",f:[{n:"tipo",c:["Perro"],on:[0]},{n:"valor",c:["Rex"],on:[0]}]},{t:"`a.Sonido()` mira el tipo y llama al método de `Perro`.",f:[{n:"tipo",c:["Perro"]},{n:"valor",c:["Rex"]},{n:"llama a",c:["Perro.Sonido"],on:[0]}],l:[["0.0","2.0"]]},{t:"`a = Gato{\"Tom\"}` cambia los dos.",f:[{n:"tipo",c:["Gato"],on:[0]},{n:"valor",c:["Tom"],on:[0]}]}]} />
+
+## La idea
+
+El tipo de la **variable** es siempre `Animal`. El de **dentro** cambia, y se decide al ejecutar.
+
+~~~ go mirar
+type Animal interface{ Sonido() string }
+
+type Perro struct{ Nombre string }
+
+func (Perro) Sonido() string { return "guau" }
+
+func main() {
+	var a Animal
+	fmt.Println(a == nil)
+
+	a = Perro{"Rex"}
+	fmt.Printf("%T %v\n", a, a)
+	fmt.Println(a == nil, a.Sonido())
+}
+~~~
+
+## Solo ves los métodos
+
+Aunque dentro haya un `Perro`, desde fuera solo existe lo que promete la interfaz:
+
+~~~ go campos falla
+type Animal interface{ Sonido() string }
+
+type Perro struct{ Nombre string }
+
+func (Perro) Sonido() string { return "guau" }
+
+func main() {
+	var a Animal = Perro{"Rex"}
+	fmt.Println(a.Nombre)
+}
+~~~
+
+Para recuperar el perro hace falta una aserción, dentro de dos lecciones.
+
+<PorDentro>
+Una interfaz ocupa dos direcciones: 16 bytes en un equipo de 64 bits. Una lleva al tipo con sus métodos y la otra, al valor.
+</PorDentro>
+
+<Ojo>
+Llamar a un método de una interfaz `nil` **detiene el programa**: no hay tipo donde buscarlo.
+</Ojo>
+
+## En resumen
+
+- Una interfaz lleva **tipo y valor**.
+- Es `nil` solo si **no hay ninguno de los dos**.
+- Desde fuera solo se ven sus métodos.
+
+@@@ la-trampa-del-nil-que-no-es-nil | 6
+P: La función devolvió nil. El if err != nil entra igual. ¿Cómo es posible?
+R: Un puntero nil guardado en una interfaz deja el tipo puesto, así que la interfaz ya no es nil.
+E predice trampa
+~~~
+type MiError struct{}
+
+func (*MiError) Error() string { return "mal" }
+
+func revisar() error {
+	var e *MiError
+	return e
+}
+
+func main() {
+	fmt.Println(revisar() == nil)
+}
+~~~
++ La caja lleva puesto el tipo `*MiError`.
+! El valor es `nil`, pero ¿y el tipo?
+E opciones regla
+? ¿Cómo evitas la trampa?
+* Devolviendo `nil` escrito tal cual cuando no hay error
+- Comparando dos veces
+- Usando siempre `panic`
++ Un `nil` literal deja vacíos los dos huecos.
+! ¿Qué deja la caja vacía del todo?
+E laboratorio arregla
+? `validar(5)` no debería dar error. Arregla la función.
+~~~
+type ErrorRango struct{ N int }
+
+func (e *ErrorRango) Error() string { return fmt.Sprint("fuera de rango: ", e.N) }
+
+func validar(n int) error {
+	var err *ErrorRango
+	if n > 10 {
+		err = &ErrorRango{n}
+	}
+	return err
+}
+
+func main() {
+	fmt.Println(validar(5) == nil)
+	fmt.Println(validar(50) == nil)
+}
+~~~
+~~~
+type ErrorRango struct{ N int }
+
+func (e *ErrorRango) Error() string { return fmt.Sprint("fuera de rango: ", e.N) }
+
+func validar(n int) error {
+	if n > 10 {
+		return &ErrorRango{n}
+	}
+	return nil
+}
+
+func main() {
+	fmt.Println(validar(5) == nil)
+	fmt.Println(validar(50) == nil)
+}
+~~~
++ Sin variable intermedia no hay trampa.
+! Devuelve el error dentro del `if`, y `nil` al final.
+---
+## Míralo
+
+<Memoria titulo="return e, con e un *MiError que vale nil" pasos={[{t:"`e` es un puntero que no apunta a nada.",f:[{n:"e",c:["nil"]}]},{t:"Al devolverlo como `error`, se mete en una interfaz: **tipo** y valor.",f:[{n:"tipo",c:["*MiError"],on:[0]},{n:"valor",c:["nil"]}]},{t:"¿Está vacía la caja? No: el tipo está puesto. `err != nil` es **verdadero**.",f:[{n:"tipo",c:["*MiError"],on:[0]},{n:"valor",c:["nil"]}]},{t:"Con `return nil`, los dos huecos quedan vacíos. Ahora sí es `nil`.",f:[{n:"tipo",c:["nil"]},{n:"valor",c:["nil"]}]}]} />
+
+~~~ go demostracion
+type MiError struct{}
+
+func (*MiError) Error() string { return "mal" }
+
+func conTrampa() error {
+	var e *MiError
+	return e
+}
+
+func bien() error {
+	return nil
+}
+
+func main() {
+	fmt.Println("con trampa:", conTrampa() == nil)
+	fmt.Println("bien:", bien() == nil)
+	fmt.Printf("%T %T\n", conTrampa(), bien())
+}
+~~~
+
+## La idea
+
+Una interfaz es `nil` solo si **no tiene tipo ni valor**. Un puntero vacío sigue teniendo tipo.
+
+<Compara lados={[{n:"Mal",c:"var err *MiError\nif falla {\n\terr = &MiError{}\n}\nreturn err",t:"Nunca es `nil`."},{n:"Bien",c:"if falla {\n\treturn &MiError{}\n}\nreturn nil",t:"`nil` cuando todo va bien."}]} />
+
+## Dos reglas y te olvidas
+
+<Tarjetas datos={[["Al devolver","return nil","Escrito tal cual"],["Al declarar","var err error","No el tipo concreto"]]} />
+
+<Ojo>
+Pasa con cualquier interfaz, no solo con errores. Si guardas un `*Servicio` que vale `nil` en una interfaz, `servicio != nil` será verdadero.
+</Ojo>
+
+<Fuentes de={[["FAQ de Go: ¿por qué mi error nil no es igual a nil?","https://go.dev/doc/faq#nil_error"]]} />
+
+## En resumen
+
+- Un puntero `nil` dentro de una interfaz **no es** una interfaz `nil`.
+- Devuelve siempre `nil` **escrito tal cual**.
+- Declara los errores como `error`, no con su tipo concreto.
+
+@@@ any | 4
+P: No sabes qué te van a dar: un número, un texto, una lista. ¿Qué tipo pones?
+R: any es la interfaz sin métodos: acepta cualquier valor. A cambio, no puedes hacer casi nada con él sin averiguar su tipo.
+E detective suma falla
+? Toca la línea que no compila.
+~~~
+func main() {
+	var x any = 10
+	fmt.Println(x)
+	fmt.Println(x == 10)
+	fmt.Println(x + 1) //!
+}
+~~~
++ Aunque dentro haya un `int`, para Go es `any`.
+! ¿Sabe el compilador que ahí hay un número?
+E opciones que
+? ¿Qué es `any`?
+* Otro nombre de `interface{}`
+- Un tipo que se convierte solo a lo que haga falta
+- Un puntero a cualquier cosa
++ Se añadió en Go 1.18 para escribir menos.
+! En código antiguo verás `interface{}`.
+E predice mezcla
+~~~
+func main() {
+	cosas := []any{1, "dos", true, nil}
+	fmt.Println(len(cosas), cosas[1])
+}
+~~~
++ Caben valores de cualquier tipo, también `nil`.
+! Cuenta los elementos.
+---
+## Míralo
+
+<Memoria titulo="var x any" pasos={[{t:"Sirve para un entero…",f:[{n:"tipo",c:["int"]},{n:"valor",c:[42]}]},{t:"…para un texto…",f:[{n:"tipo",c:["string"],on:[0]},{n:"valor",c:["hola"],on:[0]}]},{t:"…o para una lista. **Todo encaja**, porque no pide ningún método.",f:[{n:"tipo",c:["[]int"],on:[0]},{n:"valor",c:["[1 2]"],on:[0]}]}]} />
+
+## La idea
+
+Una interfaz con cero métodos la cumplen **todos los tipos**. Eso es `any`.
+
+~~~ go describe
+func describir(x any) {
+	fmt.Printf("%v es %T\n", x, x)
+}
+
+func main() {
+	describir(42)
+	describir("hola")
+	describir([]int{1, 2})
+}
+~~~
+
+Así funciona `fmt.Println`: recibe `...any`.
+
+## El precio
+
+Pierdes la ayuda del compilador. Los fallos que él vería pasan a aparecer **al ejecutar**.
+
+<Compara lados={[{n:"Con any",c:"func primero(l []any) any",t:"¿Qué devuelve? Hay que averiguarlo."},{n:"Con genéricos",c:"func primero[T any](l []T) T",t:"Devuelve lo mismo que metiste. Sección 12."}]} />
+
+<Tarjetas datos={[["Tiene sentido","datos sin forma fija","Un JSON desconocido, imprimir"],["Mejor no","«por si acaso»","Usa el tipo concreto"]]} />
+
+~~~ go json
+var datos any
+json.Unmarshal([]byte(`{"nombre":"Ana","edad":31}`), &datos)
+fmt.Printf("%T\n", datos)
+fmt.Println(datos)
+~~~
+
+<Ojo>
+Un `[]int` no vale donde piden `[]any`: son listas distintas por dentro. Hay que pasar los elementos uno a uno.
+</Ojo>
+
+## En resumen
+
+- `any` acepta **cualquier valor**.
+- Es otro nombre de `interface{}`.
+- Úsalo solo cuando de verdad **no sepas** qué llega.
+
+@@@ aserciones-de-tipo | 5
+P: Dentro de la caja hay un texto. ¿Cómo lo sacas para usarlo como texto?
+R: x.(string) recupera el valor concreto. Con dos variables, ok dice si acertaste; con una, el programa se detiene si fallas.
+E predice ok
+~~~
+func main() {
+	var x any = "hola"
+	n, ok := x.(int)
+	fmt.Println(n, ok)
+}
+~~~
++ No era un `int`: valor cero y `false`.
+! Con dos variables nunca se detiene.
+E detective cae falla
+? El programa se detiene. Toca la línea que falla.
+~~~
+func main() {
+	var x any = 7
+	n := x.(int)
+	fmt.Println(n + 1)
+	s := x.(string) //!
+	fmt.Println(s)
+}
+~~~
++ Dentro hay un `int`, y nadie comprobó.
+! ¿Qué tipo hay dentro de `x`?
+E laboratorio largo
+? `largo` debe devolver los bytes si recibe un texto y -1 si recibe otra cosa.
+~~~
+func largo(x any) int {
+	return -1
+}
+
+func main() {
+	fmt.Println(largo("hola"), largo(42), largo(""))
+}
+~~~
+~~~
+func largo(x any) int {
+	if s, ok := x.(string); ok {
+		return len(s)
+	}
+	return -1
+}
+
+func main() {
+	fmt.Println(largo("hola"), largo(42), largo(""))
+}
+~~~
+= \.\(string\) => Usa la aserción `x.(string)`.
++ Comprobar y usar en la misma línea.
+! `if s, ok := x.(string); ok { … }`.
+---
+## Míralo
+
+Preguntas «¿es un `string`?». Elige qué hay en la caja.
+
+<Camino variable="x" valores={["\"hola\"","42","nil"]} ramas={[["Es un string","`s` es el texto y `ok` es `true`",[0]],["No lo es","`s` es `\"\"` y `ok` es `false`",[1,2]]]} />
+
+## La idea
+
+`x.(T)` dice: **«sé que ahí dentro hay un T, dámelo»**.
+
+<Compara lados={[{n:"Con red",c:"s, ok := x.(string)",t:"Si no es, `ok` es `false`. **La recomendada.**"},{n:"Sin red",c:"s := x.(string)",t:"Si no es, el programa se detiene."}]} />
+
+~~~ go segura
+var x any = "hola"
+
+if s, ok := x.(string); ok {
+	fmt.Println(strings.ToUpper(s))
+}
+if _, ok := x.(int); !ok {
+	fmt.Println("no es un int")
+}
+~~~
+
+## También pregunta por métodos
+
+Con una interfaz entre los paréntesis, la pregunta es **«¿sabe hacer esto?»**:
+
+~~~ go sabe
+type Perro struct{}
+
+func (Perro) String() string { return "un perro" }
+
+func texto(x any) string {
+	if s, ok := x.(fmt.Stringer); ok {
+		return s.String()
+	}
+	return "no sé describirlo"
+}
+
+func main() {
+	fmt.Println(texto(Perro{}))
+	fmt.Println(texto(3))
+}
+~~~
+
+`fmt.Println` hace justo esto para saber si tu tipo tiene `String`.
+
+<Ojo>
+Solo sirve con interfaces. Si `n` es un `int`, `n.(string)` no compila: el compilador ya sabe qué es. Para convertir números usa `float64(n)`.
+</Ojo>
+
+## En resumen
+
+- `v, ok := x.(T)` recupera el valor **con red**.
+- Sin `ok`, fallar **detiene** el programa.
+- También sirve para preguntar por una interfaz.
+
+@@@ switch-de-tipos | 5
+P: La caja puede traer cinco tipos distintos. ¿Cinco aserciones seguidas?
+R: switch v := x.(type) elige según el tipo que hay dentro, y en cada caso v ya tiene ese tipo.
+E predice elige
+~~~
+func ver(x any) string {
+	switch v := x.(type) {
+	case int:
+		return fmt.Sprint("entero ", v+1)
+	case string:
+		return "texto " + v
+	default:
+		return "otro"
+	}
+}
+
+func main() {
+	fmt.Println(ver(4), ver("a"), ver(2.5))
+}
+~~~
++ En cada caso `v` ya es del tipo correcto.
+! 2.5 es un `float64`: ¿hay un caso para él?
+E predice nulo
+~~~
+func ver(x any) string {
+	switch x.(type) {
+	case nil:
+		return "nada"
+	case error:
+		return "error"
+	}
+	return "otro"
+}
+
+func main() {
+	fmt.Println(ver(nil), ver(errors.New("x")), ver(1))
+}
+~~~
++ `nil` tiene su propio caso, y una interfaz también vale.
+! El segundo valor cumple la interfaz `error`.
+E laboratorio suma
+? Suma los números, sean `int` o texto con un número. Ignora lo demás.
+~~~
+func sumar(datos []any) int {
+	total := 0
+	for _, d := range datos {
+		switch v := d.(type) {
+		case int:
+			total += v
+		}
+	}
+	return total
+}
+
+func main() {
+	fmt.Println(sumar([]any{1, "20", true, 300, "no"}))
+}
+~~~
+~~~
+func sumar(datos []any) int {
+	total := 0
+	for _, d := range datos {
+		switch v := d.(type) {
+		case int:
+			total += v
+		case string:
+			if n, err := strconv.Atoi(v); err == nil {
+				total += n
+			}
+		}
+	}
+	return total
+}
+
+func main() {
+	fmt.Println(sumar([]any{1, "20", true, 300, "no"}))
+}
+~~~
+= case string => Añade un caso para `string`.
++ Cada tipo, su tratamiento.
+! Añade `case string:` y convierte con `strconv.Atoi`.
+---
+## Míralo
+
+<Camino variable="x" valores={["42","\"hola\"","[]int{1, 2}","nil","3.5"]} ramas={[["case int","`v` es un entero: puedes sumarle",[0]],["case string","`v` es un texto: puedes usar `len`",[1]],["case []int","`v` es una lista: puedes recorrerla",[2]],["case nil","La caja está vacía",[3]],["default","Cualquier otro tipo",[4]]]} />
+
+## La idea
+
+`x.(type)` solo se puede escribir **en un `switch`**. En cada caso, `v` cambia de tipo:
+
+~~~ go describir
+func describir(x any) string {
+	switch v := x.(type) {
+	case nil:
+		return "nada"
+	case int:
+		return fmt.Sprint("entero, el doble es ", v*2)
+	case string:
+		return fmt.Sprint("texto de ", len(v), " bytes")
+	case []int:
+		return fmt.Sprint("lista de ", len(v))
+	default:
+		return fmt.Sprintf("no conozco %T", v)
+	}
+}
+
+func main() {
+	for _, x := range []any{21, "hola", []int{1, 2}, nil, true} {
+		fmt.Println(describir(x))
+	}
+}
+~~~
+
+## Varios tipos en un caso
+
+~~~ go varios
+func esNumero(x any) bool {
+	switch x.(type) {
+	case int, int64, float64:
+		return true
+	}
+	return false
+}
+
+func main() {
+	fmt.Println(esNumero(3), esNumero(2.5), esNumero("3"))
+}
+~~~
+
+Ahí `v` seguiría siendo `any`, porque Go no sabe cuál de los tres es.
+
+<Ojo>
+Si te encuentras escribiendo un `switch` con **tus propios tipos**, quizá falte un método en una interfaz. En vez de preguntar qué es, pídele que lo haga.
+</Ojo>
+
+## En resumen
+
+- `switch v := x.(type)` elige **por tipo**.
+- En cada caso, `v` ya es de ese tipo.
+- `case nil` atrapa la caja vacía.
+
+@@@ componer-interfaces | 4
+P: Quieres algo que sepa leer y también cerrar. ¿Escribes otra vez los dos métodos?
+R: Una interfaz puede incluir a otras. Así, de piezas pequeñas salen interfaces mayores como io.ReadWriter.
+E opciones cumple
+? `Editor` incluye `Lector` y `Escritor`. ¿Qué necesita un tipo para cumplirla?
+* Los métodos de las dos
+- Los de una cualquiera
+- Declarar que cumple `Editor`
++ Se suman todas las exigencias.
+! Componer es juntar las listas de métodos.
+E predice menor
+~~~
+type Lector interface{ Leer() string }
+type Escritor interface{ Escribir(string) }
+type Editor interface {
+	Lector
+	Escritor
+}
+
+type Nota struct{ t string }
+
+func (n *Nota) Leer() string      { return n.t }
+func (n *Nota) Escribir(s string) { n.t += s }
+
+func main() {
+	var e Editor = &Nota{"a"}
+	e.Escribir("b")
+	var l Lector = e
+	fmt.Println(l.Leer())
+}
+~~~
++ Quien cumple la grande cumple también cada pequeña.
+! `l` y `e` guardan el mismo puntero.
+E laboratorio guardar
+? Define `Archivo` juntando `Lector` y `Cerrable`.
+~~~
+type Lector interface{ Leer() string }
+type Cerrable interface{ Cerrar() }
+
+// Define aquí Archivo
+
+type Memoria struct{ abierto bool }
+
+func (m *Memoria) Leer() string { return "datos" }
+func (m *Memoria) Cerrar()      { m.abierto = false }
+
+func usar(a Archivo) {
+	defer a.Cerrar()
+	fmt.Println(a.Leer())
+}
+
+func main() {
+	m := &Memoria{abierto: true}
+	usar(m)
+	fmt.Println(m.abierto)
+}
+~~~
+~~~
+type Lector interface{ Leer() string }
+type Cerrable interface{ Cerrar() }
+
+type Archivo interface {
+	Lector
+	Cerrable
+}
+
+type Memoria struct{ abierto bool }
+
+func (m *Memoria) Leer() string { return "datos" }
+func (m *Memoria) Cerrar()      { m.abierto = false }
+
+func usar(a Archivo) {
+	defer a.Cerrar()
+	fmt.Println(a.Leer())
+}
+
+func main() {
+	m := &Memoria{abierto: true}
+	usar(m)
+	fmt.Println(m.abierto)
+}
+~~~
+= Archivo\s+interface => Define la interfaz `Archivo`.
++ Dos piezas, una interfaz nueva.
+! Dentro de `interface { … }` escribe solo los nombres.
+---
+## Míralo
+
+<Memoria titulo="io.ReadCloser" pasos={[{t:"Dos interfaces pequeñas.",f:[{n:"Reader",c:["Read"]},{n:"Closer",c:["Close"]}]},{t:"Juntas forman una mayor.",f:[{n:"ReadCloser",c:["Read","Close"]},{n:"Reader",c:["Read"]},{n:"Closer",c:["Close"]}],l:[["0.0","1.0"],["0.1","2.0"]]}]} />
+
+Así está escrita en la biblioteca de Go:
+
+<Compara lados={[{n:"Paquete io",c:"type ReadCloser interface {\n\tReader\n\tCloser\n}"}]} />
+
+## La idea
+
+Empieza por interfaces de un método y **súmalas** cuando haga falta.
+
+~~~ go sumar
+type Volador interface{ Volar() string }
+type Nadador interface{ Nadar() string }
+
+type AveAcuatica interface {
+	Volador
+	Nadador
+}
+
+type Pato struct{}
+
+func (Pato) Volar() string { return "vuela" }
+func (Pato) Nadar() string { return "nada" }
+
+func aventura(a AveAcuatica) {
+	fmt.Println(a.Volar(), "y", a.Nadar())
+}
+
+func main() {
+	aventura(Pato{})
+}
+~~~
+
+## Pide solo lo que usas
+
+<Tarjetas datos={[["Solo lee","io.Reader","No pidas más"],["Lee y cierra","io.ReadCloser","Un archivo, una respuesta"],["Lee y escribe","io.ReadWriter","Una conexión"]]} />
+
+Una función que solo lee y pide `io.ReadWriter` rechaza a quien solo sabe leer.
+
+<Ojo>
+Si dos interfaces incluyen un método con el mismo nombre, debe tener **la misma forma** en las dos. Si no, no compila.
+</Ojo>
+
+Para comprobar que un tipo cumple, sin esperar a usarlo, se escribe esta línea:
+
+~~~ go comprobar
+type Disco struct{}
+
+func (*Disco) Close() error { return nil }
+
+var _ io.Closer = (*Disco)(nil)
+
+func main() {
+	fmt.Println("si compila, cumple")
+}
+~~~
+
+## En resumen
+
+- Una interfaz puede **incluir** a otras.
+- Se cumplen todas sus exigencias juntas.
+- Pide en cada función **lo mínimo**.
+
+@@@ acepta-interfaces-devuelve-structs | 5
+P: Es el consejo más repetido de Go. ¿Qué gana quien lo sigue?
+R: Pedir una interfaz deja usar la función con más cosas. Devolver un struct deja usar todo lo que tiene.
+E opciones recibe
+? Una función cuenta las líneas de un texto. ¿Qué parámetro la hace más útil?
+* `io.Reader`
+- `*os.File`
+- `string` con el nombre de un archivo
++ Sirve para archivos, red y pruebas.
+! ¿Cuál acepta más orígenes?
+E opciones donde
+? ¿Dónde conviene declarar la interfaz?
+* En el paquete que la usa
+- En el paquete del tipo que la cumple
+- En un paquete aparte llamado `interfaces`
++ Quien la usa sabe qué métodos necesita.
+! ¿Quién sabe qué se necesita?
+E laboratorio lineas
+? Cambia `contar` para que funcione con cualquier lector, no solo con `*strings.Reader`.
+~~~
+func contar(r *strings.Reader) int {
+	n := 0
+	for s := bufio.NewScanner(r); s.Scan(); {
+		n++
+	}
+	return n
+}
+
+func main() {
+	fmt.Println(contar(strings.NewReader("a\nb\nc")))
+}
+~~~
+~~~
+func contar(r io.Reader) int {
+	n := 0
+	for s := bufio.NewScanner(r); s.Scan(); {
+		n++
+	}
+	return n
+}
+
+func main() {
+	fmt.Println(contar(strings.NewReader("a\nb\nc")))
+	fmt.Println(contar(bytes.NewBufferString("uno\ndos")))
+}
+~~~
+= io\.Reader => El parámetro debe ser `io.Reader`.
++ La función no cambió por dentro. Ahora acepta mucho más.
+! Cambia el tipo del parámetro, y pruébalo con `contar(bytes.NewBufferString("uno\ndos"))`.
+---
+## Míralo
+
+<Flujo etapas={[["Archivo, red, texto","Muchos orígenes"],["func Leer(r io.Reader)","Pide lo mínimo"],["*Informe","Devuelve algo concreto"],["Todos sus métodos","A mano, sin averiguar nada"]]} />
+
+## La idea
+
+<Compara lados={[{n:"Al recibir: interfaz",c:"func Leer(r io.Reader) *Informe",t:"Quien llama elige qué te da."},{n:"Al devolver: tipo concreto",c:"func Nuevo() *Informe",t:"Quien recibe ve todos los campos y métodos."}]} />
+
+~~~ go informe
+type Informe struct {
+	Lineas   int
+	Palabras int
+}
+
+func Leer(r io.Reader) (*Informe, error) {
+	inf := &Informe{}
+	s := bufio.NewScanner(r)
+	for s.Scan() {
+		inf.Lineas++
+		inf.Palabras += len(strings.Fields(s.Text()))
+	}
+	return inf, s.Err()
+}
+
+func main() {
+	inf, err := Leer(strings.NewReader("hola mundo\nesto es Go"))
+	fmt.Println(inf.Lineas, inf.Palabras, err)
+}
+~~~
+
+## No la crees antes de tiempo
+
+Una interfaz con **un solo tipo** que la cumpla suele sobrar. Como en Go se cumplen sin declararlo, puedes añadirla el día que aparezca el segundo.
+
+<Tarjetas datos={[["1","Usa el tipo","Escribe el código concreto"],["2","Aparece otro","Un segundo tipo, o una prueba"],["3","Crea la interfaz","Con los métodos que ya usas"]]} />
+
+<Ojo>
+Es un consejo, no una ley. `error` es una interfaz y se devuelve siempre. También se devuelve una interfaz cuando la función elige entre varios tipos.
+</Ojo>
+
+<Fuentes de={[["Go Code Review Comments: Interfaces","https://go.dev/wiki/CodeReviewComments#interfaces"]]} />
+
+## En resumen
+
+- **Pide** interfaces pequeñas.
+- **Devuelve** tipos concretos.
+- Declara la interfaz donde **se usa**, cuando haga falta.
+
+@@@ inyectar-dependencias-sin-framework | 6
+P: Tu tienda envía correos. ¿Cómo la pruebas sin enviar ninguno?
+R: Pasa lo que tu código necesita como parámetro, detrás de una interfaz. En las pruebas entregas una versión falsa.
+E predice falso
+~~~
+type Reloj interface{ Hora() int }
+
+type RelojFijo int
+
+func (r RelojFijo) Hora() int { return int(r) }
+
+func saludo(r Reloj) string {
+	if r.Hora() < 12 {
+		return "Buenos días"
+	}
+	return "Buenas tardes"
+}
+
+func main() {
+	fmt.Println(saludo(RelojFijo(9)))
+	fmt.Println(saludo(RelojFijo(16)))
+}
+~~~
++ Con un reloj falso eliges la hora de la prueba.
+! El reloj devuelve el número que le des.
+E opciones donde
+? ¿Dónde se eligen las piezas reales?
+* En `main`
+- Dentro de cada función
+- En una variable global
++ `main` conecta todo y el resto solo recibe.
+! ¿Qué parte del programa conoce todas las piezas?
+E laboratorio tienda
+? `Tienda` crea su propio correo y no se puede probar. Haz que lo reciba en `NuevaTienda` a través de la interfaz `Avisador`.
+~~~
+type Avisador interface{ Avisar(texto string) }
+
+type Correo struct{}
+
+func (Correo) Avisar(t string) { fmt.Println("enviando correo:", t) }
+
+type Prueba struct{ recibidos []string }
+
+func (p *Prueba) Avisar(t string) { p.recibidos = append(p.recibidos, t) }
+
+type Tienda struct{ aviso Avisador }
+
+func NuevaTienda(a Avisador) *Tienda {
+	return &Tienda{aviso: Correo{}}
+}
+
+func (t *Tienda) Vender(cosa string) { t.aviso.Avisar("vendido " + cosa) }
+
+func main() {
+	falso := &Prueba{}
+	NuevaTienda(falso).Vender("pan")
+	fmt.Println(falso.recibidos)
+}
+~~~
+~~~
+type Avisador interface{ Avisar(texto string) }
+
+type Correo struct{}
+
+func (Correo) Avisar(t string) { fmt.Println("enviando correo:", t) }
+
+type Prueba struct{ recibidos []string }
+
+func (p *Prueba) Avisar(t string) { p.recibidos = append(p.recibidos, t) }
+
+type Tienda struct{ aviso Avisador }
+
+func NuevaTienda(a Avisador) *Tienda {
+	return &Tienda{aviso: a}
+}
+
+func (t *Tienda) Vender(cosa string) { t.aviso.Avisar("vendido " + cosa) }
+
+func main() {
+	falso := &Prueba{}
+	NuevaTienda(falso).Vender("pan")
+	fmt.Println(falso.recibidos)
+}
+~~~
++ Ningún correo enviado y todo comprobado.
+! La tienda ignora lo que recibe. ¿Qué debería guardar en `aviso`?
+---
+## Míralo
+
+La misma tienda, con dos piezas distintas enchufadas.
+
+<Camino variable="se ejecuta" valores={["en producción","en una prueba"]} ramas={[["NuevaTienda(Correo{})","Envía correos de verdad",[0]],["NuevaTienda(&Prueba{})","Los apunta en una lista",[1]]]} />
+
+## La idea
+
+**Inyectar** una dependencia es algo sencillo: en vez de crearla dentro, **la recibes**. No hace falta ninguna librería.
+
+<Compara lados={[{n:"Atada",c:"func NuevaTienda() *Tienda {\n\treturn &Tienda{Correo{}}\n}",t:"Siempre envía correos."},{n:"Suelta",c:"func NuevaTienda(a Avisador) *Tienda {\n\treturn &Tienda{a}\n}",t:"Usa lo que le des."}]} />
+
+~~~ go tienda
+type Avisador interface {
+	Avisar(texto string)
+}
+
+type Tienda struct{ aviso Avisador }
+
+func NuevaTienda(a Avisador) *Tienda { return &Tienda{a} }
+
+func (t *Tienda) Vender(cosa string) {
+	t.aviso.Avisar("Se vendió " + cosa)
+}
+
+type Pantalla struct{}
+
+func (Pantalla) Avisar(texto string) { fmt.Println("»", texto) }
+
+type Silencio struct{ veces int }
+
+func (s *Silencio) Avisar(string) { s.veces++ }
+
+func main() {
+	NuevaTienda(Pantalla{}).Vender("café")
+
+	s := &Silencio{}
+	t := NuevaTienda(s)
+	t.Vender("pan")
+	t.Vender("té")
+	fmt.Println("avisos en silencio:", s.veces)
+}
+~~~
+
+## Quién conecta las piezas
+
+`main` crea lo real y lo reparte. El resto del programa solo conoce interfaces.
+
+<Flujo etapas={[["main","Crea las piezas reales"],["NuevaTienda(correo)","Las entrega"],["Tienda","Usa `Avisador`, sin saber cuál es"]]} />
+
+## Si solo es una función
+
+No siempre hace falta una interfaz. Para una sola acción, basta una función:
+
+~~~ go funcion
+func cobrar(monto int, avisar func(string)) {
+	avisar(fmt.Sprint("cobrado ", monto))
+}
+
+func main() {
+	cobrar(50, func(s string) { fmt.Println(s) })
+}
+~~~
+
+<OtroLenguaje>
+**Java con Spring o C# con .NET:** allí un contenedor crea y entrega los objetos. En Go se suele hacer a mano, en `main`, y se ve todo de un vistazo.
+</OtroLenguaje>
+
+## En resumen
+
+- **Recibe** lo que necesitas en vez de crearlo.
+- Una interfaz pequeña permite cambiar la pieza en las pruebas.
+- `main` conecta todo.
+
+@@@ reto | 14
+P: Un mismo aviso por pantalla, por lista o por nada. ¿Diseñas las piezas para que encajen?
+R: Reto de la sección: interfaces, aserciones y piezas intercambiables en un sistema de avisos.
+A cumplir-sin-declararlo
+? ¿Qué hace falta para que un tipo cumpla una interfaz?
+* Tener todos sus métodos
+- Escribir `implements`
+- Estar en el mismo paquete
++ Se cumple sin declararlo.
+A la-trampa-del-nil-que-no-es-nil
+? ¿Cuándo es `nil` una interfaz?
+* Cuando no tiene tipo ni valor
+- Cuando el valor de dentro es `nil`
+- Nunca
++ Un puntero `nil` dentro ya le pone tipo.
+A aserciones-de-tipo
+? ¿Qué hace `s := x.(string)` si `x` guarda un entero?
+* Detiene el programa
+- Convierte el número a texto
+- Deja `s` vacío
++ Con `s, ok :=` no se detendría.
+A acepta-interfaces-devuelve-structs
+? ¿Qué se recomienda como parámetro?
+* La interfaz más pequeña que sirva
+- El tipo concreto más grande
+- Siempre `any`
++ Así la función acepta más cosas.
+E predice metodo
+~~~
+type Verbo interface{ Hacer() string }
+
+type F func() string
+
+func (f F) Hacer() string { return f() }
+
+func main() {
+	var v Verbo = F(func() string { return "hecho" })
+	fmt.Println(v.Hacer())
+}
+~~~
++ Una función con tipo propio también puede cumplir una interfaz.
+! `F` tiene el método `Hacer`, que llama a la propia función.
+E predice cuenta
+~~~
+func main() {
+	cosas := []any{1, "a", 2, nil, "b", 3.0}
+	n := 0
+	for _, c := range cosas {
+		if _, ok := c.(int); ok {
+			n++
+		}
+	}
+	fmt.Println(n)
+}
+~~~
++ `3.0` es un `float64`.
+! Cuenta solo los `int`.
+E detective puntero falla
+? Toca la línea que no compila.
+~~~
+type Sumador interface{ Sumar() }
+
+type Marca struct{ n int }
+
+func (m *Marca) Sumar() { m.n++ }
+
+func main() {
+	m := &Marca{}
+	var a Sumador = m
+	a.Sumar()
+	var b Sumador = Marca{} //!
+	b.Sumar()
+}
+~~~
++ El método es de `*Marca`, no de `Marca`.
+! ¿Quién tiene el método: el valor o el puntero?
+E laboratorio avisos
+? Completa `Varios`, un aviso que reparte a todos los demás.
+~~~
+type Aviso interface{ Enviar(texto string) error }
+
+type Pantalla struct{}
+
+func (Pantalla) Enviar(t string) error {
+	fmt.Println("pantalla:", t)
+	return nil
+}
+
+type Roto struct{}
+
+func (Roto) Enviar(string) error { return errors.New("sin señal") }
+
+// Varios guarda muchos avisos y es, a su vez, un Aviso.
+// Envía a todos y devuelve el último error, o nil.
+type Varios []Aviso
+
+func (v Varios) Enviar(t string) error {
+	return nil
+}
+
+func main() {
+	var a Aviso = Varios{Pantalla{}, Roto{}, Pantalla{}}
+	fmt.Println(a.Enviar("hola"))
+	fmt.Println(Varios{Pantalla{}}.Enviar("bien"))
+}
+~~~
+~~~
+type Aviso interface{ Enviar(texto string) error }
+
+type Pantalla struct{}
+
+func (Pantalla) Enviar(t string) error {
+	fmt.Println("pantalla:", t)
+	return nil
+}
+
+type Roto struct{}
+
+func (Roto) Enviar(string) error { return errors.New("sin señal") }
+
+// Varios guarda muchos avisos y es, a su vez, un Aviso.
+// Envía a todos y devuelve el último error, o nil.
+type Varios []Aviso
+
+func (v Varios) Enviar(t string) error {
+	var ultimo error
+	for _, a := range v {
+		if err := a.Enviar(t); err != nil {
+			ultimo = err
+		}
+	}
+	return ultimo
+}
+
+func main() {
+	var a Aviso = Varios{Pantalla{}, Roto{}, Pantalla{}}
+	fmt.Println(a.Enviar("hola"))
+	fmt.Println(Varios{Pantalla{}}.Enviar("bien"))
+}
+~~~
++ Muchos avisos que se usan como uno solo.
+! Recorre `v`, llama a `Enviar` de cada uno y recuerda el último error en una variable `error`.
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["Varios","Es un `Aviso`"],["for range","Recorre los de dentro"],["a.Enviar(t)","Cada uno a su manera"],["error","El último que falló"]]} />

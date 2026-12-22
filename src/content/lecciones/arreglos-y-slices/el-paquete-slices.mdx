@@ -1,0 +1,38 @@
+---
+minutos: 6
+pregunta: "Buscar, ordenar, invertir… ¿Hay que escribir esos bucles cada vez?"
+resumen: "El paquete slices trae las tareas comunes: Contains, Index, Sort, Max, Reverse y más."
+ejercicios:
+  - {"tipo":"predice","id":"busca","ejemplo":"arreglos-y-slices/el-paquete-slices/busca","bien":"`Index` da -1 cuando no lo encuentra.","mal":"El 8 está. El 99 no: ¿qué posición sería?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"predice","id":"ordena","ejemplo":"arreglos-y-slices/el-paquete-slices/ordena","bien":"`Sort` cambia el mismo *slice*.","mal":"Después de `Sort`, `n` ya está en orden.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"laboratorio","id":"podio","enunciado":"Ordena los puntajes de mayor a menor e imprime los tres primeros.","inicio":"arreglos-y-slices/el-paquete-slices/podio_inicio","solucion":"arreglos-y-slices/el-paquete-slices/podio_solucion","exige":[{"patron":"slices\\.","mensaje":"Usa las funciones del paquete `slices`."}],"bien":"Ordenar, invertir y cortar.","mal":"`slices.Sort` y después `slices.Reverse`. No olvides importar `slices`."}
+---
+## Míralo
+
+<Flujo etapas={[["[40 95 62]","Tus datos"],["slices.Sort","[40 62 95]"],["slices.Reverse","[95 62 40]"],["[:2]","[95 62]"]]} />
+
+## La idea
+
+Desde **Go 1.21**, el paquete `slices` reúne lo que antes se escribía a mano. Sirve para listas de cualquier tipo.
+
+<Tarjetas datos={[["¿Está?","Contains","Da `true` o `false`"],["¿Dónde?","Index","Da -1 si no está"],["En orden","Sort","Cambia la lista"],["El mayor","Max","Falla si está vacía"],["Al revés","Reverse","Cambia la lista"],["¿Iguales?","Equal","Elemento a elemento"]]} />
+
+<Ejemplo archivo="arreglos-y-slices/el-paquete-slices/varias" />
+
+## Ordenar a tu manera
+
+`SortFunc` recibe una función que compara dos elementos. `cmp.Compare` hace el trabajo:
+
+<Ejemplo archivo="arreglos-y-slices/el-paquete-slices/por_largo" />
+
+<Ojo>
+`Sort` y `Reverse` **cambian tu lista**. Si quieres conservar la original, clónala antes.
+</Ojo>
+
+Verás código antiguo con el paquete `sort`. Sigue funcionando; para listas, `slices` es más sencillo y suele ser más rápido.
+
+## En resumen
+
+- Antes de escribir un bucle, mira en **`slices`**.
+- `Sort` y `Reverse` cambian la lista.
+- `SortFunc` ordena con tu propia regla.

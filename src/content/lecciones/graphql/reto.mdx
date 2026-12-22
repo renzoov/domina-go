@@ -1,0 +1,17 @@
+---
+minutos: 14
+pregunta: "¿Puedes escribir tú el corazón de un servidor GraphQL?"
+resumen: "Reto de la sección: recorrer una consulta, llamar solo a lo pedido y agrupar las lecturas."
+autoevaluacion:
+  - {"repasa":"que-es-y-cuando-conviene-frente-a-rest","opciones":["Quien pregunta","El servidor","La base de datos"],"enunciado":"¿Quién decide los campos?","correcta":0,"bien":"Y recibe la misma forma."}
+  - {"repasa":"del-esquema-al-codigo","opciones":["Yo el esquema y los resolvers; él, los tipos y el servidor","Yo todo","Él todo"],"enunciado":"¿Qué escribes tú y qué genera gqlgen?","correcta":0,"bien":"El esquema manda."}
+  - {"repasa":"crear-y-editar","opciones":["En `errors`, a menudo con código 200","Siempre en un 500","No llegan"],"enunciado":"¿Dónde llegan los errores?","correcta":0,"bien":"Mira siempre el cuerpo."}
+  - {"repasa":"el-problema-n-1-y-como-agrupar-lecturas","opciones":["Junta muchas lecturas pequeñas en una","Guarda datos para siempre","Abre más conexiones"],"enunciado":"¿Qué hace un cargador?","correcta":0,"bien":"Y dura lo que la petición."}
+ejercicios:
+  - {"tipo":"opciones","id":"lista","opciones":["Se pierde entera: el fallo sube hasta un campo que admita nulo","Ese libro sale `null`","Nada"],"enunciado":"`libros: [Libro!]!` falla al leer **un** libro. ¿Qué pasa con la lista?","correcta":0,"bien":"Piénsalo antes de poner `!` en todas partes.","mal":"Ni el libro ni la lista pueden ser nulos. ¿Hasta dónde sube?"}
+  - {"tipo":"opciones","id":"version","opciones":["Marcarlo `@deprecated` y ver quién lo usa","Borrarlo","Cambiarle el nombre"],"enunciado":"Quieres quitar el campo `precio` del esquema. ¿Qué haces primero?","correcta":0,"bien":"Añadir es gratis; quitar rompe pantallas ajenas.","mal":"¿Quién lo está pidiendo ahora mismo?"}
+  - {"tipo":"laboratorio","id":"motor","enunciado":"Completa `resolver`: para cada libro devuelve los campos pedidos. Si piden `autor`, usa `autores` **una sola vez** para todos.","inicio":"graphql/reto/motor_inicio","solucion":"graphql/reto/motor_solucion","bien":"Solo lo pedido, y una lectura para todos. Eso es GraphQL por dentro.","mal":"Une los campos con `\" de \"`. Los autores, sin repetir y ordenados, se piden una vez y solo si hacen falta. Error: `no existe el campo %q`."}
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["Campos","¿Piden el autor?"],["Agrupar","Sin repetidos"],["Leer","Una vez"],["Responder","Solo lo pedido"]]} />

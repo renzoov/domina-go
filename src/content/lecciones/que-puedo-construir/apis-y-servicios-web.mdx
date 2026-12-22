@@ -1,0 +1,32 @@
+---
+minutos: 4
+pregunta: "Ya sabes Go. ¿Cuál es el sitio donde más se usa?"
+resumen: "En el servidor: APIs, webs y todo lo que contesta a mucha gente a la vez. Un archivo, poca memoria y arranque inmediato."
+ejercicios:
+  - {"tipo":"opciones","id":"porque","opciones":["Atiende a miles a la vez con poca memoria","Porque dibuja muy bien","Porque no hay que probarlo"],"enunciado":"¿Por qué encaja Go en un servidor?","correcta":0,"bien":"Una goroutine por petición, y casi no pesan.","mal":"¿Cuánto cuesta una goroutine?"}
+  - {"tipo":"ordena","id":"camino","enunciado":"Ordena un primer proyecto sensato.","lineas":["Una API con `net/http`, con datos en memoria","Una base de datos","Sesión y permisos","Publicarla en un contenedor"],"titulo":"Ordena los hechos","bien":"Funciona desde el primer paso, y crece.","mal":"¿Qué puedes enseñar funcionando cuanto antes?"}
+  - {"tipo":"opciones","id":"pantalla","opciones":["Plantillas de Go, o una web aparte que use tu API","Go no sirve para eso","Hay que esperar a la sección 40"],"enunciado":"¿Y la parte que se ve?","correcta":0,"bien":"Con `html/template` y un poco de HTMX se llega lejos.","mal":"¿Qué devolvía `html/template`?"}
+---
+## Míralo
+
+<Arbol titulo="Lo que ya sabes montar" pasos={[{t:"Una API que contesta JSON.",n:"tu servicio; rutas<tu servicio*; reglas<tu servicio*; PostgreSQL<reglas; registros<tu servicio; contenedor<tu servicio"},{t:"Con datos que no se pierden.",n:"tu servicio; rutas<tu servicio; reglas<tu servicio; PostgreSQL<reglas*; registros<tu servicio; contenedor<tu servicio"},{t:"Que puedes vigilar y publicar.",n:"tu servicio; rutas<tu servicio; reglas<tu servicio; PostgreSQL<reglas; registros<tu servicio*; contenedor<tu servicio*"}]} />
+
+## Ideas para empezar
+
+<Tarjetas datos={[["Acortador de enlaces","1 tabla, 3 rutas","Secciones 21 y 23"],["Gastos compartidos","sesión y permisos","Secciones 21 y 24"],["Avisos de precios","tareas y correo","Secciones 14 y 16"],["Marcador en directo","WebSocket","Sección 28"]]} />
+
+## La pieza que siempre está
+
+<Ejemplo archivo="que-puedo-construir/apis-y-servicios-web/api" />
+
+Un acortador de enlaces, sin instalar nada.
+
+<Ojo>
+Termina algo pequeño antes de empezar algo grande. Publicar enseña lo que no enseña ningún curso.
+</Ojo>
+
+## En resumen
+
+- El terreno natural de Go es el **servidor**.
+- `net/http`, PostgreSQL y un contenedor: suficiente.
+- Pequeño, terminado y publicado.

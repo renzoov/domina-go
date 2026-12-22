@@ -1,0 +1,38 @@
+---
+minutos: 5
+pregunta: "¿Puede el navegador ejecutar Go?"
+resumen: "Sí, con WebAssembly. Acabas de verlo: los ejercicios de esta web compilan y ejecutan Go en tu propio equipo."
+ejercicios:
+  - {"tipo":"opciones","id":"esta","opciones":["En tu navegador","En un servidor","En ningún sitio: está grabado"],"enunciado":"Cuando pulsas «Ejecutar» en esta web, ¿dónde corre tu programa?","correcta":0,"bien":"El compilador oficial, convertido a WebAssembly.","mal":"¿Funcionaría sin conexión, una vez descargado?"}
+  - {"tipo":"opciones","id":"conviene","opciones":["Cálculo que ya tienes hecho en Go","Abrir un menú","Validar un correo"],"enunciado":"¿Para qué compensa Go en el navegador?","correcta":0,"bien":"Para lo pequeño, JavaScript pesa mucho menos.","mal":"¿Qué justificaría bajar 2 MB?"}
+  - {"tipo":"opciones","id":"tinygo","opciones":["TinyGo","Quitar los comentarios","Otro navegador"],"enunciado":"El archivo pesa demasiado. ¿Qué pruebas?","correcta":0,"bien":"Hace archivos mucho más pequeños, a cambio de no soportarlo todo.","mal":"Hay otro compilador de Go, pensado para lo pequeño."}
+---
+## Míralo
+
+<Flujo etapas={[["main.go","Tu código"],["GOOS=js GOARCH=wasm","Se compila"],["programa.wasm","2 MB, 0,6 comprimido"],["El navegador","Lo ejecuta"]]} />
+
+## La idea
+
+<Archivo nombre={"main.go"} texto={"package main\n\nimport \"syscall/js\"\n\nfunc main() {\n\tjs.Global().Set(\"sumar\", js.FuncOf(func(_ js.Value, a []js.Value) any {\n\t\treturn a[0].Int() + a[1].Int()\n\t}))\n\tselect {} // no terminar: la función tiene que seguir viva\n}"} />
+
+<Archivo texto={"$ GOOS=js GOARCH=wasm go build -ldflags=\"-s -w\" -o programa.wasm .\n$ cp \"$(go env GOROOT)/lib/wasm/wasm_exec.js\" ."} />
+
+<Archivo nombre={"index.html"} texto={"<script src=\"wasm_exec.js\"></script>\n<script>\n  const go = new Go();\n  WebAssembly.instantiateStreaming(fetch(\"programa.wasm\"), go.importObject)\n    .then((r) => { go.run(r.instance); console.log(sumar(2, 3)); });\n</script>"} />
+
+## También fuera del navegador
+
+Con `GOOS=wasip1` el mismo código funciona dentro de otros programas, aislado: ideal para **complementos** que escriben otras personas.
+
+<Tarjetas datos={[["Go normal","todo funciona","Archivos de 2 MB en adelante"],["TinyGo","mucho más pequeño","Le falta parte de la librería"]]} />
+
+<Ojo>
+El navegador no deja abrir archivos ni puertos. `net/http` como cliente sí funciona: usa el `fetch` del navegador, con sus mismas reglas.
+</Ojo>
+
+<Fuentes de={[["Go y WebAssembly","https://go.dev/wiki/WebAssembly"],["TinyGo","https://tinygo.org/docs/guides/webassembly/"]]} />
+
+## En resumen
+
+- `GOOS=js GOARCH=wasm` y tu Go corre en una web.
+- Compensa para cálculo, no para un botón.
+- TinyGo si importa el tamaño.

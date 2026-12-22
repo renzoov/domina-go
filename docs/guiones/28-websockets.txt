@@ -1,0 +1,1519 @@
+@@@ preguntar-cada-rato-eventos-del-servidor-o-websockets | 5
+P: Quieres que el precio cambie en pantalla sin recargar. ¿Quién avisa a quién?
+R: Preguntar cada rato es lo más simple. Los eventos del servidor avisan en un sentido. Un WebSocket, en los dos.
+E opciones panel
+? Un panel que solo **muestra** precios en directo. ¿Qué eliges?
+* Eventos del servidor (SSE)
+- WebSockets
+- Correo
++ Solo habla el servidor, y es HTTP normal.
+! ¿El navegador tiene algo que contar?
+E opciones juego
+? Un juego: tu movimiento sale y el de los demás llega, 20 veces por segundo. ¿Qué eliges?
+* WebSockets
+- Eventos del servidor
+- Preguntar cada 5 segundos
++ Los dos hablan, y muy a menudo.
+! ¿En cuántos sentidos van los mensajes?
+E opciones informe
+? Un informe que tarda dos minutos. ¿Cómo sabes que ha acabado?
+* Preguntar cada 5 segundos
+- Un WebSocket abierto dos minutos
+- Recargar sin parar
++ Lo más simple que funcione.
+! ¿Importa enterarse 4 segundos tarde?
+---
+## Míralo
+
+<Charla entre={["Navegador","Servidor"]} pasos={[{t:"**Preguntar cada rato**: ¿hay algo?",m:"0>1 GET /precio"},{t:"Casi siempre, no.",m:"1>0 igual que antes"},{t:"**Eventos del servidor**: una petición que no se cierra…",m:"0>1 GET /eventos"},{t:"…y por ella va avisando.",m:"1>0 precio: 250"},{t:"**WebSocket**: se abre una vez…",m:"0>1 ¿hablamos por WebSocket?"},{t:"…y cualquiera habla cuando quiere.",m:"1>0 precio: 260"},{t:"Sin que nadie pregunte antes.",m:"0>1 compro 3"}]} />
+
+## Elegir
+
+<Camino variable="tu caso" valores={["basta con saberlo en unos segundos","solo avisa el servidor","hablan los dos, y a menudo"]} ramas={[["Preguntar cada rato","Una petición normal",[0]],["Eventos del servidor","HTTP que no termina",[1]],["WebSocket","Una conexión abierta",[2]]]} />
+
+## Eventos del servidor, en Go
+
+Es HTTP normal que se escribe a trozos. No necesita librería:
+
+~~~ go eventos
+func eventos(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "text/event-stream")
+	c := http.NewResponseController(w)
+	for _, precio := range []int{250, 260} {
+		fmt.Fprintf(w, "data: %d\n\n", precio) // la línea vacía cierra el evento
+		c.Flush()                               // que salga ya
+	}
+}
+
+func main() {
+	s := httptest.NewServer(http.HandlerFunc(eventos))
+	defer s.Close()
+	resp, err := http.Get(s.URL)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	defer resp.Body.Close()
+	for l := bufio.NewScanner(resp.Body); l.Scan(); {
+		if t, ok := strings.CutPrefix(l.Text(), "data: "); ok {
+			fmt.Println("llegó", t)
+		}
+	}
+}
+~~~
+
+En el navegador se reciben con `new EventSource("/eventos")`, que además **reconecta solo**.
+
+<Ojo>
+Un WebSocket cuesta más: gestionar conexiones, cortes, permisos y varias copias del servidor. Elígelo cuando de verdad hablen los dos.
+</Ojo>
+
+## En resumen
+
+- Unos segundos de retraso valen: **pregunta**.
+- Solo avisa el servidor: **eventos**.
+- Hablan los dos: **WebSocket**.
+@@@ como-nace-un-websocket | 5
+P: ¿Cómo se convierte una petición HTTP en una conexión que no se cierra?
+R: El navegador pide cambiar de protocolo, el servidor contesta 101 y, desde ahí, por el mismo cable viajan mensajes.
+E opciones codigo
+? ¿Qué código contesta el servidor si acepta?
+* 101
+- 200
+- 301
++ *Switching Protocols*: cambiamos de idioma.
+! No es «bien»: es «cambiamos».
+E opciones clave
+? ¿Para qué sirve `Sec-WebSocket-Key`?
+* Para comprobar que el otro lado entiende WebSocket
+- Es tu contraseña
+- Para cifrar
++ No protege nada: el cifrado lo pone `wss://`.
+! ¿Es un secreto, si va a la vista?
+E ordena saludo
+? Ordena el nacimiento de un WebSocket.
+1. El navegador envía un `GET` con `Upgrade: websocket`
+2. El servidor calcula la respuesta a la clave
+3. Contesta 101
+4. Los dos envían mensajes
++ Empieza como cualquier petición: con sus cookies y todo.
+! Primero, una petición normal.
+E laboratorio acepta
+? Calcula `Sec-WebSocket-Accept`: SHA-1 de la clave seguida del texto fijo, en base 64.
+~~~
+const fijo = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+
+func aceptar(clave string) string {
+	return clave
+}
+
+func main() {
+	fmt.Println(aceptar("dGhlIHNhbXBsZSBub25jZQ=="))
+}
+~~~
+~~~
+const fijo = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+
+func aceptar(clave string) string {
+	h := sha1.Sum([]byte(clave + fijo))
+	return base64.StdEncoding.EncodeToString(h[:])
+}
+
+func main() {
+	fmt.Println(aceptar("dGhlIHNhbXBsZSBub25jZQ=="))
+}
+~~~
++ Es el ejemplo oficial del estándar, y te sale igual.
+! `sha1.Sum([]byte(clave + fijo))` y `base64.StdEncoding.EncodeToString(h[:])`.
+---
+## Míralo
+
+<Charla entre={["Navegador","Servidor"]} pasos={[{t:"Una petición normal, con una propuesta.",m:"0>1 GET /chat + Upgrade: websocket"},{t:"El servidor comprueba quién es y calcula la respuesta.",m:"1: ¿permiso? ¿origen?"},{t:"De acuerdo.",m:"1>0 101 Switching Protocols"},{t:"HTTP se acabó. La conexión sigue abierta.",m:"1>0 hola"},{t:"Mensajes cortos, sin cabeceras.",m:"0>1 hola a todos"}]} />
+
+## La idea
+
+Lo que viaja, tal cual:
+
+~~~ consola
+GET /chat HTTP/1.1
+Host: ejemplo.com
+Upgrade: websocket
+Connection: Upgrade
+Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==
+Sec-WebSocket-Version: 13
+
+HTTP/1.1 101 Switching Protocols
+Upgrade: websocket
+Connection: Upgrade
+Sec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=
+~~~
+
+La respuesta a la clave demuestra que el servidor habla WebSocket y no es otro que repite lo que le llega.
+
+<Tarjetas datos={[["Sin cifrar","ws://","Solo para probar en casa"],["Cifrado","wss://","Siempre en público"],["En el navegador","new WebSocket(url)","Viene de serie"]]} />
+
+## Por qué empieza con HTTP
+
+Usa el mismo puerto y pasa por los mismos servidores intermedios. Y ese primer `GET` lleva las **cookies**: es el momento de comprobar quién llama.
+
+<Ojo>
+Si tienes nginx u otro servidor delante, tiene que dejar pasar `Upgrade` y no cortar las conexiones quietas.
+</Ojo>
+
+## En resumen
+
+- Nace como un `GET` con `Upgrade: websocket`.
+- El servidor contesta **101**.
+- En público, siempre `wss://`.
+@@@ construyelo-tu | 8
+P: ¿Y si no hubiera librería? ¿Cuánto cuesta un servidor de WebSocket?
+R: Unas sesenta líneas: quedarse con la conexión, contestar al saludo y leer tramas de unos pocos bytes.
+E opciones hijack
+? ¿Qué hace `Hijack`?
+* Te da la conexión: el servidor HTTP se aparta
+- Ataca al servidor
+- Cierra la conexión
++ Desde ahí, leer, escribir y **cerrar** es cosa tuya.
+! Significa «secuestrar»… la conexión.
+E opciones mascara
+? ¿Quién enmascara sus mensajes?
+* Siempre el navegador, nunca el servidor
+- Los dos
+- Nadie
++ Evita que servidores intermedios antiguos confundan los datos con HTTP.
+! Solo uno de los dos lados.
+E laboratorio trama
+? Completa `leer`: quita la máscara. Cada byte se combina con `mascara[i%4]` usando `^`.
+~~~
+func leer(r io.Reader) (string, error) {
+	var cab [2]byte
+	if _, err := io.ReadFull(r, cab[:]); err != nil {
+		return "", err
+	}
+	largo := int(cab[1] & 0x7f)
+	var mascara [4]byte
+	if _, err := io.ReadFull(r, mascara[:]); err != nil {
+		return "", err
+	}
+	datos := make([]byte, largo)
+	if _, err := io.ReadFull(r, datos); err != nil {
+		return "", err
+	}
+	return string(datos), nil
+}
+
+func main() {
+	trama := []byte{0x81, 0x85, 0x37, 0xfa, 0x21, 0x3d, 0x7f, 0x9f, 0x4d, 0x51, 0x58}
+	fmt.Println(leer(bytes.NewReader(trama)))
+}
+~~~
+~~~
+func leer(r io.Reader) (string, error) {
+	var cab [2]byte
+	if _, err := io.ReadFull(r, cab[:]); err != nil {
+		return "", err
+	}
+	largo := int(cab[1] & 0x7f)
+	var mascara [4]byte
+	if _, err := io.ReadFull(r, mascara[:]); err != nil {
+		return "", err
+	}
+	datos := make([]byte, largo)
+	if _, err := io.ReadFull(r, datos); err != nil {
+		return "", err
+	}
+	for i := range datos {
+		datos[i] ^= mascara[i%4]
+	}
+	return string(datos), nil
+}
+
+func main() {
+	trama := []byte{0x81, 0x85, 0x37, 0xfa, 0x21, 0x3d, 0x7f, 0x9f, 0x4d, 0x51, 0x58}
+	fmt.Println(leer(bytes.NewReader(trama)))
+}
+~~~
++ Son los bytes del ejemplo oficial. Acabas de leer un WebSocket a mano.
+! `for i := range datos { datos[i] ^= mascara[i%4] }`.
+---
+## Míralo
+
+<Memoria titulo="Un mensaje «Hello», byte a byte" pasos={[{t:"Primer byte: mensaje completo y de **texto**.",f:[{n:"tipo",c:["81"],on:[0]},{n:"largo",c:["85"]},{n:"máscara",c:["37","fa","21","3d"]},{n:"datos",c:["7f","9f","4d","51","58"]}]},{t:"Segundo: va enmascarado (`80`) y mide **5**.",f:[{n:"tipo",c:["81"]},{n:"largo",c:["85"],on:[0]},{n:"máscara",c:["37","fa","21","3d"]},{n:"datos",c:["7f","9f","4d","51","58"]}]},{t:"Cuatro bytes de máscara, al azar.",f:[{n:"tipo",c:["81"]},{n:"largo",c:["85"]},{n:"máscara",c:["37","fa","21","3d"],on:[0,1,2,3]},{n:"datos",c:["7f","9f","4d","51","58"]}]},{t:"`7f ^ 37 = 48`, que es la «H». Y así con todos.",f:[{n:"tipo",c:["81"]},{n:"largo",c:["85"]},{n:"máscara",c:["37","fa","21","3d"],on:[0]},{n:"datos",c:["H","e","l","l","o"],on:[0]}]}]} />
+
+Solo **2 bytes** de más al contestar. Una petición HTTP lleva cientos.
+
+## El servidor entero
+
+~~~ go servidor
+func aceptar(clave string) string {
+	h := sha1.Sum([]byte(clave + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"))
+	return base64.StdEncoding.EncodeToString(h[:])
+}
+
+func leer(r io.Reader) (string, error) {
+	var cab [6]byte // tipo, largo y máscara
+	if _, err := io.ReadFull(r, cab[:]); err != nil {
+		return "", err
+	}
+	datos := make([]byte, cab[1]&0x7f) // solo mensajes de menos de 126 bytes
+	if _, err := io.ReadFull(r, datos); err != nil {
+		return "", err
+	}
+	for i := range datos {
+		datos[i] ^= cab[2+i%4]
+	}
+	return string(datos), nil
+}
+
+func eco(w http.ResponseWriter, r *http.Request) {
+	conn, buf, err := http.NewResponseController(w).Hijack()
+	if err != nil {
+		http.Error(w, "no se puede", http.StatusInternalServerError)
+		return
+	}
+	defer conn.Close() // ahora es cosa mía
+	fmt.Fprintf(buf, "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: %s\r\n\r\n",
+		aceptar(r.Header.Get("Sec-WebSocket-Key")))
+	buf.Flush()
+	for {
+		texto, err := leer(buf)
+		if err != nil {
+			return // se fue
+		}
+		resp := "eco: " + texto
+		buf.Write([]byte{0x81, byte(len(resp))}) // texto y largo, sin máscara
+		buf.WriteString(resp)
+		buf.Flush()
+	}
+}
+
+func main() {
+	s := httptest.NewServer(http.HandlerFunc(eco))
+	defer s.Close()
+
+	// Hacemos de navegador, también a mano
+	c, err := net.Dial("tcp", s.Listener.Addr().String())
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	defer c.Close()
+	fmt.Fprint(c, "GET / HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n")
+	r := bufio.NewReader(c)
+	resp, err := http.ReadResponse(r, nil)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	fmt.Println(resp.Status)
+
+	c.Write([]byte{0x81, 0x85, 0x37, 0xfa, 0x21, 0x3d, 0x7f, 0x9f, 0x4d, 0x51, 0x58})
+	var cab [2]byte
+	io.ReadFull(r, cab[:])
+	texto := make([]byte, cab[1])
+	io.ReadFull(r, texto)
+	fmt.Println(string(texto))
+}
+~~~
+
+## Lo que le falta
+
+<Tarjetas datos={[["Mensajes largos","126 y 127","Otra forma de decir el largo"],["En trozos","fragmentos","Un mensaje, varias tramas"],["De control","ping, pong, cierre","Saber si sigue ahí"],["Seguridad","origen y límites","Que no te llenen la memoria"]]} />
+
+<Ojo>
+Es para **entenderlo**. En un programa de verdad, usa una librería probada: la siguiente lección.
+</Ojo>
+
+## En resumen
+
+- `Hijack` te entrega la conexión.
+- Una trama: tipo, largo, máscara y datos.
+- Hazlo una vez para entenderlo; luego, librería.
+@@@ con-libreria | 5
+P: Ya sabes cómo funciona por dentro. ¿Qué te ahorra una librería?
+R: coder/websocket pone el saludo, las tramas y los pings. Tú lees y escribes mensajes con un context.
+E opciones control
+? ¿Por qué hay que **leer** siempre, aunque no esperes mensajes?
+* Al leer se atienden también los pings y el cierre
+- Para vaciar la memoria
+- No hace falta
++ Si solo escribes, `CloseRead` lo hace por ti.
+! ¿Cómo te enteras de que el otro cerró?
+E opciones cierre
+? ¿Para qué se pone `defer c.CloseNow()` nada más abrir?
+* Para no dejar la conexión abierta salgas por donde salgas
+- Para cerrarla ya
+- Para despedirse con educación
++ Si ya se cerró bien con `Close`, no hace nada.
+! Es un `defer`: ¿cuándo se ejecuta?
+E detective contexto
+? Si el cliente se queda callado, esta función espera para siempre. Toca la línea.
+~~~
+import (
+	"context"
+	"fmt"
+
+	"github.com/coder/websocket"
+)
+
+func leer(ctx context.Context, c *websocket.Conn) error {
+	_, texto, err := c.Read(context.Background()) //!
+	if err != nil {
+		return err
+	}
+	fmt.Println(string(texto))
+	return nil
+}
+
+func main() {
+	fmt.Println(leer != nil)
+}
+~~~
++ Hay que usar el `ctx` que llega, con su plazo.
+! ¿Qué contexto debería usar?
+---
+## Míralo
+
+<Compara lados={[{n:"A mano",c:"conn, buf, err := …Hijack()\nfmt.Fprintf(buf, \"HTTP/1.1 101 …\")\ncab := make([]byte, 6)\n…",t:"60 líneas, y faltan cosas."},{n:"coder/websocket",c:"c, err := websocket.Accept(w, r, nil)\ndefer c.CloseNow()\n_, texto, err := c.Read(ctx)",t:"Todo el estándar, y con `context`."}]} />
+
+## La idea
+
+~~~ go eco
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"time"
+
+	"github.com/coder/websocket"
+)
+
+func eco(w http.ResponseWriter, r *http.Request) {
+	c, err := websocket.Accept(w, r, nil)
+	if err != nil {
+		return // Accept ya contestó
+	}
+	defer c.CloseNow()
+	for {
+		tipo, texto, err := c.Read(r.Context())
+		if err != nil {
+			return
+		}
+		if err := c.Write(r.Context(), tipo, append([]byte("eco: "), texto...)); err != nil {
+			return
+		}
+	}
+}
+
+func main() {
+	s := httptest.NewServer(http.HandlerFunc(eco))
+	defer s.Close()
+	ctx, cancelar := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancelar()
+
+	c, _, err := websocket.Dial(ctx, s.URL, nil)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	defer c.CloseNow()
+	c.Write(ctx, websocket.MessageText, []byte("hola"))
+	_, texto, err := c.Read(ctx)
+	fmt.Println(string(texto), err)
+	fmt.Println(c.Close(websocket.StatusNormalClosure, "adiós"))
+}
+~~~
+
+## Mensajes en JSON
+
+~~~ archivo chat.go
+type Mensaje struct {
+	De    string `json:"de"`
+	Texto string `json:"texto"`
+}
+
+var m Mensaje
+err := wsjson.Read(ctx, c, &m)  // github.com/coder/websocket/wsjson
+err = wsjson.Write(ctx, c, m)
+~~~
+
+## Y en el navegador
+
+~~~ archivo chat.js
+const s = new WebSocket("wss://ejemplo.com/chat");
+s.onmessage = (e) => mostrar(JSON.parse(e.data));
+s.onclose = () => setTimeout(conectar, 1000); // vuelve a intentarlo
+s.send(JSON.stringify({ texto: "hola" }));
+~~~
+
+A diferencia de `EventSource`, un WebSocket **no** reconecta solo.
+
+<OtroLenguaje>
+En Node se usa `ws` y en Python `websockets`, con funciones que se llaman al llegar algo. En Go es un bucle normal que lee: cada conexión tiene su goroutine.
+</OtroLenguaje>
+
+<Ojo>
+Verás mucho código con `gorilla/websocket`. También funciona; coder/websocket usa `context` y permite escribir desde varias goroutines.
+</Ojo>
+
+<Fuentes de={[["coder/websocket","https://pkg.go.dev/github.com/coder/websocket"]]} />
+
+## En resumen
+
+- `Accept`, `defer CloseNow` y un bucle de `Read`.
+- Siempre con `ctx` y plazo.
+- `wsjson` para mensajes con forma.
+@@@ una-goroutine-que-lee-y-otra-que-escribe | 6
+P: Tienes que escuchar al cliente y, a la vez, enviarle lo que digan otros. ¿Con una sola goroutine?
+R: Dos por conexión: una lee sin parar y otra escribe lo que llega por un canal. Si una acaba, acaba la otra.
+E opciones una
+? ¿Por qué no basta una goroutine?
+* Mientras espera leyendo, no puede escribir
+- Porque Go lo prohíbe
+- Por velocidad
++ `Read` se queda parada hasta que llegue algo.
+! ¿Qué hace la goroutine dentro de `Read`?
+E opciones canal
+? ¿Quién escribe en la conexión?
+* Solo la goroutine que escribe; los demás le mandan por su canal
+- Cualquiera
+- El que lee
++ Un solo sitio que escribe: sin mezclas y con un orden.
+! ¿Qué pasa si dos escriben a la vez?
+E ordena acaba
+? El cliente cierra su pestaña. Ordena lo que pasa.
+1. `Read` devuelve un error
+2. La lectora termina y cancela el contexto
+3. La escritora ve el contexto cancelado y sale
+4. Se cierra la conexión
++ Ninguna goroutine se queda colgada.
+! ¿Quién se entera primero?
+E laboratorio pareja
+? Completa `escribir`: envía lo que llegue por `salida` hasta que se cancele el contexto. Al salir, imprime `adiós`.
+~~~
+func escribir(ctx context.Context, salida <-chan string) {
+}
+
+func main() {
+	ctx, cancelar := context.WithCancel(context.Background())
+	salida := make(chan string)
+	var wg sync.WaitGroup
+	wg.Go(func() { escribir(ctx, salida) })
+	for _, m := range []string{"hola", "¿qué tal?"} {
+		select {
+		case salida <- m:
+		case <-time.After(time.Second):
+			fmt.Println("nadie escribe")
+		}
+	}
+	cancelar()
+	wg.Wait()
+}
+~~~
+~~~
+func escribir(ctx context.Context, salida <-chan string) {
+	defer fmt.Println("adiós")
+	for {
+		select {
+		case m := <-salida:
+			fmt.Println("→", m)
+		case <-ctx.Done():
+			return
+		}
+	}
+}
+
+func main() {
+	ctx, cancelar := context.WithCancel(context.Background())
+	salida := make(chan string)
+	var wg sync.WaitGroup
+	wg.Go(func() { escribir(ctx, salida) })
+	for _, m := range []string{"hola", "¿qué tal?"} {
+		select {
+		case salida <- m:
+		case <-time.After(time.Second):
+			fmt.Println("nadie escribe")
+		}
+	}
+	cancelar()
+	wg.Wait()
+}
+~~~
+= ctx\.Done\(\) => Sal cuando se cancele: `case <-ctx.Done():`.
++ Es el bucle que lleva cada conexión de un chat.
+! Un `for` con `select`: `case m := <-salida:` imprime `→ ` y el mensaje; `case <-ctx.Done():` sale.
+---
+## Míralo
+
+~~~ carriles pareja | main, lectora, escritora
+func main() {
+	red, salida := make(chan string), make(chan string)
+	fin := make(chan bool)
+	go func() { // lectora
+		for m := range red { //#l
+			salida <- "eco: " + m //#e
+		}
+		close(salida) //#c
+	}()
+	go func() { // escritora
+		for m := range salida { //#s
+			fmt.Println(m) //#p
+		}
+		fin <- true //#f
+	}()
+	red <- "hola" //#a
+	close(red) //#b
+	<-fin //#w
+}
+::
+a,l,s | La lectora espera a la red. La escritora, a su canal. | corre; espera; espera
+a,l,s | Llega un mensaje. | corre; corre; espera | 0>1 hola
+b,e,s | La lectora se lo pasa a la escritora. | corre; corre; corre | 1>2 eco: hola
+b,l,p | La escritora escribe. Nadie más lo hace. | corre; espera; corre
+w,c,s | El cliente se va: la lectora acaba y avisa. | espera; corre; corre
+w,-,f | La escritora también termina. | espera; fin; corre | 2>0 fin
+w,-,- | No queda nadie colgado. | corre; fin; fin
+~~~
+
+## La idea
+
+~~~ archivo cliente.go
+type cliente struct {
+	conn   *websocket.Conn
+	salida chan []byte // lo que hay que enviarle
+}
+
+func (c *cliente) atender(ctx context.Context, recibido func([]byte)) error {
+	ctx, cancelar := context.WithCancel(ctx)
+	defer cancelar() // al salir la lectora, la escritora también
+
+	go c.escribir(ctx)
+	for {
+		_, m, err := c.conn.Read(ctx)
+		if err != nil {
+			return err
+		}
+		recibido(m)
+	}
+}
+
+func (c *cliente) escribir(ctx context.Context) {
+	defer c.conn.CloseNow() // y al revés: si escribir falla, Read también
+	for {
+		select {
+		case m := <-c.salida:
+			plazo, cancelar := context.WithTimeout(ctx, 5*time.Second)
+			err := c.conn.Write(plazo, websocket.MessageText, m)
+			cancelar()
+			if err != nil {
+				return
+			}
+		case <-ctx.Done():
+			return
+		}
+	}
+}
+~~~
+
+<Tarjetas datos={[["Lectora","Read en bucle","Detecta que se fue"],["Escritora","canal salida","La única que escribe"],["Plazo","5 segundos","Para quien no recibe"]]} />
+
+<Ojo>
+La lectora no debe hacer nada lento, como una consulta larga: mientras, no atiende ni pings ni el cierre.
+</Ojo>
+
+## En resumen
+
+- **Dos** goroutines por conexión.
+- Todo lo que sale pasa por un canal.
+- Un `context` común: acaba una, acaban las dos.
+@@@ repartir-mensajes | 6
+P: Alguien escribe en la sala y lo tienen que ver cien personas. ¿Quién lleva la lista?
+R: Un hub: guarda quién está conectado y copia cada mensaje en el canal de cada cliente.
+E opciones protege
+? La lista de clientes la tocan muchas goroutines. ¿Qué necesita?
+* Un candado, o una sola goroutine que la lleve
+- Nada
+- Una por cliente
++ Entrar, salir y repartir ocurren a la vez.
+! ¿Qué le pasa a un mapa con dos que escriben?
+E opciones escribe
+? ¿El hub escribe en las conexiones?
+* No: deja el mensaje en el canal de cada cliente
+- Sí, en todas, una por una
+- Solo en la primera
++ Una conexión lenta no frena a las demás.
+! ¿Qué pasaría si la tercera va muy lenta?
+E laboratorio salas
+? Añade salas: `Publicar` envía solo a quien esté en esa sala.
+~~~
+type Hub struct {
+	mu    sync.Mutex
+	salas map[string]map[chan string]bool
+}
+
+func (h *Hub) Entrar(sala string) chan string {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	c := make(chan string, 8)
+	if h.salas == nil {
+		h.salas = map[string]map[chan string]bool{}
+	}
+	return c
+}
+
+func (h *Hub) Publicar(sala, texto string) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+}
+
+func main() {
+	var h Hub
+	ana, beto, caro := h.Entrar("go"), h.Entrar("go"), h.Entrar("cocina")
+	h.Publicar("go", "¿alguien usa synctest?")
+	fmt.Println(len(ana), len(beto), len(caro))
+	if len(beto) > 0 {
+		fmt.Println(<-beto)
+	}
+}
+~~~
+~~~
+type Hub struct {
+	mu    sync.Mutex
+	salas map[string]map[chan string]bool
+}
+
+func (h *Hub) Entrar(sala string) chan string {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	c := make(chan string, 8)
+	if h.salas == nil {
+		h.salas = map[string]map[chan string]bool{}
+	}
+	if h.salas[sala] == nil {
+		h.salas[sala] = map[chan string]bool{}
+	}
+	h.salas[sala][c] = true
+	return c
+}
+
+func (h *Hub) Publicar(sala, texto string) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for c := range h.salas[sala] {
+		c <- texto
+	}
+}
+
+func main() {
+	var h Hub
+	ana, beto, caro := h.Entrar("go"), h.Entrar("go"), h.Entrar("cocina")
+	h.Publicar("go", "¿alguien usa synctest?")
+	fmt.Println(len(ana), len(beto), len(caro))
+	if len(beto) > 0 {
+		fmt.Println(<-beto)
+	}
+}
+~~~
++ Funciona… mientras todos lean. La siguiente lección trata de quien no lee.
+! Crea el mapa de la sala si no existe, apunta el canal y recórrelo al publicar.
+---
+## Míralo
+
+<Arbol titulo="Un mensaje, muchas copias" pasos={[{t:"Ana escribe. Su lectora se lo da al hub.",n:"hub; Ana<hub*; Beto<hub; Caro<hub"},{t:"El hub lo recibe una vez.",n:"hub|«hola»*; Ana<hub; Beto<hub; Caro<hub"},{t:"Deja una copia en el canal de cada cliente.",n:"hub; Ana<hub*; Beto<hub*; Caro<hub*"},{t:"Cada escritora envía la suya, a su ritmo.",n:"hub; Ana|→ hola<hub*; Beto|→ hola<hub*; Caro|→ hola<hub*"}]} />
+
+## La idea
+
+~~~ go hub
+type Hub struct {
+	mu       sync.Mutex
+	clientes map[chan string]bool
+}
+
+func NuevoHub() *Hub { return &Hub{clientes: map[chan string]bool{}} }
+
+func (h *Hub) Entrar() (chan string, func()) {
+	c := make(chan string, 16) // sitio para 16 mensajes pendientes
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.clientes[c] = true
+	return c, func() { // para salir
+		h.mu.Lock()
+		defer h.mu.Unlock()
+		delete(h.clientes, c)
+	}
+}
+
+func (h *Hub) Repartir(texto string) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for c := range h.clientes {
+		c <- texto
+	}
+}
+
+func main() {
+	h := NuevoHub()
+	ana, _ := h.Entrar()
+	beto, salir := h.Entrar()
+	h.Repartir("hola")
+	salir()
+	h.Repartir("¿sigues ahí, Beto?")
+	fmt.Println("Ana tiene", len(ana), "y Beto", len(beto))
+}
+~~~
+
+`Entrar` devuelve también cómo **salir**: `defer salir()` y no se olvida.
+
+## ¿Candado o goroutine?
+
+<Compara lados={[{n:"Con candado",c:"h.mu.Lock()\ndefer h.mu.Unlock()\nh.clientes[c] = true",t:"Menos código. La opción normal."},{n:"Con una goroutine",c:"for {\n\tselect {\n\tcase c := <-h.entrar:\n\tcase c := <-h.salir:\n\tcase m := <-h.mensajes:\n\t}\n}",t:"La verás en muchos tutoriales. Ningún candado, más canales."}]} />
+
+<Ojo>
+Quien no sale de la lista se queda en memoria para siempre. Es la fuga más común de los chats.
+</Ojo>
+
+## En resumen
+
+- El hub sabe **quién está** y reparte copias.
+- Escribe en canales, nunca en conexiones.
+- `defer salir()` siempre.
+@@@ clientes-lentos-y-conexiones-muertas | 6
+P: Un móvil entra en un túnel. No cierra, no contesta. ¿Se para el chat entero?
+R: Nunca esperes a quien va lento: si su canal está lleno, fuera. Y con un ping sabes quién sigue vivo.
+E opciones lleno
+? El canal de un cliente está lleno. ¿Qué hace el hub?
+* Lo desconecta y sigue con los demás
+- Espera a que lea
+- Hace el canal infinito
++ Volverá a conectarse solo y pedirá lo que le falte.
+! ¿Quién más está esperando mientras?
+E opciones ping
+? ¿Cómo sabes que una conexión callada sigue viva?
+* Enviándole un ping con plazo
+- Esperando
+- Mirando la hora de entrada
++ Si no contesta a tiempo, se cierra.
+! ¿Qué podrías preguntarle?
+E predice lleno
+~~~
+func main() {
+	c := make(chan int, 2)
+	for i := range 4 {
+		select {
+		case c <- i:
+			fmt.Println("entra", i)
+		default:
+			fmt.Println("lleno", i)
+		}
+	}
+}
+~~~
++ Con `default`, enviar nunca espera.
+! Caben dos. ¿Qué hace `default`?
+E laboratorio fuera
+? Haz que `Repartir` nunca espere: si un canal está lleno, cierra ese canal y sácalo de la lista. Devuelve a cuántos echó.
+~~~
+type Hub struct{ clientes map[chan string]bool }
+
+func (h *Hub) Repartir(texto string) int {
+	return 0
+}
+
+func main() {
+	h := &Hub{clientes: map[chan string]bool{}}
+	bien, lento := make(chan string, 9), make(chan string, 1)
+	h.clientes[bien], h.clientes[lento] = true, true
+	for _, m := range []string{"uno", "dos", "tres"} {
+		fmt.Println(m, h.Repartir(m), len(h.clientes))
+	}
+	fmt.Println(len(bien))
+}
+~~~
+~~~
+type Hub struct{ clientes map[chan string]bool }
+
+func (h *Hub) Repartir(texto string) int {
+	fuera := 0
+	for c := range h.clientes {
+		select {
+		case c <- texto:
+		default:
+			close(c)
+			delete(h.clientes, c)
+			fuera++
+		}
+	}
+	return fuera
+}
+
+func main() {
+	h := &Hub{clientes: map[chan string]bool{}}
+	bien, lento := make(chan string, 9), make(chan string, 1)
+	h.clientes[bien], h.clientes[lento] = true, true
+	for _, m := range []string{"uno", "dos", "tres"} {
+		fmt.Println(m, h.Repartir(m), len(h.clientes))
+	}
+	fmt.Println(len(bien))
+}
+~~~
+= default: => Usa un `select` con `default` para no esperar.
+= close\(\w+\) => Cierra el canal del cliente que echas.
++ Al cerrarse su canal, su escritora termina y corta la conexión.
+! `select { case c <- texto: default: close(c); delete(…); fuera++ }`.
+---
+## Míralo
+
+<Memoria titulo="El canal de cada cliente" pasos={[{t:"Todos leen a su ritmo. Hay sitio de sobra.",f:[{n:"Ana",c:["m3","","",""]},{n:"túnel",c:["m1","m2","m3",""],on:[2]}]},{t:"Quien está en el túnel no lee: su canal se llena.",f:[{n:"Ana",c:["m4","","",""]},{n:"túnel",c:["m1","m2","m3","m4"],on:[3]}]},{t:"Llega `m5` y no cabe. Si esperas, **Ana también espera**.",f:[{n:"Ana",c:["m5","","",""],on:[0]},{n:"túnel",c:["m1","m2","m3","m4"],on:[0,1,2,3]}]},{t:"Mejor: fuera. Ana ni se entera.",f:[{n:"Ana",c:["m5","","",""],on:[0]},{n:"túnel",c:["desconectado"]}]}]} />
+
+## Nunca esperar
+
+~~~ archivo hub.go
+for c := range h.clientes {
+	select {
+	case c.salida <- m:
+	default: // lleno: va demasiado lento
+		delete(h.clientes, c)
+		close(c.salida) // su escritora terminará y cerrará la conexión
+	}
+}
+~~~
+
+## ¿Sigue ahí?
+
+Si el móvil se queda sin red, **nadie** te avisa: la conexión parece abierta durante minutos. Pregunta tú:
+
+~~~ archivo cliente.go
+tic := time.NewTicker(30 * time.Second)
+defer tic.Stop()
+for {
+	select {
+	case m, ok := <-c.salida:
+		if !ok {
+			return // el hub me echó
+		}
+		// … escribir m
+	case <-tic.C:
+		plazo, cancelar := context.WithTimeout(ctx, 10*time.Second)
+		err := c.conn.Ping(plazo) // espera al pong
+		cancelar()
+		if err != nil {
+			return
+		}
+	case <-ctx.Done():
+		return
+	}
+}
+~~~
+
+`Ping` necesita que la lectora esté leyendo: es ella quien recibe el *pong*.
+
+## Al volver
+
+<Flujo etapas={[["Se corta","Sin avisar"],["Reintenta","1 s, 2 s, 4 s… y algo de azar"],["«Tengo hasta el 81»","El último número que vio"],["El servidor","Envía del 82 en adelante"]]} />
+
+Numera los mensajes: sin número, lo que pasó durante el corte se pierde.
+
+<Ojo>
+Si caen mil conexiones a la vez y todas vuelven en el mismo segundo, tumban el servidor. Por eso el **azar** en la espera.
+</Ojo>
+
+## En resumen
+
+- Canal lleno: **desconectar**, no esperar.
+- `Ping` cada 30 segundos, con plazo.
+- Mensajes numerados para recuperar lo perdido.
+@@@ sesion-permisos-y-limites | 6
+P: La conexión lleva dos horas abierta. ¿Sigue teniendo permiso quien la abrió?
+R: Comprueba quién es y de qué web viene al abrir; el permiso, en cada mensaje; y pon límites de tamaño y de ritmo.
+E opciones origen
+? Otra web abre un WebSocket contra la tuya desde el navegador de Ana. ¿Van sus cookies?
+* Sí: por eso hay que comprobar el origen
+- No, nunca
+- Solo con permiso
++ CORS **no** protege los WebSockets.
+! El saludo es un `GET` normal. ¿Qué lleva un `GET`?
+E opciones cuando
+? Ana pierde el permiso con la conexión abierta. ¿Cuándo se nota?
+* En su siguiente mensaje, si lo compruebas cada vez
+- Cuando cierre sesión
+- Nunca
++ Y para lo delicado, corta su conexión al momento.
+! ¿Basta con comprobarlo al entrar?
+E opciones limite
+? Alguien envía un mensaje de 2 GB. ¿Qué te protege?
+* `SetReadLimit`
+- El recolector
+- El navegador
++ Por defecto, coder/websocket ya limita a 32 KB.
+! ¿Quién corta al que habla demasiado?
+E laboratorio ritmo
+? Limita el ritmo: `Deja` permite 3 mensajes seguidos y recupera uno por segundo.
+~~~
+type Ritmo struct {
+	fichas float64
+	ultimo time.Time
+}
+
+func (r *Ritmo) Deja(ahora time.Time) bool {
+	return true
+}
+
+func main() {
+	t := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	r := &Ritmo{fichas: 3, ultimo: t}
+	for range 4 {
+		fmt.Print(r.Deja(t), " ")
+	}
+	fmt.Println()
+	fmt.Println(r.Deja(t.Add(time.Second)), r.Deja(t.Add(time.Second)))
+}
+~~~
+~~~
+type Ritmo struct {
+	fichas float64
+	ultimo time.Time
+}
+
+func (r *Ritmo) Deja(ahora time.Time) bool {
+	r.fichas = min(3, r.fichas+ahora.Sub(r.ultimo).Seconds())
+	r.ultimo = ahora
+	if r.fichas < 1 {
+		return false
+	}
+	r.fichas--
+	return true
+}
+
+func main() {
+	t := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	r := &Ritmo{fichas: 3, ultimo: t}
+	for range 4 {
+		fmt.Print(r.Deja(t), " ")
+	}
+	fmt.Println()
+	fmt.Println(r.Deja(t.Add(time.Second)), r.Deja(t.Add(time.Second)))
+}
+~~~
++ Es el cubo de fichas. En producción, `golang.org/x/time/rate`.
+! Suma los segundos pasados, sin superar 3; si queda al menos una ficha, gástala.
+---
+## Míralo
+
+<Charla entre={["Web ajena","Navegador de Ana","Tu servidor"]} pasos={[{t:"Ana visita una web con mala idea.",m:"0>1 abre un WebSocket a tienda.com"},{t:"El navegador lo hace… **con las cookies de Ana**.",m:"1>2 GET /chat · Origin: ajena.com"},{t:"El servidor mira el origen: no es su web.",m:"2: ¿ajena.com?"},{t:"Rechazado. Sin esa comprobación, leerían su chat.",m:"2>1 403!"}]} />
+
+## Al abrir
+
+~~~ archivo chat.go
+func (s *servidor) chat(w http.ResponseWriter, r *http.Request) {
+	usuario, ok := s.sesion(r) // la misma cookie de siempre
+	if !ok {
+		http.Error(w, "entra primero", http.StatusUnauthorized)
+		return
+	}
+	c, err := websocket.Accept(w, r, &websocket.AcceptOptions{
+		OriginPatterns: []string{"tienda.com"}, // además de la propia web
+	})
+	if err != nil {
+		return // origen ajeno: ya contestó 403
+	}
+	defer c.CloseNow()
+	c.SetReadLimit(4 << 10) // 4 KB por mensaje
+	// …
+}
+~~~
+
+La sesión se comprueba **antes** de `Accept`: después ya no puedes contestar 401.
+
+## En cada mensaje
+
+~~~ go permiso
+type Orden struct{ Accion, Sala string }
+
+func puede(usuario string, o Orden, dueños map[string]string) error {
+	switch o.Accion {
+	case "escribir":
+		return nil
+	case "borrar":
+		if dueños[o.Sala] != usuario {
+			return errors.New("solo quien creó la sala")
+		}
+		return nil
+	}
+	return fmt.Errorf("no conozco %q", o.Accion)
+}
+
+func main() {
+	dueños := map[string]string{"go": "ana"}
+	fmt.Println(puede("beto", Orden{"escribir", "go"}, dueños))
+	fmt.Println(puede("beto", Orden{"borrar", "go"}, dueños))
+	fmt.Println(puede("beto", Orden{"formatear", "go"}, dueños))
+}
+~~~
+
+<Tarjetas datos={[["Tamaño","SetReadLimit","Por mensaje"],["Ritmo","rate.Limiter","Por persona"],["Cuántas","conexiones","Por persona y en total"],["Duración","unas horas","Y que vuelva a entrar"]]} />
+
+<Ojo>
+Verás ejemplos con `InsecureSkipVerify: true` «porque si no, no funciona». Eso apaga la comprobación del origen. Pon tu dirección en `OriginPatterns`.
+</Ojo>
+
+## En resumen
+
+- Sesión y **origen** antes de aceptar.
+- Permiso en **cada** mensaje.
+- Límite de tamaño, de ritmo y de conexiones.
+@@@ varias-copias-del-servidor | 5
+P: Ana está conectada a la copia A y Beto a la B. ¿Cómo le llega el mensaje?
+R: Cada copia solo conoce a los suyos. Un repartidor común, como Redis o PostgreSQL, pasa los mensajes entre copias.
+E opciones porque
+? Con una API normal, dos copias funcionan sin hacer nada. ¿Por qué aquí no?
+* Las conexiones viven en la memoria de una copia
+- Los WebSockets no permiten copias
+- Es más lento
++ El hub de A no sabe quién está en B.
+! ¿Dónde está la lista de clientes?
+E ordena viaje
+? Ordena el viaje de un mensaje de Ana (en A) a Beto (en B).
+1. La copia A lo guarda y lo publica
+2. El repartidor lo envía a todas las copias
+3. El hub de B lo recibe
+4. La escritora de Beto lo envía
++ A también lo recibe del repartidor, y ahí se lo da a los suyos.
+! ¿Quién habla con todas las copias?
+E opciones perdido
+? Redis no guarda los mensajes que publica. Si B se reinicia, ¿qué pasa?
+* Los pierde: por eso se guardan antes en la base de datos
+- Redis los repite
+- No pasa nada
++ El aviso es rápido; la verdad está en la base.
+! ¿Dónde estaba el mensaje antes de publicarlo?
+E laboratorio bus
+? Une dos hubs con un `Bus`: `Publicar` debe llegar a los clientes de **todas** las copias.
+~~~
+type Hub struct{ recibidos []string }
+
+func (h *Hub) Repartir(t string) { h.recibidos = append(h.recibidos, t) }
+
+type Bus struct{ copias []func(string) }
+
+func (b *Bus) Suscribir(f func(string)) {
+}
+
+func (b *Bus) Publicar(t string) {
+}
+
+func main() {
+	var bus Bus
+	a, b := &Hub{}, &Hub{}
+	bus.Suscribir(a.Repartir)
+	bus.Suscribir(b.Repartir)
+	bus.Publicar("hola")
+	fmt.Println(a.recibidos, b.recibidos)
+}
+~~~
+~~~
+type Hub struct{ recibidos []string }
+
+func (h *Hub) Repartir(t string) { h.recibidos = append(h.recibidos, t) }
+
+type Bus struct{ copias []func(string) }
+
+func (b *Bus) Suscribir(f func(string)) {
+	b.copias = append(b.copias, f)
+}
+
+func (b *Bus) Publicar(t string) {
+	for _, f := range b.copias {
+		f(t)
+	}
+}
+
+func main() {
+	var bus Bus
+	a, b := &Hub{}, &Hub{}
+	bus.Suscribir(a.Repartir)
+	bus.Suscribir(b.Repartir)
+	bus.Publicar("hola")
+	fmt.Println(a.recibidos, b.recibidos)
+}
+~~~
++ Cambia `Bus` por Redis y el resto del programa no se entera.
+! `Suscribir` guarda la función; `Publicar` las llama a todas.
+---
+## Míralo
+
+<Arbol titulo="Dos copias, un repartidor" pasos={[{t:"Ana habla con la copia A.",n:"Redis; copia A<Redis; copia B<Redis; Ana<copia A*; Beto<copia B; Caro<copia B"},{t:"A no reparte: **publica**.",n:"Redis*; copia A<Redis*; copia B<Redis; Ana<copia A; Beto<copia B; Caro<copia B"},{t:"Redis avisa a todas las copias, también a A.",n:"Redis; copia A<Redis*; copia B<Redis*; Ana<copia A; Beto<copia B; Caro<copia B"},{t:"Y cada una reparte a los suyos.",n:"Redis; copia A<Redis; copia B<Redis; Ana<copia A*; Beto<copia B*; Caro<copia B*"}]} />
+
+## Con Redis
+
+~~~ archivo bus.go
+// Al recibir un mensaje de un cliente
+err := rdb.Publish(ctx, "sala:go", texto).Err()
+
+// Una goroutine por copia, desde que arranca
+sub := rdb.Subscribe(ctx, "sala:go")
+defer sub.Close()
+for m := range sub.Channel() {
+	hub.Repartir(m.Payload)
+}
+~~~
+
+## Con el PostgreSQL que ya tienes
+
+~~~ archivo bus.sql
+LISTEN sala_go;                  -- cada copia, al arrancar
+NOTIFY sala_go, 'mensaje 82';    -- quien publica
+~~~
+
+Envía solo el **número** del mensaje y que cada copia lo lea: `NOTIFY` admite como mucho 8000 bytes.
+
+<Tarjetas datos={[["Una copia","nada","Tu hub basta"],["Pocas, con PostgreSQL","LISTEN / NOTIFY","Sin instalar más"],["Muchas","Redis o NATS","Hechos para esto"]]} />
+
+<Ojo>
+Publica **después** de guardar en la base de datos. Al revés, avisas de algo que quizá no llegó a existir.
+</Ojo>
+
+## En resumen
+
+- Cada copia conoce solo sus conexiones.
+- Un repartidor común las une.
+- Primero guardar, después avisar.
+@@@ probarlo-y-cerrar-con-orden | 6
+P: Publicas una versión nueva y se cortan mil conversaciones. ¿Puede ser suave?
+R: Prueba con un servidor y un cliente de verdad, en memoria. Al apagar, avisa a cada conexión y dale unos segundos.
+E opciones shutdown
+? `srv.Shutdown(ctx)`, ¿espera a los WebSockets?
+* No: ya no son del servidor HTTP
+- Sí, a todos
+- Sí, 5 segundos
++ Son conexiones secuestradas. Las cierras tú.
+! ¿Quién se quedó con la conexión tras `Hijack`?
+E opciones codigo
+? Apagas para actualizar. ¿Qué código de cierre envías?
+* 1001, me voy
+- 1000, todo terminado
+- 1011, error
++ El navegador lo ve y sabe que debe volver a conectarse.
+! ¿La conversación ha terminado, o solo te vas tú?
+E ordena apagar
+? Ordena un apagado suave.
+1. Dejar de aceptar conexiones nuevas
+2. Avisar a las abiertas con un cierre 1001
+3. Esperar unos segundos, con plazo
+4. Salir
++ Otra copia las recibe cuando reconectan.
+! Primero, que no entre nadie más.
+E laboratorio cierra
+? `Cerrar` debe echar a todos: cierra cada canal y espera a que sus escritoras acaben.
+~~~
+type Hub struct {
+	mu       sync.Mutex
+	clientes map[string]chan string
+	wg       sync.WaitGroup
+	adioses  atomic.Int32
+}
+
+func (h *Hub) Entrar(nombre string) {
+	c := make(chan string, 4)
+	h.mu.Lock()
+	h.clientes[nombre] = c
+	h.mu.Unlock()
+	h.wg.Go(func() {
+		for range c {
+		}
+		h.adioses.Add(1) // aquí se enviaría el cierre 1001
+	})
+}
+
+func (h *Hub) Cerrar() {
+}
+
+func main() {
+	h := &Hub{clientes: map[string]chan string{}}
+	h.Entrar("ana")
+	h.Entrar("beto")
+	h.Cerrar()
+	fmt.Println(h.adioses.Load(), len(h.clientes))
+}
+~~~
+~~~
+type Hub struct {
+	mu       sync.Mutex
+	clientes map[string]chan string
+	wg       sync.WaitGroup
+	adioses  atomic.Int32
+}
+
+func (h *Hub) Entrar(nombre string) {
+	c := make(chan string, 4)
+	h.mu.Lock()
+	h.clientes[nombre] = c
+	h.mu.Unlock()
+	h.wg.Go(func() {
+		for range c {
+		}
+		h.adioses.Add(1) // aquí se enviaría el cierre 1001
+	})
+}
+
+func (h *Hub) Cerrar() {
+	h.mu.Lock()
+	for n, c := range h.clientes {
+		close(c)
+		delete(h.clientes, n)
+	}
+	h.mu.Unlock()
+	h.wg.Wait()
+}
+
+func main() {
+	h := &Hub{clientes: map[string]chan string{}}
+	h.Entrar("ana")
+	h.Entrar("beto")
+	h.Cerrar()
+	fmt.Println(h.adioses.Load(), len(h.clientes))
+}
+~~~
+= close\( => Cierra el canal de cada cliente.
+= wg\.Wait\(\) => Espera a que todas las escritoras acaben.
++ Nadie se queda a medias.
+! Recorre `h.clientes` cerrando y borrando; suelta el candado y `h.wg.Wait()`.
+---
+## Míralo
+
+<Charla entre={["Navegador","Copia vieja","Copia nueva"]} pasos={[{t:"Llega la orden de apagar.",m:"1: ya no acepto más"},{t:"Se despide de cada conexión.",m:"1>0 cierre 1001: me voy"},{t:"El navegador espera un momento y vuelve.",m:"0>2 GET /chat + Upgrade"},{t:"Dice por dónde iba.",m:"0>2 tengo hasta el 81"},{t:"Y sigue como si nada.",m:"2>0 82, 83"}]} />
+
+## Probarlo de verdad
+
+Un servidor y un cliente en la misma prueba:
+
+~~~ go chat
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+	"time"
+
+	"github.com/coder/websocket"
+)
+
+func saludar(w http.ResponseWriter, r *http.Request) {
+	c, err := websocket.Accept(w, r, nil)
+	if err != nil {
+		return
+	}
+	defer c.CloseNow()
+	_, nombre, err := c.Read(r.Context())
+	if err != nil {
+		return
+	}
+	c.Write(r.Context(), websocket.MessageText, append([]byte("hola, "), nombre...))
+	c.Close(websocket.StatusGoingAway, "me voy")
+}
+
+func TestSaludar(t *testing.T) {
+	s := httptest.NewServer(http.HandlerFunc(saludar))
+	defer s.Close()
+	ctx, cancelar := context.WithTimeout(t.Context(), 5*time.Second) // nunca sin plazo
+	defer cancelar()
+
+	c, _, err := websocket.Dial(ctx, s.URL, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.CloseNow()
+	if err := c.Write(ctx, websocket.MessageText, []byte("Ana")); err != nil {
+		t.Fatal(err)
+	}
+	if _, got, err := c.Read(ctx); err != nil || string(got) != "hola, Ana" {
+		t.Errorf("recibí %q, %v", got, err)
+	}
+	if _, _, err := c.Read(ctx); websocket.CloseStatus(err) != websocket.StatusGoingAway {
+		t.Errorf("quería el cierre 1001, y fue %v", err)
+	}
+}
+~~~
+
+El hub se prueba aparte, sin red: solo son canales.
+
+## Apagar con orden
+
+~~~ archivo main.go
+<-ctx.Done() // Ctrl+C, o la orden del sistema
+plazo, cancelar := context.WithTimeout(context.Background(), 10*time.Second)
+defer cancelar()
+srv.Shutdown(plazo) // 1. no entra nadie más
+hub.Cerrar()        // 2. adiós a los de dentro
+~~~
+
+<Tarjetas datos={[["1000","terminado","No hace falta volver"],["1001","me voy","Vuelve a conectarte"],["1008","no permitido","No insistas"],["1009","demasiado grande","Mensaje muy largo"],["1011","fallo mío","Prueba más tarde"]]} />
+
+<Ojo>
+Prueba también el corte brusco: cierra el cliente con `CloseNow` y comprueba que el servidor lo saca de la lista.
+</Ojo>
+
+## En resumen
+
+- `httptest.NewServer` y `websocket.Dial`, con plazo.
+- `Shutdown` **no** cierra los WebSockets: hazlo tú.
+- Cierre 1001 y el navegador vuelve.
+@@@ reto | 16
+P: Un chat con salas, gente que va lenta y quien se marcha sin avisar. ¿Aguanta el tuyo?
+R: Reto de la sección: el corazón de un chat, con salas, límites y despedida.
+A preguntar-cada-rato-eventos-del-servidor-o-websockets
+? Solo avisa el servidor. ¿Qué basta?
+* Eventos del servidor
+- WebSocket
+- Nada
++ Más simple, y reconecta solo.
+A una-goroutine-que-lee-y-otra-que-escribe
+? ¿Cuántas goroutines por conexión?
+* Dos
+- Una
+- Cien
++ Una lee y otra escribe.
+A clientes-lentos-y-conexiones-muertas
+? El canal de alguien está lleno. ¿Qué haces?
+* Desconectarlo
+- Esperar
+- Parar el chat
++ Los demás no tienen culpa.
+A sesion-permisos-y-limites
+? ¿Qué compruebas al abrir, además de la sesión?
+* El origen
+- El idioma
+- La hora
++ CORS no protege aquí.
+E opciones copias
+? Pasas de una copia a tres y la mitad de los mensajes no llegan. ¿Por qué?
+* Cada copia reparte solo a los suyos
+- Falta memoria
+- El navegador los filtra
++ Falta un repartidor común.
+! ¿A qué copia está conectado cada uno?
+E detective candado
+? Un cliente lento deja a **todos** sin poder entrar ni salir. Toca la línea culpable.
+~~~
+type Hub struct {
+	mu       sync.Mutex
+	clientes map[chan string]bool
+}
+
+func (h *Hub) Repartir(texto string) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for c := range h.clientes {
+		c <- texto //!
+	}
+}
+
+func main() {
+	h := &Hub{clientes: map[chan string]bool{make(chan string, 1): true}}
+	h.Repartir("hola")
+	fmt.Println("listo")
+}
+~~~
++ Si el canal se llena, se queda esperando… con el candado cogido.
+! ¿Dónde puede quedarse parada, sin soltar el candado?
+E laboratorio chat
+? Completa el hub: `Entrar` apunta en una sala, `Publicar` numera el mensaje y lo reparte sin esperar (el lento, fuera), y `Desde` devuelve lo que se perdió quien vuelve.
+~~~
+type Mensaje struct {
+	N     int
+	Texto string
+}
+
+type Sala struct {
+	mu       sync.Mutex
+	historia []Mensaje
+	clientes map[string]chan Mensaje
+}
+
+func (s *Sala) Entrar(nombre string, sitio int) <-chan Mensaje {
+	return nil
+}
+
+func (s *Sala) Publicar(texto string) (echados []string) {
+	return nil
+}
+
+func (s *Sala) Desde(n int) []Mensaje {
+	return nil
+}
+
+func main() {
+	s := &Sala{clientes: map[string]chan Mensaje{}}
+	ana := s.Entrar("ana", 10)
+	s.Entrar("beto", 1)
+	fmt.Println(s.Publicar("uno"))
+	fmt.Println(s.Publicar("dos"))
+	fmt.Println(s.Publicar("tres"))
+	fmt.Println(len(ana), len(s.clientes))
+	fmt.Println(s.Desde(1))
+	fmt.Println(s.Desde(3))
+}
+~~~
+~~~
+type Mensaje struct {
+	N     int
+	Texto string
+}
+
+type Sala struct {
+	mu       sync.Mutex
+	historia []Mensaje
+	clientes map[string]chan Mensaje
+}
+
+func (s *Sala) Entrar(nombre string, sitio int) <-chan Mensaje {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	c := make(chan Mensaje, sitio)
+	s.clientes[nombre] = c
+	return c
+}
+
+func (s *Sala) Publicar(texto string) (echados []string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	m := Mensaje{len(s.historia) + 1, texto}
+	s.historia = append(s.historia, m)
+	for nombre, c := range s.clientes {
+		select {
+		case c <- m:
+		default:
+			close(c)
+			delete(s.clientes, nombre)
+			echados = append(echados, nombre)
+		}
+	}
+	return echados
+}
+
+func (s *Sala) Desde(n int) []Mensaje {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return slices.Clone(s.historia[n:])
+}
+
+func main() {
+	s := &Sala{clientes: map[string]chan Mensaje{}}
+	ana := s.Entrar("ana", 10)
+	s.Entrar("beto", 1)
+	fmt.Println(s.Publicar("uno"))
+	fmt.Println(s.Publicar("dos"))
+	fmt.Println(s.Publicar("tres"))
+	fmt.Println(len(ana), len(s.clientes))
+	fmt.Println(s.Desde(1))
+	fmt.Println(s.Desde(3))
+}
+~~~
+= default: => Reparte con `select` y `default`, sin esperar.
+= Lock\(\) => Protege la sala con el candado.
++ Ponle delante una conexión por cliente y ya es un chat de verdad.
+! El número es `len(s.historia) + 1`; `Desde(n)` es `s.historia[n:]`.
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["Entrar","Un canal con sitio"],["Publicar","Numerar y repartir"],["¿Lleno?","Fuera"],["Al volver","Desde el último número"]]} />

@@ -1,0 +1,10 @@
+---
+// Etapas unidas por corriente: [título, explicación].
+import { enLinea } from '../../lib/resaltar';
+interface Props { etapas: [string, string][] }
+const { etapas } = Astro.props;
+// Si la palabra más larga de un título no cabe en su columna, las etapas van una debajo de otra
+const n = etapas.length, cabe = ((520 - 38 * (n - 1)) / n - 26) / 9.3;
+const baja = Math.max(...etapas.flatMap(([a]) => a.replaceAll('`', '').split(/\s+/).map((p) => p.length))) > cabe;
+---
+<ol class:list={["fj", { baja }]} style={`--n:${etapas.length}`}>{etapas.map(([a, b], i) => <li style={`--c:var(--a${(i % 3) + 1});--d:${i * 0.5}s`}>{i > 0 && <svg viewBox="0 0 40 20" aria-hidden="true"><path d="M0 10h11l5-7 7 14 6-7h11" /></svg>}<b set:html={enLinea(a)} /><span set:html={enLinea(b)} /></li>)}</ol>

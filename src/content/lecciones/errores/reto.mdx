@@ -1,0 +1,18 @@
+---
+minutos: 14
+pregunta: "Archivos que faltan, líneas malas y campos vacíos. ¿Tu programa sabe explicarse?"
+resumen: "Reto de la sección: crear, envolver, reconocer y unir errores al importar una lista de alumnos."
+autoevaluacion:
+  - {"repasa":"envolver-con-w","opciones":["El error original, para reconocerlo después","El texto del mensaje","La línea del fallo"],"enunciado":"¿Qué conserva `%w` que `%v` no?","correcta":0,"bien":"Con `%v` solo queda el texto."}
+  - {"repasa":"errores-conocidos-y-errors-is","opciones":["`errors.Is(err, io.EOF)`","`err == io.EOF`","`err.Error() == \"EOF\"`"],"enunciado":"¿Cómo reconoces `io.EOF` si puede venir envuelto?","correcta":0,"bien":"`errors.Is` mira todas las capas."}
+  - {"repasa":"tipos-de-error","opciones":["`errors.AsType`","`errors.Is`","`errors.Unwrap`"],"enunciado":"Necesitas leer el campo `Linea` de un error. ¿Qué usas?","correcta":0,"bien":"Te devuelve el error con su tipo y sus campos."}
+  - {"repasa":"panic-y-recover","opciones":["En una función con `defer`","Justo después del `panic`","En cualquier `if`"],"enunciado":"¿Dónde tiene que estar `recover` para funcionar?","correcta":0,"bien":"Los `defer` son lo único que se ejecuta mientras sube."}
+ejercicios:
+  - {"tipo":"predice","id":"unidos","ejemplo":"errores/reto/unidos","bien":"`errors.Is` atraviesa capas y errores unidos.","mal":"`ErrA` está dentro. ¿Y tiene algo dentro `ErrA`?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"predice","id":"recupera","ejemplo":"errores/reto/recupera","bien":"El pánico se convirtió en un error.","mal":"`r` se queda en su valor cero.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"detective","id":"tipo","enunciado":"Toca la línea que no compila.","ejemplo":"errores/reto/tipo.falla","bien":"Un texto no es un `error`: haría falta `errors.New`.","mal":"¿Qué tipo promete devolver la función?","linea":13}
+  - {"tipo":"laboratorio","id":"importar","enunciado":"Completa `importar`: lee líneas «nombre,nota». Une un `ErrLinea` por cada línea mala, con su número (desde 1), y devuelve cuántas fueron buenas.","inicio":"errores/reto/importar_inicio","solucion":"errores/reto/importar_solucion","bien":"Un informe útil: qué falló, dónde y cuántas se salvaron.","mal":"Añade `&ErrLinea{i + 1, ErrFormato}` a `fallos` y sigue con `continue`."}
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["strings.Cut","¿Tiene coma?"],["strconv.Atoi","¿Es un número?"],["&ErrLinea{…}","Un error con datos"],["errors.Join","Todos juntos"]]} />

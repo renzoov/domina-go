@@ -1,0 +1,36 @@
+---
+minutos: 5
+pregunta: "El mismo error aparece cinco veces en el registro. ¿Quién tenía que tratarlo?"
+resumen: "Trata cada error una sola vez: o lo devuelves con contexto, o lo resuelves. No las dos cosas."
+ejercicios:
+  - {"tipo":"opciones","id":"una","opciones":["Lo devuelve con contexto","Lo imprime y lo devuelve","Lo ignora"],"enunciado":"Una función recibe un error y no puede resolverlo. ¿Qué hace?","correcta":0,"bien":"Quien lo resuelva decidirá si se registra.","mal":"Si todos lo imprimen, sale repetido."}
+  - {"tipo":"predice","id":"tapado","ejemplo":"errores/buenas-y-malas-costumbres/tapado","bien":"El `:=` de dentro creó **otro** `err`. El de fuera sigue en `nil`.","mal":"¿Es el mismo `err`? Mira el `:=`.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"laboratorio","id":"limpia","enunciado":"`procesar` imprime el error y además lo devuelve. Déjalo en una sola cosa: devolverlo con el contexto «procesar».","inicio":"errores/buenas-y-malas-costumbres/limpia_inicio","solucion":"errores/buenas-y-malas-costumbres/limpia_solucion","exige":[{"patron":"%w","mensaje":"Envuelve el error con `%w`."}],"bien":"Un error, un aviso.","mal":"Quita el `Println` y usa `fmt.Errorf(\"procesar: %w\", err)`."}
+---
+## Míralo
+
+Cada error se trata **una vez**. Elige qué puedes hacer.
+
+<Camino variable="puedo…" valores={["arreglarlo","seguir sin eso","nada desde aquí","nada, y soy main"]} ramas={[["Resolverlo","Usa otro valor o reintenta, y sigue",[0]],["Prescindir de ello","Regístralo y sigue",[1]],["Devolverlo","Con contexto: `%w`",[2]],["Terminar","Avisa y sal con un código distinto de 0",[3]]]} />
+
+## Las costumbres que ayudan
+
+<Compara lados={[{n:"Mal: tratarlo dos veces",c:"if err != nil {\n\tlog.Println(err)\n\treturn err\n}",t:"Sale repetido en cada capa."},{n:"Bien: una sola vez",c:"if err != nil {\n\treturn fmt.Errorf(\"guardar %d: %w\", id, err)\n}"}]} />
+
+<Compara lados={[{n:"Mal: esconderlo",c:"datos, _ := leer()"},{n:"Bien: explicar por qué se ignora",c:"// Si no hay caché, se calcula de nuevo.\ndatos, _ := leerCache()"}]} />
+
+<Compara lados={[{n:"Mal: comparar textos",c:"if err.Error() == \"no existe\""},{n:"Bien: comparar valores",c:"if errors.Is(err, ErrNoExiste)"}]} />
+
+## Un programa completo
+
+<Ejemplo archivo="errores/buenas-y-malas-costumbres/completo" />
+
+<Ojo>
+Cuidado con `:=` dentro de un bloque: puede crear un `err` nuevo que **tapa** al de fuera. Si quieres usar el de fuera, escribe `=`.
+</Ojo>
+
+## En resumen
+
+- O lo **resuelves**, o lo **devuelves** con contexto.
+- No lo ignores sin decir por qué.
+- Compara con `errors.Is`, no con textos.

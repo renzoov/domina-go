@@ -1,0 +1,34 @@
+---
+minutos: 4
+pregunta: "Windows, Linux y Mac, con dos procesadores cada uno, comprimidos y con su suma. ¿Lo haces a mano en cada versión?"
+resumen: "GoReleaser lo hace con una orden: lee la etiqueta de git, compila para todos y sube los archivos."
+ejercicios:
+  - {"tipo":"ordena","id":"publica","enunciado":"Ordena una publicación.","lineas":["Todas las pruebas en verde","Crear la etiqueta `v1.4.0`","Subir la etiqueta","GoReleaser compila y sube los archivos"],"titulo":"Ordena los hechos","bien":"A partir de ahí, publicar es poner una etiqueta.","mal":"¿Qué pone en marcha todo?"}
+  - {"tipo":"opciones","id":"snapshot","opciones":["`goreleaser release --snapshot --clean`","Publicando y borrando después","No se puede"],"enunciado":"¿Cómo lo pruebas sin publicar nada?","correcta":0,"bien":"Lo deja todo en `dist/`, para que lo mires.","mal":"Una «instantánea» no sale de tu equipo."}
+  - {"tipo":"opciones","id":"version","opciones":["v2.0.0","v1.5.0","v1.4.1"],"enunciado":"Cambias el nombre de una opción y rompes los guiones de quien lo usa. Vas por la v1.4.0. ¿Cuál es la siguiente?","correcta":0,"bien":"Mayor: rompe. Menor: añade. Parche: arregla.","mal":"¿Qué número avisa de que algo se rompe?"}
+---
+## Míralo
+
+<Flujo etapas={[["git tag v1.4.0","Solo esto"],["Compila","6 combinaciones"],["Comprime","zip y tar.gz"],["Publica","Con sus sumas"]]} />
+
+## La idea
+
+<Archivo nombre={".goreleaser.yaml"} texto={"version: 2\nbuilds:\n  - env: [CGO_ENABLED=0]\n    goos: [linux, windows, darwin]\n    goarch: [amd64, arm64]\n    flags: [-trimpath]\n    ldflags: [\"-s -w -X main.version={{.Version}}\"]\narchives:\n  - formats: [tar.gz]\n    format_overrides:\n      - goos: windows\n        formats: [zip]\nchecksum:\n  name_template: sumas.txt"} />
+
+<Archivo texto={"$ goreleaser check                        # ¿está bien escrito?\n$ goreleaser release --snapshot --clean   # ensayo, sin publicar\n$ git tag v1.4.0\n$ git push origin v1.4.0                  # el resto lo hace GitHub Actions"} />
+
+## Qué más sabe hacer
+
+<Tarjetas datos={[["Instalar fácil","Homebrew, Scoop, winget","Con una orden"],["Contenedores","imágenes de Docker","Para cada procesador"],["Confianza","firmas y sumas","Que nadie lo cambie"],["Novedades","la lista de cambios","Sacada de git"]]} />
+
+<Ojo>
+¿Tu herramienta es para gente que programa en Go? Con `go install ejemplo.com/app@latest` les basta: no necesitas nada de esto.
+</Ojo>
+
+<Fuentes de={[["GoReleaser","https://goreleaser.com/"]]} />
+
+## En resumen
+
+- Una **etiqueta** publica para todos los sistemas.
+- Ensaya con `--snapshot`.
+- Mayor rompe, menor añade, parche arregla.

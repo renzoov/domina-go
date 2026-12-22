@@ -1,0 +1,36 @@
+---
+minutos: 5
+pregunta: "«No te comuniques compartiendo memoria; comparte memoria comunicándote». ¿Y eso qué quiere decir?"
+resumen: "Usa canales para pasar datos o avisar, y candados para proteger un dato que se queda quieto."
+ejercicios:
+  - {"tipo":"opciones","id":"cache","opciones":["Un `Mutex`","Un canal","Una goroutine por clave"],"enunciado":"Una caché en memoria que todos consultan. ¿Qué usas?","correcta":0,"bien":"El dato se queda en su sitio y muchos lo miran.","mal":"¿El dato viaja o está quieto?"}
+  - {"tipo":"opciones","id":"tareas","opciones":["Un canal","Un `Mutex`","Un atómico"],"enunciado":"Una lista de fotos por procesar, repartida entre cuatro goroutines. ¿Qué usas?","correcta":0,"bien":"Cada foto pasa a manos de una sola goroutine.","mal":"El trabajo va de una mano a otra."}
+  - {"tipo":"opciones","id":"contador","opciones":["`atomic.Int64`","Un canal","`sync.Map`"],"enunciado":"Un contador de peticiones. ¿Qué usas?","correcta":0,"bien":"Una operación, un dato.","mal":"Es lo más pequeño que se puede compartir."}
+---
+## Míralo
+
+<Camino variable="necesitas" valores={["repartir trabajo","avisar de que algo terminó","contar visitas","una caché compartida"]} ramas={[["Pasar un dato a otra goroutine","**Canal**: cambia de dueño",[0]],["Avisar","**Canal**, `context` o `WaitGroup`",[1]],["Un número o un sí/no","**Atómico**",[2]],["Proteger algo que se queda","**Mutex**",[3]]]} />
+
+## La idea
+
+El lema quiere decir: en vez de que todos toquen el mismo dato, **pásalo**. Quien lo tiene en la mano es su único dueño.
+
+<Compara lados={[{n:"Canal",c:"trabajo <- foto\n// ya no la toco",t:"El dato **viaja**."},{n:"Candado",c:"c.mu.Lock()\nc.fotos[id] = foto\nc.mu.Unlock()",t:"El dato **se queda**."}]} />
+
+## El mismo contador, dos veces
+
+<Ejemplo archivo="memoria-compartida/canal-o-candado/concanal" />
+
+<Ejemplo archivo="memoria-compartida/canal-o-candado/concandado" />
+
+Los dos son correctos. Para un contador, el candado se entiende antes; un atómico, todavía más.
+
+<Ojo>
+No fuerces canales por «ser más Go». La librería de Go está llena de `Mutex`. Elige lo que se lea más claro.
+</Ojo>
+
+## En resumen
+
+- ¿El dato **viaja**? Canal.
+- ¿El dato **se queda**? `Mutex`.
+- ¿Es un número suelto? Atómico.

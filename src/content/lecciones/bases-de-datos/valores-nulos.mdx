@@ -1,0 +1,30 @@
+---
+minutos: 5
+pregunta: "Un cliente no dejó su teléfono. ¿Guardas un texto vacío, o «no lo sé»?"
+resumen: "NULL es «no hay dato» y no cabe en un string. sql.Null o un puntero guardan el valor y si existe."
+ejercicios:
+  - {"tipo":"predice","id":"null","ejemplo":"bases-de-datos/valores-nulos/null","bien":"Los dos textos están vacíos, pero solo en uno hay un dato.","mal":"`Valid` dice si hay algo; `V`, qué.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"scan","opciones":["`Scan` da error","Queda vacío","Queda «NULL»"],"enunciado":"Lees una columna `NULL` en un `string` normal. ¿Qué pasa?","correcta":0,"bien":"Mejor un error que confundir «vacío» con «no sé».","mal":"¿Cabe «no hay dato» en un `string`?"}
+  - {"tipo":"opciones","id":"evita","opciones":["`NOT NULL` en las columnas que siempre tienen dato","Poner `NULL` en todas","Guardar «N/A»"],"enunciado":"¿Cuál es la forma más simple de no pelear con los nulos?","correcta":0,"bien":"Los nulos, solo donde «no lo sé» tenga sentido.","mal":"Se decide al crear la tabla."}
+---
+## Míralo
+
+<Memoria titulo="Vacío no es lo mismo que nulo" pasos={[{t:"En la tabla: Ana dejó su teléfono, Beto lo dejó vacío y Caro no contestó.",f:[{n:"teléfono",c:["999","\"\"","NULL"]}]},{t:"Un `string` puede guardar los dos primeros.",f:[{n:"teléfono",c:["999","\"\"","NULL"],on:[0,1]},{n:"string",c:["999","\"\"","error"]}]},{t:"`sql.Null` guarda **dos** cosas: el valor y si existe.",f:[{n:"teléfono",c:["999","\"\"","NULL"],on:[2]},{n:"V",c:["999","\"\"","\"\""]},{n:"Valid",c:["true","true","false"],on:[2]}]}]} />
+
+## La idea
+
+<Ejemplo archivo="bases-de-datos/valores-nulos/telefono" />
+
+## Tres formas
+
+<Compara lados={[{n:"sql.Null[T]",c:"var tel sql.Null[string]",t:"Claro y sin punteros. En JSON sale con `V` y `Valid`."},{n:"Puntero",c:"var tel *string",t:"`nil` si no hay. En JSON sale `null`: útil en una API."},{n:"COALESCE",c:"SELECT COALESCE(tel, '')",t:"Que lo resuelva el SQL, si da igual distinguirlos."}]} />
+
+<Ojo>
+En SQL, `NULL = NULL` **no** es verdadero. Para buscar los que no tienen: `WHERE telefono IS NULL`.
+</Ojo>
+
+## En resumen
+
+- `NULL` es «no hay dato», no «vacío».
+- `sql.Null[T]` o un puntero.
+- `NOT NULL` siempre que puedas.

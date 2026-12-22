@@ -1,0 +1,17 @@
+---
+minutos: 10
+pregunta: "Ya tienes Go, un módulo y un programa. ¿Lo pones en marcha sin ayuda?"
+resumen: "Reto de la sección: crear un módulo, leer errores de compilación y escribir tu primer programa completo."
+autoevaluacion:
+  - {"repasa":"tu-primer-programa-palabra-por-palabra","opciones":["`main`","`inicio`","La primera del archivo"],"enunciado":"¿Qué función se ejecuta sola al empezar?","correcta":0,"bien":"Tiene que estar en el paquete `main`."}
+  - {"repasa":"go-run-y-go-build","opciones":["`go build`","`go run .`","`gofmt`"],"enunciado":"¿Qué orden deja un ejecutable en tu carpeta?","correcta":0,"bien":"`go run` lo crea en una carpeta temporal."}
+  - {"repasa":"leer-un-error-de-compilacion","opciones":["Ir a la línea 12","Reinstalar Go","Ir a la línea 3"],"enunciado":"`main.go:12:3: undefined: fmtt`. ¿Qué haces primero?","correcta":0,"bien":"El 3 es la columna."}
+  - {"repasa":"variables-e-importaciones-sin-usar","opciones":["Porque una importación sin usar es un error","Porque `os` hay que descargarlo","Porque solo se permite un `import`"],"enunciado":"¿Por qué no compila un programa con `import \"os\"` que nunca usa `os`?","correcta":0,"bien":"Quítala y listo."}
+ejercicios:
+  - {"tipo":"predice","id":"orden","ejemplo":"antes-de-empezar/reto/orden","bien":"`main` empieza primero, aunque esté escrita después.","mal":"El orden del archivo no importa: importa quién llama a quién.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"detective","id":"oculto","enunciado":"No compila. Toca la línea culpable.","ejemplo":"antes-de-empezar/reto/oculto.falla","bien":"`ciudad` no se usa en ninguna parte.","mal":"Busca el nombre que solo aparece una vez.","linea":7}
+  - {"tipo":"laboratorio","id":"tarjeta","enunciado":"Imprime tu tarjeta de tres líneas. El programa de partida tiene dos fallos y le falta una línea.","inicio":"antes-de-empezar/reto/tarjeta_inicio","solucion":"antes-de-empezar/reto/tarjeta_solucion","bien":"Leíste los errores, los arreglaste y completaste el programa. Eso es programar.","mal":"Lee el primer error, arréglalo y vuelve a comprobar."}
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["go mod init","Nace el proyecto"],["main.go","Escribes"],["go run .","Pruebas"],["go build","Repartes"]]} />

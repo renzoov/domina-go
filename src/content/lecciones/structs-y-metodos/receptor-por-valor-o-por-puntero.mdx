@@ -1,0 +1,42 @@
+---
+minutos: 6
+pregunta: "Llamas a cuenta.Depositar(50) y el saldo no cambia. ¿Qué falta?"
+resumen: "Un receptor por valor trabaja con una copia. Con un receptor por puntero, el método cambia el original."
+ejercicios:
+  - {"tipo":"predice","id":"copia","ejemplo":"structs-y-metodos/receptor-por-valor-o-por-puntero/copia","bien":"Encendió una copia.","mal":"El receptor no lleva `*`.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"predice","id":"puntero","ejemplo":"structs-y-metodos/receptor-por-valor-o-por-puntero/puntero","bien":"Go pone el `&` por ti al llamar.","mal":"Con `*Contador`, el método trabaja con el original.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"laboratorio","id":"cuenta","enunciado":"El saldo debe quedar en 120. Arregla el método.","inicio":"structs-y-metodos/receptor-por-valor-o-por-puntero/cuenta_inicio","solucion":"structs-y-metodos/receptor-por-valor-o-por-puntero/cuenta_solucion","exige":[{"patron":"\\*Cuenta","mensaje":"El receptor debe ser un puntero: `*Cuenta`."}],"bien":"Un asterisco y el cambio se queda.","mal":"Mira el receptor: ¿es una copia?"}
+---
+## Míralo
+
+<Memoria titulo="func (c Cuenta) Depositar" pasos={[{t:"`mia` tiene 100.",f:[{n:"mia",c:[100]}]},{t:"El método recibe **una copia** en `c`.",f:[{n:"mia",c:[100]},{n:"c",c:[100]}]},{t:"Suma en la copia. Al terminar, se pierde.",f:[{n:"mia",c:[100]},{n:"c",c:[150],on:[0]}]}]} />
+
+<Memoria titulo="func (c *Cuenta) Depositar" pasos={[{t:"El método recibe **la dirección**.",f:[{n:"c",c:["→"]},{n:"mia",c:[100]}],l:[["0.0","1.0"]]},{t:"Suma en la original.",f:[{n:"c",c:["→"]},{n:"mia",c:[150],on:[0]}],l:[["0.0","1.0"]]}]} />
+
+## La idea
+
+<Ejemplo archivo="structs-y-metodos/receptor-por-valor-o-por-puntero/los_dos" />
+
+Al llamar no cambia nada: Go convierte `mia.Depositar(50)` en `(&mia).Depositar(50)`.
+
+## Cuál elegir
+
+<Camino variable="método" valores={["Depositar","Resumen de un struct grande","Distancia entre puntos"]} ramas={[["Modifica el dato","Puntero",[0]],["El struct es grande","Puntero",[1]],["Pequeño y no cambia","Valor",[2]]]} />
+
+**No los mezcles.** Si un método del tipo necesita puntero, usa puntero en todos.
+
+<Ojo>
+Los elementos de un mapa no tienen dirección fija, así que no se puede llamar a un método de puntero sobre ellos:
+
+<Ejemplo archivo="structs-y-metodos/receptor-por-valor-o-por-puntero/en_mapa.falla" />
+
+La solución habitual es guardar punteros: `map[string]*Cuenta`.
+</Ojo>
+
+<Fuentes de={[["FAQ de Go: ¿valor o puntero en los métodos?","https://go.dev/doc/faq#methods_on_values_or_pointers"]]} />
+
+## En resumen
+
+- Receptor por **valor**: una copia.
+- Receptor por **puntero**: el original.
+- Elige uno y úsalo en todos los métodos del tipo.

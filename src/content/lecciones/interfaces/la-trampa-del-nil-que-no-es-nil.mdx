@@ -1,0 +1,36 @@
+---
+minutos: 6
+pregunta: "La función devolvió nil. El if err != nil entra igual. ¿Cómo es posible?"
+resumen: "Un puntero nil guardado en una interfaz deja el tipo puesto, así que la interfaz ya no es nil."
+ejercicios:
+  - {"tipo":"predice","id":"trampa","ejemplo":"interfaces/la-trampa-del-nil-que-no-es-nil/trampa","bien":"La caja lleva puesto el tipo `*MiError`.","mal":"El valor es `nil`, pero ¿y el tipo?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"regla","opciones":["Devolviendo `nil` escrito tal cual cuando no hay error","Comparando dos veces","Usando siempre `panic`"],"enunciado":"¿Cómo evitas la trampa?","correcta":0,"bien":"Un `nil` literal deja vacíos los dos huecos.","mal":"¿Qué deja la caja vacía del todo?"}
+  - {"tipo":"laboratorio","id":"arregla","enunciado":"`validar(5)` no debería dar error. Arregla la función.","inicio":"interfaces/la-trampa-del-nil-que-no-es-nil/arregla_inicio","solucion":"interfaces/la-trampa-del-nil-que-no-es-nil/arregla_solucion","bien":"Sin variable intermedia no hay trampa.","mal":"Devuelve el error dentro del `if`, y `nil` al final."}
+---
+## Míralo
+
+<Memoria titulo="return e, con e un *MiError que vale nil" pasos={[{t:"`e` es un puntero que no apunta a nada.",f:[{n:"e",c:["nil"]}]},{t:"Al devolverlo como `error`, se mete en una interfaz: **tipo** y valor.",f:[{n:"tipo",c:["*MiError"],on:[0]},{n:"valor",c:["nil"]}]},{t:"¿Está vacía la caja? No: el tipo está puesto. `err != nil` es **verdadero**.",f:[{n:"tipo",c:["*MiError"],on:[0]},{n:"valor",c:["nil"]}]},{t:"Con `return nil`, los dos huecos quedan vacíos. Ahora sí es `nil`.",f:[{n:"tipo",c:["nil"]},{n:"valor",c:["nil"]}]}]} />
+
+<Ejemplo archivo="interfaces/la-trampa-del-nil-que-no-es-nil/demostracion" />
+
+## La idea
+
+Una interfaz es `nil` solo si **no tiene tipo ni valor**. Un puntero vacío sigue teniendo tipo.
+
+<Compara lados={[{n:"Mal",c:"var err *MiError\nif falla {\n\terr = &MiError{}\n}\nreturn err",t:"Nunca es `nil`."},{n:"Bien",c:"if falla {\n\treturn &MiError{}\n}\nreturn nil",t:"`nil` cuando todo va bien."}]} />
+
+## Dos reglas y te olvidas
+
+<Tarjetas datos={[["Al devolver","return nil","Escrito tal cual"],["Al declarar","var err error","No el tipo concreto"]]} />
+
+<Ojo>
+Pasa con cualquier interfaz, no solo con errores. Si guardas un `*Servicio` que vale `nil` en una interfaz, `servicio != nil` será verdadero.
+</Ojo>
+
+<Fuentes de={[["FAQ de Go: ¿por qué mi error nil no es igual a nil?","https://go.dev/doc/faq#nil_error"]]} />
+
+## En resumen
+
+- Un puntero `nil` dentro de una interfaz **no es** una interfaz `nil`.
+- Devuelve siempre `nil` **escrito tal cual**.
+- Declara los errores como `error`, no con su tipo concreto.

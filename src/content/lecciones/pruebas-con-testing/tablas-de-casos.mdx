@@ -1,0 +1,30 @@
+---
+minutos: 6
+pregunta: "Quieres probar ocho entradas distintas. ¿Copias la prueba ocho veces?"
+resumen: "Una tabla de casos y un solo bucle. Añadir un caso es añadir una línea."
+ejercicios:
+  - {"tipo":"opciones","id":"anade","opciones":["Una línea a la tabla","Otra función de prueba","Un `if` en el bucle"],"enunciado":"Alguien encuentra un fallo con un texto vacío. ¿Qué añades?","correcta":0,"bien":"`{\"vacío\", \"\", 0}` y listo.","mal":"Es lo mejor de las tablas."}
+  - {"tipo":"predice","id":"tabla","ejemplo":"pruebas-con-testing/tablas-de-casos/tabla","bien":"También una tabla puede estar mal: un texto vacío mide 0.","mal":"Solo se imprime el caso que no cuadra.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"laboratorio","id":"tabla","enunciado":"Completa la tabla de `Categoria`: menores de 12, «niñez»; de 12 a 17, «adolescencia»; desde 18, «adulta». Pon los **bordes** 11, 12, 17 y 18 y arregla lo que falle.","inicio":"pruebas-con-testing/tablas-de-casos/tabla_inicio.prueba","solucion":"pruebas-con-testing/tablas-de-casos/tabla_solucion.prueba","exige":[{"patron":"\\{\\s*11\\s*,","mensaje":"Falta el caso de 11 años."},{"patron":"\\{\\s*12\\s*,","mensaje":"Falta el caso de 12 años."},{"patron":"\\{\\s*17\\s*,","mensaje":"Falta el caso de 17 años."},{"patron":"\\{\\s*18\\s*,","mensaje":"Falta el caso de 18 años."}],"bien":"El de 17 destapó un `<` equivocado. Para eso están los bordes.","mal":"Con el caso `{17, \"adolescencia\"}` verás el fallo: `edad < 18`."}
+---
+## Míralo
+
+<Memoria titulo="Una fila cada vez" pasos={[{t:"Cada fila es un caso: lo que entra y lo que quieres.",f:[{n:"entra",c:["\"\"","\"go\"","\"año\""]},{n:"want",c:[0,2,3]},{n:"got",c:["","",""]}]},{t:"El bucle prueba la primera.",f:[{n:"entra",c:["\"\"","\"go\"","\"año\""],on:[0]},{n:"want",c:[0,2,3],on:[0]},{n:"got",c:[0,"",""],on:[0]}]},{t:"La segunda, con el mismo código.",f:[{n:"entra",c:["\"\"","\"go\"","\"año\""],on:[1]},{n:"want",c:[0,2,3],on:[1]},{n:"got",c:[0,2,""],on:[1]}]},{t:"La tercera da 4: `len` cuenta **bytes**. Un caso de más ha encontrado el fallo.",f:[{n:"entra",c:["\"\"","\"go\"","\"año\""],on:[2]},{n:"want",c:[0,2,3],on:[2]},{n:"got",c:[0,2,4],on:[2]}]}]} />
+
+## La idea
+
+<Ejemplo archivo="pruebas-con-testing/tablas-de-casos/descuento.prueba" />
+
+La tabla se lee como la **regla** del negocio. Quien no programa también puede revisarla.
+
+<Tarjetas datos={[["Lo normal","1 o 2 casos","Que funciona"],["Los bordes","justo antes y después","Donde se rompe"],["Lo raro","vacío, negativo, enorme","Lo que nadie pensó"]]} />
+
+<Ojo>
+Si tu bucle se llena de `if c.especial`, son dos pruebas distintas. Sepáralas.
+</Ojo>
+
+## En resumen
+
+- Una tabla de structs y **un** bucle.
+- Cada caso, con su nombre.
+- Un fallo nuevo es una línea nueva.

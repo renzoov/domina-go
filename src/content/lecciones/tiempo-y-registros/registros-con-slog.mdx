@@ -1,0 +1,42 @@
+---
+minutos: 6
+pregunta: "Falló algo anoche. En el registro pone «error al guardar». ¿Al guardar qué, de quién?"
+resumen: "slog escribe registros con campos: un mensaje fijo y datos con nombre, fáciles de buscar."
+ejercicios:
+  - {"tipo":"predice","id":"campos","ejemplo":"tiempo-y-registros/registros-con-slog/campos","bien":"Nivel, mensaje y cada dato con su nombre.","mal":"El nivel va primero, como `level=INFO`.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"mensaje","opciones":["`slog.Info(\"pago recibido\", \"pedido\", 81, \"monto\", 30)`","`log.Printf(\"el pedido 81 pagó 30\")`","`fmt.Println(\"pagó!!!\")`"],"enunciado":"¿Cuál se busca mejor dentro de un millón de líneas?","correcta":0,"bien":"El mensaje es siempre igual; lo que cambia va en campos.","mal":"¿En cuál puedes pedir «pedido igual a 81»?"}
+  - {"tipo":"opciones","id":"clave","opciones":["Contraseñas y números de tarjeta","El número del pedido","Cuánto tardó"],"enunciado":"¿Qué **no** debe ir nunca en un registro?","correcta":0,"bien":"Los registros los lee mucha gente y se guardan años.","mal":"Piensa en quién puede abrir ese archivo."}
+---
+## Míralo
+
+<Compara lados={[{n:"Texto suelto",c:"2026/12/05 error al guardar\n2026/12/05 error al guardar\n2026/12/05 pedido 81 mal",t:"¿Cuáles son del mismo cliente?"},{n:"Con campos",c:"level=ERROR msg=\"no se guardó\"\n  pedido=81 cliente=ana\n  error=\"disco lleno\"",t:"Se filtra por pedido, cliente o error."}]} />
+
+## La idea
+
+`slog` viene con Go. Primero un **mensaje fijo**; después, parejas de nombre y valor:
+
+<Ejemplo archivo="tiempo-y-registros/registros-con-slog/pedido" />
+
+Normalmente cada línea empieza por `time=…`, con la hora exacta.
+
+## Datos que se repiten
+
+Con `With` los fijas una vez y salen en todas las líneas:
+
+<Ejemplo archivo="tiempo-y-registros/registros-con-slog/fijos" />
+
+<Tarjetas datos={[["Para una persona","NewTextHandler","`clave=valor`"],["Para una máquina","NewJSONHandler","Una línea JSON"],["Para todo el programa","slog.SetDefault","Y luego `slog.Info`"]]} />
+
+<Ojo>
+Las parejas van de dos en dos. Si falta una, sale `!BADKEY` en el registro. `go vet` lo avisa.
+</Ojo>
+
+<Ojo>
+Un error se registra **o** se devuelve, no las dos cosas. Si cada función lo apunta, un fallo ocupa diez líneas.
+</Ojo>
+
+## En resumen
+
+- Mensaje fijo y datos con **nombre**.
+- `With` añade lo que se repite.
+- Nunca secretos.

@@ -1,0 +1,32 @@
+---
+minutos: 5
+pregunta: "Alguien escribe en el buscador `' OR '1'='1`. ¿Por qué ve los datos de todo el mundo?"
+resumen: "Si pegas textos, lo que escriben se vuelve SQL. Los parámetros viajan aparte y nunca se ejecutan."
+ejercicios:
+  - {"tipo":"predice","id":"pega","ejemplo":"bases-de-datos/parametros-e-inyeccion-sql/pega","bien":"`'1'='1'` siempre es cierto: devuelve **toda** la tabla.","mal":"Escribe el resultado letra por letra: mira cómo se cierran las comillas.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"tabla","opciones":["No: solo valores. Las columnas, de una lista tuya","Sí, con `?`","Sí, con comillas"],"enunciado":"¿Se puede pasar el nombre de una columna como parámetro?","correcta":0,"bien":"`ORDER BY ?` ordena por un texto fijo, no por esa columna.","mal":"Los parámetros son datos, no trozos de SQL."}
+  - {"tipo":"laboratorio","id":"ordenar","enunciado":"Completa `orden`: convierte lo que pide la persona en un `ORDER BY` seguro. Lo desconocido, por `id`.","inicio":"bases-de-datos/parametros-e-inyeccion-sql/ordenar_inicio","solucion":"bases-de-datos/parametros-e-inyeccion-sql/ordenar_solucion","bien":"Solo salen textos que has escrito tú.","mal":"Un `switch` con los permitidos, y `id` para el resto."}
+---
+## Míralo
+
+<Compara lados={[{n:"Pegando",c:"\"… WHERE nombre = '\" + n + \"'\"\n\n… WHERE nombre = 'x' OR '1'='1'",t:"Lo que escriben **cambia la consulta**."},{n:"Con parámetros",c:"\"… WHERE nombre = ?\", n\n\nbusca a quien se llame\nx' OR '1'='1",t:"Es solo un texto raro. No encuentra a nadie."}]} />
+
+## La idea
+
+El SQL y los datos viajan **por separado**. La base de datos ya sabe qué es orden y qué es dato:
+
+<Ejemplo archivo="bases-de-datos/parametros-e-inyeccion-sql/segura" />
+
+## Listas y búsquedas
+
+<Tarjetas datos={[["Empieza por","LIKE ? || '%'","Escapa `%` y `_` si vienen de fuera"],["Uno de varios","IN (?, ?, ?)","Un `?` por valor"],["Orden y columnas","una lista tuya","Nunca lo que escriben"]]} />
+
+<Ojo>
+Nunca uses `fmt.Sprintf` para meter datos en un SQL. Ni aunque sea un número, ni aunque sea «solo para uso interno».
+</Ojo>
+
+## En resumen
+
+- Los datos, siempre como **parámetros**.
+- `?` en SQLite y MySQL; `$1` en PostgreSQL.
+- Los nombres de columnas, de una lista tuya.

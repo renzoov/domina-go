@@ -1,0 +1,70 @@
+---
+import Base from '../layouts/Base.astro';
+import '../styles/apoyo.css';
+import { CLASES, VERSIONES, type Clase } from '../data/novedades';
+import { leccion } from '../data/temario';
+import { ejemplo } from '../lib/ejemplos';
+import { enLinea, resaltar } from '../lib/resaltar';
+const fecha = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+// La parte del ejemplo entre //< y //>, sin su sangría
+const ahora = (v: string) => {
+  const m = ejemplo(`novedades/v${v.replace('.', '_')}`).codigo.match(/^[ \t]*\/\/ ?<\n([\s\S]*?)\n[ \t]*\/\/ ?>/m); if (!m) throw new Error(`Novedades: faltan las marcas en v${v}`);
+  const ls = m[1].trimEnd().split('\n'), s = Math.min(...ls.filter((l) => l.trim()).map((l) => l.match(/^\t*/)![0].length)); return ls.map((l) => l.slice(s)).join('\n');
+};
+const cod = (t: string) => resaltar(t.replace(/\t/g, '    ')).map((l) => `<span class="l">${l || ' '}</span>`).join('');
+const orden = VERSIONES.map((x) => x.v).reverse(), clases = Object.entries(CLASES) as [Clase, string][];
+---
+<Base titulo="Novedades de Go, versión a versión · domina.go" descripcion="Qué trajo cada versión de Go, de la 1.18 a la 1.27, con el código de antes y el de ahora.">
+  <main id="contenido" class="ap">
+    <header>
+      <div><h1>Lo que trajo cada <em>versión</em></h1><p>Go cambia dos veces al año. Aquí tienes diez versiones, de los genéricos a hoy, con el código de antes y el de ahora.</p></div>
+      <section class="panel nv-m"><h2>¿Qué versión usas?</h2>
+        <div class="nv-r" role="group" aria-label="Tu versión de Go">{orden.map((v) => <button type="button" data-mia={v} aria-pressed="false"><i aria-hidden="true"></i>{v}</button>)}</div>
+        <p data-dice aria-live="polite">Elige la tuya y te digo qué ganas al actualizar.</p></section>
+    </header>
+    <div class="filtros" role="group" aria-label="Filtrar"><button type="button" class="filtro" data-f="" aria-pressed="true">Todo</button>{clases.map(([k, t]) => <button type="button" class={`filtro c-${k}`} data-f={k} aria-pressed="false">{t}</button>)}</div>
+    <div class="nv-t">{VERSIONES.map((x) => (
+      <article class="nv" data-v={x.v} id={`go-${x.v.replace('.', '-')}`}>
+        <div class="nv-v"><h2><small>Go</small> {x.v}</h2><time datetime={x.fecha}>{fecha.format(new Date(x.fecha))}</time><b class="ya">Ya la tienes</b></div>
+        <div class="nv-c">
+          <p class="nv-le" set:html={enLinea(x.lema)} />
+          <section data-c={x.estrella.c} class="nv-e"><h3><a href={leccion(x.estrella.r).url} set:html={enLinea(x.estrella.t)} /></h3>
+            <div class="nv-ab"><figure><figcaption>Antes</figcaption><pre class="cod" tabindex="0"><code set:html={cod(x.estrella.antes)} /></pre></figure><svg viewBox="0 0 26 32" aria-hidden="true"><path d="M17 1 3 17h9l-3 14L23 14h-9z" /></svg><figure class="ah"><figcaption>Ahora</figcaption><pre class="cod" tabindex="0"><code set:html={cod(ahora(x.v))} /></pre></figure></div></section>
+          <ul>{x.cosas.map((c) => { const l = c.r ? leccion(c.r) : null, C = l ? 'a' : 'span'; return <li data-c={c.c} class={`c-${c.c}`}><C href={l?.url}><small>{CLASES[c.c]}</small><span set:html={enLinea(c.t)} />{l && <b>Lección {l.n}</b>}</C></li>; })}</ul>
+          <p class="nv-o"><a href={`https://go.dev/doc/go${x.v}`} target="_blank" rel="noopener noreferrer">Notas oficiales de Go {x.v}, en inglés<span class="oculto"> (se abre en otra pestaña)</span></a></p>
+        </div>
+      </article>))}</div>
+  </main>
+</Base>
+<style>
+  .c-lenguaje.c-lenguaje{--c:#94a2ff}.c-biblioteca.c-biblioteca{--c:var(--a2)}.c-herramientas.c-herramientas{--c:var(--a3)}.c-dentro.c-dentro{--c:#7fe3d0}.filtros{margin-bottom:26px}
+  .nv-r{display:grid;grid-template-columns:repeat(10,1fr);position:relative;margin:8px 0 14px}.nv-r::before{content:"";position:absolute;left:5%;right:5%;top:17px;height:3px;background:var(--a1)}
+  .nv-r button{position:relative;display:grid;justify-items:center;gap:6px;padding:4px 0;border:0;background:none;font:700 .95rem var(--fm)}.nv-r i{width:28px;height:28px;border:3px solid var(--a1);border-radius:50%;background:var(--fondo);transition:.25s}.nv-r button:hover i{border-color:#fff}
+  .nv-r button.falta{color:var(--a2)}.nv-r .falta i{border-color:var(--a2);background:var(--a2);box-shadow:0 0 16px var(--a2);animation:late 1.4s ease-in-out infinite alternate}.nv-r [aria-pressed=true] i{background:var(--a1);border-color:#fff}@keyframes late{to{box-shadow:0 0 26px 3px var(--a2)}}
+  .nv-m p{min-height:3.2em;color:var(--texto2)}.nv-m :global(b){color:var(--a2)}
+  .nv-t{position:relative;display:grid;gap:34px}.nv{position:relative;display:grid;grid-template-columns:170px minmax(0,1fr);gap:0 46px;scroll-margin-top:20px}
+  /* El tronco del rayo, de una versión a la siguiente */
+  .nv::before{content:"";position:absolute;left:184px;top:12px;bottom:-46px;width:18px;background:linear-gradient(var(--a2),var(--a3),var(--a1));--t:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 150'%3E%3Cpath d='M9 0V52L16 62 2 84 9 94V150' fill='none' stroke='%23000' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E");-webkit-mask:var(--t) 0 0/18px 150px repeat-y;mask:var(--t) 0 0/18px 150px repeat-y}.nv:last-child::before{bottom:0}
+  .nv-v{position:sticky;top:16px;align-self:start;display:grid;gap:7px;text-align:right}.nv-v h2{font-size:3.1rem;color:var(--a2);text-shadow:0 0 30px #ffe14d66}.nv-v small{font-size:1rem;color:#fff;text-shadow:none}.nv-v time{color:var(--texto2);font-size:.97rem}.ya{display:none;justify-self:end;padding:2px 11px;border:1px solid #7fe3d0;border-radius:99px;color:#7fe3d0;font-size:.9rem}
+  .tengo .ya{display:block}.tengo .nv-v h2{color:#94a2ff;text-shadow:none}.tengo::before{background:var(--a1);opacity:.5}
+  .nv-c{display:grid;gap:18px}.nv-le{font:700 1.5rem/1.25 var(--fh);color:#fff}.nv-e{border:1px solid color-mix(in srgb,var(--a1) 55%,transparent);border-radius:16px;padding:18px 20px 20px;background:color-mix(in srgb,var(--fondo) 93%,var(--a1))}.nv-e h3{font-size:1.3rem;margin-bottom:12px}.nv-e h3 a{color:var(--a2);text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}.nv-e h3 a:hover{color:#fff}
+  .nv-ab{display:grid;grid-template-columns:minmax(0,1fr) 30px minmax(0,1fr);gap:12px;align-items:center}.nv-ab figure{margin:0;align-self:stretch;display:grid;grid-template-rows:auto 1fr;border:1px solid var(--borde);border-radius:12px;overflow:hidden;background:#080a16}.nv-ab figcaption{padding:6px 14px;font-weight:700;color:var(--texto2);background:#ffffff12}.nv-ab .ah{border-color:var(--a2);box-shadow:0 0 26px #ffe14d22}.ah figcaption{background:var(--a2);color:#14120a}.nv-ab .cod{border:0;border-radius:0;background:none;font-size:14.5px}.nv-ab .cod code{display:block;min-width:0;width:auto}.nv-ab :global(.l){white-space:pre-wrap;overflow-wrap:anywhere;padding:0 14px}.nv-ab svg{width:30px;fill:var(--a2);filter:drop-shadow(0 0 8px var(--a2));transform:rotate(-62deg) scaleX(-1)}
+  .nv ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}.nv li>*{display:grid;align-content:start;gap:3px;height:100%;padding:11px 15px;border-left:4px solid var(--c);border-radius:4px 10px 10px 4px;background:color-mix(in srgb,var(--c) 9%,var(--fondo));color:#fff}.nv li small{color:var(--c);font-weight:700;font-size:.88rem}.nv li b{color:var(--c);font-size:.92rem;text-decoration:underline;text-underline-offset:3px}.nv li a:hover{background:color-mix(in srgb,var(--c) 24%,var(--fondo))}
+  .nv-o a{color:#a5b0ff;text-decoration:underline;text-underline-offset:3px}.nv-o a:hover{color:var(--a2)}
+  @media(max-width:1100px){.nv-ab{grid-template-columns:minmax(0,1fr)}.nv-ab svg{justify-self:center;transform:none}}
+  @media(max-width:760px){.nv{grid-template-columns:minmax(0,1fr);gap:14px}.nv::before{display:none}.nv-v{position:static;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;text-align:left}.nv-v h2{font-size:2.5rem}.nv-e{padding:14px 12px}.nv-r{grid-template-columns:repeat(5,1fr);gap:8px 0}.nv-r::before{display:none}.nv-r button{min-height:62px}}
+  @media(prefers-reduced-motion:reduce){.nv-r i{animation:none!important}}
+</style>
+<script>
+  const q = <T extends HTMLElement>(s: string, d: ParentNode = document) => [...d.querySelectorAll<T>(s)], num = (v: string) => +v.split('.')[1], bs = q<HTMLButtonElement>('[data-mia]'), vs = q('.nv'), dice = q('[data-dice]')[0];
+  const NOMBRE: Record<string, string> = { lenguaje: 'del lenguaje', biblioteca: 'de la biblioteca', herramientas: 'de las herramientas', dentro: 'por dentro' };
+  bs.forEach((b) => { b.onclick = () => {
+    const quita = b.getAttribute('aria-pressed') === 'true', mia = quita ? 0 : num(b.dataset.mia!), cs: Record<string, number> = {}; let n = 0;
+    bs.forEach((x) => { x.setAttribute('aria-pressed', String(x === b && !quita)); x.classList.toggle('falta', !quita && num(x.dataset.mia!) > mia); });
+    vs.forEach((x) => { const tengo = num(x.dataset.v!) <= mia; x.classList.toggle('tengo', tengo); if (mia && !tengo) q('[data-c]', x).forEach((y) => { cs[y.dataset.c!] = (cs[y.dataset.c!] ?? 0) + 1; n++; }); });
+    const f = bs.at(-1)!, van = num(f.dataset.mia!) - mia, partes = Object.entries(cs).map(([k, v]) => `${v} ${NOMBRE[k]}`);
+    dice.innerHTML = quita ? 'Elige la tuya y te digo qué ganas al actualizar.' : !van ? `Tienes la última. <b>Estás al día.</b>` : `Con Go ${b.dataset.mia} te ${van === 1 ? 'espera' : 'esperan'} <b>${n} novedades</b> en ${van} ${van === 1 ? 'versión' : 'versiones'}: ${partes.join(', ').replace(/, ([^,]*)$/, ' y $1')}.`;
+  }; });
+  const fs = q<HTMLButtonElement>('[data-f]');
+  fs.forEach((b) => { b.onclick = () => { const f = b.dataset.f!; fs.forEach((x) => x.setAttribute('aria-pressed', String(x === b))); vs.forEach((v) => { let hay = 0; q('[data-c]', v).forEach((x) => { x.hidden = !!f && x.dataset.c !== f; if (!x.hidden) hay++; }); v.hidden = !hay; }); }; });
+</script>

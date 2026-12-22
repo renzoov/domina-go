@@ -1,0 +1,44 @@
+---
+minutos: 7
+pregunta: "Sabes que tarda 12 ms. ¿En qué línea se van?"
+resumen: "Un perfil mira cien veces por segundo qué se está ejecutando. Donde más veces te pilla, ahí está el tiempo."
+ejercicios:
+  - {"tipo":"opciones","id":"flatcum","opciones":["Ella casi no trabaja; tardan las funciones a las que llama","Tarda 0,01 s en total","Está mal medida"],"enunciado":"`Informe` tiene `flat` 0,01 s y `cum` 0,51 s. ¿Qué significa?","correcta":0,"bien":"`flat` es lo propio; `cum`, lo propio más lo de abajo.","mal":"¿Qué incluye el acumulado?"}
+  - {"tipo":"opciones","id":"ancho","opciones":["La parte del tiempo que estaba en marcha esa función o las que llama","El orden en que se ejecutó","Cuántas veces se la llamó"],"enunciado":"En un gráfico de llamas, ¿qué indica el ancho de una barra?","correcta":0,"bien":"Busca barras anchas. De izquierda a derecha no es el tiempo.","mal":"¿Qué cuenta el perfil: llamadas o tiempo?"}
+  - {"tipo":"laboratorio","id":"muestras","enunciado":"Un perfil es una lista de pilas. Para cada función cuenta `flat` (veces que estaba **la última**) y `cum` (muestras en las que aparece).","inicio":"rendimiento/perfil-de-cpu-con-pprof/muestras_inicio","solucion":"rendimiento/perfil-de-cpu-con-pprof/muestras_solucion","bien":"Eso es todo lo que hace `pprof`. Una función recursiva contaría varias veces: él lo evita.","mal":"`strings.Fields` parte la pila. Todas suman en `cum`; solo la última, en `flat`."}
+---
+## Míralo
+
+<Llamas titulo="Dónde se va el tiempo de verdad" barras="programa 100; Todo 52<programa; Go por dentro 48<programa; Informe 37<Todo; Leer 15<Todo; unir textos 31<Informe; Sprintf 3<Informe; copiar 18<unir textos; reservar 12<unir textos; Sscanf 12<Leer" pasos={[{t:"Cada barra está encima de las que llama. **Más ancha, más tiempo.**"},{t:"Baja por la más ancha de tu código: `Informe`.",on:["Informe"]},{t:"Casi todo es unir textos, y no dar formato.",on:["unir textos"]},{t:"Y dentro, copiar memoria y pedir más. Es el `s +=` del bucle.",on:["copiar","reservar"]}]} />
+
+## La idea
+
+<Archivo texto={"$ go test -bench Todo -cpuprofile cpu.out\n$ go tool pprof -top -cum cpu.out\n      flat  flat%   sum%        cum   cum%\n     0.01s  0.73%  0.73%      0.51s 37.23%  Informe\n         0     0%  0.73%      0.42s 30.66%  runtime.concatstring2\n     0.26s 18.98% 20.44%      0.26s 18.98%  runtime.memmove"} />
+
+Y con `-list`, línea a línea:
+
+<Archivo texto={"$ go tool pprof -list Informe cpu.out\n      flat        cum\n         .          .     26:\ts := \"\"\n      10ms       10ms     27:\tfor _, v := range vs {\n         .      490ms     28:\t\ts += fmt.Sprintf(\"%s %d\\n\", v.Producto, v.Total)"} />
+
+Ahí está: la línea 28. Cada `+=` copia **todo** lo anterior.
+
+## En el navegador, con dibujo
+
+<Archivo texto={"$ go tool pprof -http=: cpu.out"} />
+
+Se abre una página con el gráfico de llamas. Es la vista más útil.
+
+## En un servidor en marcha
+
+<Archivo nombre={"main.go"} texto={"import _ \"net/http/pprof\" // añade /debug/pprof/\n\ngo http.ListenAndServe(\"localhost:6060\", nil) // solo para ti"} />
+
+<Archivo texto={"$ go tool pprof -http=: \"http://localhost:6060/debug/pprof/profile?seconds=30\""} />
+
+<Ojo>
+Nunca dejes `/debug/pprof/` abierto a internet: enseña tu programa por dentro y permite cargarlo de trabajo. Usa otro puerto que solo se vea desde dentro.
+</Ojo>
+
+## En resumen
+
+- `-cpuprofile` o `net/http/pprof` para recoger.
+- `flat` es lo propio; `cum`, **con lo que llama**.
+- `-http=:` para el gráfico y `-list` para la línea.

@@ -1,0 +1,30 @@
+---
+minutos: 5
+pregunta: "Una API de libros: ver uno y crear otro. ¿Cuántas líneas son sin instalar nada?"
+resumen: "Es la versión de referencia: rutas con método, JSON y errores, solo con la librería estándar."
+ejercicios:
+  - {"tipo":"predice","id":"codigo","ejemplo":"frameworks-web/la-api-con-net-http/codigo","bien":"Una cosa es pedir mal y otra pedir algo que no está.","mal":"`x` no es un número; 3 sí, pero no hay libro.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"prefijo","opciones":["`http.StripPrefix(\"/v1\", mux)` dentro de otro enrutador","Copiar `/v1` en cada ruta a mano","Otro programa"],"enunciado":"Quieres que todas las rutas empiecen por `/v1`. ¿Qué usas?","correcta":0,"bien":"Un `Handler` dentro de otro.","mal":"Los enrutadores también se pueden meter unos en otros."}
+  - {"tipo":"laboratorio","id":"leer","enunciado":"Escribe `leer`, la función que un framework te daría hecha: decodifica el cuerpo en cualquier tipo.","inicio":"frameworks-web/la-api-con-net-http/leer_inicio","solucion":"frameworks-web/la-api-con-net-http/leer_solucion","exige":[{"patron":"DisallowUnknownFields","mensaje":"Rechaza campos desconocidos."}],"bien":"Seis líneas tuyas en lugar de una dependencia.","mal":"Un `Decoder` con `DisallowUnknownFields`, y el error como `\"leer cuerpo: %w\"`."}
+---
+## Míralo
+
+<Charla entre={["Aplicación","ServeMux","Tu función"]} pasos={[{t:"Llega la petición.",m:"0>1 GET /libros/1"},{t:"El enrutador elige la función por **método y ruta**.",m:"1>2 id = 1"},{t:"Tu función busca el libro y contesta ella misma.",m:"2>0 200 {\"titulo\":\"Rayuela\"}"}]} />
+
+## La idea
+
+<Ejemplo archivo="frameworks-web/la-api-con-net-http/libros" />
+
+Lo único que se repite es `responder`, y ya lo tienes. Esa función y `leer` son casi todo lo que muchos proyectos necesitan.
+
+<Tarjetas datos={[["Dependencias","0","Nada que actualizar"],["Tus funciones","estándar","Sirven en cualquier sitio"],["Lo que echarás de menos","grupos","Middleware por partes de la API"]]} />
+
+<Ojo>
+`HandleFunc` a secas, sin crear tu `mux`, usa uno **global** que cualquier librería puede tocar. Crea siempre el tuyo.
+</Ojo>
+
+## En resumen
+
+- `ServeMux`, `responder` y `leer`: ya es una API.
+- Cero dependencias.
+- Recuerda esta versión para comparar.

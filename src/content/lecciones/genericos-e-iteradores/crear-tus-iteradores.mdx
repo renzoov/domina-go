@@ -1,0 +1,40 @@
+---
+minutos: 6
+pregunta: "Escribir func(func(int) bool) cansa la vista. ¿Tiene un nombre más corto?"
+resumen: "iter.Seq[T] entrega un valor por vuelta e iter.Seq2, dos. iter.Pull deja pedirlos de uno en uno."
+ejercicios:
+  - {"tipo":"predice","id":"seq","ejemplo":"genericos-e-iteradores/crear-tus-iteradores/seq","bien":"`slices.Collect` recorre el iterador y arma la lista.","mal":"Son los cuadrados de 0 a 3.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"pull","opciones":["Cuando quieres pedir valores a tu ritmo, fuera de un `range`","Siempre que uses `iter.Seq`","Para ordenar los valores"],"enunciado":"¿Cuándo hace falta `iter.Pull`?","correcta":0,"bien":"Por ejemplo, para avanzar dos iteradores a la vez.","mal":"`range` te da los valores; `Pull` te deja pedirlos."}
+  - {"tipo":"laboratorio","id":"filtrar","enunciado":"Completa `Filtrar`: recibe un iterador y entrega solo los valores que sirven.","inicio":"genericos-e-iteradores/crear-tus-iteradores/filtrar_inicio","solucion":"genericos-e-iteradores/crear-tus-iteradores/filtrar_solucion","exige":[{"patron":"yield\\(","mensaje":"Entrega los valores con `yield`."}],"bien":"Un iterador que se alimenta de otro, sin listas intermedias.","mal":"Recorre `s` con `range`. Si `sirve(x)`, haz `yield(x)` y sal si da `false`."}
+---
+## Míralo
+
+<Compara lados={[{n:"Empujar: iter.Seq",c:"for x := range numeros {\n\tusar(x)\n}",t:"El iterador lleva el ritmo. Lo normal."},{n:"Pedir: iter.Pull",c:"sig, parar := iter.Pull(numeros)\ndefer parar()\nx, ok := sig()",t:"Tú llevas el ritmo."}]} />
+
+## La idea
+
+El paquete `iter` da nombre a las dos formas:
+
+<Tarjetas datos={[["Un valor","iter.Seq[V]","`for v := range s`"],["Dos valores","iter.Seq2[K, V]","`for k, v := range s`"]]} />
+
+Lo habitual es un **método `All`** que recorre tu tipo sin enseñar cómo guarda los datos:
+
+<Ejemplo archivo="genericos-e-iteradores/crear-tus-iteradores/all" />
+
+## Pedir de uno en uno
+
+`iter.Pull` da dos funciones: **siguiente** y **parar**. Sirve para emparejar dos iteradores:
+
+<Ejemplo archivo="genericos-e-iteradores/crear-tus-iteradores/parejas" />
+
+<Ojo>
+Llama siempre a `parar`, con `defer`. Si no agotas los valores, es lo que libera el iterador.
+</Ojo>
+
+<Fuentes de={[["Paquete iter","https://pkg.go.dev/iter"]]} />
+
+## En resumen
+
+- `iter.Seq[V]` e `iter.Seq2[K, V]` son los **nombres** de los iteradores.
+- Por costumbre, tu tipo ofrece un método `All()`.
+- `iter.Pull` te deja **pedir** valores a tu ritmo.

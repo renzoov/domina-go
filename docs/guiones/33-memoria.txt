@@ -1,0 +1,1361 @@
+@@@ pila-y-heap | 5
+P: ¿Dónde vive una variable, y quién la limpia?
+R: En la pila si solo la usa su función: se va sola al terminar. En el heap si alguien más la necesita: la limpia el recolector.
+E opciones coste
+? ¿Por qué es tan barata la pila?
+* Reservar y limpiar es mover una marca
+- Está en el disco
+- Go no la usa casi nunca
++ Al volver de la función, todo lo suyo deja de contar.
+! ¿Qué hay que buscar o recordar para liberarla?
+E opciones quien
+? En Go, ¿quién decide si algo va a la pila o al heap?
+* El compilador
+- Tú, con `new`
+- El recolector
++ `new(T)` puede acabar en la pila, y una variable normal, en el heap.
+! No hay ninguna palabra en Go para elegirlo.
+E predice vive
+~~~
+func contador() *int {
+	n := 10
+	return &n
+}
+
+func main() {
+	a, b := contador(), contador()
+	*a++
+	fmt.Println(*a, *b)
+}
+~~~
++ Cada `n` sigue viva porque alguien la apunta. En C esto sería un error grave; en Go es normal.
+! ¿Comparten la misma `n`?
+E laboratorio punteros
+? `Mayor` devuelve un puntero sin necesidad. Haz que devuelva el **valor** y un `bool` que diga si había alguno.
+~~~
+type Libro struct {
+	Titulo string
+	Paginas int
+}
+
+func Mayor(ls []Libro) *Libro {
+	return nil
+}
+
+func main() {
+	fmt.Println(Mayor([]Libro{{"Go", 300}, {"C", 270}}))
+	fmt.Println(Mayor(nil))
+}
+~~~
+~~~
+type Libro struct {
+	Titulo  string
+	Paginas int
+}
+
+func Mayor(ls []Libro) (Libro, bool) {
+	if len(ls) == 0 {
+		return Libro{}, false
+	}
+	m := ls[0]
+	for _, l := range ls[1:] {
+		if l.Paginas > m.Paginas {
+			m = l
+		}
+	}
+	return m, true
+}
+
+func main() {
+	fmt.Println(Mayor([]Libro{{"Go", 300}, {"C", 270}}))
+	fmt.Println(Mayor(nil))
+}
+~~~
++ Una copia pequeña suele salir más barata que un puntero.
+! Firma `(Libro, bool)`. Sin libros, `Libro{}, false`.
+---
+## Míralo
+
+<Memoria titulo="Dos funciones, dos destinos" pasos={[{t:"`main` llama a `suma`. Sus variables se apilan encima.",f:[{n:"main",c:["r"]},{n:"suma",c:["a=2","b=3"],on:[0,1]},{n:"heap",c:[""]}]},{t:"`suma` termina: su trozo desaparece. **Nadie tuvo que limpiar.**",f:[{n:"main",c:["r=5"],on:[0]},{n:"heap",c:[""]}]},{t:"`nuevo` devuelve un puntero a su variable. No puede ir en la pila.",f:[{n:"main",c:["p"]},{n:"nuevo",c:["&n"]},{n:"heap",c:["n=10"],on:[0]}],l:[["1.0","2.0"]]},{t:"`nuevo` termina, pero `n` sigue: `main` la apunta.",f:[{n:"main",c:["p"],on:[0]},{n:"heap",c:["n=10"]}],l:[["0.0","1.0"]]}]} />
+
+## La idea
+
+La **pila** es como una pila de platos: cada función pone el suyo encima y lo quita al salir. El **heap** es un almacén: caben cosas de cualquier tamaño y duración, pero alguien tiene que pasar a recoger.
+
+~~~ go destinos
+func suma(a, b int) int {
+	r := a + b // solo la usa suma: pila
+	return r
+}
+
+func nuevo() *int {
+	n := 10 // la usará quien llame: heap
+	return &n
+}
+
+func main() {
+	p := nuevo()
+	fmt.Println(suma(2, 3), *p)
+}
+~~~
+
+<Tarjetas datos={[["Pila","una por goroutine","Se limpia sola"],["Heap","uno para todo","Lo limpia el recolector"],["Tu parte","no elegir","Pero sí saber qué cuesta"]]} />
+
+<Ojo>
+Que algo vaya al heap no es un fallo. Solo importa en el código que se repite millones de veces.
+</Ojo>
+
+## En resumen
+
+- **Pila**: rápida, y se va con la función.
+- **Heap**: para lo que vive más que su función.
+- Lo decide el compilador, no tú.
+@@@ analisis-de-escape | 6
+P: ¿Cómo sabes si una variable acabará en el heap?
+R: Se lo preguntas al compilador con `go build -gcflags=-m`. Mira si la variable puede «escapar» de su función.
+E opciones escapa
+? ¿Cuál de estas escapa al heap?
+* `p := Punto{1, 2}; return &p`
+- `p := &Punto{1, 2}; return p.X`
+- `p := Punto{1, 2}; return p`
++ Es la única a la que alguien apunta desde fuera.
+! ¿En cuál queda un puntero vivo al terminar la función?
+E opciones print
+? `fmt.Println(n)` con un `int`: el compilador dice que escapa. ¿Por qué?
+* `Println` recibe `any`, y el compilador no sabe qué hará con el valor
+- Porque imprime
+- Porque `n` es muy grande
++ En la duda, al heap: es lo seguro.
+! ¿De qué tipo son los parámetros de `Println`?
+E laboratorio reusar
+? `Mayusculas` reserva un `[]byte` nuevo en cada llamada. Que reciba `dst` y añada ahí, como hace `strconv.AppendInt`.
+~~~
+func Mayusculas(dst []byte, s string) []byte {
+	b := make([]byte, 0, len(s))
+	return b
+}
+
+func main() {
+	buf := make([]byte, 0, 64)
+	for _, s := range []string{"hola", "go"} {
+		buf = Mayusculas(buf[:0], s)
+		fmt.Println(string(buf))
+	}
+	fmt.Println(cap(buf))
+}
+~~~
+~~~
+func Mayusculas(dst []byte, s string) []byte {
+	for i := range len(s) {
+		c := s[i]
+		if c >= 'a' && c <= 'z' {
+			c -= 'a' - 'A'
+		}
+		dst = append(dst, c)
+	}
+	return dst
+}
+
+func main() {
+	buf := make([]byte, 0, 64)
+	for _, s := range []string{"hola", "go"} {
+		buf = Mayusculas(buf[:0], s)
+		fmt.Println(string(buf))
+	}
+	fmt.Println(cap(buf))
+}
+~~~
++ La memoria la pone quien llama, y sirve para todas las vueltas.
+! Recorre `s` y haz `dst = append(dst, c)`. Devuelve `dst`.
+---
+## Míralo
+
+<Compara lados={[{n:"Escapa",c:"func Nuevo(x, y int) *Punto {\n\tp := Punto{x, y}\n\treturn &p\n}\n\n→ moved to heap: p",t:"Alguien la usará después."},{n:"No escapa",c:"func Largo(x, y int) int {\n\tp := &Punto{x, y}\n\treturn p.X + p.Y\n}\n\n→ &Punto{...} does not escape",t:"El puntero no sale de aquí."}]} />
+
+## La idea
+
+El compilador sigue cada puntero. Si **puede** sobrevivir a la función, la variable va al heap. Pregúntaselo:
+
+~~~ consola
+$ go build -gcflags='-m -l' .
+./main.go:6:2: moved to heap: p
+./main.go:11:7: &Punto{...} does not escape
+~~~
+
+`-m` explica las decisiones y `-l` quita las funciones en línea, para que se lea mejor.
+
+## Lo que suele escapar
+
+<Tarjetas datos={[["Devolver &x","sí","Vive más que la función"],["Pasar a any","casi siempre","Como fmt.Println"],["Guardar en un global","sí","Dura todo el programa"],["go func con variables","sí","La otra goroutine las usa"]]} />
+
+## Medirlo desde un programa
+
+~~~ go cuenta-pc
+type Punto struct{ X, Y int }
+
+//go:noinline
+func Nuevo(x, y int) *Punto { return &Punto{x, y} }
+
+//go:noinline
+func Valor(x, y int) Punto { return Punto{x, y} }
+
+func main() {
+	fmt.Println("puntero:", testing.AllocsPerRun(1000, func() { _ = Nuevo(1, 2) }))
+	fmt.Println("valor:  ", testing.AllocsPerRun(1000, func() { _ = Valor(1, 2) }))
+}
+~~~
+
+<PorDentro>
+Desde hace pocas versiones, un `make([]int, n)` pequeño que no sale de la función puede quedarse en la pila, aunque `n` no se sepa al compilar. Los consejos antiguos envejecen: pregunta al compilador que tú usas.
+</PorDentro>
+
+<Ojo>
+No llenes el código de trucos para evitar el heap. Primero mide (sección 34); casi siempre el problema está en otro sitio.
+</Ojo>
+
+## En resumen
+
+- `go build -gcflags=-m` te dice qué **escapa**.
+- Devolver punteros y pasar a `any` son los casos típicos.
+- Reusar memoria que pone quien llama evita reservas.
+@@@ la-pila-que-crece | 5
+P: Cada goroutine empieza con unos pocos KB. ¿Y si necesita más?
+R: Go reserva una pila del doble de tamaño, copia la antigua y sigue. Tu código no se entera.
+E ordena crecer
+? La pila se queda corta. Ordena lo que hace Go.
+1. Al entrar en la función, comprueba si cabe
+2. Reserva otra del doble de tamaño
+3. Copia todo y corrige los punteros
+4. Libera la antigua y sigue
++ Y es una sola pieza seguida, no trozos sueltos.
+! Lo primero es darse cuenta de que no cabe.
+E opciones limite
+? Una función se llama a sí misma sin parar. ¿Qué pasa?
+* Al llegar a 1 GB, el programa se cae con `stack overflow`
+- Nada: crece para siempre
+- Devuelve un error
++ Es `fatal error`: `recover` no lo atrapa.
+! Hay un tope, y no se puede recuperar.
+E opciones encoge
+? La pila creció mucho y ya no hace falta. ¿Se queda así?
+* No: el recolector la reduce a la mitad si usa menos de un cuarto
+- Sí, para siempre
+- Hay que llamar a `runtime.Shrink`
++ Una goroutine que tuvo un pico no se lleva esa memoria para siempre.
+! ¿Quién pasa de vez en cuando a mirar la memoria?
+E laboratorio hondo
+? Suma los números de una lista enlazada muy larga. En tu PC la versión recursiva funciona; aquí se cae, porque la pila del navegador no crece. Hazla con un **bucle**.
+~~~
+type Nodo struct {
+	Valor int
+	Sig   *Nodo
+}
+
+func Suma(n *Nodo) int {
+	if n == nil {
+		return 0
+	}
+	return n.Valor + Suma(n.Sig)
+}
+
+func main() {
+	var l *Nodo
+	for i := range 100_000 {
+		l = &Nodo{i, l}
+	}
+	fmt.Println(Suma(l), Suma(nil))
+}
+~~~
+~~~
+type Nodo struct {
+	Valor int
+	Sig   *Nodo
+}
+
+func Suma(n *Nodo) int {
+	t := 0
+	for ; n != nil; n = n.Sig {
+		t += n.Valor
+	}
+	return t
+}
+
+func main() {
+	var l *Nodo
+	for i := range 100_000 {
+		l = &Nodo{i, l}
+	}
+	fmt.Println(Suma(l), Suma(nil))
+}
+~~~
+= for\s => Usa un bucle.
++ Misma suma, con una sola función en la pila.
+! `for ; n != nil; n = n.Sig { t += n.Valor }`.
+---
+## Míralo
+
+<Memoria titulo="Crecer es mudarse" pasos={[{t:"Una pila pequeña. Quedan pocos sitios.",f:[{n:"pila de 2 KB",c:["main","leer","",""]}]},{t:"Otra función. Ya no cabe nada más.",f:[{n:"pila de 2 KB",c:["main","leer","trocear","validar"],on:[2,3]}]},{t:"Go reserva una del **doble** y copia todo.",f:[{n:"pila de 2 KB",c:["main","leer","trocear","validar"]},{n:"pila de 4 KB",c:["main","leer","trocear","validar","","","",""],on:[0,1,2,3]}]},{t:"La antigua se libera. El programa sigue como si nada.",f:[{n:"pila de 4 KB",c:["main","leer","trocear","validar","guardar","","",""],on:[4]}]}]} />
+
+## La idea
+
+Es como cambiarse a una mesa más grande cuando llega más gente. Mudarse cuesta un poco, pero al doblar cada vez pasa muy pocas veces.
+
+~~~ go recursiva-pc
+func bajar(n int) int {
+	if n == 0 {
+		return 0
+	}
+	return 1 + bajar(n-1)
+}
+
+func main() {
+	// cien mil llamadas, una dentro de otra
+	fmt.Println(bajar(100_000))
+}
+~~~
+
+En muchos lenguajes esto se caería. En Go la pila crece hasta **1 GB** en equipos de 64 bits.
+
+<PorDentro>
+Por esto no puedes guardar la dirección de una variable como número: si la pila se muda, Go corrige los punteros, pero no sabe que ese número era una dirección.
+</PorDentro>
+
+<Ojo>
+Una recursión sin final no da un error que puedas atrapar: `goroutine stack exceeds 1000000000-byte limit` y adiós al programa. Si la profundidad la decide un dato de fuera, pon un tope.
+</Ojo>
+
+## En resumen
+
+- Empieza pequeña y **se dobla** cuando no cabe.
+- Se copia entera, y el recolector la encoge.
+- El tope es 1 GB, y pasarlo tumba el programa.
+@@@ como-reparte-memoria-go | 6
+P: Pides 33 bytes. ¿Cuántos te da Go?
+R: 48. Go tiene 67 tamaños preparados y te da el primero en el que cabes, para repartir muy deprisa.
+E opciones porque
+? ¿Por qué no da justo los 33?
+* Con pocos tamaños, los huecos se reutilizan sin buscar
+- Por error
+- Porque la memoria va de 48 en 48
++ Se pierde un poco a cambio de mucha velocidad.
+! ¿Qué pasaría al liberar uno de 33 y pedir otro de 40?
+E opciones candado
+? Cada P tiene su propia reserva de huecos. ¿Qué evita?
+* Que las goroutines esperen un candado para cada `make`
+- Que se gaste memoria
+- Que haya basura
++ Es la misma idea que su cola de goroutines.
+! ¿Qué harían cuatro hilos con un solo almacén?
+E predice talla
+~~~
+func main() {
+	b := append([]byte(nil), make([]byte, 33)...)
+	fmt.Println(len(b), cap(b))
+}
+~~~
++ `append` aprovecha todo el hueco que le han dado.
+! El hueco es de una de las tallas: … 24, 32, 48, 64 …
+E laboratorio tallas
+? Escribe `Talla`: el primer tamaño en el que cabe `n`. Usa `slices.BinarySearch`. Si no cabe en ninguno, devuelve `n`.
+~~~
+var tallas = []int{8, 16, 24, 32, 48, 64, 80, 96, 112, 128}
+
+func Talla(n int) int {
+	return n
+}
+
+func main() {
+	fmt.Println(Talla(1), Talla(8), Talla(33), Talla(100), Talla(500))
+}
+~~~
+~~~
+var tallas = []int{8, 16, 24, 32, 48, 64, 80, 96, 112, 128}
+
+func Talla(n int) int {
+	i, _ := slices.BinarySearch(tallas, n)
+	if i == len(tallas) {
+		return n
+	}
+	return tallas[i]
+}
+
+func main() {
+	fmt.Println(Talla(1), Talla(8), Talla(33), Talla(100), Talla(500))
+}
+~~~
++ Go usa una tabla ya calculada: ni siquiera busca.
+! `BinarySearch` devuelve dónde está o dónde iría: justo el que buscas.
+---
+## Míralo
+
+<Memoria titulo="Una página para cada talla" pasos={[{t:"Go divide páginas de 8 KB en huecos iguales.",f:[{n:"huecos de 32",c:["","","","","",""]},{n:"huecos de 48",c:["","","",""]}]},{t:"Pides 30 bytes: hueco de 32.",f:[{n:"huecos de 32",c:["30","","","","",""],on:[0]},{n:"huecos de 48",c:["","","",""]}]},{t:"Pides 33: no cabe en 32, va a uno de **48**.",f:[{n:"huecos de 32",c:["30","","","","",""]},{n:"huecos de 48",c:["33","","",""],on:[0]}]},{t:"Se libera el de 30 y llega uno de 25: mismo hueco, sin buscar.",f:[{n:"huecos de 32",c:["25","","","","",""],on:[0]},{n:"huecos de 48",c:["33","","",""]}]}]} />
+
+## La idea
+
+Como una zapatería: no fabrica un zapato para cada pie, tiene tallas.
+
+~~~ go mide-pc
+var guarda [1000]*[33]byte
+
+func main() {
+	var antes, luego runtime.MemStats
+	runtime.ReadMemStats(&antes)
+	for i := range guarda {
+		guarda[i] = new([33]byte)
+	}
+	runtime.ReadMemStats(&luego)
+	fmt.Println((luego.TotalAlloc-antes.TotalAlloc)/1000, "bytes cada uno")
+}
+~~~
+
+## El camino de un `new`
+
+<Flujo etapas={[["Reserva de tu P","Sin candado"],["Almacén de esa talla","Con candado"],["Montón general","Páginas enteras"],["Sistema operativo","Lo más lento"]]} />
+
+Casi siempre basta el primer paso. Lo mayor de **32 KB** no usa tallas: va directo al montón general.
+
+<Tarjetas datos={[["Hasta 16 bytes, sin punteros","se juntan","Varios en un hueco"],["Hasta 32 KB","por tallas","67 tamaños"],["Más de 32 KB","páginas propias","Más caro"]]} />
+
+<PorDentro>
+Go 1.27 usa funciones especiales para objetos de menos de 80 bytes: algunas de esas reservas cuestan hasta un 30 % menos.
+</PorDentro>
+
+<Ojo>
+Lo caro no es solo reservar: cada objeto también da trabajo al recolector después. Mil objetos pequeños pesan más que uno grande.
+</Ojo>
+
+## En resumen
+
+- 67 **tallas**: te dan la primera en la que cabes.
+- Cada P reparte de lo suyo, sin esperar.
+- Más de 32 KB va aparte.
+@@@ recoleccion-concurrente-en-tres-colores | 7
+P: ¿Cómo sabe Go qué memoria ya no usa nadie, sin parar el programa?
+R: Parte de lo que seguro usas y sigue los punteros. Lo que no alcanza es basura. Lo hace mientras tu programa corre.
+E ordena fases
+? Ordena una recolección.
+1. Una pausa muy corta para prepararse
+2. Marcar siguiendo punteros, con el programa en marcha
+3. Otra pausa muy corta para terminar
+4. Barrer: los huecos sin marcar se reutilizan
++ Lo largo se hace sin parar. Las pausas suelen durar mucho menos de un milisegundo.
+! Primero prepararse. Y no se puede barrer antes de saber qué se usa.
+E opciones gris
+? ¿Qué significa **gris**?
+* Se usa, pero aún no ha mirado a quién apunta
+- Es basura
+- Ya está terminado
++ Los grises son la lista de pendientes. Cuando no queda ninguno, ha acabado.
+! Entre «no lo he visto» y «terminado»…
+E opciones ciclo
+? A apunta a B y B apunta a A, pero nadie más los usa. ¿Se limpian?
+* Sí: no se llega a ellos desde ningún sitio
+- No: se apuntan entre sí
+- Solo con `runtime.GC()`
++ Quien solo cuenta referencias falla aquí. Go no cuenta: recorre.
+! ¿Por dónde empieza a recorrer el recolector?
+E laboratorio marcar
+? Escribe la marca: desde las raíces, sigue los punteros con una lista de grises. Devuelve los negros, en orden alfabético.
+~~~
+func Marcar(apunta map[string][]string, raices ...string) []string {
+	return nil
+}
+
+func main() {
+	m := map[string][]string{"A": {"C"}, "B": {"C", "D"}, "D": {"B"}, "X": {"Y"}, "Y": {"X"}}
+	fmt.Println(Marcar(m, "A"))
+	fmt.Println(Marcar(m, "A", "B"))
+}
+~~~
+~~~
+func Marcar(apunta map[string][]string, raices ...string) []string {
+	vistos := map[string]bool{}
+	grises := slices.Clone(raices)
+	for len(grises) > 0 {
+		n := grises[0]
+		grises = grises[1:]
+		if vistos[n] {
+			continue
+		}
+		vistos[n] = true
+		grises = append(grises, apunta[n]...)
+	}
+	return slices.Sorted(maps.Keys(vistos))
+}
+
+func main() {
+	m := map[string][]string{"A": {"C"}, "B": {"C", "D"}, "D": {"B"}, "X": {"Y"}, "Y": {"X"}}
+	fmt.Println(Marcar(m, "A"))
+	fmt.Println(Marcar(m, "A", "B"))
+}
+~~~
++ `X` e `Y` se apuntan entre sí y no salen nunca: basura.
+! Saca un gris; si no lo habías visto, márcalo y añade a quien apunta.
+---
+## Míralo
+
+<Arbol titulo="Blanco, gris y negro" pasos={[{t:"Empieza: todo es **blanco**, sin visitar. Las raíces son tus variables.",n:"raíces; Pedido<raíces~; Cliente<Pedido~; Línea<Pedido~; Viejo~; Foto<Viejo~"},{t:"Lo que apuntan las raíces pasa a **gris** (amarillo): pendiente de mirar.",n:"raíces+; Pedido<raíces*; Cliente<Pedido~; Línea<Pedido~; Viejo~; Foto<Viejo~"},{t:"Mira Pedido: queda **negro** (azul lleno) y sus hijos, grises.",n:"raíces+; Pedido<raíces+; Cliente<Pedido*; Línea<Pedido*; Viejo~; Foto<Viejo~"},{t:"No quedan grises: ha terminado de marcar.",n:"raíces+; Pedido<raíces+; Cliente<Pedido+; Línea<Pedido+; Viejo~; Foto<Viejo~"},{t:"Lo que sigue blanco es basura (rosa). Sus huecos se reutilizan.",n:"raíces+; Pedido<raíces+; Cliente<Pedido+; Línea<Pedido+; Viejo!; Foto<Viejo!"}]} />
+
+## La idea
+
+El recolector no busca la basura: busca **lo que se usa**. Todo lo demás sobra.
+
+~~~ traza seguir
+var apunta = map[string][]string{"Pedido": {"Cliente", "Línea"}, "Viejo": {"Foto"}}
+
+func main() {
+	grises := []string{"Pedido"} //#a
+	for len(grises) > 0 { //#b
+		n := grises[0]
+		grises = grises[1:]
+		grises = append(grises, apunta[n]...) //#c
+	} //#d
+}
+::
+#a | Las raíces apuntan a Pedido. | grises=[Pedido]; negros=[]
+#b | Hay un gris: hay trabajo. | grises=[Pedido]; negros=[]
+#c | Pedido queda negro; entran sus hijos. | grises=[Cliente Línea]; negros=[Pedido]
+#c | Cliente no apunta a nadie. | grises=[Línea]; negros=[Pedido Cliente]
+#c | Línea tampoco. | grises=[]; negros=[Pedido Cliente Línea]
+#d | Sin grises, se acabó. Lo demás es basura. | grises=[]; negros=[Pedido Cliente Línea]
+~~~
+
+## ¿Y si mueves un puntero mientras marca?
+
+Tu programa podría esconder un objeto blanco detrás de uno negro, que ya no se vuelve a mirar. Para evitarlo, mientras se marca, cada vez que escribes un puntero Go **avisa** al recolector. Ese aviso se llama *barrera de escritura*.
+
+## Cuánto cuesta
+
+~~~ consola
+$ GODEBUG=gctrace=1 ./programa
+gc 1 @0.002s 0%: 0+0+0 ms clock, … 3->3->0 MB, 4 MB goal, … 4 P
+~~~
+
+Léelo así: había 3 MB, al terminar 3, y de verdad en uso 0. Marcar usa cerca de **un cuarto** de tus procesadores mientras dura.
+
+<Ojo>
+Si reservas más rápido de lo que él marca, Go te hace ayudar: tus goroutines marcan un poco antes de recibir memoria. Se nota como lentitud, y se arregla reservando menos.
+</Ojo>
+
+## En resumen
+
+- Marca lo que se usa; **lo no marcado** se reutiliza.
+- Blanco sin ver, gris pendiente, negro terminado.
+- Casi todo ocurre con tu programa en marcha.
+@@@ green-tea | 5
+P: ¿Qué cambió en el recolector de Go 1.26?
+R: Antes iba de objeto en objeto, saltando por la memoria. Green Tea espera a juntar varios de la misma página y los mira de una pasada.
+E opciones salto
+? ¿Por qué era lento saltar de objeto en objeto?
+* Cada salto obliga a traer otro trozo de memoria al procesador
+- Porque son muchos
+- Porque había que ordenarlos
++ El procesador se pasaba el rato esperando a la memoria.
+! ¿Qué es más rápido: leer lo que tienes al lado o ir a buscarlo lejos?
+E opciones mejora
+? ¿Qué mejora anuncian las notas de Go 1.26?
+* Entre un 10 % y un 40 % menos de trabajo del recolector, si lo usas mucho
+- Todo el programa, el doble de rápido
+- Menos memoria
++ Si tu programa apenas crea basura, no notarás nada.
+! ¿Es una mejora de todo el programa o de una parte?
+E opciones hacer
+? ¿Qué tienes que cambiar en tu código?
+* Nada: viene activado
+- Llamar a `runtime.GreenTea()`
+- Usar otro tipo de puntero
++ Actualizar Go y ya está.
+! Desde 1.26 es el recolector normal.
+E laboratorio paginas
+? Agrupa las direcciones por página de 8192 bytes, como hace Green Tea. Devuelve las páginas en el orden en que aparecen y cuántos objetos tiene cada una.
+~~~
+func PorPagina(dirs []int) (orden []int, cuantos map[int]int) {
+	return nil, nil
+}
+
+func main() {
+	orden, n := PorPagina([]int{100, 9000, 164, 20000, 9048, 228})
+	for _, p := range orden {
+		fmt.Println("página", p, "→", n[p])
+	}
+}
+~~~
+~~~
+func PorPagina(dirs []int) (orden []int, cuantos map[int]int) {
+	cuantos = map[int]int{}
+	for _, d := range dirs {
+		p := d / 8192
+		if cuantos[p] == 0 {
+			orden = append(orden, p)
+		}
+		cuantos[p]++
+	}
+	return orden, cuantos
+}
+
+func main() {
+	orden, n := PorPagina([]int{100, 9000, 164, 20000, 9048, 228})
+	for _, p := range orden {
+		fmt.Println("página", p, "→", n[p])
+	}
+}
+~~~
++ Seis objetos y solo tres viajes a la memoria.
+! `p := d / 8192`. Si aún no la habías contado, apúntala en `orden`.
+---
+## Míralo
+
+<Memoria titulo="Los mismos seis objetos" pasos={[{t:"Hay que mirar seis objetos, repartidos en tres páginas.",f:[{n:"página 0",c:["A","C","F"]},{n:"página 1",c:["B","E",""]},{n:"página 2",c:["D","",""]}]},{t:"**Antes**: A y después B, en otra página. Un salto.",f:[{n:"página 0",c:["A","C","F"],on:[0]},{n:"página 1",c:["B","E",""],on:[0]},{n:"página 2",c:["D","",""]}]},{t:"Luego C, y otro salto a D… cinco saltos en total.",f:[{n:"página 0",c:["A","C","F"],on:[1]},{n:"página 1",c:["B","E",""]},{n:"página 2",c:["D","",""],on:[0]}]},{t:"**Green Tea**: apunta la página y espera. Cuando le toca, mira A, C y F juntos.",f:[{n:"página 0",c:["A","C","F"],on:[0,1,2]},{n:"página 1",c:["B","E",""]},{n:"página 2",c:["D","",""]}]},{t:"Después toda la página 1, y la 2. **Dos saltos.**",f:[{n:"página 0",c:["A","C","F"]},{n:"página 1",c:["B","E",""],on:[0,1]},{n:"página 2",c:["D","",""]}]}]} />
+
+## La idea
+
+Imagina un cartero. Antes iba casa por casa en el orden de las cartas, cruzando la ciudad cada vez. Ahora las junta **por calle**.
+
+Los tres colores siguen igual. Lo que cambia es la lista de pendientes: ya no tiene objetos, tiene **páginas**.
+
+<Tarjetas datos={[["Marcado","un bit por objeto","Se usa"],["Mirado","otro bit por objeto","Ya se siguieron sus punteros"],["La diferencia","lo que falta","Y se mira junto"]]} />
+
+## Desde cuándo
+
+<Linea hitos={[["1.25","Para probar","Había que activarlo al compilar."],["1.26","Para todos","Es el recolector normal."]]} />
+
+En procesadores recientes usa además instrucciones que miran muchos objetos a la vez. Las notas estiman ahí otro 10 % menos.
+
+<Ojo>
+Sirve para objetos **pequeños**. Los grandes se siguen mirando uno a uno.
+</Ojo>
+
+<Fuentes de={[["Notas de Go 1.26","https://go.dev/doc/go1.26"],["El recolector Green Tea","https://go.dev/blog/greenteagc"]]} />
+
+## En resumen
+
+- Junta los objetos de cada página y los mira **de una vez**.
+- Entre un 10 % y un 40 % menos de trabajo de recolección.
+- No tienes que hacer nada.
+@@@ gogc-y-gomemlimit | 6
+P: ¿Cada cuánto pasa el recolector, y se puede cambiar?
+R: Con `GOGC=100`, cuando la memoria se ha doblado. `GOMEMLIMIT` le pone además un tope que intenta no pasar.
+E opciones doble
+? Tras una recolección quedan 50 MB en uso. Con `GOGC=100`, ¿cuándo empieza la siguiente?
+* Cerca de los 100 MB
+- A los 50 MB
+- Cada 100 segundos
++ Deja crecer un 100 % sobre lo que quedó vivo.
+! 100 es un tanto por ciento.
+E opciones cambio
+? Subes `GOGC` a 400. ¿Qué consigues?
+* Menos recolecciones a cambio de más memoria
+- Más recolecciones y menos memoria
+- Las dos cosas mejores
++ Siempre es un cambio: memoria por procesador.
+! Si espera más para limpiar, ¿qué crece?
+E opciones tope
+? Tu contenedor tiene 512 MB. ¿Qué pones?
+* `GOMEMLIMIT=460MiB`, algo menos que el límite
+- `GOMEMLIMIT=512MiB` justo
+- `GOGC=512`
++ Queda margen para lo que Go no cuenta.
+! ¿Hay algo en el contenedor aparte de la memoria de Go?
+E laboratorio objetivo
+? Calcula cuándo toca recolectar: lo vivo más el tanto por ciento de `gogc`, sin pasar de `limite`. `gogc < 0` significa «solo por el límite»; `limite 0`, «sin límite».
+~~~
+func Objetivo(vivoMB, gogc, limiteMB int) int {
+	return vivoMB
+}
+
+func main() {
+	fmt.Println(Objetivo(50, 100, 0), Objetivo(50, 400, 0))
+	fmt.Println(Objetivo(300, 100, 460), Objetivo(50, -1, 460))
+}
+~~~
+~~~
+func Objetivo(vivoMB, gogc, limiteMB int) int {
+	if gogc < 0 {
+		return limiteMB
+	}
+	o := vivoMB + vivoMB*gogc/100
+	if limiteMB > 0 {
+		o = min(o, limiteMB)
+	}
+	return o
+}
+
+func main() {
+	fmt.Println(Objetivo(50, 100, 0), Objetivo(50, 400, 0))
+	fmt.Println(Objetivo(300, 100, 460), Objetivo(50, -1, 460))
+}
+~~~
++ La cuenta real suma también pilas y variables globales.
+! `vivo + vivo*gogc/100`, y `min` con el límite si lo hay.
+---
+## Míralo
+
+<Compara lados={[{n:"GOGC=100",c:"MB\n100 ┤   ╱│  ╱│  ╱│\n 50 ┤ ╱  │╱  │╱  │\n    └──────────────",t:"Limpia al doblar. Poca memoria."},{n:"GOGC=400",c:"MB\n250 ┤         ╱│\n150 ┤     ╱    │\n 50 ┤ ╱        │╱",t:"Limpia mucho menos. Más memoria."}]} />
+
+## La idea
+
+~~~ go veces-pc
+func veces(gogc int) uint32 {
+	debug.SetGCPercent(gogc)
+	runtime.GC()
+	var antes, luego runtime.MemStats
+	runtime.ReadMemStats(&antes)
+	for range 200 {
+		basura = make([]byte, 1<<20) // 1 MB cada vez
+	}
+	runtime.ReadMemStats(&luego)
+	return luego.NumGC - antes.NumGC
+}
+
+var basura []byte
+
+func main() {
+	normal, poco := veces(100), veces(400)
+	fmt.Println("con 400 pasa menos veces:", poco < normal)
+}
+~~~
+
+En un equipo de 4 núcleos, una prueba igual dio 52 recolecciones con 100 y 12 con 400.
+
+## Los dos mandos
+
+<Tarjetas datos={[["GOGC","100 si no dices nada","Cuánto dejar crecer"],["GOMEMLIMIT","sin tope","Hasta dónde, como mucho"],["GOGC=off","solo con un tope","Limpia al acercarse a él"]]} />
+
+Se ponen como variables de entorno, sin recompilar:
+
+~~~ consola
+$ GOMEMLIMIT=460MiB GOGC=200 ./tienda
+~~~
+
+<PorDentro>
+El tope es **blando**: si de verdad necesitas más, Go lo pasa. Limpiar sin parar para no pasarlo sería peor, así que limita ese esfuerzo a cerca de la mitad del procesador.
+</PorDentro>
+
+<Ojo>
+`GOMEMLIMIT` no arregla una fuga: solo hace que tu programa vaya cada vez más lento antes de caer.
+</Ojo>
+
+<Fuentes de={[["Guía oficial del recolector","https://go.dev/doc/gc-guide"]]} />
+
+## En resumen
+
+- `GOGC`: cuánto crecer antes de limpiar.
+- `GOMEMLIMIT`: tope blando; algo menos que tu contenedor.
+- Más memoria, menos trabajo. Y al revés.
+@@@ alinear-los-campos-de-un-struct | 5
+P: Dos structs con los mismos campos ocupan 24 y 16 bytes. ¿Por qué?
+R: Cada campo empieza en una dirección múltiplo de su tamaño. Si los mezclas, quedan huecos. De mayor a menor, casi no hay.
+E opciones ocho
+? ¿Dónde puede empezar un `int64` dentro de un struct, en un equipo de 64 bits?
+* En un múltiplo de 8
+- En cualquier sitio
+- Solo al principio
++ Así el procesador lo lee de una vez.
+! Mira cuántos bytes ocupa.
+E predice tam
+~~~
+type A struct {
+	X bool
+	Y int32
+	Z bool
+}
+
+type B struct {
+	Y    int32
+	X, Z bool
+}
+
+func main() {
+	fmt.Println(unsafe.Sizeof(A{}), unsafe.Sizeof(B{}))
+}
+~~~
++ En `A` se pierden 3 bytes tras `X` y otros 3 al final. En `B`, solo 2.
+! `int32` va en múltiplos de 4, y el total también.
+E laboratorio ordena
+? Reordena los campos para que `Lectura` ocupe 24 bytes en vez de 40.
+~~~
+type Lectura struct {
+	Valida bool
+	Valor  float64
+	Canal  int16
+	Hora   int64
+	Alarma bool
+}
+
+func main() {
+	l := Lectura{Valida: true, Valor: 1.5, Canal: 2, Hora: 99}
+	fmt.Println(unsafe.Sizeof(l), l.Valor, l.Canal, l.Hora)
+}
+~~~
+~~~
+type Lectura struct {
+	Valor  float64
+	Hora   int64
+	Canal  int16
+	Valida bool
+	Alarma bool
+}
+
+func main() {
+	l := Lectura{Valida: true, Valor: 1.5, Canal: 2, Hora: 99}
+	fmt.Println(unsafe.Sizeof(l), l.Valor, l.Canal, l.Hora)
+}
+~~~
++ Un 40 % menos, con los mismos datos.
+! De mayor a menor: los de 8 bytes, el de 2 y los de 1.
+---
+## Míralo
+
+<Memoria titulo="Los mismos tres campos" pasos={[{t:"`bool`, `int64`, `bool`. El primero ocupa 1 byte de 8.",f:[{n:"bytes 0 a 7",c:["A","·","·","·","·","·","·","·"],on:[0]}]},{t:"El `int64` no puede empezar en el 1: salta al 8. **Siete bytes perdidos.**",f:[{n:"bytes 0 a 7",c:["A","·","·","·","·","·","·","·"]},{n:"bytes 8 a 15",c:["P","P","P","P","P","P","P","P"],on:[0,1,2,3,4,5,6,7]}]},{t:"El último `bool` y otro relleno: 24 bytes.",f:[{n:"bytes 0 a 7",c:["A","·","·","·","·","·","·","·"]},{n:"bytes 8 a 15",c:["P","P","P","P","P","P","P","P"]},{n:"bytes 16 a 23",c:["N","·","·","·","·","·","·","·"],on:[0]}]},{t:"Con el grande primero, los dos `bool` van juntos: **16 bytes**.",f:[{n:"bytes 0 a 7",c:["P","P","P","P","P","P","P","P"]},{n:"bytes 8 a 15",c:["A","N","·","·","·","·","·","·"],on:[0,1]}]}]} />
+
+## La idea
+
+~~~ go tamanos
+type Mal struct {
+	Activo bool
+	Precio int64
+	Nuevo  bool
+}
+
+type Bien struct {
+	Precio int64
+	Activo bool
+	Nuevo  bool
+}
+
+func main() {
+	fmt.Println("mal: ", unsafe.Sizeof(Mal{}))
+	fmt.Println("bien:", unsafe.Sizeof(Bien{}))
+	fmt.Println("Precio empieza en el byte", unsafe.Offsetof(Mal{}.Precio))
+}
+~~~
+
+El total también se redondea, para que en un slice el siguiente empiece bien colocado.
+
+<Tarjetas datos={[["bool, byte","1 byte",""],["int16","2 bytes",""],["int32, float32","4 bytes",""],["int, int64, punteros","8 bytes",""]]} />
+
+## Que te lo diga una herramienta
+
+~~~ consola
+$ go run golang.org/x/tools/go/analysis/passes/fieldalignment/cmd/fieldalignment@latest ./...
+~~~
+
+<Ojo>
+Solo merece la pena si tienes **millones**. En un struct del que hay diez, ordena los campos para que se entiendan.
+</Ojo>
+
+## En resumen
+
+- Cada campo, en un múltiplo de su tamaño.
+- **De mayor a menor** quedan menos huecos.
+- `unsafe.Sizeof` te lo dice; úsalo cuando haya muchos.
+@@@ mapas-por-dentro | 7
+P: ¿Cómo encuentra un mapa una clave entre un millón, casi al instante?
+R: Calcula un número de la clave, va a un grupo de 8 huecos y compara 8 marcas a la vez. Desde Go 1.24 usa tablas suizas.
+E ordena buscar
+? Ordena cómo se busca `m["ana"]`.
+1. Calcular el *hash* de `"ana"`
+2. Con una parte, ir a un grupo de 8 huecos
+3. Comparar sus 8 marcas de golpe con la otra parte
+4. Comparar la clave entera solo donde coincide
++ Casi siempre se compara una sola clave.
+! La clave entera se compara al final, y muy pocas veces.
+E opciones marca
+? ¿Para qué guarda 7 bits del hash en cada hueco?
+* Para descartar casi todos sin mirar las claves
+- Para ordenar el mapa
+- Por seguridad
++ Solo 1 de cada 128 claves distintas coincide por casualidad.
+! ¿Qué cuesta más: comparar 7 bits o un texto entero?
+E opciones orden
+? ¿Por qué cambia el orden de un `range` sobre un mapa?
+* Go empieza en un sitio al azar, a propósito
+- Por un fallo
+- Porque los ordena por hash
++ Así nadie escribe código que dependa de ese orden.
+! ¿Es casualidad o una decisión?
+E laboratorio partes
+? Parte un hash como lo hace Go: `H2` son los 7 bits más bajos y `H1`, el resto. El grupo es `H1` entre el número de grupos (el resto de la división).
+~~~
+func Partir(hash uint64, grupos uint64) (grupo uint64, h2 uint8) {
+	return 0, 0
+}
+
+func main() {
+	fmt.Println(Partir(0b1011_0000101, 4))
+	fmt.Println(Partir(130, 8))
+	fmt.Println(Partir(127, 8))
+}
+~~~
+~~~
+func Partir(hash uint64, grupos uint64) (grupo uint64, h2 uint8) {
+	return (hash >> 7) % grupos, uint8(hash & 0x7f)
+}
+
+func main() {
+	fmt.Println(Partir(0b1011_0000101, 4))
+	fmt.Println(Partir(130, 8))
+	fmt.Println(Partir(127, 8))
+}
+~~~
++ 57 bits para saber dónde, y 7 para descartar rápido.
+! `hash >> 7` quita los 7 bajos; `hash & 0x7f` se queda con ellos.
+---
+## Míralo
+
+<Memoria titulo={"Buscar m[\"ana\"]"} pasos={[{t:"El hash de `ana` se parte en dos: **grupo 1** y **marca 42**.",f:[{n:"hash",c:["grupo 1","marca 42"],on:[0,1]},{n:"grupo 0",c:["07","","99","","","","",""]},{n:"grupo 1",c:["13","42","","88","","","",""]}]},{t:"Va directo al grupo 1. Ni mira los demás.",f:[{n:"hash",c:["grupo 1","marca 42"],on:[0]},{n:"grupo 0",c:["07","","99","","","","",""]},{n:"grupo 1",c:["13","42","","88","","","",""],on:[0,1,2,3,4,5,6,7]}]},{t:"Compara las **8 marcas a la vez**. Coincide una.",f:[{n:"hash",c:["grupo 1","marca 42"],on:[1]},{n:"grupo 1",c:["13","42","","88","","","",""],on:[1]}]},{t:"Solo ahí compara la clave entera. Encontrada.",f:[{n:"grupo 1",c:["13","42","","88","","","",""],on:[1]},{n:"clave y valor",c:["ana","612 555"],on:[0,1]}]},{t:"Si hay un hueco vacío y nada coincide, la clave **no está**: no busca más.",f:[{n:"grupo 1",c:["13","42","","88","","","",""],on:[2]}]}]} />
+
+## La idea
+
+Es un guardarropa: el número te lleva al perchero, y el color de la ficha te dice cuál mirar.
+
+~~~ go hash
+func main() {
+	semilla := maphash.MakeSeed() // distinta en cada programa
+	a := maphash.String(semilla, "ana")
+	b := maphash.String(semilla, "ana")
+	c := maphash.String(semilla, "Ana")
+	fmt.Println("misma clave, mismo hash:", a == b)
+	fmt.Println("otra clave, otro hash:  ", a != c)
+	fmt.Println("la marca cabe en 7 bits:", a&0x7f < 128)
+}
+~~~
+
+La semilla es nueva cada vez que arranca el programa. Así nadie puede enviarte a propósito miles de claves que caigan juntas.
+
+## Crecer sin parones
+
+Un mapa grande no es una sola tabla: son **varias**, y cada una crece por su cuenta. Meter una clave nunca obliga a mover el mapa entero.
+
+<Tarjetas datos={[["Hasta 8 claves","un solo grupo","Ni siquiera calcula adónde ir"],["Más","una tabla","De grupos de 8"],["Muchas","varias tablas","Cada una crece sola"]]} />
+
+<Ojo>
+Borrar claves deja huecos para reutilizar, pero el mapa **no encoge**. Si tuvo un millón y ahora tiene diez, crea uno nuevo y copia.
+</Ojo>
+
+<Fuentes de={[["Mapas más rápidos con tablas suizas","https://go.dev/blog/swisstable"]]} />
+
+## En resumen
+
+- El hash dice el **grupo** y una marca de 7 bits.
+- Compara 8 marcas a la vez y casi nunca más de una clave.
+- El mapa crece por partes y no encoge.
+@@@ punteros-debiles-y-limpieza | 6
+P: Quieres recordar algo sin impedir que se limpie. ¿Se puede?
+R: Sí, con `weak.Pointer`: apunta, pero no cuenta. Y `runtime.AddCleanup` te avisa cuando algo se ha limpiado.
+E opciones valor
+? El objeto ya se limpió. ¿Qué devuelve `p.Value()`?
+* `nil`
+- El objeto antiguo
+- Un pánico
++ Por eso hay que comprobarlo siempre.
+! ¿Qué valor dice «aquí no hay nada»?
+E detective dos
+? A veces, este código se cae con un puntero nil. Toca la línea peligrosa.
+~~~
+type Foto struct{ Nombre string }
+
+func Nombre(p weak.Pointer[Foto]) string {
+	if p.Value() != nil {
+		return p.Value().Nombre //!
+	}
+	return "ya no está"
+}
+
+func main() {
+	f := &Foto{"playa"}
+	fmt.Println(Nombre(weak.Make(f)))
+	runtime.KeepAlive(f)
+}
+~~~
++ Puede limpiarse entre las dos llamadas. Guarda el resultado: `if f := p.Value(); f != nil`.
+! Se pregunta dos veces. ¿Y si cambia la respuesta?
+E opciones cierre
+? ¿Sirve `AddCleanup` para cerrar un archivo importante?
+* No: puede tardar o no llegar a ejecutarse. Usa `defer f.Close()`
+- Sí, es lo mejor
+- Sí, si el archivo es pequeño
++ Vale como red de seguridad, no como plan.
+! ¿Cuándo pasa el recolector? ¿Y si el programa acaba antes?
+E laboratorio cache
+? Completa `Leer`: si el puntero débil aún apunta a algo, devuélvelo; si no, carga otra vez y guárdalo.
+~~~
+type Foto struct{ Nombre string }
+
+type Cache struct {
+	m      map[string]weak.Pointer[Foto]
+	Cargas int
+}
+
+func (c *Cache) Leer(n string) *Foto {
+	c.Cargas++
+	return &Foto{n}
+}
+
+func main() {
+	c := &Cache{m: map[string]weak.Pointer[Foto]{}}
+	a := c.Leer("playa")
+	b := c.Leer("playa")
+	fmt.Println(a == b, c.Cargas)
+	runtime.KeepAlive(a)
+}
+~~~
+~~~
+type Foto struct{ Nombre string }
+
+type Cache struct {
+	m      map[string]weak.Pointer[Foto]
+	Cargas int
+}
+
+func (c *Cache) Leer(n string) *Foto {
+	if f := c.m[n].Value(); f != nil {
+		return f
+	}
+	c.Cargas++
+	f := &Foto{n}
+	c.m[n] = weak.Make(f)
+	return f
+}
+
+func main() {
+	c := &Cache{m: map[string]weak.Pointer[Foto]{}}
+	a := c.Leer("playa")
+	b := c.Leer("playa")
+	fmt.Println(a == b, c.Cargas)
+	runtime.KeepAlive(a)
+}
+~~~
++ Mientras alguien use la foto, se comparte. Cuando nadie la use, se limpia sola.
+! `if f := c.m[n].Value(); f != nil { return f }`. El valor cero también devuelve nil.
+---
+## Míralo
+
+<Memoria titulo="Apuntar sin sujetar" pasos={[{t:"`f` apunta de verdad; la caché, solo débilmente.",f:[{n:"f",c:["●"]},{n:"caché",c:["débil"]},{n:"heap",c:["Foto"],on:[0]}],l:[["0.0","2.0"]]},{t:"`f` deja de usarse. La caché **no cuenta**.",f:[{n:"f",c:["nil"],on:[0]},{n:"caché",c:["débil"]},{n:"heap",c:["Foto"]}]},{t:"Pasa el recolector: se la lleva y avisa a tu función.",f:[{n:"f",c:["nil"]},{n:"caché",c:["→ nil"],on:[0]},{n:"heap",c:[""]}]}]} />
+
+## La idea
+
+Un puntero normal es una cuerda: sujeta. Uno débil es una dirección escrita en un papel: si la casa ya no está, lo sabrás al ir.
+
+~~~ go debil
+type Foto struct{ datos [1 << 20]byte }
+
+func main() {
+	f := &Foto{}
+	p := weak.Make(f)
+	runtime.AddCleanup(f, func(n string) {
+		fmt.Println("limpiada:", n)
+	}, "playa")
+
+	fmt.Println("¿sigue?", p.Value() != nil)
+	runtime.KeepAlive(f) // hasta aquí se usa
+
+	runtime.GC()
+	time.Sleep(20 * time.Millisecond)
+	fmt.Println("¿sigue?", p.Value() != nil)
+}
+~~~
+
+`AddCleanup` recibe el objeto, tu función y un dato para ella. Ese dato **no puede** ser el propio objeto: lo sujetaría para siempre.
+
+## Repetidos, una sola vez
+
+El paquete `unique` usa esta idea: guarda un único ejemplar de cada valor y compara muy rápido.
+
+~~~ go unico
+func main() {
+	a := unique.Make("Madrid")
+	b := unique.Make("Mad" + strings.ToLower("RID"))
+	fmt.Println(a == b, a.Value())
+}
+~~~
+
+<Ojo>
+`runtime.SetFinalizer` es la forma antigua, con más trampas: si dos objetos se apuntan entre sí, puede no limpiarlos nunca. En código nuevo, `AddCleanup`.
+</Ojo>
+
+## En resumen
+
+- `weak.Pointer` apunta **sin sujetar**.
+- Guarda `Value()` en una variable y comprueba `nil`.
+- `AddCleanup` es una red de seguridad: cierra tú con `defer`.
+@@@ el-modelo-de-memoria | 6
+P: Una goroutine escribe un dato y otra lo lee. ¿Seguro que ve lo último?
+R: Solo si algo las ordena: un canal, un `Mutex` o un `atomic`. Sin eso no hay ninguna garantía.
+E opciones garantia
+? ¿Qué asegura que `main` vea lo que escribió otra goroutine?
+* Recibir por un canal que ella usó después de escribir
+- Esperar un rato con `time.Sleep`
+- Que la variable sea global
++ «Antes» no es cuestión de reloj: tiene que haber un enlace entre las dos.
+! ¿Cuál de las tres une a una con la otra?
+E opciones listo
+? `datos = "hola"; listo = true` en una goroutine; en otra, `for !listo {}`. ¿Es seguro?
+* No: podría no acabar nunca, o ver `datos` vacío
+- Sí, se escriben en orden
+- Sí, si `listo` es global
++ El compilador y el procesador pueden cambiar el orden si nadie lo pide.
+! Sin sincronizar, ¿quién promete ese orden a la otra?
+E detective carrera
+? Aquí hay una carrera de datos. Toca la línea.
+~~~
+func main() {
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	total, ultimo := 0, 0
+	for i := range 3 {
+		wg.Go(func() {
+			mu.Lock()
+			total += i
+			mu.Unlock()
+			ultimo = i //!
+		})
+	}
+	wg.Wait()
+	fmt.Println(total, ultimo >= 0)
+}
+~~~
++ `ultimo` quedó fuera del candado. `go test -race` lo encuentra.
+! ¿Qué variable compartida se toca sin protección?
+E laboratorio publicar
+? `Config` se lee desde muchas goroutines y se cambia entera. Usa `atomic.Pointer` para publicarla sin carreras.
+~~~
+type Config struct{ Idioma, Moneda string }
+
+var actual *Config
+
+func Publicar(c Config) { actual = &c }
+
+func Leer() Config { return *actual }
+
+func main() {
+	Publicar(Config{"es", "EUR"})
+	var wg sync.WaitGroup
+	for range 4 {
+		wg.Go(func() { _ = Leer() })
+	}
+	Publicar(Config{"en", "USD"})
+	wg.Wait()
+	fmt.Println(Leer())
+}
+~~~
+~~~
+type Config struct{ Idioma, Moneda string }
+
+var actual atomic.Pointer[Config]
+
+func Publicar(c Config) { actual.Store(&c) }
+
+func Leer() Config { return *actual.Load() }
+
+func main() {
+	Publicar(Config{"es", "EUR"})
+	var wg sync.WaitGroup
+	for range 4 {
+		wg.Go(func() { _ = Leer() })
+	}
+	Publicar(Config{"en", "USD"})
+	wg.Wait()
+	fmt.Println(Leer())
+}
+~~~
+= atomic\.Pointer\[Config\] => Usa `atomic.Pointer[Config]`.
+= \.Store\( => Publica con `Store`.
+= \.Load\( => Lee con `Load`.
++ Quien lee ve la vieja o la nueva, pero siempre entera.
+! `var actual atomic.Pointer[Config]`, `actual.Store(&c)` y `*actual.Load()`.
+---
+## Míralo
+
+~~~ carriles enlace | main, otra
+func main() {
+	var dato string //#a
+	listo := make(chan bool)
+	go func() {
+		dato = "hola" //#b
+		listo <- true //#c
+	}()
+	<-listo //#d
+	fmt.Println(dato) //#e
+}
+::
+a,- | main crea el dato y la otra goroutine. | corre; espera
+d,b | La otra escribe. main espera en el canal. | espera; corre
+d,c | Envía. Aquí nace el enlace. | espera; corre | 1>0 listo
+e,- | Todo lo que la otra hizo **antes de enviar** ya se ve aquí. | corre; fin
+~~~
+
+## La idea
+
+Go promete orden **dentro** de cada goroutine. Entre dos, solo si hay un enlace. A eso se le llama *ocurre antes*.
+
+<Tarjetas datos={[["Canal","enviar → recibir","También cerrar → recibir"],["Mutex","Unlock → Lock","El siguiente ve lo anterior"],["WaitGroup","terminar → Wait","Todas antes de seguir"],["atomic","Store → Load","Si lee ese valor"],["go f()","antes de go → f","Ve lo que ya estaba"]]} />
+
+## ¿Por qué no vale lo obvio?
+
+Cada núcleo guarda copias cercanas de la memoria, y el compilador reordena para ir más rápido. Dentro de una goroutine no se nota. Desde otra, sí.
+
+<Compara lados={[{n:"Mal",c:"dato = \"hola\"\nlisto = true\n\n// otra goroutine\nfor !listo {\n}\nusar(dato)",t:"Sin enlace: carrera de datos."},{n:"Bien",c:"dato = \"hola\"\nclose(listo)\n\n// otra goroutine\n<-listo\n\nusar(dato)",t:"El canal las une."}]} />
+
+<PorDentro>
+En Go, una carrera sobre un número pequeño te da un valor viejo o nuevo. En algo de varias partes, como una interfaz, un slice o un texto, puedes leer **media** escritura, y ahí sí se corrompe la memoria.
+</PorDentro>
+
+<Ojo>
+El propio documento de Go da el mejor consejo: si necesitas leerlo para entender tu programa, te estás pasando de listo. Usa canales, `sync` o `atomic`, y `-race` en las pruebas.
+</Ojo>
+
+<Fuentes de={[["El modelo de memoria de Go","https://go.dev/ref/mem"]]} />
+
+## En resumen
+
+- Entre goroutines, sin enlace **no hay orden**.
+- Canales, candados y atómicos crean ese enlace.
+- `time.Sleep` no es sincronizar.
+@@@ reto | 14
+P: ¿Puedes construir un recolector de basura?
+R: Reto de la sección: marcar, barrer y decidir cuándo toca.
+A analisis-de-escape
+? ¿Cómo ves qué variables van al heap?
+* `go build -gcflags=-m`
+- `go vet`
+- `go fmt`
++ Dice qué escapa y qué no.
+A gogc-y-gomemlimit
+? ¿Qué hace `GOMEMLIMIT`?
+* Pone un tope blando de memoria
+- Prohíbe reservar más
+- Apaga el recolector
++ Si hace falta de verdad, lo pasa.
+A mapas-por-dentro
+? ¿Un mapa encoge al borrar claves?
+* No
+- Sí
+- Solo si tiene textos
++ Crea uno nuevo si te importa esa memoria.
+A alinear-los-campos-de-un-struct
+? ¿En qué orden van los campos para ocupar menos?
+* De mayor a menor
+- Alfabético
+- Da igual
++ Quedan menos huecos de relleno.
+E predice slice
+~~~
+func main() {
+	grande := make([]byte, 1_000_000)
+	trozo := grande[:3]
+	copia := bytes.Clone(trozo)
+	fmt.Println(len(trozo), cap(trozo), len(copia), cap(copia) < 100)
+}
+~~~
++ `trozo` mantiene viva la memoria entera: un millón de bytes por tres. `copia`, no.
+! ¿Qué capacidad tiene un trozo que empieza en 0?
+E opciones fuga
+? La memoria sube sin parar y el recolector pasa cada vez más. ¿Qué miras primero?
+* Quién sigue apuntando a esos datos: un mapa global, goroutines paradas
+- Llamar a `runtime.GC()` cada segundo
+- Poner `GOGC=10`
++ En Go, una fuga es algo que **todavía alcanzas**.
+! El recolector solo se lleva lo que nadie apunta.
+E laboratorio recolector
+? Completa el recolector. `Nuevo` devuelve un número de objeto y, si ya hay `Objetivo` objetos o más, recolecta **antes** de crearlo. `Recolectar` borra lo que no se alcanza desde `Raices`, y pone el objetivo en el doble de lo vivo (mínimo 4).
+~~~
+type Heap struct {
+	Raices   map[int]bool
+	apunta   map[int][]int
+	sig      int
+	Objetivo int
+	Pasadas  int
+}
+
+func NuevoHeap() *Heap {
+	return &Heap{Raices: map[int]bool{}, apunta: map[int][]int{}, Objetivo: 4}
+}
+
+func (h *Heap) Nuevo(hijos ...int) int {
+	h.sig++
+	h.apunta[h.sig] = hijos
+	return h.sig
+}
+
+func (h *Heap) Recolectar() {
+}
+
+func (h *Heap) Vivos() []int { return slices.Sorted(maps.Keys(h.apunta)) }
+
+func main() {
+	h := NuevoHeap()
+	a := h.Nuevo()
+	b := h.Nuevo(a)
+	h.Raices[b] = true
+	h.Nuevo()
+	h.Nuevo()
+	fmt.Println(h.Vivos(), h.Pasadas)
+	h.Nuevo()
+	fmt.Println(h.Vivos(), h.Pasadas, h.Objetivo)
+	delete(h.Raices, b)
+	h.Recolectar()
+	fmt.Println(h.Vivos(), h.Pasadas)
+}
+~~~
+~~~
+type Heap struct {
+	Raices   map[int]bool
+	apunta   map[int][]int
+	sig      int
+	Objetivo int
+	Pasadas  int
+}
+
+func NuevoHeap() *Heap {
+	return &Heap{Raices: map[int]bool{}, apunta: map[int][]int{}, Objetivo: 4}
+}
+
+func (h *Heap) Nuevo(hijos ...int) int {
+	if len(h.apunta) >= h.Objetivo {
+		h.Recolectar()
+	}
+	h.sig++
+	h.apunta[h.sig] = hijos
+	return h.sig
+}
+
+func (h *Heap) Recolectar() {
+	h.Pasadas++
+	marcados := map[int]bool{}
+	grises := slices.Collect(maps.Keys(h.Raices))
+	for len(grises) > 0 {
+		n := grises[0]
+		grises = grises[1:]
+		if !marcados[n] {
+			marcados[n] = true
+			grises = append(grises, h.apunta[n]...)
+		}
+	}
+	maps.DeleteFunc(h.apunta, func(n int, _ []int) bool { return !marcados[n] })
+	h.Objetivo = max(4, 2*len(h.apunta))
+}
+
+func (h *Heap) Vivos() []int { return slices.Sorted(maps.Keys(h.apunta)) }
+
+func main() {
+	h := NuevoHeap()
+	a := h.Nuevo()
+	b := h.Nuevo(a)
+	h.Raices[b] = true
+	h.Nuevo()
+	h.Nuevo()
+	fmt.Println(h.Vivos(), h.Pasadas)
+	h.Nuevo()
+	fmt.Println(h.Vivos(), h.Pasadas, h.Objetivo)
+	delete(h.Raices, b)
+	h.Recolectar()
+	fmt.Println(h.Vivos(), h.Pasadas)
+}
+~~~
++ Marcar, barrer y `GOGC=100`, en veinte líneas. El de verdad lo hace con el programa en marcha.
+! Marca con una lista de grises desde `Raices`, borra con `maps.DeleteFunc` y calcula `max(4, 2*len(h.apunta))`.
+---
+## Lo que vas a usar
+
+<Arbol titulo="Marcar y barrer" pasos={[{t:"2 es raíz y apunta a 1. Nadie apunta a 3 ni a 4.",n:"raíces; 2<raíces; 1<2; 3; 4"},{t:"Marca lo que alcanza.",n:"raíces+; 2<raíces+; 1<2+; 3~; 4~"},{t:"Lo demás se va.",n:"raíces+; 2<raíces+; 1<2+; 3!; 4!"}]} />

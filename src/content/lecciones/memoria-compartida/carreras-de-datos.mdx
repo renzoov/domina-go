@@ -1,0 +1,43 @@
+---
+minutos: 6
+pregunta: "Dos personas suman 1 a la misma cuenta a la vez. ¿Por qué a veces solo sube 1?"
+resumen: "Hay carrera cuando dos goroutines tocan el mismo dato a la vez y una de ellas escribe. El resultado no se puede predecir."
+ejercicios:
+  - {"tipo":"opciones","id":"carrera","opciones":["Dos goroutines usan el mismo dato sin ponerse de acuerdo, y al menos una escribe","Dos goroutines leen el mismo dato","Una goroutine es más rápida que otra"],"enunciado":"¿Cuándo hay una carrera de datos?","correcta":0,"bien":"Si todas solo leen, no hay problema.","mal":"Leer no cambia nada. ¿Qué tiene que ocurrir?"}
+  - {"tipo":"ordena","id":"pierde","enunciado":"Ordena cómo se pierde una suma.","lineas":["A lee 5","B lee 5","A guarda 6","B guarda 6"],"titulo":"Ordena los hechos","bien":"Dos sumas y solo sube uno: B no vio lo de A.","mal":"Las dos leen antes de que nadie guarde."}
+  - {"tipo":"detective","id":"comparte","enunciado":"Este programa tiene una carrera. Toca la línea donde ocurre.","ejemplo":"memoria-compartida/carreras-de-datos/comparte","bien":"Cien goroutines escriben en `total` sin turnos.","mal":"Busca el dato que tocan todas a la vez.","linea":13}
+  - {"tipo":"laboratorio","id":"aparte","enunciado":"Quita la carrera **sin candados**: cada goroutine escribe en su propio hueco de `partes` y al final se suma.","inicio":"memoria-compartida/carreras-de-datos/aparte_inicio","solucion":"memoria-compartida/carreras-de-datos/aparte_solucion","exige":[{"patron":"partes\\[i\\]\\s*=","mensaje":"Cada goroutine guarda en `partes[i]`."}],"bien":"Huecos distintos son datos distintos: no chocan.","mal":"Dentro, `partes[i] = i`. La suma va después de `wg.Wait()`."}
+---
+## Míralo
+
+`n++` parece un paso, pero son tres: **leer, sumar y guardar**.
+
+<Memoria titulo="Dos goroutines y un solo dato" pasos={[{t:"`n` vale 5. A y B quieren sumar 1.",f:[{n:"n",c:[5]},{n:"A",c:[""]},{n:"B",c:[""]}]},{t:"A lee: ve un 5.",f:[{n:"n",c:[5],on:[0]},{n:"A",c:[5],on:[0]},{n:"B",c:[""]}],l:[["0.0","1.0"]]},{t:"Antes de que A guarde, B **también** lee 5.",f:[{n:"n",c:[5],on:[0]},{n:"A",c:[5]},{n:"B",c:[5],on:[0]}],l:[["0.0","2.0"]]},{t:"A guarda 6.",f:[{n:"n",c:[6],on:[0]},{n:"A",c:[6],on:[0]},{n:"B",c:[5]}]},{t:"B guarda **otro** 6. Una suma se ha perdido.",f:[{n:"n",c:[6],on:[0]},{n:"A",c:[6]},{n:"B",c:[6],on:[0]}]}]} />
+
+## La idea
+
+Una **carrera de datos** ocurre cuando dos goroutines usan el mismo dato a la vez y al menos una escribe.
+
+<Ejemplo archivo="memoria-compartida/carreras-de-datos/pierde" />
+
+Aquí `n` puede acabar en 1000, en 987 o en otro número. Cambia en cada ejecución, y en tu equipo puede salir bien **siempre** hasta el día que importa.
+
+## Tres formas de evitarla
+
+<Tarjetas datos={[["No compartir","cada una lo suyo","La más simple"],["Pasarlo","un canal","El dato cambia de manos"],["Por turnos","sync.Mutex","De una en una"]]} />
+
+<Ejemplo archivo="memoria-compartida/carreras-de-datos/aparte" />
+
+<Ojo>
+Con un **mapa** es peor: si Go detecta dos escrituras a la vez, corta el programa con `concurrent map writes`. No se puede capturar con `recover`.
+</Ojo>
+
+<OtroLenguaje>
+**JavaScript y Python:** tu código suele ir en un solo hilo y esto casi no se ve. En Go las goroutines corren de verdad a la vez, en varios núcleos.
+</OtroLenguaje>
+
+## En resumen
+
+- Mismo dato, a la vez y alguien escribe: **carrera**.
+- El resultado cambia de una vez a otra.
+- Lo mejor es **no compartir**.

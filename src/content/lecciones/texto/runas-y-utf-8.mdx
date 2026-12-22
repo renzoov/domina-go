@@ -1,0 +1,52 @@
+---
+minutos: 6
+pregunta: "«año» tiene tres letras y mide 4. ¿Dónde está la que sobra?"
+resumen: "Go guarda los textos en UTF-8: cada letra ocupa de 1 a 4 bytes. Una runa es el número de una letra."
+ejercicios:
+  - {"tipo":"predice","id":"cuantas","ejemplo":"texto/runas-y-utf-8/cuantas","bien":"Siete bytes, seis letras.","mal":"La ñ ocupa dos bytes.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"runa","opciones":["El número que Unicode da a un carácter","Un byte","Un texto de una letra"],"enunciado":"¿Qué es una `rune`?","correcta":0,"bien":"Es otro nombre para `int32`.","mal":"`'ñ'` se guarda como un número."}
+  - {"tipo":"laboratorio","id":"primera","enunciado":"Haz que `inicial` devuelva la primera letra, también con acentos.","inicio":"texto/runas-y-utf-8/primera_inicio","solucion":"texto/runas-y-utf-8/primera_solucion","bien":"Al pasar a runas, cada posición es una letra completa.","mal":"`[]rune(s)` separa el texto por letras. Toma la primera y vuelve con `string(…)`."}
+---
+## Míralo
+
+Prueba con una ñ, un kanji y un emoji. Mira cuántos bytes usa cada uno.
+
+<Juega modo="texto" valor="ñ世🙂" />
+
+## La idea
+
+Unicode da **un número** a cada carácter. UTF-8 decide cómo guardar ese número en bytes: los más comunes ocupan menos.
+
+<Tarjetas datos={[["a","1 byte","Letras inglesas y cifras"],["ñ, é","2 bytes","Acentos, griego, cirílico"],["世","3 bytes","Chino, japonés…"],["🙂","4 bytes","La mayoría de emojis"]]} />
+
+En Go, ese número es una **runa**: el tipo `rune`. Se escribe entre comillas simples.
+
+<Ejemplo archivo="texto/runas-y-utf-8/letras" />
+
+## De texto a runas y vuelta
+
+<Ejemplo archivo="texto/runas-y-utf-8/contar" />
+
+Con `[]rune(s)` cada posición es una letra, y además se puede cambiar.
+
+<Ojo>
+Cortar por bytes puede **partir una letra**:
+
+<Ejemplo archivo="texto/runas-y-utf-8/partida" />
+</Ojo>
+
+<PorDentro>
+Algunos emojis son varias runas unidas. Una familia o una bandera cuentan como más de una, aunque veas un solo dibujo.
+</PorDentro>
+
+<OtroLenguaje>
+**JavaScript, Java y C#** guardan los textos en UTF-16 y su `length` cuenta de otra forma: `"🙂".length` es 2. En Go, `len("🙂")` es 4.
+</OtroLenguaje>
+
+<Fuentes de={[["«Strings, bytes, runes and characters in Go»","https://go.dev/blog/strings"]]} />
+
+## En resumen
+
+- UTF-8 usa de **1 a 4 bytes** por letra.
+- Una `rune` es **el número** de un carácter.
+- `utf8.RuneCountInString(s)` cuenta letras.

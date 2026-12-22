@@ -1,0 +1,1030 @@
+@@@ var-y-declaracion-corta | 6
+P: Un programa necesita recordar cosas. ¿Cómo le pones nombre a un dato?
+R: En Go se declara una variable con var o, dentro de una función, con la forma corta :=.
+E predice cambia
+~~~
+func main() {
+	x := 5
+	x = x + 2
+	fmt.Println(x)
+}
+~~~
++ `:=` crea la variable y `=` cambia su valor.
+! Primero vale 5. Después, ¿qué se le suma?
+E detective repite falla
+? Toca la línea que no compila.
+~~~
+func main() {
+	nombre := "Ana"
+	nombre := "Luis" //!
+	fmt.Println(nombre)
+}
+~~~
++ `nombre` ya existe: para cambiarla se usa `=`.
+! `:=` solo sirve para crear algo nuevo.
+E opciones fuera
+? ¿Dónde **no** puedes usar `:=`?
+* Fuera de las funciones
+- Dentro de `main`
+- Con textos
++ Fuera de una función solo vale `var`.
+! Lee «Ojo con esto».
+E laboratorio ficha
+? Crea `nombre` con el texto Lucía y `edad` con el número 28.
+~~~
+func main() {
+	// Declara aquí nombre y edad
+
+	fmt.Println(nombre, "tiene", edad, "años")
+}
+~~~
+~~~
+func main() {
+	nombre := "Lucía"
+	edad := 28
+
+	fmt.Println(nombre, "tiene", edad, "años")
+}
+~~~
++ Con `var` también habría valido.
+! El texto va entre comillas dobles y el número no.
+---
+## Míralo
+
+Una variable es una caja con nombre. Avanza y mira cómo aparecen y cambian.
+
+~~~ traza cajas
+var ciudad string = "Lima" //#a
+var pais = "Perú"          //#b
+habitantes := 10           //#c
+habitantes = 11            //#d
+fmt.Println(ciudad, pais, habitantes) //#e
+::
+#a | La forma completa: `var`, nombre, tipo y valor. | ciudad="Lima"
+#b | Sin tipo. Go ve un texto y deduce `string`. | ciudad="Lima"; pais="Perú"
+#c | La forma corta: `:=` crea la variable y deduce el tipo. | ciudad="Lima"; pais="Perú"; habitantes=10
+#d | Con `=` cambias el valor de una que ya existe. | ciudad="Lima"; pais="Perú"; habitantes=11
+#e | Y aquí se leen las tres. |  | Lima Perú 11
+~~~
+
+## La idea
+
+Hay dos formas de declarar, y `=` no es ninguna de ellas:
+
+<Tarjetas datos={[["Con todo","var","Sirve en cualquier lugar"],["Corta",":=","Solo dentro de funciones"],["Cambiar","=","La variable ya debe existir"]]} />
+
+Usa `:=` casi siempre. Deja `var` para cuando **no tienes valor todavía** o quieres elegir el tipo.
+
+## Varias a la vez
+
+~~~ go varias
+ancho, alto := 30, 20
+ancho, alto = alto, ancho // se intercambian
+fmt.Println(ancho, alto)
+
+var (
+	color = "azul"
+	copias = 2
+)
+fmt.Println(color, copias)
+~~~
+
+<Ojo>
+Fuera de las funciones `:=` no existe. Go espera una palabra como `var` o `func`:
+
+~~~ go fuera falla
+package main
+
+import "fmt"
+
+saludo := "Hola"
+
+func main() {
+	fmt.Println(saludo)
+}
+~~~
+</Ojo>
+
+<OtroLenguaje>
+**JavaScript:** `:=` se parece a `let`, pero el tipo queda fijado para siempre.
+
+**C#:** es como `var x = 5;`. **Java:** como `var x = 5;`, desde Java 10.
+</OtroLenguaje>
+
+## En resumen
+
+- `:=` **crea** y deduce el tipo.
+- `=` **cambia** una variable que ya existe.
+- `var` sirve en cualquier lugar y permite decir el tipo.
+
+@@@ enteros | 7
+P: Un contador de 8 bits llega a 127 y le sumas uno. ¿Qué número queda?
+R: Los enteros de Go tienen tamaño. Al pasar su límite dan la vuelta sin avisar. Usa int salvo que tengas un motivo.
+E opciones limite
+? ¿Cuál es el número más grande que cabe en un `uint8`?
+* 255
+- 256
+- 127
++ Son 256 valores, del 0 al 255.
+! Con 8 bits hay 256 valores, y el primero es el 0.
+E predice vuelta
+~~~
+func main() {
+	var nivel uint8 = 255
+	nivel++
+	fmt.Println(nivel)
+}
+~~~
++ Pasó el límite y volvió a empezar.
+! Pulsa «Sumar 1» en la animación y mira `uint8`.
+E opciones cual
+? Vas a contar los productos de una tienda. ¿Qué tipo usas?
+* `int`
+- `uint8`
+- `int8`
++ Es el entero de todos los días.
+! ¿Y si la tienda tiene 300 productos?
+E detective grande falla
+? Go detecta este desborde al compilar. Toca la línea.
+~~~
+func main() {
+	var a int8 = 100
+	var b int8 = 200 //!
+	fmt.Println(a, b)
+}
+~~~
++ 200 no cabe en un `int8`, que llega a 127.
+! ¿Cuál de los dos números pasa de 127?
+---
+## Míralo
+
+Suma y resta. Los dos números están a punto de pasar su límite.
+
+<Juega modo="desborde" />
+
+## La idea
+
+Un entero ocupa un número fijo de **bits**. Cuantos más bits, más grande puede ser. La `u` de `uint` viene de *unsigned*: sin signo, o sea, sin negativos.
+
+<Tarjetas datos={[["`int8`","127","Desde -128"],["`uint8` o `byte`","255","Desde 0"],["`int16`","32767","Desde -32768"],["`int32`","2147 millones","Y otros tantos negativos"],["`int64`","9 trillones","Un 9 con 18 cifras detrás"],["`int`","el normal","64 bits en casi toda máquina"]]} />
+
+## Cuál usar
+
+Usa **`int`**. Los demás sirven cuando el tamaño importa: archivos, redes o millones de datos juntos.
+
+~~~ go limites
+fmt.Println("int8: ", math.MinInt8, math.MaxInt8)
+fmt.Println("uint8:", 0, math.MaxUint8)
+fmt.Println("int32:", math.MinInt32, math.MaxInt32)
+
+poblacion := 8_200_000_000 // el _ separa cifras
+fmt.Println(poblacion)
+~~~
+
+## Dividir enteros
+
+Entre enteros, la división **pierde los decimales**. El resto se pide con `%`.
+
+~~~ go division
+fmt.Println(7 / 2)
+fmt.Println(7 % 2)
+fmt.Println(-7 / 2)
+~~~
+
+<Ojo>
+Al desbordarse, el programa **no falla ni avisa**. Sigue con un número equivocado:
+
+~~~ go desborda
+var visitas int8 = 127
+visitas++
+fmt.Println(visitas)
+~~~
+</Ojo>
+
+<PorDentro>
+`int8` guarda 127 como `01111111`. Al sumar 1 queda `10000000`, y con signo eso se lee -128.
+</PorDentro>
+
+## En resumen
+
+- Usa **`int`** salvo que tengas un motivo.
+- Al pasar el límite, el número **da la vuelta** sin avisar.
+- `7 / 2` es `3`; el resto se saca con `%`.
+
+@@@ decimales-y-dinero | 6
+P: Sumas 0.1 tres veces. ¿Por qué no da 0.3?
+R: float64 guarda aproximaciones. Sirve para medidas, pero el dinero se guarda en centavos con un entero.
+E opciones dinero
+? ¿Cómo guardas un precio de 19.99?
+* `1999`, en centavos, con un `int`
+- `19.99` en un `float64`
+- `"19.99"` en un `string`
++ Los enteros se suman sin error.
+! Mira qué columna se mantiene exacta en la animación.
+E predice medias
+~~~
+func main() {
+	total := 7.0
+	fmt.Println(total / 2)
+}
+~~~
++ `7.0` es decimal, así que la división también.
+! No es una división entre enteros: hay un punto.
+E laboratorio carrito
+? Suma los tres precios en centavos y muestra el total con dos decimales. Solo falta calcular `total`.
+~~~
+func main() {
+	cafe, pan, jugo := 350, 120, 275
+	total := 0
+
+	fmt.Printf("%d.%02d\n", total/100, total%100)
+}
+~~~
+~~~
+func main() {
+	cafe, pan, jugo := 350, 120, 275
+	total := cafe + pan + jugo
+
+	fmt.Printf("%d.%02d\n", total/100, total%100)
+}
+~~~
++ Enteros por dentro y decimales solo al mostrar.
+! Suma las tres variables en `total`.
+---
+## Míralo
+
+Suma lo mismo de dos maneras y compara.
+
+<Juega modo="decimal" />
+
+## La idea
+
+Un `float64` usa 64 bits para guardar números con decimales. Muchos, como 0.1, **no caben exactos** en binario y se guardan aproximados.
+
+~~~ go tres
+a := 0.1
+b := 0.2
+fmt.Println(a + b)
+fmt.Println(a+b == 0.3)
+~~~
+
+## Para qué sirve cada uno
+
+<Tarjetas datos={[["Medidas","float64","Peso, distancia, temperatura"],["Dinero","int","En centavos, sin error"],["Ahorrar memoria","float32","Menos exacto. Úsalo poco"]]} />
+
+## Dinero, bien hecho
+
+~~~ go dinero
+precio := 1999 // 19.99 en centavos
+total := precio * 3
+fmt.Printf("Total: %d.%02d\n", total/100, total%100)
+~~~
+
+`%02d` escribe el número con dos cifras y rellena con ceros.
+
+<Ojo>
+No compares decimales con `==`. Pregunta si están **lo bastante cerca**:
+
+~~~ go cerca
+a, b := 0.1, 0.2
+fmt.Println(math.Abs(a+b-0.3) < 0.000001)
+~~~
+</Ojo>
+
+<OtroLenguaje>
+**JavaScript:** todos sus números normales son como `float64`, y por eso `0.1 + 0.2` falla igual.
+
+**C#:** tiene `decimal`; Go no trae uno en su biblioteca. Para dinero se usan centavos.
+</OtroLenguaje>
+
+## En resumen
+
+- `float64` guarda **aproximaciones**.
+- El dinero, en **centavos** y con enteros.
+- Compara decimales por cercanía, no con `==`.
+
+@@@ booleanos-y-operadores | 5
+P: ¿Cómo le preguntas algo a un programa para que responda sí o no?
+R: Un bool vale true o false. Se combina con &&, || y !, y Go deja de evaluar en cuanto sabe la respuesta.
+E predice combina
+~~~
+func main() {
+	edad := 20
+	socio := false
+	fmt.Println(edad >= 18 && socio)
+}
+~~~
++ Con `&&` hacen falta las dos cosas.
+! Una de las dos condiciones no se cumple.
+E opciones corto
+? En `a || b`, si `a` es `true`, ¿qué hace Go con `b`?
+* No la evalúa
+- La evalúa igual
+- La convierte en `false`
++ Ya sabe la respuesta. Se llama cortocircuito.
+! Prueba el camino con «hay cupón».
+E detective numero falla
+? Toca la línea que no compila.
+~~~
+func main() {
+	activo := true
+	total := 5
+	fmt.Println(activo && total > 3)
+	fmt.Println(activo && total) //!
+}
+~~~
++ `total` es un número. En Go un número no vale como sí o no.
+! `&&` solo une valores `bool`.
+---
+## Míralo
+
+¿Hay descuento? La regla es `cupon || total > 100`. Elige un caso.
+
+<Camino variable="caso" valores={["cupón y 20","sin cupón y 150","sin cupón y 20"]} ramas={[["cupon","Verdadero. Go ya no mira el total",[0]],["total > 100","Verdadero, por el total",[1]],["ninguna","Falso: sin descuento",[2]]]} />
+
+## La idea
+
+Una comparación da un **`bool`**: `true` o `false`. Con tres operadores se combinan:
+
+<Tarjetas datos={[["Y","&&","Las dos deben cumplirse"],["O","||","Basta con una"],["No","!","Le da la vuelta"]]} />
+
+~~~ go compara
+edad := 17
+conPermiso := true
+
+fmt.Println(edad == 17, edad != 17, edad < 18)
+fmt.Println(edad >= 18 || conPermiso)
+fmt.Println(!conPermiso)
+~~~
+
+## Deja de mirar cuando ya sabe
+
+Go evalúa de izquierda a derecha y **se detiene** en cuanto conoce la respuesta. Eso permite protegerse:
+
+~~~ go protege
+personas := 0
+total := 90
+fmt.Println(personas > 0 && total/personas > 10)
+~~~
+
+Si calculara la segunda parte, dividiría entre cero.
+
+<Ojo>
+`=` asigna y `==` compara. Y no se encadenan: `1 < x < 10` no compila. Se escribe `1 < x && x < 10`.
+</Ojo>
+
+<OtroLenguaje>
+**JavaScript y C:** allí `0` o `""` valen como falso. En Go no: una condición tiene que ser un `bool`.
+</OtroLenguaje>
+
+## En resumen
+
+- Comparar da `true` o `false`.
+- `&&` pide **las dos**, `||` pide **una**.
+- Go no evalúa lo que ya no hace falta.
+
+@@@ convertir-entre-tipos | 6
+P: Tienes un int y un float64. ¿Por qué Go no los suma?
+R: Go nunca convierte tipos por su cuenta. Se escribe el tipo como función, y al convertir se puede perder información.
+E predice corta
+~~~
+func main() {
+	precio := 9.99
+	fmt.Println(int(precio))
+}
+~~~
++ `int` corta los decimales. No redondea.
+! Los decimales desaparecen, sin redondear.
+E detective mezcla falla
+? Toca la línea que no compila.
+~~~
+func main() {
+	cantidad := 3
+	precio := 2.5
+	fmt.Println(cantidad * 2)
+	fmt.Println(cantidad * precio) //!
+}
+~~~
++ Uno es `int` y el otro `float64`.
+! Busca la línea que mezcla dos tipos.
+E laboratorio promedio
+? Calcula el promedio con decimales. Ahora mismo pierde la parte decimal.
+~~~
+func main() {
+	suma := 25
+	notas := 4
+	promedio := suma / notas
+	fmt.Println(promedio)
+}
+~~~
+~~~
+func main() {
+	suma := 25
+	notas := 4
+	promedio := float64(suma) / float64(notas)
+	fmt.Println(promedio)
+}
+~~~
+= float64\( => Convierte los números a `float64` antes de dividir.
++ Convertir **antes** de dividir es la clave.
+! Si divides primero, los decimales ya se perdieron.
+---
+## Míralo
+
+Mueve el número y mira qué queda en cada tipo.
+
+<Juega modo="convierte" />
+
+## La idea
+
+Se escribe el tipo como si fuera una función: `float64(x)`. Go **nunca** convierte por ti, para que ninguna pérdida pase sin que la veas.
+
+~~~ go suma
+cantidad := 3
+precio := 2.5
+fmt.Println(float64(cantidad) * precio)
+~~~
+
+<Tarjetas datos={[["Sin pérdida","int a float64","Exacto hasta números enormes"],["Pierde decimales","float64 a int","9.99 pasa a 9"],["Puede dar la vuelta","int a int8","300 pasa a 44"]]} />
+
+## Textos y números
+
+Con textos no basta poner el tipo. Hay funciones para eso en el paquete `strconv`:
+
+~~~ go textos
+edad := 31
+fmt.Println("Edad: " + strconv.Itoa(edad))
+fmt.Println(fmt.Sprint(edad) + " años")
+~~~
+
+<Ojo>
+`string(65)` no da `"65"`: da la letra con ese código. Para números, usa `strconv.Itoa`.
+
+~~~ go letra
+codigo := rune(65)
+fmt.Println(string(codigo))
+fmt.Println(strconv.Itoa(65))
+~~~
+</Ojo>
+
+<OtroLenguaje>
+**C#, Java y C:** pasan de `int` a `double` solos. En Go lo escribes siempre, incluso de `int32` a `int64`.
+</OtroLenguaje>
+
+## En resumen
+
+- Se convierte a mano: `float64(x)`.
+- De decimal a entero **se corta**, no se redondea.
+- Entre textos y números se usa `strconv`.
+
+@@@ constantes-y-constantes-sin-tipo | 6
+P: El IVA no cambia mientras corre el programa. ¿Cómo evitas que alguien lo modifique?
+R: const crea un valor fijo que se conoce al compilar. Sin tipo, una constante se adapta al lugar donde se usa.
+E detective cambia falla
+? Toca la línea que no compila.
+~~~
+func main() {
+	const maximo = 10
+	actual := 3
+	actual = actual + 1
+	maximo = 20 //!
+	fmt.Println(actual, maximo)
+}
+~~~
++ Una constante no se puede cambiar.
+! Una de las dos se declaró con `const`.
+E opciones sin-tipo
+? Con `const doble = 2`, ¿dónde puedes usar `doble`?
+* En cuentas con `int` y también con `float64`
+- Solo con `int`
+- Solo con `float64`
++ No tiene tipo fijo: toma el que haga falta.
+! Fíjate en los dos usos de la traza.
+E opciones momento
+? ¿Cuál de estas **no** puede ser una constante?
+* La hora a la que se abre el programa
+- El número de días de la semana
+- El nombre de tu tienda
++ El valor debe conocerse al compilar.
+! ¿Cuál no se sabe hasta que el programa corre?
+---
+## Míralo
+
+La misma constante sirve para dos tipos distintos.
+
+~~~ traza dos
+const doble = 2 //#a
+personas := 5   //#b
+peso := 1.5     //#c
+fmt.Println(personas * doble) //#d
+fmt.Println(peso * doble)     //#e
+::
+#a | `const` crea un valor fijo. No dijimos su tipo. | doble=2 (fija)
+#b | Un `int`. | doble=2 (fija); personas=5
+#c | Un `float64`. | doble=2 (fija); personas=5; peso=1.5
+#d | Junto a un `int`, `doble` actúa como `int`. |  | 10
+#e | Junto a un `float64`, actúa como `float64`. |  | 3
+~~~
+
+## La idea
+
+Una constante se declara con `const` y **no cambia nunca**. Su valor tiene que conocerse al compilar: números, textos y booleanos.
+
+~~~ go tienda
+const nombre = "La Esquina"
+const (
+	iva          = 18
+	maxProductos = 50
+)
+fmt.Println(nombre, iva, maxProductos)
+~~~
+
+En Go se escriben como cualquier nombre: `maxProductos`, no `MAX_PRODUCTOS`.
+
+## Sin tipo, más cómodas
+
+<Compara lados={[{n:"Sin tipo",c:"const doble = 2\n\npeso := 1.5\nfmt.Println(peso * doble)",t:"Se adapta. Funciona."},{n:"Con tipo",c:"const doble int = 2\n\npeso := 1.5\nfmt.Println(peso * doble)",t:"Es `int`: mezclarla con un `float64` no compila."}]} />
+
+<Ojo>
+Una constante puede ser enorme, pero al usarla tiene que **caber** en algún tipo:
+
+~~~ go enorme falla
+const enorme = 1 << 100
+fmt.Println(enorme / (1 << 98))
+fmt.Println(enorme)
+~~~
+
+La primera cuenta sí vale, porque el resultado es 4.
+</Ojo>
+
+<OtroLenguaje>
+**JavaScript:** allí `const` solo impide reasignar. En Go el valor se fija al compilar, así que no puede venir de una función propia.
+</OtroLenguaje>
+
+## En resumen
+
+- `const` fija un valor **al compilar**.
+- Sin tipo, se adapta a donde la uses.
+- No hace falta escribirlas en mayúsculas.
+
+@@@ iota-y-las-enumeraciones-de-go | 6
+P: Un pedido está pendiente, enviado o entregado. ¿Cómo lo representas sin textos sueltos?
+R: Go no tiene enum. Se define un tipo propio y constantes numeradas con iota, que sube de uno en uno.
+E predice cuenta
+~~~
+const (
+	Lunes = iota
+	Martes
+	Miercoles
+)
+
+func main() {
+	fmt.Println(Miercoles)
+}
+~~~
++ `iota` empieza en 0.
+! Lunes es 0. Cuenta desde ahí.
+E predice salta
+~~~
+const (
+	_ = iota
+	Bajo
+	Medio
+	Alto
+)
+
+func main() {
+	fmt.Println(Bajo, Alto)
+}
+~~~
++ `_` se queda con el 0 y lo descarta.
+! El 0 se lo lleva `_`.
+E laboratorio talla
+? Crea las constantes `Chica`, `Mediana` y `Grande` de tipo `Talla`, con `iota`, para que valgan 0, 1 y 2.
+~~~
+type Talla int
+
+const (
+	// Escribe aquí las tres
+)
+
+func main() {
+	fmt.Println(Chica, Mediana, Grande)
+}
+~~~
+~~~
+type Talla int
+
+const (
+	Chica Talla = iota
+	Mediana
+	Grande
+)
+
+func main() {
+	fmt.Println(Chica, Mediana, Grande)
+}
+~~~
+= iota => Usa `iota` en la primera constante.
++ Solo la primera lleva `iota`; las demás la repiten.
+! La primera línea es `Chica Talla = iota`.
+---
+## Míralo
+
+`iota` sube uno en cada línea del bloque.
+
+<Memoria titulo="const ( … )" pasos={[{t:"En la primera línea, `iota` vale 0.",f:[{n:"línea",c:["Pendiente"]},{n:"iota",c:[0],on:[0]}],l:[["0.0","1.0"]]},{t:"La segunda línea repite la fórmula sin escribirla. `iota` ya vale 1.",f:[{n:"línea",c:["Pendiente","Enviado"]},{n:"iota",c:[0,1],on:[1]}],l:[["0.1","1.1"]]},{t:"Y la tercera, 2.",f:[{n:"línea",c:["Pendiente","Enviado","Entregado"]},{n:"iota",c:[0,1,2],on:[2]}],l:[["0.2","1.2"]]}]} />
+
+## La idea
+
+Go no tiene `enum`. Se junta un **tipo propio** con un grupo de constantes:
+
+~~~ go estados
+type Estado int
+
+const (
+	Pendiente Estado = iota
+	Enviado
+	Entregado
+)
+
+func main() {
+	pedido := Enviado
+	fmt.Println(pedido)
+	fmt.Println(pedido == Entregado)
+}
+~~~
+
+## Que se lea bien
+
+Al imprimir sale un número. Con un método `String`, `fmt` usará tu texto. Los métodos llegan en la sección 9; por ahora, mira el efecto:
+
+~~~ go con_texto
+type Estado int
+
+const (
+	Pendiente Estado = iota
+	Enviado
+	Entregado
+)
+
+func (e Estado) String() string {
+	return [...]string{"pendiente", "enviado", "entregado"}[e]
+}
+
+func main() {
+	fmt.Println("El pedido está", Enviado)
+}
+~~~
+
+## Potencias de dos
+
+`iota` también sirve en fórmulas. `1 << n` es 2 multiplicado por sí mismo `n` veces:
+
+~~~ go potencias
+const (
+	KB = 1 << (10 * (iota + 1))
+	MB
+	GB
+)
+
+func main() {
+	fmt.Println(KB, MB, GB)
+}
+~~~
+
+<Ojo>
+Go no impide un valor fuera de la lista: `Estado(99)` compila. Y si insertas una constante en medio, **cambian los números** de las siguientes. No guardes esos números en un archivo sin fijarlos.
+</Ojo>
+
+## En resumen
+
+- Un tipo propio más `const` hace de enumeración.
+- `iota` empieza en **0** y sube uno por línea.
+- Un método `String` le da un texto legible.
+
+@@@ ambito-y-variables-que-se-tapan | 6
+P: Cambias una variable dentro de un if y al salir sigue igual. ¿Qué pasó?
+R: Una variable vive en el bloque donde nace. Con := dentro de otro bloque se crea una nueva que tapa a la de fuera.
+E predice tapa
+~~~
+func main() {
+	x := 1
+	if true {
+		x := 2
+		x++
+	}
+	fmt.Println(x)
+}
+~~~
++ La `x` de dentro es otra, y desapareció al cerrar la llave.
+! Dentro del `if` hay `:=`: ¿es la misma `x`?
+E predice cambia
+~~~
+func main() {
+	x := 1
+	if true {
+		x = 2
+	}
+	fmt.Println(x)
+}
+~~~
++ Con `=` se cambia la de fuera.
+! Compara este `=` con el `:=` del ejercicio anterior.
+E detective fuera falla
+? Toca la línea que no compila.
+~~~
+func main() {
+	if true {
+		mensaje := "Hola"
+		fmt.Println(mensaje)
+	}
+	fmt.Println(mensaje) //!
+}
+~~~
++ `mensaje` solo existe dentro del `if`.
+! ¿Dónde nace `mensaje` y dónde se cierra su bloque?
+E laboratorio total
+? El descuento no se aplica. Cambia un solo símbolo para que imprima 80.
+~~~
+func main() {
+	total := 100
+	socio := true
+	if socio {
+		total := total - 20
+		fmt.Println("Con descuento:", total)
+	}
+	fmt.Println("A pagar:", total)
+}
+~~~
+~~~
+func main() {
+	total := 100
+	socio := true
+	if socio {
+		total = total - 20
+		fmt.Println("Con descuento:", total)
+	}
+	fmt.Println("A pagar:", total)
+}
+~~~
++ Un `:=` de más es un fallo difícil de ver.
+! Mira cómo se asigna `total` dentro del `if`.
+---
+## Míralo
+
+Hay dos cajas llamadas `x`. Mira cuál cambia.
+
+~~~ traza dos_x
+x := 1 //#a
+if x > 0 { //#b
+	x := 50 //#c
+	x++ //#d
+	fmt.Println("dentro:", x) //#e
+} //#f
+fmt.Println("fuera:", x) //#g
+::
+#a | Nace una `x` en la función. | x=1
+#b | Se abre un bloque nuevo.
+#c | `:=` crea **otra** `x`, solo para este bloque. La de fuera queda tapada. | x=1; x (dentro)=50
+#d | Cambia la de dentro. | x=1; x (dentro)=51
+#e | Se lee la más cercana. |  | dentro: 51
+#f | Se cierra el bloque y su `x` desaparece. | x=1
+#g | La de fuera nunca cambió. |  | fuera: 1
+~~~
+
+## La idea
+
+Un **bloque** es lo que hay entre `{` y `}`. Una variable existe desde su línea hasta que se cierra su bloque.
+
+<Flujo etapas={[["Paquete","Todo el código de la carpeta"],["Función","De `{` a `}`"],["`if` o `for`","Solo ahí dentro"]]} />
+
+Desde dentro se ve lo de fuera. Desde fuera **no** se ve lo de dentro.
+
+~~~ go niveles
+package main
+
+import "fmt"
+
+var tienda = "La Esquina" // todo el paquete
+
+func main() {
+	producto := "pan" // toda la función
+	if producto != "" {
+		precio := 120 // solo aquí
+		fmt.Println(tienda, producto, precio)
+	}
+}
+~~~
+
+<Ojo>
+Tapar una variable **compila sin quejas**. Es muy fácil caer con `err`:
+
+~~~ go err
+numero := 0
+if true {
+	numero, err := strconv.Atoi("42") // crea otro numero
+	fmt.Println("dentro:", numero, err)
+}
+fmt.Println("fuera:", numero)
+~~~
+
+Si quieres cambiar la de fuera, declara `err` antes y usa `=`.
+</Ojo>
+
+## En resumen
+
+- Una variable vive **en su bloque**.
+- `:=` dentro de otro bloque crea una **nueva**.
+- Para cambiar la de fuera, usa `=`.
+
+@@@ tipos-propios-y-alias | 6
+P: Dos números enteros: uno son metros y otro segundos. ¿Cómo evitas sumarlos por error?
+R: type crea un tipo nuevo que no se mezcla con el original. Con un signo igual es solo un alias, otro nombre.
+E detective mezcla falla
+? Toca la línea que no compila.
+~~~
+type Metros int
+type Segundos int
+
+func main() {
+	var largo Metros = 100
+	var tiempo Segundos = 12
+	fmt.Println(largo + 5)
+	fmt.Println(largo + tiempo) //!
+}
+~~~
++ Son tipos distintos, aunque los dos guarden un entero.
+! Sumar 5 sí vale: es una constante sin tipo.
+E opciones alias
+? ¿Qué crea `type Texto = string`?
+* Otro nombre para `string`
+- Un tipo nuevo que no se mezcla con `string`
+- Una variable
++ El `=` lo convierte en alias.
+! Fíjate en el signo `=`.
+E predice convierte
+~~~
+type Celsius float64
+
+func main() {
+	hoy := Celsius(21.5)
+	fmt.Println(float64(hoy) + 1)
+}
+~~~
++ Se vuelve al tipo original con una conversión.
+! Es una suma de decimales normal.
+---
+## Míralo
+
+<Compara lados={[{n:"Tipo nuevo",c:"type Metros int\n\nvar m Metros = 5\nvar n int = 3\n// m + n no compila",t:"`Metros` e `int` no se mezclan."},{n:"Alias",c:"type Metros = int\n\nvar m Metros = 5\nvar n int = 3\n// m + n vale 8",t:"Son el mismo tipo con dos nombres."}]} />
+
+## La idea
+
+`type` le da **significado** a un dato. El compilador ya no te deja mezclar lo que no va junto.
+
+~~~ go carrera
+type Metros int
+type Segundos int
+
+func main() {
+	var pista Metros = 400
+	var marca Segundos = 50
+	fmt.Println(int(pista) / int(marca), "metros por segundo")
+}
+~~~
+
+Para la cuenta hay que convertir a mano. Así queda claro que lo hiciste **a propósito**.
+
+<Tarjetas datos={[["Tipo nuevo","type A int","El que usarás casi siempre"],["Alias","type A = int","Para mover código sin romperlo"],["Ya los conoces","byte y rune","Alias de `uint8` e `int32`"]]} />
+
+## Lo que gana un tipo propio
+
+Puede tener **métodos**, como el `String` de la lección anterior. La biblioteca lo usa mucho: `time.Duration` es un `int64` que sabe mostrarse.
+
+~~~ go duracion
+espera := 90 * time.Second
+fmt.Println(espera)
+fmt.Println(int64(espera))
+~~~
+
+Por dentro son nanosegundos.
+
+<Ojo>
+Un tipo propio no valida nada: `Metros(-5)` compila. Si un valor no puede ser negativo, compruébalo tú.
+</Ojo>
+
+## En resumen
+
+- `type Metros int` crea un tipo **distinto** de `int`.
+- `type Metros = int` es solo **otro nombre**.
+- Convierte a mano cuando quieras mezclarlos.
+
+@@@ reto | 12
+P: Variables, tipos, conversiones y constantes. ¿Puedes hacer un recibo sin perder ni un centavo?
+R: Reto de la sección: un recibo con constantes, conversiones, valores cero y dinero en centavos.
+A var-y-declaracion-corta
+? ¿Cuál **cambia** una variable que ya existe?
+* `edad = 31`
+- `edad := 31`
+- `var edad = 31`
++ Las otras dos intentan crear una nueva.
+A enteros
+? ¿Cuánto es `9 / 4` en Go?
+* 2
+- 2.25
+- 3
++ Entre enteros se pierden los decimales.
+A convertir-entre-tipos
+? ¿Cuánto es `int(3.9)`?
+* 3
+- 4
+- No compila si es una variable `float64`
++ Con una variable `float64`, se corta sin redondear.
+A ambito-y-variables-que-se-tapan
+? Dentro de un `if` escribes `total := 0`. ¿Qué le pasa al `total` de fuera?
+* Nada: es otra variable
+- Se pone en 0
+- Se borra
++ La de dentro la tapa hasta que se cierra el bloque.
+E predice mezcla
+~~~
+const iva = 18
+
+func main() {
+	var total int
+	total += 200
+	fmt.Println(total * iva / 100)
+}
+~~~
++ `total` empieza en 0. Luego, 200 por 18 entre 100.
+! Primero multiplica y después divide.
+E detective tipos falla
+? Toca la línea que no compila.
+~~~
+func main() {
+	precio := 2.5
+	cantidad := 4
+	total := precio * float64(cantidad)
+	var entero int = total //!
+	fmt.Println(entero)
+}
+~~~
++ `total` es `float64`. Haría falta `int(total)`.
+! ¿Dónde se guarda un decimal en un entero?
+E predice dia
+~~~
+type Dia int
+
+const (
+	Lunes Dia = iota + 1
+	Martes
+	Miercoles
+)
+
+func main() {
+	hoy := Martes
+	hoy++
+	fmt.Println(hoy == Miercoles, hoy)
+}
+~~~
++ Empieza en 1, así que Martes es 2 y luego 3.
+! Aquí Lunes vale 1.
+E laboratorio recibo
+? Completa el recibo: calcula `subtotal`, `impuesto` (18 % del subtotal) y `total`, todo en centavos.
+~~~
+const iva = 18
+
+func main() {
+	precio, cantidad := 1250, 3
+
+	subtotal := 0
+	impuesto := 0
+	total := 0
+
+	fmt.Printf("Subtotal: %d.%02d\n", subtotal/100, subtotal%100)
+	fmt.Printf("Impuesto: %d.%02d\n", impuesto/100, impuesto%100)
+	fmt.Printf("Total: %d.%02d\n", total/100, total%100)
+}
+~~~
+~~~
+const iva = 18
+
+func main() {
+	precio, cantidad := 1250, 3
+
+	subtotal := precio * cantidad
+	impuesto := subtotal * iva / 100
+	total := subtotal + impuesto
+
+	fmt.Printf("Subtotal: %d.%02d\n", subtotal/100, subtotal%100)
+	fmt.Printf("Impuesto: %d.%02d\n", impuesto/100, impuesto%100)
+	fmt.Printf("Total: %d.%02d\n", total/100, total%100)
+}
+~~~
++ Todo con enteros: ni un centavo perdido.
+! El impuesto es el subtotal por 18 entre 100, en ese orden.
+---
+## Lo que vas a usar
+
+<Tarjetas datos={[["Crear",":=","Y `=` para cambiar"],["Dinero","int","En centavos"],["Fijo","const","El porcentaje no cambia"]]} />

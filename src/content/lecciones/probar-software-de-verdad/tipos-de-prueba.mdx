@@ -1,0 +1,38 @@
+---
+minutos: 4
+pregunta: "Tus pruebas están en verde y la web no arranca. ¿Qué te faltaba?"
+resumen: "Muchas pruebas pequeñas y rápidas, algunas que juntan piezas reales y muy pocas de punta a punta."
+ejercicios:
+  - {"tipo":"opciones","id":"muchas","opciones":["Unitarias","De punta a punta","Las mismas de cada"],"enunciado":"¿De qué tipo conviene tener más?","correcta":0,"bien":"Rápidas, y dicen exactamente qué falló.","mal":"¿Cuáles puedes ejecutar en cada cambio?"}
+  - {"tipo":"opciones","id":"base","opciones":["De integración, con una base de datos real","Unitaria, con un doble","Ninguna: se ve a simple vista"],"enunciado":"Quieres saber si tu consulta SQL es correcta. ¿Qué prueba?","correcta":0,"bien":"Un doble diría que sí a cualquier SQL.","mal":"¿Quién sabe si ese SQL funciona?"}
+  - {"tipo":"opciones","id":"corta","opciones":["`go test -short`, y en ellas `if testing.Short() { t.Skip() }`","Borrándolas","Comentándolas"],"enunciado":"¿Cómo dejas fuera las pruebas lentas mientras programas?","correcta":0,"bien":"Antes de subir el cambio, se ejecutan todas.","mal":"Go trae una opción para esto."}
+---
+## Míralo
+
+<Arbol titulo="Pocas arriba, muchas abajo" pasos={[{t:"**De punta a punta**: el programa entero, como lo usa una persona. Pocas: son lentas.",n:"de punta a punta*; integración<de punta a punta; integración 2<de punta a punta; unitaria<integración; unitaria 2<integración; unitaria 3<integración 2; unitaria 4<integración 2"},{t:"**Integración**: tu código con una pieza real, como la base de datos.",n:"de punta a punta; integración<de punta a punta*; integración 2<de punta a punta*; unitaria<integración; unitaria 2<integración; unitaria 3<integración 2; unitaria 4<integración 2"},{t:"**Unitarias**: una función sola. Muchas, y en milisegundos.",n:"de punta a punta; integración<de punta a punta; integración 2<de punta a punta; unitaria<integración*; unitaria 2<integración*; unitaria 3<integración 2*; unitaria 4<integración 2*"}]} />
+
+## La idea
+
+<Tarjetas datos={[["Unitaria","microsegundos","Una regla: el descuento"],["Integración","milisegundos","Tu SQL contra PostgreSQL"],["De punta a punta","segundos","Comprar algo entero"]]} />
+
+Cuanto más arriba, más confianza da y más cuesta: tarda, se rompe por cosas ajenas y no dice dónde está el fallo.
+
+## Separar las lentas
+
+<Ejemplo archivo="probar-software-de-verdad/tipos-de-prueba/corta.prueba" />
+
+<Archivo texto={"$ go test -short ./...    # mientras programas\n$ go test ./...           # antes de subir"} />
+
+## Dentro o fuera del paquete
+
+<Compara lados={[{n:"package tienda",c:"tienda_test.go",t:"Ve también lo privado. Para reglas internas."},{n:"package tienda_test",c:"tienda_test.go",t:"Solo lo público, como quien usa tu paquete. Empieza por esta."}]} />
+
+<Ojo>
+Una prueba que a veces falla sin motivo es peor que ninguna: enseña a ignorar el rojo. Arréglala hoy o quítala.
+</Ojo>
+
+## En resumen
+
+- Muchas unitarias, algunas de integración, **pocas** enteras.
+- `-short` deja fuera las lentas.
+- Prueba desde fuera del paquete siempre que puedas.

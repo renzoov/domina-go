@@ -1,0 +1,8 @@
+---
+// Título de un paso en la guía. El cuadro de la derecha baja hasta aquí al avanzar.
+import { enLinea } from '../../lib/resaltar';
+interface Props { n: number; t: string }
+const { n, t } = Astro.props;
+---
+<h2 id={`paso-${n}`} style="scroll-margin-top:24px"><span class="ta-n">Paso {n}</span> <Fragment set:html={enLinea(t)} /></h2>
+<style is:global>.ta-n{display:block;margin-bottom:5px;font:700 1rem/1.2 var(--ft);color:#fff}</style>

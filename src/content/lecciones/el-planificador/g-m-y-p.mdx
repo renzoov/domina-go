@@ -1,0 +1,47 @@
+---
+minutos: 6
+pregunta: "Verás G, M y P en cualquier charla sobre Go. ¿Qué son?"
+resumen: "G es una goroutine, M es un hilo y P es un permiso para ejecutar Go, con su propia cola de trabajo."
+ejercicios:
+  - {"tipo":"opciones","id":"cuantos","opciones":["4 como mucho","1000","1"],"enunciado":"Tu equipo tiene 4 núcleos y tu programa, 1000 goroutines. ¿Cuántas ejecutan Go en el mismo instante?","correcta":0,"bien":"Una por cada P.","mal":"¿Cuántos permisos hay?"}
+  - {"tipo":"opciones","id":"p","opciones":["Cada uno lleva su cola: así no se pelean por una común","Para contar goroutines","Para guardar archivos"],"enunciado":"¿Para qué sirve P, si ya hay hilos?","correcta":0,"bien":"Antes había una sola cola con un candado, y todos esperaban turno.","mal":"¿Qué pasaría con cien hilos y una sola lista?"}
+  - {"tipo":"opciones","id":"orden","opciones":["No está escrito en ninguna parte: no cuentes con ninguno","En el que las lanzaste, siempre","Al revés, siempre"],"enunciado":"Lanzas tres goroutines seguidas. ¿En qué orden empiezan?","correcta":0,"bien":"Depende de colas, robos y de cuántos P haya.","mal":"¿Quién promete un orden?"}
+  - {"tipo":"laboratorio","id":"cola","enunciado":"Una cola de P tiene sitio limitado. Completa `Meter`: si está llena, pasa la **mitad** más antigua a la cola global, y luego añade la nueva al final.","inicio":"el-planificador/g-m-y-p/cola_inicio","solucion":"el-planificador/g-m-y-p/cola_solucion","bien":"Se pasan muchas de golpe para tocar poco la cola común, que sí lleva candado.","mal":"Si `len(p.cola) == sitio`: `*global = append(*global, p.cola[:sitio/2]...)` y quédate con el resto."}
+---
+## Míralo
+
+<Planificador titulo="Dos permisos, dos hilos" pasos={[{t:"**P** es el permiso para ejecutar Go. **M** es el hilo que lo usa. Aún no hay trabajo.",n:"P0 M1: -; P1 M2: -; cola global: "},{t:"Llegan goroutines, las **G**. Entran en la cola de su P.",n:"P0 M1: - | G1* G2* G3*; P1 M2: - | G4*; cola global: "},{t:"Cada hilo coge la primera de su cola.",n:"P0 M1: G1* | G2 G3; P1 M2: G4*; cola global: "},{t:"Si una cola se llena, parte va a la global, que es de todos.",n:"P0 M1: G1 | G3 G5 G6; P1 M2: G4; cola global: G2* G7*"}]} />
+
+## La idea
+
+<Tarjetas datos={[["G","goroutine","Lo que hay que hacer"],["M","hilo (machine)","Quien lo hace"],["P","permiso (processor)","El puesto, con su cola"]]} />
+
+Un hilo sin P no puede ejecutar Go, y hay tantos P como diga `GOMAXPROCS`. En la cocina: G son los pedidos, M los cocineros y P los fuegos.
+
+## Verlo en tu programa
+
+Diez goroutines que solo calculan, en un equipo con cuatro núcleos:
+
+<Archivo texto={"$ GODEBUG=schedtrace=300 ./programa\nSCHED 0ms: gomaxprocs=4 idleprocs=2 threads=6 … runqueue=0 [ 10 0 0 0 ]\nSCHED 306ms: gomaxprocs=4 idleprocs=0 threads=6 … runqueue=5 [ 0 1 0 0 ]"} />
+
+Al empezar, las 10 están en la cola del primer P. A los 300 ms, los cuatro trabajan, hay 5 en la global y 1 en una local.
+
+## Una sorpresa con el orden
+
+<Ejemplo archivo="el-planificador/g-m-y-p/orden_pc" />
+
+¿El 2 primero? La última en llegar tiene un sitio reservado, *runnext*, y pasa delante: suele necesitar datos recién usados. Es un detalle interno y puede cambiar: **nunca** dependas de él.
+
+<PorDentro>
+Cada P mira su cola, y una de cada 61 veces mira antes la global, para que nadie se quede ahí olvidado. Está en `runtime/proc.go`, y se puede leer.
+</PorDentro>
+
+<Ojo>
+Verás más hilos que P: los que esperan al sistema operativo no tienen permiso, pero siguen existiendo.
+</Ojo>
+
+## En resumen
+
+- **G** es el trabajo, **M** el hilo y **P** el permiso.
+- Corren a la vez tantas como P haya.
+- Cada P con su cola, y una global para todos.

@@ -1,0 +1,48 @@
+---
+minutos: 5
+pregunta: "Sospechas que tu servidor tiene fugas. ¿Cómo encuentras la línea exacta entre mil goroutines?"
+resumen: "Desde Go 1.27, el perfil goroutineleak busca las goroutines que ya no pueden despertar y dice dónde están."
+ejercicios:
+  - {"tipo":"opciones","id":"como","opciones":["Espera en algo que ya nadie más puede alcanzar","Lleva más de un minuto parada","Gasta mucha memoria"],"enunciado":"¿Cómo sabe Go que una goroutine está perdida?","correcta":0,"bien":"Si nadie tiene ese canal, nadie podrá despertarla.","mal":"No mira el tiempo. ¿Quién podría enviarle algo?"}
+  - {"tipo":"opciones","id":"global","opciones":["No: alguien todavía podría usar ese canal","Sí","Solo en Linux"],"enunciado":"Una goroutine espera en un canal guardado en una variable **global**. ¿La detecta?","correcta":0,"bien":"Lo que señala es seguro, pero no lo señala todo.","mal":"Desde cualquier parte se puede llegar a una global."}
+  - {"tipo":"opciones","id":"cuando","opciones":["Sí, cuando haga falta: cuesta una pasada del recolector","No, detiene el programa","Solo con `-race`"],"enunciado":"¿Se puede pedir este perfil en producción?","correcta":0,"bien":"No gasta nada mientras nadie lo pida.","mal":"Funciona a petición."}
+---
+## Míralo
+
+<Memoria titulo="¿Quién puede despertarla?" pasos={[{t:"G1 espera en el canal `a`. `main` también lo tiene: aún puede enviar.",f:[{n:"main",c:["canal a"]},{n:"G1",c:["espera en a"]},{n:"G2",c:["espera en b"]}],l:[["0.0","1.0"]]},{t:"G2 espera en `b`. Busca quién más tiene `b`…",f:[{n:"main",c:["canal a"]},{n:"G1",c:["espera en a"]},{n:"G2",c:["espera en b"],on:[0]}]},{t:"**Nadie.** Ya no puede despertar: es una fuga segura.",f:[{n:"main",c:["canal a"]},{n:"G1",c:["espera en a"]},{n:"G2",c:["fuga en b"],on:[0]}]}]} />
+
+## La idea
+
+El recolector ya sabe qué se puede alcanzar y qué no. Este perfil lo aprovecha:
+
+<Ejemplo archivo="patrones-de-concurrencia/cazar-fugas-con-su-perfil/perfil" />
+
+Si en vez de `io.Discard` pones `os.Stdout`, verás el detalle:
+
+<Archivo texto={"goroutineleak profile: total 3\n3 @ 0x7ff6025fde8a 0x7ff602590f5c …\n#\tmain.pedir.func1+0x35\tmain.go:14"} />
+
+## En un servidor
+
+Importa `net/http/pprof` en un puerto interno y pídelo cuando quieras:
+
+<Archivo texto={"$ go tool pprof http://localhost:6060/debug/pprof/goroutineleak\n(pprof) top"} />
+
+Cada grupo trae cuántas hay y la **línea** donde se atascaron.
+
+<Tarjetas datos={[["Fugas seguras","goroutineleak","Lo que no puede despertar"],["Todas","goroutine","Para las que no detecta"],["Cuántas hay","runtime.NumGoroutine","Ponla en tus métricas"]]} />
+
+## También en las pruebas
+
+`testing/synctest` avisa si al acabar una prueba queda alguna goroutine bloqueada. Lo verás en la sección 26.
+
+<Ojo>
+No abras `/debug/pprof` a internet: enseña el interior de tu programa. Escucha en `localhost` o detrás de una clave.
+</Ojo>
+
+<Fuentes de={[["Notas de Go 1.27","https://go.dev/doc/go1.27"],["El paquete runtime/pprof","https://pkg.go.dev/runtime/pprof"]]} />
+
+## En resumen
+
+- `goroutineleak` señala fugas **seguras**, con su línea.
+- No las ve todas: vigila también cuántas goroutines hay.
+- Cuesta solo cuando lo pides.

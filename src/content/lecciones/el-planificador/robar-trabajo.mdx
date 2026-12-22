@@ -1,0 +1,36 @@
+---
+minutos: 5
+pregunta: "Un procesador tiene la cola llena y otro no tiene nada. ¿Quién lo arregla?"
+resumen: "El que está libre mira a los demás y se lleva la mitad de una cola. Nadie manda: cada uno se busca trabajo."
+ejercicios:
+  - {"tipo":"ordena","id":"busca","enunciado":"P1 se queda sin nada. Ordena dónde busca.","lineas":["En su propia cola","En la cola global","En la red: ¿hay alguna que ya pueda seguir?","En las colas de los demás, para robar"],"titulo":"Ordena los hechos","bien":"De lo más barato a lo más caro.","mal":"Primero lo suyo; lo de los demás, al final."}
+  - {"tipo":"opciones","id":"mitad","opciones":["Para no tener que volver enseguida","Por justicia","Porque caben justas"],"enunciado":"¿Por qué roba la mitad, y no una sola?","correcta":0,"bien":"Así un reparto dura un buen rato.","mal":"¿Qué pasaría un instante después si robara una?"}
+  - {"tipo":"laboratorio","id":"robar","enunciado":"Completa `Robar`: pasa la mitad más antigua de `victima` a `ladron`, redondeando hacia arriba.","inicio":"el-planificador/robar-trabajo/robar_inicio","solucion":"el-planificador/robar-trabajo/robar_solucion","bien":"Go lo hace sin candado, con operaciones atómicas.","mal":"`n := (len(victima.cola) + 1) / 2`; copia esas `n` y quítaselas."}
+---
+## Míralo
+
+<Planificador titulo="El que no tiene, busca" pasos={[{t:"P0 va cargado. P1 está a punto de quedarse sin nada.",n:"P0 M1: G1 | G2 G3 G4 G5; P1 M2: G9; cola global: "},{t:"G9 termina. P1 mira su cola: vacía. La global: vacía.",n:"P0 M1: G1 | G2 G3 G4 G5; P1 M2*: -; cola global: "},{t:"Elige a otro al azar y se lleva **la mitad** de su cola.",n:"P0 M1: G1 | G4 G5; P1 M2: - | G2* G3*; cola global: "},{t:"Los dos ocupados, sin que nadie lo organice.",n:"P0 M1: G1 | G4 G5; P1 M2: G2* | G3; cola global: "}]} />
+
+## La idea
+
+No hay jefe. Cada P que se queda libre sale a buscar, y empieza por un sitio **al azar** para que no vayan todos al mismo.
+
+<Archivo texto={"SCHED 0ms:   … runqueue=0 [ 10 0 0 0 ]     # todo en el primero\nSCHED 306ms: … runqueue=5 [ 0 1 0 0 ]      # repartido"} />
+
+Es la misma salida de la lección anterior: en 300 milisegundos ya no queda rastro del montón inicial.
+
+## Cuando no hay nada que robar
+
+El hilo busca un momento más, por si llega algo, y después **se duerme**. Un programa que espera no gasta procesador.
+
+<Flujo etapas={[["Mi cola","Sin candado"],["La global","Con candado"],["La red","¿Alguna lista?"],["Los demás","La mitad"],["Dormir","Hasta que haya algo"]]} />
+
+<Ojo>
+Por esto no puedes suponer en qué hilo corre una goroutine: puede empezar en uno y seguir en otro. Si una librería de C exige siempre el mismo, usa `runtime.LockOSThread`.
+</Ojo>
+
+## En resumen
+
+- Quien se queda libre **roba la mitad** a otro.
+- Primero lo suyo, luego lo global, luego lo ajeno.
+- Si no hay nada, el hilo se duerme.

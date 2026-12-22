@@ -1,0 +1,47 @@
+---
+minutos: 6
+pregunta: "Tu servidor usa cada día un poco más de memoria. ¿Quién la tiene?"
+resumen: "El perfil de memoria dice qué línea pidió lo que sigue vivo. Compara dos, con un rato en medio, y mira qué creció."
+ejercicios:
+  - {"tipo":"opciones","id":"cual","opciones":["`inuse_space`: lo que sigue vivo","`alloc_space`: todo lo pedido desde el principio","El perfil de CPU"],"enunciado":"Buscas una **fuga**. ¿Qué miras?","correcta":0,"bien":"`alloc_space` sirve para lo otro: dar menos trabajo al recolector.","mal":"¿Importa lo que ya se limpió?"}
+  - {"tipo":"opciones","id":"linea","opciones":["No: dice quién la pidió. Hay que buscar quién la guarda","Sí, hay que cambiarla","Es un error del perfil"],"enunciado":"El perfil señala `io.ReadAll` con 300 MB. ¿Es culpa de `ReadAll`?","correcta":0,"bien":"Sube por la pila hasta tu código y mira dónde acaba ese dato.","mal":"¿El que compra el libro es siempre quien lo guarda en casa?"}
+  - {"tipo":"detective","id":"fuga","enunciado":"El servidor crece con cada usuario nuevo y nunca baja. Toca la línea.","ejemplo":"rendimiento/perfil-de-memoria/fuga","bien":"Se guarda y nadie lo borra. Hace falta un `delete`, un tope o una caducidad.","mal":"¿Qué sigue ahí cuando `atender` termina?","linea":9}
+  - {"tipo":"laboratorio","id":"trozo","enunciado":"`Codigo` devuelve los 4 primeros bytes, pero mantiene vivo el archivo entero. Arréglalo.","inicio":"rendimiento/perfil-de-memoria/trozo_inicio","solucion":"rendimiento/perfil-de-memoria/trozo_solucion","bien":"De un millón de bytes a unos pocos. El perfil habría señalado a quien leyó el archivo.","mal":"Copia el trozo: `bytes.Clone(archivo[:4])`."}
+---
+## Míralo
+
+<Compara lados={[{n:"inuse_space",c:"Ahora mismo\n\nmapa sesiones  310 MB\nplantillas       4 MB",t:"¿Quién tiene la memoria? Para fugas."},{n:"alloc_space",c:"Desde que arrancó\n\nInforme        1,4 GB\nLeer            31 MB",t:"¿Quién da trabajo al recolector?"}]} />
+
+## La idea
+
+<Archivo texto={"$ go test -bench Todo -memprofile mem.out\n$ go tool pprof -sample_index=alloc_space -top mem.out\n      flat  flat%   sum%        cum   cum%\n 1445.33MB 97.48% 97.48%  1448.33MB 97.68%  Informe\n   23.39MB  1.58% 99.06%    31.40MB  2.12%  Leer"} />
+
+El 97 % lo pide `Informe`. El mismo `s +=` que salía en el de CPU: suelen señalar al mismo sitio.
+
+## Buscar una fuga
+
+<Archivo texto={"$ curl -o a.out localhost:6060/debug/pprof/heap\n… una hora después …\n$ curl -o b.out localhost:6060/debug/pprof/heap\n$ go tool pprof -http=: -diff_base a.out b.out"} />
+
+Con `-diff_base` solo ves **lo que creció**.
+
+## Goroutines que no acaban nunca
+
+Muchas fugas son goroutines esperando para siempre. Go 1.27 las encuentra solo:
+
+<Archivo texto={"$ curl \"localhost:6060/debug/pprof/goroutineleak?debug=1\""} />
+
+El recolector mira a qué canal espera cada una: si nadie más puede llegar a ese canal, está perdida.
+
+<PorDentro>
+El perfil no apunta cada reserva: toma una muestra por cada 512 KB pedidos, más o menos. Por eso casi no cuesta, y por eso lo pequeño puede no salir.
+</PorDentro>
+
+<Ojo>
+La memoria que enseña el sistema es mayor que la del perfil: hay basura aún sin limpiar, pilas y páginas que Go guarda para luego.
+</Ojo>
+
+## En resumen
+
+- `inuse_space` para fugas; `alloc_space` para ir más rápido.
+- Compara dos con `-diff_base`.
+- `goroutineleak` encuentra goroutines perdidas.

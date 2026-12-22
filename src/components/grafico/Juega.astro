@@ -1,0 +1,7 @@
+---
+// Gráficos con los que se experimenta: desborde, convierte, texto, ventana, baraja, crece y decimales.
+interface Props { modo: 'desborde' | 'convierte' | 'texto' | 'ventana' | 'baraja' | 'crece' | 'decimal'; valor?: string }
+const { modo, valor = '' } = Astro.props;
+---
+<div class="panel jg" data-juega={modo} data-valor={valor}></div>
+<script>import '../../scripts/juega';</script>

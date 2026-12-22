@@ -1,0 +1,39 @@
+---
+minutos: 5
+pregunta: "Una API ajena tarda 40 segundos en contestar. ¿Cuánto esperas tú?"
+resumen: "WithTimeout cancela solo al pasar el plazo. WithValue lleva datos de la petición, no argumentos."
+ejercicios:
+  - {"tipo":"predice","id":"plazo","ejemplo":"patrones-de-concurrencia/plazos-y-valores-en-context/plazo","bien":"Nadie lo canceló a mano: venció el plazo.","mal":"Hay dos motivos posibles: cancelado o plazo vencido.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"corto","opciones":["2 segundos","10 segundos","12 segundos"],"enunciado":"El padre tiene 2 segundos y le pides al hijo 10. ¿Cuánto tiene el hijo?","correcta":0,"bien":"Un hijo nunca vive más que su padre.","mal":"Al cancelarse el padre, ¿qué le pasa al hijo?"}
+  - {"tipo":"opciones","id":"valor","opciones":["El identificador de la petición, para los registros","La conexión a la base de datos","El precio y la cantidad"],"enunciado":"¿Qué tiene sentido guardar con `context.WithValue`?","correcta":0,"bien":"Lo que una función **necesita** va como argumento, a la vista.","mal":"¿Qué dato acompaña a la petición, sin que la función dependa de él?"}
+  - {"tipo":"laboratorio","id":"tope","enunciado":"Completa `conPlazo`: ejecuta `f` y devuelve su texto, o `ctx.Err()` si tarda más que `max`.","inicio":"patrones-de-concurrencia/plazos-y-valores-en-context/tope_inicio","solucion":"patrones-de-concurrencia/plazos-y-valores-en-context/tope_solucion","exige":[{"patron":"ctx\\.Done\\(\\)","mensaje":"Compite con `ctx.Done()` en un `select`."}],"bien":"El canal con sitio para uno evita que la goroutine lenta se quede atascada.","mal":"`select` con `case s := <-r` y `case <-ctx.Done()`."}
+---
+## Míralo
+
+<Flujo etapas={[["Petición","Plazo: 2 s"],["Buscar","Le quedan 2 s"],["API de precios","Le quedan 1,4 s"],["Se acabó","Todos paran"]]} />
+
+## Un plazo
+
+<Ejemplo archivo="patrones-de-concurrencia/plazos-y-valores-en-context/plazo_api" />
+
+El plazo es **uno para todo**: si el primer paso gasta la mitad, al segundo le queda la otra mitad.
+
+<Compara lados={[{n:"WithTimeout",c:"context.WithTimeout(ctx, 2*time.Second)",t:"Dentro de 2 segundos."},{n:"WithDeadline",c:"context.WithDeadline(ctx, medianoche)",t:"A una hora concreta."}]} />
+
+## Decir el motivo
+
+<Ejemplo archivo="patrones-de-concurrencia/plazos-y-valores-en-context/motivo" />
+
+## Datos que acompañan
+
+<Ejemplo archivo="patrones-de-concurrencia/plazos-y-valores-en-context/valor" />
+
+<Ojo>
+`WithValue` no es para pasar argumentos. Un dato escondido en el contexto no aparece en la firma, y el compilador no puede ayudarte si falta.
+</Ojo>
+
+## En resumen
+
+- Toda llamada a la red lleva un **plazo**.
+- Un hijo nunca dura más que su padre.
+- `WithValue`: solo datos de la petición.

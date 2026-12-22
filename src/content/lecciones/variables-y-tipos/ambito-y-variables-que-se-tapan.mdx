@@ -1,0 +1,47 @@
+---
+minutos: 6
+pregunta: "Cambias una variable dentro de un if y al salir sigue igual. ¿Qué pasó?"
+resumen: "Una variable vive en el bloque donde nace. Con := dentro de otro bloque se crea una nueva que tapa a la de fuera."
+ejercicios:
+  - {"tipo":"predice","id":"tapa","ejemplo":"variables-y-tipos/ambito-y-variables-que-se-tapan/tapa","bien":"La `x` de dentro es otra, y desapareció al cerrar la llave.","mal":"Dentro del `if` hay `:=`: ¿es la misma `x`?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"predice","id":"cambia","ejemplo":"variables-y-tipos/ambito-y-variables-que-se-tapan/cambia","bien":"Con `=` se cambia la de fuera.","mal":"Compara este `=` con el `:=` del ejercicio anterior.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"detective","id":"fuera","enunciado":"Toca la línea que no compila.","ejemplo":"variables-y-tipos/ambito-y-variables-que-se-tapan/fuera.falla","bien":"`mensaje` solo existe dentro del `if`.","mal":"¿Dónde nace `mensaje` y dónde se cierra su bloque?","linea":10}
+  - {"tipo":"laboratorio","id":"total","enunciado":"El descuento no se aplica. Cambia un solo símbolo para que imprima 80.","inicio":"variables-y-tipos/ambito-y-variables-que-se-tapan/total_inicio","solucion":"variables-y-tipos/ambito-y-variables-que-se-tapan/total_solucion","bien":"Un `:=` de más es un fallo difícil de ver.","mal":"Mira cómo se asigna `total` dentro del `if`."}
+---
+## Míralo
+
+Hay dos cajas llamadas `x`. Mira cuál cambia.
+
+<Traza archivo="variables-y-tipos/ambito-y-variables-que-se-tapan/dos_x" pasos={[
+  [6, "Nace una `x` en la función.", {"x":"1"}],
+  [7, "Se abre un bloque nuevo."],
+  [8, "`:=` crea **otra** `x`, solo para este bloque. La de fuera queda tapada.", {"x":"1","x (dentro)":"50"}],
+  [9, "Cambia la de dentro.", {"x":"1","x (dentro)":"51"}],
+  [10, "Se lee la más cercana.", undefined, "dentro: 51"],
+  [11, "Se cierra el bloque y su `x` desaparece.", {"x":"1"}],
+  [12, "La de fuera nunca cambió.", undefined, "fuera: 1"],
+]} />
+
+## La idea
+
+Un **bloque** es lo que hay entre `{` y `}`. Una variable existe desde su línea hasta que se cierra su bloque.
+
+<Flujo etapas={[["Paquete","Todo el código de la carpeta"],["Función","De `{` a `}`"],["`if` o `for`","Solo ahí dentro"]]} />
+
+Desde dentro se ve lo de fuera. Desde fuera **no** se ve lo de dentro.
+
+<Ejemplo archivo="variables-y-tipos/ambito-y-variables-que-se-tapan/niveles" />
+
+<Ojo>
+Tapar una variable **compila sin quejas**. Es muy fácil caer con `err`:
+
+<Ejemplo archivo="variables-y-tipos/ambito-y-variables-que-se-tapan/err" />
+
+Si quieres cambiar la de fuera, declara `err` antes y usa `=`.
+</Ojo>
+
+## En resumen
+
+- Una variable vive **en su bloque**.
+- `:=` dentro de otro bloque crea una **nueva**.
+- Para cambiar la de fuera, usa `=`.

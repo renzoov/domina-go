@@ -1,0 +1,750 @@
+@@@ que-es-go-y-donde-se-usa | 5
+P: Docker, Kubernetes y Terraform están hechos con el mismo lenguaje. ¿Qué tiene de especial?
+R: Go es un lenguaje compilado y sencillo, muy usado en servidores, herramientas de consola y la nube.
+E opciones compilado
+? ¿Qué obtienes al compilar un programa de Go?
+* Un solo archivo ejecutable, listo para copiar
+- Un archivo que necesita Go instalado para funcionar
+- Una página web
++ Por eso es tan cómodo para repartir herramientas.
+! Mira qué sale al final del recorrido.
+E opciones para-que
+? ¿Para cuál de estas tareas se elige más Go?
+* Un servidor que atiende a miles de personas a la vez
+- La animación de una página web
+- El diseño de un logotipo
++ Los servidores y las herramientas de consola son su terreno.
+! Piensa en Docker y Kubernetes: ¿dónde trabajan?
+E opciones tipos
+? «Tipos estáticos» quiere decir que…
+* Go revisa los tipos antes de ejecutar el programa
+- Las variables no pueden cambiar de valor
+- Solo existen números enteros
++ Muchos fallos aparecen al compilar, no cuando alguien usa el programa.
+! Lo estático es el tipo, no el valor.
+---
+## Míralo
+
+De tu texto a un programa que cualquiera puede abrir.
+
+<Flujo etapas={[["Tu código","Un archivo `main.go`"],["El compilador","Lo revisa y lo traduce"],["Un ejecutable","Un solo archivo"],["Otra máquina","Lo copias y funciona"]]} />
+
+## La idea
+
+Go es un lenguaje **compilado**: traduce tu código a instrucciones de la máquina antes de ejecutarlo. Tiene pocas palabras propias, solo 25.
+
+<Tarjetas datos={[["Palabras reservadas","25","Se aprenden en unas semanas"],["Archivos que repartes","1","Lleva dentro lo que necesita"],["Tipos","fijos","Los fallos salen al compilar"]]} />
+
+## Dónde lo encontrarás
+
+<Tarjetas datos={[["Servidores","web","Muchas peticiones a la vez"],["Consola","CLI","Herramientas que se abren al instante"],["Nube","Docker","Y también Kubernetes y Terraform"]]} />
+
+## Pruébalo ya
+
+No necesitas instalar nada para esta página. Cambia el texto y pulsa Ejecutar.
+
+~~~ go hola
+fmt.Println("Hola desde Go")
+~~~
+
+<Ojo>
+Go no es la mejor opción para todo. Para interfaces de una página web se usa JavaScript, y en ciencia de datos hay más herramientas en Python.
+</Ojo>
+
+## En resumen
+
+- Go es **compilado** y de tipos fijos.
+- Produce **un solo archivo** ejecutable.
+- Brilla en servidores, consola y nube.
+
+@@@ instalar-go-y-elegir-editor | 6
+P: ¿Qué necesitas en tu computadora para programar en Go?
+R: Instala Go desde go.dev/dl, comprueba con go version y usa un editor con la extensión de Go.
+E opciones comprobar
+? Acabas de instalar Go. ¿Qué escribes en la terminal para comprobarlo?
+* `go version`
+- `go install`
+- `start go`
++ Debe responder con la versión y tu sistema.
+! Quieres preguntarle qué versión es.
+E opciones no-encuentra
+? La terminal dice que no conoce la orden `go`, y ya lo instalaste. ¿Qué pruebas primero?
+* Cerrar la terminal y abrir otra
+- Borrar Windows
+- Cambiar de editor
++ Una terminal abierta antes de instalar no se entera de los programas nuevos.
+! El editor no tiene nada que ver con la terminal.
+E ordena pasos
+? Ordena los pasos.
+1. Descargar el instalador de go.dev/dl
+2. Instalarlo
+3. Abrir una terminal nueva
+4. Escribir go version
++ Con eso ya puedes programar.
+! La terminal se abre después de instalar.
+---
+## Míralo
+
+<Flujo etapas={[["Descarga","En `go.dev/dl`"],["Instala","Con las opciones que trae"],["Terminal nueva","Para que vea el cambio"],["Comprueba","`go version`"]]} />
+
+## La idea
+
+El instalador trae todo: el compilador, la biblioteca estándar y las herramientas. En la terminal se ve así:
+
+<Compara lados={[{n:"Windows",c:"> go version\ngo version go1.27.3 windows/amd64"},{n:"Mac con Apple Silicon",c:"$ go version\ngo version go1.27.3 darwin/arm64"},{n:"Linux",c:"$ go version\ngo version go1.27.3 linux/amd64"}]} />
+
+## El editor
+
+Cualquiera sirve. Lo importante es que use **gopls**, el ayudante oficial que completa código y marca errores.
+
+<Tarjetas datos={[["VS Code","gratis","Instala la extensión «Go» del equipo de Go"],["GoLand","completo","Pensado solo para Go"],["Vim o Neovim","ligero","Si ya los conoces"]]} />
+
+En VS Code, la primera vez que abras un `.go` te ofrecerá instalar las herramientas que faltan. Acepta.
+
+<Ojo>
+Si la terminal no reconoce `go`, ciérrala y abre otra. Si sigue igual en Windows, reinicia la sesión.
+</Ojo>
+
+Mientras tanto, puedes seguir este curso: aquí el compilador corre **en tu navegador**.
+
+~~~ go version
+fmt.Println("Este programa corre con", runtime.Version())
+~~~
+
+En tu navegador verás la misma versión que usa el curso.
+
+## En resumen
+
+- Descarga Go de **go.dev/dl**.
+- Comprueba con `go version`, en una terminal nueva.
+- Elige un editor con **gopls**.
+
+@@@ tu-primer-programa-palabra-por-palabra | 7
+P: Cinco líneas bastan para saludar. ¿Qué hace cada palabra?
+R: Todo programa de Go empieza en package main y ejecuta la función main. fmt.Println escribe en pantalla.
+E opciones empieza
+? ¿Por dónde empieza a ejecutarse un programa de Go?
+* Por la función `main` del paquete `main`
+- Por la primera línea del archivo
+- Por la función que esté más arriba
++ No importa dónde esté escrita `main`.
+! Mira qué línea se enciende primero.
+E predice dos-lineas
+~~~
+func main() {
+	fmt.Println("uno")
+	fmt.Println("dos", "tres")
+}
+~~~
++ Cada `Println` salta de línea, y entre dos valores pone un espacio.
+! Son dos líneas, sin comillas.
+E ordena armar
+? Arma el programa.
+~~~
+//[
+package main
+
+import "fmt"
+
+func main() {
+	fmt.Println("Hola")
+}
+//]
+~~~
++ Paquete, importaciones y después las funciones.
+! El paquete siempre va primero.
+E laboratorio dos-saludos
+? Haz que el programa salude a Ana y, en otra línea, a Luis.
+~~~
+func main() {
+	fmt.Println("Hola, Ana")
+	// Escribe aquí la segunda línea
+}
+~~~
+~~~
+func main() {
+	fmt.Println("Hola, Ana")
+	fmt.Println("Hola, Luis")
+}
+~~~
++ Tu primer programa.
+! Compara letra por letra con lo que debe imprimir.
+---
+## Míralo
+
+Avanza y mira qué hace cada línea.
+
+~~~ traza saludo
+package main //#p
+
+import "fmt" //#i
+
+func main() { //#m
+	fmt.Println("Hola, mundo") //#h
+	fmt.Println("Ya programo en Go") //#y
+} //#f
+::
+#p | Este archivo pertenece al paquete `main`: el de los programas que se ejecutan.
+#i | Pide prestado `fmt`, el paquete que da formato y escribe en pantalla.
+#m | Aquí empieza todo. Go busca la función `main` y entra.
+#h | `Println` escribe el texto y salta de línea. |  | Hola, mundo
+#y | Después sigue la línea de abajo. |  | Ya programo en Go
+#f | Se acabó `main`, se acabó el programa.
+~~~
+
+## Palabra por palabra
+
+<Tarjetas datos={[["Un grupo de código","package","`main` es el paquete que se ejecuta"],["Traer otro paquete","import","`fmt` ya viene con Go"],["Una función","func","`main` se llama sola al empezar"]]} />
+
+## La idea
+
+El punto de `fmt.Println` se lee «el `Println` de `fmt`». La **mayúscula** no es adorno: en Go, lo que un paquete ofrece a los demás empieza con mayúscula.
+
+~~~ go varios
+fmt.Println("Tengo", 3, "gatos")
+fmt.Println(2 + 2)
+// Esto es un comentario: Go no lo lee
+~~~
+
+<Ojo>
+La llave `{` va en la misma línea que `func main()`. Si la bajas, no compila:
+
+~~~ go llave falla
+package main
+
+import "fmt"
+
+func main()
+{
+	fmt.Println("Hola")
+}
+~~~
+</Ojo>
+
+## En resumen
+
+- Un programa vive en `package main` y empieza en `func main()`.
+- `import` trae otros paquetes.
+- `fmt.Println` escribe y salta de línea.
+
+@@@ go-run-y-go-build | 5
+P: ¿Cómo pasa tu archivo de texto a ser un programa?
+R: go run compila y ejecuta en un paso. go build deja un ejecutable que puedes copiar a otra máquina.
+E opciones run
+? Estás probando cambios cada minuto. ¿Qué usas?
+* `go run .`
+- `go build` y luego copiar el archivo
+- `go version`
++ Compila y ejecuta sin dejar archivos en tu carpeta.
+! Buscas la orden que hace todo en un paso.
+E opciones build
+? Quieres darle tu programa a alguien que no tiene Go. ¿Qué usas?
+* `go build`
+- `go run .`
+- Enviarle `main.go`
++ El ejecutable ya lleva todo dentro.
+! Esa persona necesita un archivo que se abra solo.
+E opciones otro
+? Tienes Windows y tu servidor es Linux. ¿Qué haces?
+* Compilar con `GOOS=linux`
+- Instalar Go en el servidor
+- Comprar otra computadora
++ A esto se le llama compilación cruzada.
+! Go puede preparar programas para otros sistemas.
+---
+## Míralo
+
+<Compara lados={[{n:"go run",c:"$ go run .\nHola, mundo",t:"Compila en una carpeta temporal, ejecuta y no deja nada."},{n:"go build",c:"$ go build\n$ ls\ngo.mod  main.go  tienda\n$ ./tienda\nHola, mundo",t:"Deja un ejecutable. En Windows se llama `tienda.exe`."}]} />
+
+## La idea
+
+El punto de `go run .` significa **esta carpeta**. Go compila todos los archivos `.go` que hay en ella.
+
+<Flujo etapas={[["main.go","Lo que escribes"],["Compilar","Cada paquete por separado"],["Enlazar","Lo une todo"],["Ejecutable","Unos 2,5 MB"]]} />
+
+## Para otros sistemas
+
+Con dos palabras delante, Go compila para otra máquina **sin salir de la tuya**:
+
+<Compara lados={[{n:"Linux o Mac",c:"GOOS=linux GOARCH=arm64 go build"},{n:"PowerShell",c:"$env:GOOS=\"linux\"\n$env:GOARCH=\"arm64\"\ngo build"}]} />
+
+<Tarjetas datos={[["GOOS","sistema","`windows`, `linux`, `darwin`"],["GOARCH","procesador","`amd64`, `arm64`"],["En este curso","js/wasm","Así corre Go en tu navegador"]]} />
+
+~~~ go donde
+fmt.Println("¿Dónde corro? Ejecuta y mira:")
+if runtime.GOARCH == "wasm" {
+	fmt.Println("En un navegador")
+} else {
+	fmt.Println("En una computadora")
+}
+~~~
+
+La salida guardada es la de una computadora. Al pulsar Ejecutar, el mismo código corre en tu navegador.
+
+<Ojo>
+La segunda compilación es mucho más rápida que la primera. Go guarda lo que ya compiló y solo repite lo que cambió.
+</Ojo>
+
+## En resumen
+
+- `go run .` para **probar**.
+- `go build` para **repartir**.
+- `GOOS` y `GOARCH` eligen el sistema de destino.
+
+@@@ go-mod-init | 6
+P: ¿Por qué casi todo proyecto de Go tiene un archivo go.mod?
+R: Un módulo es la carpeta de tu proyecto con un go.mod, que guarda su nombre, la versión de Go y sus dependencias.
+E opciones crea
+? ¿Qué crea `go mod init tienda`?
+* Un archivo `go.mod`
+- Una carpeta `tienda`
+- Un programa listo para usar
++ Crea el archivo en la carpeta donde estás.
+! Mira qué aparece después de la orden.
+E opciones guarda
+? ¿Qué guarda `go.mod`?
+* El nombre del módulo, la versión de Go y sus dependencias
+- Tu código
+- La salida de tu programa
++ Con eso, otra persona obtiene las mismas versiones que tú.
+! Es una ficha del proyecto.
+E ordena empezar
+? Empiezas un proyecto. Ordena los pasos.
+1. Crear la carpeta y entrar en ella
+2. go mod init tienda
+3. Escribir main.go
+4. go run .
++ Es la rutina de cada proyecto nuevo.
+! `go run .` necesita que ya exista el código.
+---
+## Míralo
+
+<Flujo etapas={[["mkdir tienda","Una carpeta vacía"],["go mod init tienda","Aparece `go.mod`"],["main.go","Tu código"],["go run .","Funciona"]]} />
+
+## La idea
+
+Un **módulo** es tu proyecto: una carpeta con un archivo `go.mod`. Lo crea Go y se lee fácil:
+
+<Compara lados={[{n:"Terminal",c:"$ go mod init tienda\ngo: creating new go.mod: module tienda"},{n:"go.mod",c:"module tienda\n\ngo 1.27.3",t:"El nombre del módulo y la versión de Go."}]} />
+
+## Módulo, paquete, archivo
+
+<Tarjetas datos={[["Todo el proyecto","módulo","Tiene un `go.mod`"],["Una carpeta","paquete","Agrupa código que va junto"],["Un texto","archivo","Termina en `.go`"]]} />
+
+## Qué nombre ponerle
+
+Para aprender, cualquiera: `tienda`, `prueba`. Si lo vas a publicar, usa su dirección, como `github.com/ana/tienda`. Así otros proyectos sabrán **dónde encontrarlo**.
+
+<Ojo>
+Sin `go.mod`, esto es lo que dice `go run .`:
+
+<Compara lados={[{n:"Terminal",c:"go: go.mod file not found in current directory\nor any parent directory; see 'go help modules'",t:"Estás en otra carpeta, o te faltó `go mod init`."}]} />
+</Ojo>
+
+<OtroLenguaje>
+**JavaScript:** `go.mod` se parece a `package.json`, pero sin guiones ni ajustes.
+
+**C#:** ocupa el lugar del `.csproj`. **Java:** el del `pom.xml` o `build.gradle`.
+</OtroLenguaje>
+
+## En resumen
+
+- Cada proyecto es un **módulo**, con su `go.mod`.
+- Se crea con `go mod init nombre`.
+- Una carpeta es un **paquete**.
+
+@@@ gofmt | 4
+P: ¿Tabuladores o espacios? En Go nadie discute eso.
+R: gofmt da a todo el código de Go el mismo formato. Los editores lo aplican al guardar.
+E opciones que-hace
+? ¿Qué cambia `gofmt` en tu código?
+* Solo su aspecto: espacios, saltos y sangrías
+- Los nombres de las variables
+- Los fallos de lógica
++ El programa hace exactamente lo mismo.
+! Compara las dos versiones: ¿hacen algo distinto?
+E opciones cuando
+? ¿Cuándo conviene aplicarlo?
+* Cada vez que guardas, y que lo haga el editor
+- Una vez al año
+- Solo antes de publicar
++ Con la extensión de Go ya viene activado en VS Code.
+! Cuanto más automático, mejor.
+E opciones por-que
+? ¿Qué se gana con un formato único?
+* Todo el código de Go se lee igual, sea de quien sea
+- El programa corre más rápido
+- El ejecutable pesa menos
++ Y nadie pierde tiempo en discutirlo.
+! El formato no llega al ejecutable.
+---
+## Míralo
+
+El mismo programa, antes y después de `gofmt`.
+
+<Compara lados={[{n:"Antes",c:"package main\nimport \"fmt\"\nfunc main() {\nx:=3\n  fmt.Println( \"Hola\",x )\n}"},{n:"Después",c:"package main\n\nimport \"fmt\"\n\nfunc main() {\n\tx := 3\n\tfmt.Println(\"Hola\", x)\n}"}]} />
+
+## La idea
+
+Go trae un solo estilo y una herramienta que lo aplica. **No hay opciones** que elegir.
+
+<Tarjetas datos={[["Sangría","tabulador","Cada quien lo ve del ancho que quiera"],["Llave","al final","De la línea que la abre"],["Alineado","solo","`gofmt` se encarga"]]} />
+
+## Cómo se usa
+
+<Compara lados={[{n:"Ver el resultado",c:"gofmt main.go"},{n:"Aplicarlo a todo",c:"go fmt ./...",t:"`./...` significa esta carpeta y las de dentro."}]} />
+
+En el editor ni lo notarás: guardas y el código se acomoda. Este programa ya está formateado:
+
+~~~ go alineado
+nombre := "Ana" // su nombre
+edad := 31      // su edad
+fmt.Println(nombre, edad)
+~~~
+
+Fíjate en los comentarios: `gofmt` los alineó.
+
+<Ojo>
+`gofmt` no arregla un programa que no compila por sintaxis. Si al guardar no pasa nada, busca un error.
+</Ojo>
+
+## En resumen
+
+- `gofmt` da a todo el código **el mismo aspecto**.
+- Solo cambia el formato, nunca lo que hace.
+- Deja que el editor lo aplique al guardar.
+
+@@@ leer-un-error-de-compilacion | 6
+P: El compilador se queja en inglés. ¿Cómo le sacas la respuesta?
+R: Un error de Go dice el archivo, la línea, la columna y el motivo. Empieza siempre por el primero.
+E opciones partes
+? En `main.go:7:14: undefined: totl`, ¿en qué línea está el fallo?
+* En la 7
+- En la 14
+- No lo dice
++ Primero la línea y después la columna.
+! Van en orden: archivo, línea, columna.
+E detective nombre falla
+? Toca la línea que tiene el fallo.
+~~~
+func main() {
+	total := 5
+	total = total + 1
+	fmt.Println(totl) //!
+}
+~~~
++ `undefined` es «no lo conozco». Casi siempre es un nombre mal escrito.
+! El primer número después de `main.go` es la línea.
+E detective parentesis falla
+? Este se queja de una coma. ¿Dónde falta algo?
+~~~
+func main() {
+	fmt.Println("uno")
+	fmt.Println("dos" //!
+	fmt.Println("tres")
+}
+~~~
++ Falta cerrar el paréntesis. Go lo nota al llegar al final de esa línea.
+! Cuenta los paréntesis que se abren y se cierran.
+E laboratorio arregla
+? Este programa tiene dos fallos. Arréglalos para que imprima el mensaje.
+~~~
+func main() {
+	mensaje := "Todo en orden"
+	fmt.Printn(mensage)
+}
+~~~
+~~~
+func main() {
+	mensaje := "Todo en orden"
+	fmt.Println(mensaje)
+}
+~~~
++ Dos nombres mal escritos, los dos `undefined`.
+! Compara cada nombre con el original.
+---
+## Míralo
+
+Un error se lee por trozos, de izquierda a derecha.
+
+<Flujo etapas={[["main.go","El archivo"],["7","La línea"],["14","La columna"],["undefined: totl","El motivo"]]} />
+
+## La idea
+
+El mensaje dice **dónde** mirar. Ve a esa línea antes de leer el resto. Este programa tiene una letra de menos:
+
+~~~ go nombre_mal falla
+precio := 20
+fmt.Println(preco)
+~~~
+
+## Los que más verás
+
+<Tarjetas datos={[["undefined","no existe","Nombre mal escrito o sin importar"],["declared and not used","sobra","Una variable que nadie usa"],["cannot use … as …","otro tipo","Un texto donde iba un número"]]} />
+
+~~~ go tipo falla
+var edad int = "treinta"
+fmt.Println(edad)
+~~~
+
+<Ojo>
+Un solo fallo puede causar varios mensajes. Arregla **el primero** y vuelve a compilar: a menudo los demás desaparecen.
+
+Y si la línea señalada se ve bien, mira **la anterior**.
+</Ojo>
+
+En este curso, el mensaje sale tal como lo da Go. Debajo verás una explicación en español.
+
+## En resumen
+
+- Se lee: archivo, línea, columna y motivo.
+- Arregla primero **el primer error**.
+- `undefined` suele ser un nombre mal escrito.
+
+@@@ variables-e-importaciones-sin-usar | 5
+P: Declaras una variable, no la usas y Go se niega a compilar. ¿Por qué tan estricto?
+R: En Go, una variable local o una importación sin usar es un error de compilación. El identificador _ descarta valores.
+E detective sobra falla
+? Toca la línea que impide compilar.
+~~~
+func main() {
+	precio := 10
+	descuento := 2 //!
+	fmt.Println(precio)
+}
+~~~
++ `descuento` se declara y nadie la lee.
+! ¿Qué variable no aparece en ninguna otra línea?
+E opciones importa falla
+? Este programa no compila. ¿Qué lo arregla?
+~~~
+package main
+
+import (
+	"fmt"
+	"os"
+)
+
+func main() {
+	fmt.Println("Hola")
+}
+~~~
+* Quitar `"os"`
+- Quitar `"fmt"`
+- Escribir `"os"` con mayúscula
++ El editor suele quitarla solo al guardar.
+! ¿Cuál de los dos paquetes no se usa?
+E opciones guion
+? ¿Para qué sirve `_`?
+* Para recibir un valor y descartarlo
+- Para crear una variable privada
+- Para restar
++ Es la forma de decir «esto no me interesa».
+! Míralo en el último ejemplo.
+---
+## Míralo
+
+Go recorre tus nombres y busca quién los usa.
+
+<Camino variable="precio := 10" valores={["Println(precio)","total := precio * 2","ninguna línea la lee"]} ramas={[["¿Alguien la lee?","Compila",[0,1]],["Nadie la lee","No compila: `declared and not used`",[2]]]} />
+
+## La idea
+
+Algo que nadie usa suele ser un **olvido** o un nombre mal escrito. Go prefiere avisarte ahora.
+
+~~~ go sin_usar falla
+precio := 10
+iva := 2
+fmt.Println(precio)
+~~~
+
+Con las importaciones pasa igual, y además hacen más lenta la compilación.
+
+~~~ go import_sin_usar falla
+package main
+
+import (
+	"fmt"
+	"os"
+)
+
+func main() {
+	fmt.Println("Hola")
+}
+~~~
+
+## Descartar a propósito
+
+A veces te dan dos valores y solo quieres uno. El otro se recibe con `_`:
+
+~~~ go descarta
+numero, _ := strconv.Atoi("42")
+fmt.Println(numero + 1)
+~~~
+
+`Atoi` devuelve el número y un posible error. Aquí tiramos el error; en un programa real conviene mirarlo.
+
+<Ojo>
+Asignar no es usar. `iva = 5` tampoco cuenta: hace falta que alguien **lea** la variable.
+
+La regla vale para variables **dentro** de funciones y para importaciones. Un parámetro o una función sin usar sí compilan.
+</Ojo>
+
+## En resumen
+
+- Variable local o importación sin usar: **no compila**.
+- `_` recibe un valor y lo descarta.
+- Asignar no cuenta como usar.
+
+@@@ ya-programas-lo-que-cambia-viniendo-de-c-java-o-javascript | 7
+P: Si ya programas en otro lenguaje, ¿qué te va a sorprender de Go?
+R: Go no tiene clases, excepciones ni herencia. Los errores se devuelven y las mayúsculas deciden qué es público.
+E opciones publico
+? ¿Cómo haces que otro paquete pueda usar tu función `sumar`?
+* Llamándola `Sumar`
+- Escribiendo `public sumar`
+- Con `export sumar`
++ La primera letra decide.
+! En Go no hay palabras como `public`.
+E opciones errores
+? Una función de Go puede fallar. ¿Cómo suele avisar?
+* Devuelve un error junto al resultado
+- Lanza una excepción
+- Devuelve siempre `null`
++ Lo verás a fondo en la sección 11.
+! Mira el ejemplo de `Atoi`.
+E predice bucle
+~~~
+func main() {
+	i := 0
+	for i < 3 {
+		i++
+	}
+	fmt.Println(i)
+}
+~~~
++ Es un `while`, pero en Go todos los bucles se escriben con `for`.
+! El bucle se detiene cuando `i < 3` deja de cumplirse.
+---
+## Míralo
+
+La misma idea en tres lenguajes.
+
+<Compara lados={[{n:"C#",c:"public int Sumar(int a, int b)\n{\n    return a + b;\n}"},{n:"JavaScript",c:"export function sumar(a, b) {\n  return a + b;\n}"},{n:"Go",c:"func Sumar(a, b int) int {\n\treturn a + b\n}",t:"La mayúscula de `Sumar` la hace pública."}]} />
+
+## Lo que no vas a encontrar
+
+<Tarjetas datos={[["Clases","struct","Datos y funciones, por separado"],["Excepciones","error","Es un valor que se devuelve"],["Herencia","composición","Se juntan piezas pequeñas"],["while y do","for","El único bucle"],["public y private","Mayúscula","Decide la primera letra"],["null en textos",'""',"Un `string` nunca es nulo"]]} />
+
+## Los errores, a la vista
+
+En vez de un `try`, la función te entrega dos valores y tú decides:
+
+~~~ go errores
+numero, err := strconv.Atoi("doce")
+if err != nil {
+	fmt.Println("No es un número:", err)
+	return
+}
+fmt.Println(numero)
+~~~
+
+## Y lo que sí cambia de verdad
+
+- No hay punto y coma al final de la línea. Go lo pone solo.
+- El tipo va **después** del nombre: `edad int`.
+- La concurrencia es parte del lenguaje: `go tarea()` y ya corre aparte.
+
+<Ojo>
+No intentes copiar tus clases y capas de siempre. Un programa de Go suele tener menos piezas: empieza con funciones y añade lo demás cuando haga falta.
+</Ojo>
+
+## En resumen
+
+- Sin clases, sin excepciones y sin herencia.
+- **Mayúscula** es público, minúscula es del paquete.
+- Los errores son valores que se devuelven.
+
+@@@ reto | 10
+P: Ya tienes Go, un módulo y un programa. ¿Lo pones en marcha sin ayuda?
+R: Reto de la sección: crear un módulo, leer errores de compilación y escribir tu primer programa completo.
+A tu-primer-programa-palabra-por-palabra
+? ¿Qué función se ejecuta sola al empezar?
+* `main`
+- `inicio`
+- La primera del archivo
++ Tiene que estar en el paquete `main`.
+A go-run-y-go-build
+? ¿Qué orden deja un ejecutable en tu carpeta?
+* `go build`
+- `go run .`
+- `gofmt`
++ `go run` lo crea en una carpeta temporal.
+A leer-un-error-de-compilacion
+? `main.go:12:3: undefined: fmtt`. ¿Qué haces primero?
+* Ir a la línea 12
+- Reinstalar Go
+- Ir a la línea 3
++ El 3 es la columna.
+A variables-e-importaciones-sin-usar
+? ¿Por qué no compila un programa con `import "os"` que nunca usa `os`?
+* Porque una importación sin usar es un error
+- Porque `os` hay que descargarlo
+- Porque solo se permite un `import`
++ Quítala y listo.
+E predice orden
+~~~
+func despedir() {
+	fmt.Println("Adiós")
+}
+
+func main() {
+	fmt.Println("Hola")
+	despedir()
+}
+~~~
++ `main` empieza primero, aunque esté escrita después.
+! El orden del archivo no importa: importa quién llama a quién.
+E detective oculto falla
+? No compila. Toca la línea culpable.
+~~~
+func main() {
+	nombre := "Ana"
+	ciudad := "Lima" //!
+	fmt.Println("Hola,", nombre)
+}
+~~~
++ `ciudad` no se usa en ninguna parte.
+! Busca el nombre que solo aparece una vez.
+E laboratorio tarjeta
+? Imprime tu tarjeta de tres líneas. El programa de partida tiene dos fallos y le falta una línea.
+~~~
+package main
+
+import (
+	"fmt"
+	"os"
+)
+
+func main() {
+	fmt.Println("Ana Torres")
+	fmt.Println("Programadora"
+}
+~~~
+~~~
+package main
+
+import "fmt"
+
+func main() {
+	fmt.Println("Ana Torres")
+	fmt.Println("Programadora")
+	fmt.Println("Aprendiendo Go")
+}
+~~~
++ Leíste los errores, los arreglaste y completaste el programa. Eso es programar.
+! Lee el primer error, arréglalo y vuelve a comprobar.
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["go mod init","Nace el proyecto"],["main.go","Escribes"],["go run .","Pruebas"],["go build","Repartes"]]} />

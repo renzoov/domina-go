@@ -1,0 +1,891 @@
+@@@ cadenas | 6
+P: Quieres cambiar una letra de un texto. Go no te deja. ¿Por qué?
+R: Una cadena es una fila de bytes de solo lectura. Para cambiarla se crea otra. len cuenta bytes, no letras.
+E predice largo
+~~~
+func main() {
+	fmt.Println(len("sol"), len("año"))
+}
+~~~
++ La ñ ocupa 2 bytes.
+! `len` cuenta bytes, y la ñ no cabe en uno.
+E detective cambia falla
+? Toca la línea que no compila.
+~~~
+func main() {
+	palabra := "gato"
+	fmt.Println(palabra[0])
+	palabra[0] = 'p' //!
+	fmt.Println(palabra)
+}
+~~~
++ Los bytes de una cadena se leen, pero no se cambian.
+! Leer está permitido. ¿Y escribir?
+E predice junta
+~~~
+func main() {
+	a := "sol"
+	b := a
+	a = a + "es"
+	fmt.Println(a, b)
+}
+~~~
++ `a` pasó a ser otra cadena. La antigua sigue en `b`.
+! Sumar textos crea uno nuevo.
+E laboratorio pato
+? Convierte «gato» en «pato» sin escribir la palabra entera.
+~~~
+func main() {
+	palabra := "gato"
+
+	fmt.Println(palabra)
+}
+~~~
+~~~
+func main() {
+	palabra := "gato"
+	palabra = "p" + palabra[1:]
+
+	fmt.Println(palabra)
+}
+~~~
+= palabra\[1:\]|Replace => Aprovecha el resto de `palabra`.
++ Una cadena nueva hecha con un trozo de la vieja.
+! `palabra[1:]` es «ato».
+---
+## Míralo
+
+Escribe algo y mira de qué está hecho.
+
+<Juega modo="texto" valor="año" />
+
+## La idea
+
+Una cadena, o `string`, es una fila de **bytes de solo lectura**. Un byte guarda un número de 0 a 255.
+
+<Tarjetas datos={[["Cuánto mide","len(s)","En bytes"],["Un byte","s[0]","Un número, no una letra"],["Un trozo","s[1:3]","Otra cadena"]]} />
+
+~~~ go partes
+s := "hola"
+fmt.Println(len(s), s[0], s[1:3])
+fmt.Println(s == "hola", s < "zorro")
+~~~
+
+`s[0]` es 104: el número que corresponde a la `h`.
+
+## No cambia, se reemplaza
+
+<Memoria pasos={[{t:"`s` mira a los bytes de «gato».",f:[{n:"s",c:["→"]},{n:"bytes",c:["g","a","t","o"]}],l:[["0.0","1.0"]]},{t:"`s = \"p\" + s[1:]` crea **otra** fila de bytes.",f:[{n:"s",c:["→"]},{n:"bytes",c:["g","a","t","o"]},{n:"nuevos",c:["p","a","t","o"],on:[0]}],l:[["0.0","1.0"]]},{t:"Y `s` pasa a mirar la nueva. La vieja no se tocó.",f:[{n:"s",c:["→"]},{n:"nuevos",c:["p","a","t","o"]}],l:[["0.0","1.0"]]}]} />
+
+Como nadie puede cambiarla, compartir una cadena **es seguro**: pasarla a una función no copia su contenido.
+
+## Dos formas de escribirla
+
+~~~ go comillas
+fmt.Println("línea uno\nlínea dos\tcon tabulador")
+fmt.Println(`C:\datos\n no salta`)
+~~~
+
+Entre comillas normales, `\n` salta de línea. Entre acentos graves todo se toma **tal cual**, incluso los saltos.
+
+<Ojo>
+Las comillas simples no son para textos: `'a'` es **una letra**, un número por dentro. `'hola'` no compila.
+</Ojo>
+
+## En resumen
+
+- Una cadena son **bytes** que no cambian.
+- `len` cuenta bytes, no letras.
+- Para modificarla, crea otra.
+
+@@@ runas-y-utf-8 | 6
+P: «año» tiene tres letras y mide 4. ¿Dónde está la que sobra?
+R: Go guarda los textos en UTF-8: cada letra ocupa de 1 a 4 bytes. Una runa es el número de una letra.
+E predice cuantas
+~~~
+func main() {
+	s := "piñata"
+	fmt.Println(len(s), utf8.RuneCountInString(s))
+}
+~~~
++ Siete bytes, seis letras.
+! La ñ ocupa dos bytes.
+E opciones runa
+? ¿Qué es una `rune`?
+* El número que Unicode da a un carácter
+- Un byte
+- Un texto de una letra
++ Es otro nombre para `int32`.
+! `'ñ'` se guarda como un número.
+E laboratorio primera
+? Haz que `inicial` devuelva la primera letra, también con acentos.
+~~~
+func inicial(s string) string {
+	return s[:1]
+}
+
+func main() {
+	fmt.Println(inicial("ana"), inicial("ñandú"), inicial("éxito"))
+}
+~~~
+~~~
+func inicial(s string) string {
+	return string([]rune(s)[0])
+}
+
+func main() {
+	fmt.Println(inicial("ana"), inicial("ñandú"), inicial("éxito"))
+}
+~~~
++ Al pasar a runas, cada posición es una letra completa.
+! `[]rune(s)` separa el texto por letras. Toma la primera y vuelve con `string(…)`.
+---
+## Míralo
+
+Prueba con una ñ, un kanji y un emoji. Mira cuántos bytes usa cada uno.
+
+<Juega modo="texto" valor="ñ世🙂" />
+
+## La idea
+
+Unicode da **un número** a cada carácter. UTF-8 decide cómo guardar ese número en bytes: los más comunes ocupan menos.
+
+<Tarjetas datos={[["a","1 byte","Letras inglesas y cifras"],["ñ, é","2 bytes","Acentos, griego, cirílico"],["世","3 bytes","Chino, japonés…"],["🙂","4 bytes","La mayoría de emojis"]]} />
+
+En Go, ese número es una **runa**: el tipo `rune`. Se escribe entre comillas simples.
+
+~~~ go letras
+letra := 'ñ'
+fmt.Println(letra, string(letra))
+fmt.Printf("%c %U\n", letra, letra)
+~~~
+
+## De texto a runas y vuelta
+
+~~~ go contar
+s := "mañana"
+letras := []rune(s)
+
+fmt.Println(len(s), "bytes,", len(letras), "letras")
+letras[2] = 'n'
+fmt.Println(string(letras))
+~~~
+
+Con `[]rune(s)` cada posición es una letra, y además se puede cambiar.
+
+<Ojo>
+Cortar por bytes puede **partir una letra**:
+
+~~~ go partida
+s := "año"
+fmt.Println(s[:2] == "añ", s[:3] == "añ")
+fmt.Println(utf8.ValidString(s[:2]))
+~~~
+</Ojo>
+
+<PorDentro>
+Algunos emojis son varias runas unidas. Una familia o una bandera cuentan como más de una, aunque veas un solo dibujo.
+</PorDentro>
+
+<OtroLenguaje>
+**JavaScript, Java y C#** guardan los textos en UTF-16 y su `length` cuenta de otra forma: `"🙂".length` es 2. En Go, `len("🙂")` es 4.
+</OtroLenguaje>
+
+<Fuentes de={[["«Strings, bytes, runes and characters in Go»","https://go.dev/blog/strings"]]} />
+
+## En resumen
+
+- UTF-8 usa de **1 a 4 bytes** por letra.
+- Una `rune` es **el número** de un carácter.
+- `utf8.RuneCountInString(s)` cuenta letras.
+
+@@@ recorrer-un-texto | 5
+P: Quieres pasar letra por letra. ¿Qué te da un bucle: letras o bytes?
+R: range sobre un texto entrega runas y la posición del byte donde empiezan. Con índice, entrega bytes.
+E predice saltos
+~~~
+func main() {
+	for i := range "año" {
+		fmt.Print(i, " ")
+	}
+	fmt.Println()
+}
+~~~
++ La ñ empieza en 1 y ocupa dos: la o está en 3.
+! La posición es la del byte donde empieza cada letra.
+E predice vocales
+~~~
+func main() {
+	n := 0
+	for _, letra := range "murciélago" {
+		if strings.ContainsRune("aeiou", letra) {
+			n++
+		}
+	}
+	fmt.Println(n)
+}
+~~~
++ La é no es igual a la e: son caracteres distintos.
+! Cuenta solo las vocales sin acento.
+E laboratorio reves
+? Escribe el texto al revés, sin romper las letras con acento.
+~~~
+func alReves(s string) string {
+	return s
+}
+
+func main() {
+	fmt.Println(alReves("año"), alReves("ratón"))
+}
+~~~
+~~~
+func alReves(s string) string {
+	letras := []rune(s)
+	slices.Reverse(letras)
+	return string(letras)
+}
+
+func main() {
+	fmt.Println(alReves("año"), alReves("ratón"))
+}
+~~~
+= rune => Trabaja con runas: `[]rune(s)`.
++ A runas, invertir y volver a texto.
+! `slices.Reverse` sirve para cualquier *slice*, también de runas.
+---
+## Míralo
+
+~~~ traza letras
+for i, letra := range "año" { //#a
+	fmt.Println(i, string(letra)) //#b
+}
+::
+#a | La primera letra empieza en el byte 0. | i=0; letra='a'
+#b | Se imprime. |  | 0 a
+#a | La ñ empieza en el 1 y ocupa dos bytes. | i=1; letra='ñ'
+#b | Se imprime. |  | 1 ñ
+#a | Por eso la siguiente empieza en el **3**, no en el 2. | i=3; letra='o'
+#b | Tres letras, tres vueltas. |  | 3 o
+~~~
+
+## La idea
+
+<Compara lados={[{n:"Letra a letra",c:"for i, letra := range s {\n}",t:"`letra` es una `rune`. Es lo que casi siempre quieres."},{n:"Byte a byte",c:"for i := 0; i < len(s); i++ {\n\tb := s[i]\n}",t:"`b` es un `byte`. Para datos o textos sin acentos."}]} />
+
+~~~ go los_dos
+s := "sí"
+for _, letra := range s {
+	fmt.Print(string(letra), " ")
+}
+fmt.Println()
+for i := 0; i < len(s); i++ {
+	fmt.Print(s[i], " ")
+}
+fmt.Println()
+~~~
+
+## Preguntar por cada letra
+
+El paquete `unicode` sabe clasificar runas de cualquier idioma:
+
+~~~ go clases
+mayus, cifras := 0, 0
+for _, letra := range "Ñandú 27 Óscar" {
+	if unicode.IsUpper(letra) {
+		mayus++
+	}
+	if unicode.IsDigit(letra) {
+		cifras++
+	}
+}
+fmt.Println(mayus, "mayúsculas,", cifras, "cifras")
+~~~
+
+<Ojo>
+`i` no es «la letra número i». Es la posición del **byte**. Si quieres contar letras, usa una variable aparte.
+</Ojo>
+
+## En resumen
+
+- `range` sobre un texto da **runas**.
+- La posición es la del **byte** donde empiezan.
+- `unicode` dice si una letra es mayúscula, cifra…
+
+@@@ el-paquete-strings | 6
+P: Limpiar espacios, separar por comas, buscar una palabra. ¿Quién lo trae hecho?
+R: El paquete strings busca, separa, une, recorta y reemplaza textos. Siempre devuelve uno nuevo.
+E predice separa
+~~~
+func main() {
+	partes := strings.Split("rojo,verde,azul", ",")
+	fmt.Println(len(partes), partes[1])
+}
+~~~
++ Tres partes; la posición 1 es la segunda.
+! ¿Cuántos trozos quedan al cortar por las comas?
+E predice igual
+~~~
+func main() {
+	s := "hola"
+	strings.ToUpper(s)
+	fmt.Println(s)
+}
+~~~
++ `ToUpper` devolvió un texto nuevo y nadie lo guardó.
+! Una cadena no cambia.
+E laboratorio correo
+? Completa `limpiar`: sin espacios alrededor y en minúsculas.
+~~~
+func limpiar(correo string) string {
+	return correo
+}
+
+func main() {
+	fmt.Println("[" + limpiar("  Ana@Correo.COM ") + "]")
+}
+~~~
+~~~
+func limpiar(correo string) string {
+	return strings.ToLower(strings.TrimSpace(correo))
+}
+
+func main() {
+	fmt.Println("[" + limpiar("  Ana@Correo.COM ") + "]")
+}
+~~~
+= strings\. => Usa el paquete `strings`.
++ Una función dentro de otra, de dentro afuera.
+! `strings.TrimSpace` quita los espacios y `strings.ToLower` pasa a minúsculas.
+---
+## Míralo
+
+<Flujo etapas={[["\" pan, café ,té \"","Lo que llega"],["Split","[\" pan\" \" café \" \"té \"]"],["TrimSpace","[\"pan\" \"café\" \"té\"]"],["Join","\"pan / café / té\""]]} />
+
+~~~ go limpia
+entrada := " pan, café ,té "
+var limpios []string
+for _, p := range strings.Split(entrada, ",") {
+	limpios = append(limpios, strings.TrimSpace(p))
+}
+fmt.Println(strings.Join(limpios, " / "))
+~~~
+
+## La idea
+
+<Tarjetas datos={[["¿Lo contiene?","Contains","También `HasPrefix` y `HasSuffix`"],["Separar","Split","`Fields` separa por espacios"],["Unir","Join","Lo contrario de `Split`"],["Recortar","TrimSpace","`TrimPrefix`, `TrimSuffix`"],["Cambiar","ReplaceAll","Todas las veces"],["Mayúsculas","ToUpper","Y `ToLower`"]]} />
+
+~~~ go varias
+frase := "Go es simple. Go es rápido."
+
+fmt.Println(strings.Contains(frase, "simple"))
+fmt.Println(strings.Count(frase, "Go"))
+fmt.Println(strings.ReplaceAll(frase, "Go", "Esto"))
+fmt.Println(strings.Fields("  uno   dos  "))
+~~~
+
+## Cortar en dos
+
+`Cut` parte por la primera aparición y dice si la encontró. Ideal para `clave=valor`:
+
+~~~ go cortar
+clave, valor, ok := strings.Cut("puerto=8080", "=")
+fmt.Println(clave, valor, ok)
+_, _, ok = strings.Cut("sin igual", "=")
+fmt.Println(ok)
+~~~
+
+<Ojo>
+`Trim(s, "abc")` quita **cualquiera de esas letras** en los bordes, no la palabra «abc». Para una palabra, usa `TrimPrefix` o `TrimSuffix`.
+</Ojo>
+
+<OtroLenguaje>
+No hay métodos en los textos: en vez de `s.toUpperCase()` se escribe `strings.ToUpper(s)`.
+</OtroLenguaje>
+
+## En resumen
+
+- `strings` trae lo de todos los días.
+- Siempre **devuelve** un texto nuevo: guárdalo.
+- `Cut` es lo mejor para `clave=valor`.
+
+@@@ unir-textos | 5
+P: Sumar mil textos con + funciona. ¿Por qué va tan lento?
+R: Cada + copia todo lo anterior. strings.Builder va guardando los trozos y arma el texto una sola vez.
+E opciones lento
+? ¿Por qué es lento `s += x` en un bucle largo?
+* Porque cada vez copia todo lo acumulado
+- Porque `+` solo admite dos textos
+- Porque guarda el texto en disco
++ Cuanto más largo, más cuesta cada vuelta.
+! Una cadena no puede crecer.
+E predice arma
+~~~
+func main() {
+	var b strings.Builder
+	for i := range 3 {
+		fmt.Fprint(&b, i, "-")
+	}
+	fmt.Println(b.String(), b.Len())
+}
+~~~
++ Tres cifras y tres guiones.
+! El último guion también cuenta.
+E laboratorio menu
+? Arma con un `strings.Builder` una línea por plato: «1. Sopa», «2. Arroz», «3. Fruta».
+~~~
+func main() {
+	platos := []string{"Sopa", "Arroz", "Fruta"}
+	var b strings.Builder
+
+	// Escribe en b
+
+	fmt.Print(b.String(), len(platos), " platos\n")
+}
+~~~
+~~~
+func main() {
+	platos := []string{"Sopa", "Arroz", "Fruta"}
+	var b strings.Builder
+
+	for i, p := range platos {
+		fmt.Fprintf(&b, "%d. %s\n", i+1, p)
+	}
+
+	fmt.Print(b.String(), len(platos), " platos\n")
+}
+~~~
+= Fprint|WriteString => Escribe en `b` con `fmt.Fprintf` o `WriteString`.
++ `Fprintf` escribe donde le digas; aquí, en el `Builder`.
+! `fmt.Fprintf(&b, "%d. %s\n", i+1, p)` añade una línea.
+---
+## Míralo
+
+Con `+`, cada paso copia **todo** otra vez:
+
+<Memoria titulo="s += letra" pasos={[{t:"«h». Un byte copiado.",f:[{n:"s",c:["h"],on:[0]}]},{t:"«ho». Se crea otro texto y se copian dos.",f:[{n:"antes",c:["h"]},{n:"s",c:["h","o"],on:[0,1]}]},{t:"«hol». Otro más: tres copiados.",f:[{n:"antes",c:["h","o"]},{n:"s",c:["h","o","l"],on:[0,1,2]}]},{t:"«hola». Cuatro. En total, 10 copias para 4 letras.",f:[{n:"antes",c:["h","o","l"]},{n:"s",c:["h","o","l","a"],on:[0,1,2,3]}]}]} />
+
+Un `Builder` reserva sitio y **solo añade**:
+
+<Memoria titulo="b.WriteString(letra)" pasos={[{t:"Hay sitio de sobra.",f:[{n:"b",c:["","","",""]}]},{t:"Escribe la primera.",f:[{n:"b",c:["h","","",""],on:[0]}]},{t:"Y las demás, sin tocar las anteriores.",f:[{n:"b",c:["h","o","l","a"],on:[1,2,3]}]}]} />
+
+## La idea
+
+~~~ go builder
+var b strings.Builder
+for i := 3; i > 0; i-- {
+	fmt.Fprintf(&b, "%d... ", i)
+}
+b.WriteString("¡ya!")
+fmt.Println(b.String())
+~~~
+
+No hay que prepararlo: su valor cero **ya está listo**.
+
+## Cuál usar
+
+<Tarjetas datos={[["Dos o tres textos","a + b","Lo más claro"],["Una lista ya hecha","strings.Join","Con separador"],["Un bucle","Builder","Muchos trozos"]]} />
+
+<Ojo>
+No copies un `Builder` que ya tiene texto: pásalo con `&b`. Si lo copias y escribes en la copia, el programa se detiene.
+</Ojo>
+
+<OtroLenguaje>
+Es el `StringBuilder` de Java y C#.
+</OtroLenguaje>
+
+## En resumen
+
+- `+` está bien para **pocos** textos.
+- En un bucle, `strings.Builder`.
+- `fmt.Fprintf(&b, …)` escribe con formato.
+
+@@@ dar-formato-con-fmt | 6
+P: Quieres una tabla con columnas alineadas y dos decimales. ¿Cómo se lo dices a Go?
+R: Printf usa verbos: %d para enteros, %s para textos, %.2f para decimales, %v para cualquier cosa.
+E predice precio
+~~~
+func main() {
+	fmt.Printf("%s: %.1f\n", "pan", 2.78)
+	fmt.Printf("%03d\n", 7)
+}
+~~~
++ Un decimal con redondeo y tres cifras rellenas con ceros.
+! `%03d` significa: ancho 3, relleno de ceros.
+E opciones verbo
+? ¿Qué verbo muestra un texto **entre comillas**?
+* `%q`
+- `%s`
+- `%t`
++ Muy útil para ver espacios escondidos.
+! Piensa en *quoted*.
+E predice error
+~~~
+func main() {
+	fmt.Println(fmt.Sprintf("%d", "hola"))
+}
+~~~
++ Go avisa dentro del propio texto. `go vet` lo detecta antes.
+! El verbo es para enteros y llega un texto. El aviso empieza por `%!d`.
+E laboratorio tabla
+? Imprime cada producto en 8 columnas a la izquierda y el precio en 7 a la derecha con dos decimales.
+~~~
+func main() {
+	nombres := []string{"pan", "café", "queso"}
+	precios := []float64{1.5, 12, 103.25}
+	for i, n := range nombres {
+		fmt.Println(n, precios[i])
+	}
+}
+~~~
+~~~
+func main() {
+	nombres := []string{"pan", "café", "queso"}
+	precios := []float64{1.5, 12, 103.25}
+	for i, n := range nombres {
+		fmt.Printf("%-8s%7.2f\n", n, precios[i])
+	}
+}
+~~~
+= Printf => Usa `fmt.Printf`.
++ Columnas rectas sin contar espacios.
+! `%-8s` alinea a la izquierda y `%7.2f` a la derecha con dos decimales.
+---
+## Míralo
+
+<Flujo etapas={[["%","Aquí va un valor"],["-8","Ancho 8, a la izquierda"],[".2","Dos decimales"],["f","Es un decimal"]]} />
+
+~~~ go ticket
+fmt.Printf("%-10s|%8.2f|\n", "pan", 1.5)
+fmt.Printf("%-10s|%8.2f|\n", "mermelada", 23.456)
+~~~
+
+## La idea
+
+`Printf` toma un molde y lo rellena. Cada **verbo**, que empieza por `%`, espera un valor, en orden.
+
+<Tarjetas datos={[["Cualquier cosa","%v","Como `Println`"],["Con campos","%+v","Para structs"],["Como código","%#v","Para depurar"],["Entero","%d","`%x` en hexadecimal"],["Texto","%s","`%q` con comillas"],["Decimal","%.2f","Con dos decimales"],["Tipo","%T","Qué tipo es"],["Verdadero o falso","%t","Para `bool`"],["Un %","%%","El signo tal cual"]]} />
+
+~~~ go depurar
+type Punto struct{ X, Y int }
+
+func main() {
+	p := Punto{3, 4}
+	fmt.Printf("%v\n%+v\n%#v\n%T\n", p, p, p, p)
+}
+~~~
+
+## Tres destinos
+
+<Compara lados={[{n:"Pantalla",c:"fmt.Printf(\"%d\\n\", n)"},{n:"Un texto",c:"s := fmt.Sprintf(\"%d\", n)"},{n:"Un archivo, una respuesta…",c:"fmt.Fprintf(destino, \"%d\\n\", n)"}]} />
+
+<Ojo>
+`Printf` **no** salta de línea: añade `\n`. Y si te equivocas de verbo no falla, sino que escribe algo como `%!d(string=hola)`.
+</Ojo>
+
+<OtroLenguaje>
+Go no tiene plantillas como `${nombre}` o `$"{nombre}"`. Se usa `Sprintf`.
+</OtroLenguaje>
+
+## En resumen
+
+- `%v` sirve para **todo**; `%+v`, para ver los campos.
+- `%-8s` y `%8.2f` alinean columnas.
+- `Sprintf` devuelve el texto en vez de imprimirlo.
+
+@@@ convertir-con-strconv | 5
+P: El usuario escribe «42». Es un texto. ¿Cómo sumas uno?
+R: strconv convierte entre textos y números. Como el texto puede no ser un número, devuelve también un error.
+E predice suma
+~~~
+func main() {
+	n, err := strconv.Atoi("42")
+	fmt.Println(n+1, err)
+}
+~~~
++ Ya es un número, y no hubo error.
+! ¿Qué vale `err` cuando todo va bien?
+E detective suelto falla
+? Toca la línea que no compila.
+~~~
+func main() {
+	edad := 30
+	texto := strconv.Itoa(edad)
+	fmt.Println("Edad: " + texto)
+	fmt.Println("Edad: " + edad) //!
+}
+~~~
++ No se puede sumar un texto y un entero.
+! Uno de los dos `Println` mezcla tipos.
+E laboratorio sumar
+? Suma los números de la lista y salta lo que no sea un número.
+~~~
+func main() {
+	datos := []string{"10", "abc", "25", "", "7"}
+	total := 0
+
+	// Convierte cada texto y suma los que sean válidos
+
+	fmt.Println(len(datos), "datos, total", total)
+}
+~~~
+~~~
+func main() {
+	datos := []string{"10", "abc", "25", "", "7"}
+	total := 0
+
+	for _, d := range datos {
+		n, err := strconv.Atoi(d)
+		if err != nil {
+			continue
+		}
+		total += n
+	}
+
+	fmt.Println(len(datos), "datos, total", total)
+}
+~~~
+= strconv => Convierte con `strconv.Atoi`.
++ El error decide qué se salta.
+! `n, err := strconv.Atoi(d)`, y si `err != nil`, `continue`.
+---
+## Míralo
+
+Elige lo que escribió el usuario.
+
+<Camino variable="texto" valores={["42","-7","12.5","hola"," 42"]} ramas={[["Es un entero","Devuelve el número y `err` es `nil`",[0,1]],["No lo es","Devuelve 0 y un error que lo explica",[2,3,4]]]} />
+
+## La idea
+
+De número a texto siempre se puede. De texto a número **puede fallar**, y por eso hay un segundo valor.
+
+<Compara lados={[{n:"Texto a número",c:"n, err := strconv.Atoi(\"42\")\nf, err := strconv.ParseFloat(\"2.5\", 64)\nb, err := strconv.ParseBool(\"true\")"},{n:"Número a texto",c:"s := strconv.Itoa(42)\ns := fmt.Sprint(2.5)"}]} />
+
+~~~ go errores
+for _, texto := range []string{"42", "12.5", "99999999999999999999"} {
+	n, err := strconv.Atoi(texto)
+	if err != nil {
+		fmt.Println("mal:", err)
+		continue
+	}
+	fmt.Println("bien:", n)
+}
+~~~
+
+Los errores dicen **qué** llegó y **por qué** no vale.
+
+## Otras bases
+
+~~~ go bases
+n, _ := strconv.ParseInt("ff", 16, 64)
+fmt.Println(n, strconv.FormatInt(10, 2))
+~~~
+
+<Ojo>
+`string(65)` no da «65»: da la letra **A**, la que tiene ese número. `go vet` te avisa. Para «65», usa `strconv.Itoa(65)`.
+</Ojo>
+
+## En resumen
+
+- `Atoi` pasa de texto a entero; `Itoa`, al revés.
+- Mira **siempre** el error.
+- `ParseFloat`, `ParseBool` y `ParseInt` para lo demás.
+
+@@@ expresiones-regulares | 6
+P: Buscas todas las fechas de un texto largo, sean cuales sean. ¿Cómo describes algo que cambia?
+R: Una expresión regular describe un patrón. regexp la compila y busca, extrae o reemplaza.
+E opciones patron
+? ¿Qué patrón encuentra «una o más cifras»?
+* `\d+`
+- `\d`
+- `[a-z]+`
++ `\d` es una cifra y `+`, una o más.
+! El `+` significa «una o más veces».
+E predice todas
+~~~
+func main() {
+	re := regexp.MustCompile(`\d+`)
+	fmt.Println(re.FindAllString("3 panes, 12 huevos y 1 café", -1))
+}
+~~~
++ El 12 sale entero gracias al `+`.
+! `-1` significa «todas».
+E predice valida
+~~~
+func main() {
+	re := regexp.MustCompile(`^\d{3}$`)
+	fmt.Println(re.MatchString("123"), re.MatchString("1234"))
+}
+~~~
++ `^` y `$` obligan a que sea todo el texto.
+! Con `^` y `$`, ni un carácter de más.
+E laboratorio ocultar
+? Cambia cada número del texto por `#`, sin importar cuántas cifras tenga.
+~~~
+func main() {
+	texto := "Mesa 12, llave 4070"
+
+	fmt.Println(texto)
+}
+~~~
+~~~
+func main() {
+	texto := "Mesa 12, llave 4070"
+	re := regexp.MustCompile(`\d+`)
+
+	fmt.Println(re.ReplaceAllString(texto, "#"))
+}
+~~~
+= regexp => Usa el paquete `regexp`.
++ Un patrón, todos los números.
+! Compila `\d+` con `regexp.MustCompile` y usa `ReplaceAllString`.
+---
+## Míralo
+
+<Flujo etapas={[["\\d{4}","Cuatro cifras: el año"],["-","Un guion"],["\\d{2}","Dos cifras: el mes"],["-","Otro guion"],["\\d{2}","El día"]]} />
+
+~~~ go fechas
+texto := "Abierto del 2026-12-20 al 2027-01-05."
+re := regexp.MustCompile(`\d{4}-\d{2}-\d{2}`)
+fmt.Println(re.FindString(texto))
+fmt.Println(re.FindAllString(texto, -1))
+~~~
+
+## La idea
+
+El patrón se escribe entre acentos graves, para no repetir las barras.
+
+<Tarjetas datos={[["Una cifra",`\\d`,"Letra o cifra: `\\w`"],["Cualquiera",".","Menos el salto de línea"],["Una o más","+","Cero o más: `*`"],["Opcional","?","Está o no está"],["Una de estas","[abc]","Un rango: `[a-z]`"],["Todo el texto","^ $","Principio y final"]]} />
+
+## Extraer partes
+
+Los paréntesis marcan lo que quieres llevarte:
+
+~~~ go partes
+re := regexp.MustCompile(`(\w+)@(\w+)\.com`)
+m := re.FindStringSubmatch("Escribe a ana@correo.com hoy")
+fmt.Println(m[0])
+fmt.Println(m[1], m[2])
+~~~
+
+`m[0]` es todo lo encontrado; después, cada paréntesis. Si no encuentra nada, `m` es `nil`.
+
+<Ojo>
+`MustCompile` detiene el programa si el patrón está mal escrito. Es lo correcto para patrones fijos. Si el patrón lo escribe un usuario, usa `Compile`, que devuelve un error.
+
+Y compílalo **una vez**, fuera de los bucles.
+</Ojo>
+
+<PorDentro>
+El motor de Go tarda en proporción al texto, sin sorpresas. A cambio no admite algunas funciones de otros lenguajes, como `(?=…)` o repetir un grupo con `\1`.
+</PorDentro>
+
+Si te basta con `strings.Contains` o `strings.Cut`, úsalos: se leen mejor.
+
+<Fuentes de={[["Paquete regexp","https://pkg.go.dev/regexp"],["Sintaxis de RE2","https://github.com/google/re2/wiki/Syntax"]]} />
+
+## En resumen
+
+- `regexp.MustCompile` prepara el patrón **una vez**.
+- `MatchString` valida, `FindAllString` busca, `ReplaceAllString` cambia.
+- Con `^` y `$` exiges el texto completo.
+
+@@@ reto | 14
+P: Un registro desordenado, acentos y números escondidos. ¿Puedes leerlo?
+R: Reto de la sección: separar, limpiar, convertir y dar formato a las líneas de un registro.
+A cadenas
+? ¿Qué cuenta `len` en un texto?
+* Bytes
+- Letras
+- Palabras
++ Por eso `len("ñ")` es 2.
+A recorrer-un-texto
+? ¿Qué da `range` en cada vuelta sobre un texto?
+* La posición del byte y una runa
+- Un byte
+- Un texto de una letra
++ Las letras salen completas.
+A unir-textos
+? Vas a unir mil trozos en un bucle. ¿Qué usas?
+* `strings.Builder`
+- `+=`
+- `strings.Split`
++ Evita copiar todo en cada vuelta.
+A convertir-con-strconv
+? ¿Qué da `string(65)`?
+* La letra «A»
+- El texto «65»
+- Un error al compilar
++ Para «65» se usa `strconv.Itoa(65)`.
+E predice mezcla
+~~~
+func main() {
+	k, v, ok := strings.Cut("tema = oscuro", "=")
+	fmt.Printf("%q %q %t\n", k, strings.TrimSpace(v), ok)
+}
+~~~
++ `Cut` no quita espacios: queda uno en la clave.
+! `%q` pone comillas y deja ver los espacios.
+E predice iniciales
+~~~
+func main() {
+	s := ""
+	for _, p := range strings.Fields("río de la plata") {
+		s += strings.ToUpper(p[:1])
+	}
+	fmt.Println(s)
+}
+~~~
++ `Fields` separa las palabras y `ToUpper` hace el resto.
+! La primera letra de cada palabra, en mayúscula.
+E detective tipo falla
+? Toca la línea que no compila.
+~~~
+func main() {
+	letra := 'x'
+	texto := "caja"
+	fmt.Println(texto + "s")
+	fmt.Println(texto + letra) //!
+}
+~~~
++ `letra` es una runa, un número. Haría falta `string(letra)`.
+! `'x'` y `"x"` no son lo mismo.
+E laboratorio registro
+? Cada línea es «producto;cantidad». Imprime las válidas con el producto en 8 columnas a la izquierda y la cantidad en 4 a la derecha. Después, el total. Salta las líneas mal escritas.
+~~~
+func main() {
+	registro := "pan;12\n Café ;5\nmal\nté;x\nqueso;103"
+	total := 0
+
+	for _, linea := range strings.Split(registro, "\n") {
+		fmt.Println(linea)
+	}
+	fmt.Println("total", total)
+}
+~~~
+~~~
+func main() {
+	registro := "pan;12\n Café ;5\nmal\nté;x\nqueso;103"
+	total := 0
+
+	for _, linea := range strings.Split(registro, "\n") {
+		nombre, texto, ok := strings.Cut(linea, ";")
+		if !ok {
+			continue
+		}
+		n, err := strconv.Atoi(texto)
+		if err != nil {
+			continue
+		}
+		nombre = strings.ToLower(strings.TrimSpace(nombre))
+		fmt.Printf("%-8s%4d\n", nombre, n)
+		total += n
+	}
+	fmt.Println("total", total)
+}
+~~~
++ Cortar, comprobar, convertir y dar formato: el pan de cada día.
+! Los nombres van sin espacios y en minúsculas. `strings.Cut(linea, ";")` separa las dos partes.
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["Split","Línea a línea"],["Cut","Producto y cantidad"],["Atoi","De texto a número"],["Printf","Columnas rectas"]]} />

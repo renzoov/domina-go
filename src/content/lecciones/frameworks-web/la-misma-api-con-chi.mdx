@@ -1,0 +1,32 @@
+---
+minutos: 5
+pregunta: "Tu API crece a cuarenta rutas y la mitad necesita sesión. ¿Cómo lo ordenas?"
+resumen: "chi añade grupos de rutas y middleware por partes. Tus funciones siguen siendo de net/http."
+ejercicios:
+  - {"tipo":"opciones","id":"cambia","opciones":["Casi nada: solo cómo se registran","Hay que reescribirlas","El tipo de sus argumentos"],"enunciado":"Pasas de `ServeMux` a chi. ¿Qué cambia en tus funciones?","correcta":0,"bien":"Es su gran ventaja: siguen recibiendo `w` y `r`.","mal":"chi usa `http.Handler` de siempre."}
+  - {"tipo":"opciones","id":"grupo","opciones":["Para que ese middleware afecte solo a esas rutas","Para que vayan más rápido","Para cambiar el puerto"],"enunciado":"¿Para qué sirve `r.Group` con un `r.Use` dentro?","correcta":0,"bien":"Lo público fuera y lo privado dentro.","mal":"¿A qué rutas quieres pedir sesión?"}
+  - {"tipo":"laboratorio","id":"cadena","enunciado":"chi encadena middleware con `Use`. Escribe esa pieza tú: `envolver` aplica las capas para que la **primera** quede por fuera.","inicio":"frameworks-web/la-misma-api-con-chi/cadena_inicio","solucion":"frameworks-web/la-misma-api-con-chi/cadena_solucion","bien":"Se empieza por la última: la que se pone al final queda por fuera.","mal":"Recorre las capas al revés, con `slices.Backward`, y haz `h = c(h)`."}
+---
+## Míralo
+
+<Arbol titulo="Rutas en grupos" pasos={[{t:"Todo cuelga de un enrutador, con su registro.",n:"chi + registro*; /libros<chi + registro; con sesión<chi + registro"},{t:"Una petición pública entra directa.",n:"chi + registro*; /libros<chi + registro*; con sesión<chi + registro; /pedidos<con sesión; /cuenta<con sesión"},{t:"Las privadas pasan **antes** por la sesión.",n:"chi + registro*; /libros<chi + registro; con sesión<chi + registro*; /pedidos<con sesión*; /cuenta<con sesión"}]} />
+
+## La idea
+
+<Ejemplo archivo="frameworks-web/la-misma-api-con-chi/libros" />
+
+`ver` y `conSesion` son funciones normales de `net/http`. Si un día quitas chi, solo cambia `rutas`.
+
+<Tarjetas datos={[["Registro","middleware.Logger","Hecho"],["Contra panic","middleware.Recoverer","Hecho"],["Un trozo aparte","r.Route","`/v1` con sus rutas dentro"]]} />
+
+<Ojo>
+`Use` va **antes** que las rutas de su grupo. Al revés, chi hace `panic` al arrancar.
+</Ojo>
+
+<Fuentes de={[["chi","https://github.com/go-chi/chi"]]} />
+
+## En resumen
+
+- Grupos y middleware por partes.
+- Tus funciones siguen siendo `http.HandlerFunc`.
+- Entrar y salir cuesta poco.

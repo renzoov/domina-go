@@ -1,0 +1,17 @@
+---
+minutos: 12
+pregunta: "Un código que compila y aun así está mal. ¿Lo ves antes que las herramientas?"
+resumen: "Reto de la sección: encontrar lo que avisarían go vet, staticcheck y go fix, y modernizar un programa."
+autoevaluacion:
+  - {"repasa":"go-vet","opciones":["Código que compila pero casi seguro está mal","Errores de escritura","Fallos de seguridad en librerías"],"enunciado":"¿Qué busca `go vet`?","correcta":0,"bien":"Lo que el compilador deja pasar."}
+  - {"repasa":"govulncheck","opciones":["Solo alarma si tu código llega al fallo","Actualiza las librerías solo","Revisa el estilo"],"enunciado":"¿Qué hace especial a `govulncheck`?","correcta":0,"bien":"Sigue las llamadas."}
+  - {"repasa":"herramientas-del-proyecto","opciones":["En `go.mod`","En tu equipo","En `go.work`"],"enunciado":"¿Dónde queda la versión de una herramienta añadida con `go get -tool`?","correcta":0,"bien":"Igual para todos."}
+  - {"repasa":"compilar-para-otro-sistema","opciones":["`GOOS=linux GOARCH=amd64`","`GOOS=amd64`","`GOARCH=linux`"],"enunciado":"¿Qué variables eliges para un servidor Linux normal?","correcta":0,"bien":"Sistema y procesador."}
+ejercicios:
+  - {"tipo":"detective","id":"ignora","enunciado":"Una herramienta avisa: el resultado se pierde. Toca la línea.","ejemplo":"las-herramientas-de-go/reto/ignora","bien":"`slices.Sort` cambia la lista; `TrimSpace` **devuelve** otro texto.","mal":"Una de las dos funciones devuelve algo que nadie guarda.","linea":13}
+  - {"tipo":"predice","id":"verbo","ejemplo":"las-herramientas-de-go/reto/verbo","bien":"`go vet` lo ve antes de ejecutar.","mal":"El segundo verbo pide un número y recibe texto.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"laboratorio","id":"moderniza","enunciado":"Moderniza `resumen` sin cambiar la salida: `strings.Cut`, `slices.Sort` y `range` sobre un número.","inicio":"las-herramientas-de-go/reto/moderniza_inicio","solucion":"las-herramientas-de-go/reto/moderniza_solucion","exige":[{"patron":"strings\\.Cut\\(","mensaje":"Parte la línea con `strings.Cut`."},{"patron":"slices\\.Sort\\(","mensaje":"Ordena con `slices.Sort`."},{"patron":"range\\s+(len\\(letras\\)|letras)","mensaje":"Cuenta con `range`, sin `i++`."}],"bien":"Menos índices, menos sitios donde equivocarse.","mal":"`nombre, resto, ok := strings.Cut(linea, \":\")`. Cambia el `import` de `sort` por `slices`."}
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["Compilar","¿Es válido?"],["go vet","¿Tiene sentido?"],["staticcheck","¿Sobra algo?"],["go fix","¿Está al día?"]]} />

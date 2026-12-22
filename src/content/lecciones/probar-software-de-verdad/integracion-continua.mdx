@@ -1,0 +1,36 @@
+---
+minutos: 5
+pregunta: "«En mi equipo funciona». ¿Y en uno limpio, con todas las pruebas, antes de unirlo?"
+resumen: "Cada cambio que subes se compila y se prueba solo, en una máquina nueva. Si falla, no entra."
+ejercicios:
+  - {"tipo":"opciones","id":"que","opciones":["Formato, `go vet`, pruebas con `-race` y vulnerabilidades","Solo que compile","Solo el formato"],"enunciado":"¿Qué conviene comprobar en cada cambio?","correcta":0,"bien":"Y en pocos minutos: si tarda, la gente lo esquiva.","mal":"¿Qué has aprendido a ejecutar a mano?"}
+  - {"tipo":"ordena","id":"sube","enunciado":"Ordena el camino de un cambio.","lineas":["Subes una rama","La máquina descarga el código","Se ejecutan las comprobaciones","Alguien lo revisa, ya en verde","Se une a la rama principal"],"titulo":"Ordena los hechos","bien":"Quien revisa mira ideas, no comas.","mal":"Las máquinas, antes que las personas."}
+  - {"tipo":"opciones","id":"version","opciones":["De tu `go.mod`","La última siempre","Se pregunta"],"enunciado":"¿De dónde saca la versión de Go?","correcta":0,"bien":"La misma que usas tú: `go-version-file: go.mod`.","mal":"¿Dónde está escrita ya?"}
+---
+## Míralo
+
+<Charla entre={["Tú","GitHub","Máquina limpia"]} pasos={[{t:"Subes un cambio.",m:"0>1 git push"},{t:"GitHub arranca una máquina nueva.",m:"1>2 descarga y prueba"},{t:"Una prueba falla en Linux. En tu Windows pasaba.",m:"2>1 rojo!"},{t:"Te enteras en dos minutos, antes que nadie.",m:"1>0 falta un caso"},{t:"Lo arreglas y vuelves a subir.",m:"0>1 git push"}]} />
+
+## La idea
+
+Con GitHub Actions es un archivo en tu proyecto:
+
+<Archivo nombre={".github/workflows/pruebas.yml"} texto={"name: Pruebas\non:\n  push:\n    branches: [main]\n  pull_request:\n\npermissions:\n  contents: read\n\njobs:\n  pruebas:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v7\n      - uses: actions/setup-go@v7\n        with:\n          go-version-file: go.mod\n      - name: Formato\n        run: test -z \"$(gofmt -l .)\"\n      - run: go vet ./...\n      - run: go test -race -shuffle=on ./...\n      - run: go run golang.org/x/vuln/cmd/govulncheck@latest ./..."} />
+
+`gofmt -l` no falla aunque encuentre archivos: por eso se mira si su lista está vacía.
+
+## Varios sistemas a la vez
+
+<Archivo nombre={".github/workflows/pruebas.yml"} texto={"    strategy:\n      matrix:\n        os: [ubuntu-latest, windows-latest, macos-latest]\n    runs-on: ${{ matrix.os }}"} />
+
+<Tarjetas datos={[["Rápido","menos de 5 minutos","Guarda lo compilado entre veces"],["Obligatorio","rama protegida","Sin verde no se une"],["Igual en casa","un solo comando","`make comprobar`, por ejemplo"]]} />
+
+<Ojo>
+Las claves van en los secretos del repositorio, nunca en el archivo. Y da solo permiso de lectura: `permissions: contents: read`.
+</Ojo>
+
+## En resumen
+
+- Cada cambio, probado en una máquina **limpia**.
+- Formato, `vet`, pruebas con `-race` y `govulncheck`.
+- Sin verde, no entra.

@@ -1,0 +1,45 @@
+---
+minutos: 6
+pregunta: "Guardas las notas de un curso en un archivo. ¿Qué pasa si el disco está lleno?"
+resumen: "os.ReadFile y os.WriteFile para archivos pequeños; os.Open con defer Close para el resto. Siempre se revisa el error."
+ejercicios:
+  - {"tipo":"predice","id":"existe","ejemplo":"archivos-y-datos/leer-y-escribir-archivos/existe","bien":"Así se distingue «no está» de otros problemas.","mal":"El archivo no existe. ¿Qué pregunta `errors.Is`?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"ordena","id":"abrir","enunciado":"Ordena la forma segura de abrir un archivo.","lineas":["`f, err := os.Open(nombre)`","`if err != nil { return err }`","`defer f.Close()`","Leer el contenido"],"titulo":"Ordena los hechos","bien":"Si no se abrió, no hay nada que cerrar.","mal":"`defer` va después de saber que se abrió."}
+  - {"tipo":"opciones","id":"agrega","opciones":["`os.OpenFile` con `os.O_APPEND`","`os.WriteFile`","`os.Create`"],"enunciado":"Quieres añadir una línea al final sin borrar lo que hay. ¿Qué usas?","correcta":0,"bien":"Los otros dos vacían el archivo antes.","mal":"Dos de las tres empiezan de cero."}
+  - {"tipo":"laboratorio","id":"sumar","enunciado":"Completa `anotar`: añade una línea al final del archivo y devuelve cualquier error.","inicio":"archivos-y-datos/leer-y-escribir-archivos/sumar_inicio","solucion":"archivos-y-datos/leer-y-escribir-archivos/sumar_solucion","bien":"Al escribir, el error de `Close` importa: puede ser el aviso de disco lleno.","mal":"`fmt.Fprintln(f, linea)` escribe en el archivo."}
+---
+## Míralo
+
+<Camino variable="quiero" valores={["leer un archivo pequeño","guardar un texto entero","añadir al final","leer uno enorme"]} ramas={[["Todo de una vez","`os.ReadFile`",[0]],["Reemplazarlo entero","`os.WriteFile`",[1]],["Sin borrar lo que hay","`os.OpenFile` con `O_APPEND`",[2]],["Poco a poco","`os.Open` y un lector",[3]]]} />
+
+## La idea
+
+<Ejemplo archivo="archivos-y-datos/leer-y-escribir-archivos/notas" />
+
+`0o644` son los permisos en Linux y macOS: tú escribes, los demás leen.
+
+## Abrir, usar, cerrar
+
+Un archivo abierto se cierra siempre. `defer` lo deja apuntado:
+
+<Ejemplo archivo="archivos-y-datos/leer-y-escribir-archivos/abre" />
+
+## Que nunca quede a medias
+
+Si el programa se corta mientras escribe, pierdes lo viejo y lo nuevo. Escribe aparte y **cambia el nombre** al final:
+
+<Flujo etapas={[["Escribir","datos.tmp"],["Cerrar","y mirar el error"],["os.Rename","datos.tmp → datos.txt"]]} />
+
+<Ojo>
+`os.WriteFile` y `os.Create` **vacían** el archivo si ya existía. No preguntan.
+</Ojo>
+
+<Ojo>
+Une carpetas y nombres con `filepath.Join("datos", "notas.txt")`. Pone la barra correcta en cada sistema.
+</Ojo>
+
+## En resumen
+
+- Pequeño: `os.ReadFile` y `os.WriteFile`.
+- Grande: `os.Open`, revisa el error y `defer f.Close()`.
+- Al escribir, mira también el error de `Close`.

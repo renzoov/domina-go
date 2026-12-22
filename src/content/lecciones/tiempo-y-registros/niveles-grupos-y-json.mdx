@@ -1,0 +1,38 @@
+---
+minutos: 5
+pregunta: "En tu equipo quieres ver cada detalle; en producción, solo lo importante. ¿Dos programas?"
+resumen: "Los niveles filtran, los grupos ordenan los campos y el formato JSON lo entienden las herramientas."
+ejercicios:
+  - {"tipo":"predice","id":"nivel","ejemplo":"tiempo-y-registros/niveles-grupos-y-json/nivel","bien":"Pide `Warn` o más: `Info` queda fuera y `Error` entra.","mal":"El orden es Debug, Info, Warn, Error.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"cual","opciones":["`Warn`","`Error`","`Debug`"],"enunciado":"Un pago falló, pero se reintentó y salió bien. ¿Qué nivel usas?","correcta":0,"bien":"Conviene saberlo, pero nadie tiene que levantarse de la cama.","mal":"¿Hace falta que alguien actúe ahora?"}
+  - {"tipo":"laboratorio","id":"json","enunciado":"Registra en JSON un aviso «stock bajo» con `producto` «pan» y `quedan` 3. Sin la hora.","inicio":"tiempo-y-registros/niveles-grupos-y-json/json_inicio","solucion":"tiempo-y-registros/niveles-grupos-y-json/json_solucion","bien":"Una herramienta puede buscar `quedan < 5` sin adivinar.","mal":"Cambia a `NewJSONHandler` y a `log.Warn`, con sus dos parejas."}
+---
+## Míralo
+
+<Camino variable="pasa" valores={["una consulta tardó 3 ms","llegó un pedido","se reintentó un pago","la base de datos no responde"]} ramas={[["Debug","Detalle para quien programa",[0]],["Info","Lo normal que quieres recordar",[1]],["Warn","Raro, pero se resolvió",[2]],["Error","Alguien tiene que mirarlo",[3]]]} />
+
+## Filtrar por nivel
+
+<Ejemplo archivo="tiempo-y-registros/niveles-grupos-y-json/filtra" />
+
+`LevelVar` permite cambiarlo **sin reiniciar** el programa.
+
+## Agrupar
+
+<Ejemplo archivo="tiempo-y-registros/niveles-grupos-y-json/grupo" />
+
+## Esconder un dato por tipo
+
+Un tipo puede decidir cómo se registra. Así una clave nunca se escapa:
+
+<Ejemplo archivo="tiempo-y-registros/niveles-grupos-y-json/secreto" />
+
+<Ojo>
+Los argumentos se calculan **aunque** el nivel esté apagado. Si preparar un dato es caro, pregunta antes con `log.Enabled`.
+</Ojo>
+
+## En resumen
+
+- Debug, Info, Warn, Error: elige por **quién debe actuar**.
+- JSON en producción, texto en tu equipo.
+- `LogValue` protege los datos delicados.

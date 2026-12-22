@@ -1,0 +1,38 @@
+---
+minutos: 4
+pregunta: "¿Quién prueba tus pruebas?"
+resumen: "Una herramienta cambia tu código a propósito. Si ninguna prueba se queja, ahí hay un hueco."
+ejercicios:
+  - {"tipo":"opciones","id":"vive","opciones":["El código cambió y ninguna prueba falló","Tu código es muy bueno","La herramienta falló"],"enunciado":"Un mutante «sobrevive». ¿Qué significa?","correcta":0,"bien":"Falta un caso que note esa diferencia.","mal":"¿Se dio cuenta alguien del cambio?"}
+  - {"tipo":"opciones","id":"borde","opciones":["El 11","El 15","El 0"],"enunciado":"Sobrevive el cambio de `n >= 11` a `n > 11`. ¿Qué caso falta?","correcta":0,"bien":"Es el único número que los distingue.","mal":"¿Para qué valor dan resultados distintos?"}
+  - {"tipo":"laboratorio","id":"mata","enunciado":"Ningún caso distingue `>=` de `>`, ni `<` de `<=`. Añade los que matan a esos mutantes. `Nota` está bien: no la toques.","inicio":"probar-software-de-verdad/pruebas-de-mutacion/mata_inicio.prueba","solucion":"probar-software-de-verdad/pruebas-de-mutacion/mata_solucion.prueba","exige":[{"patron":"11:\\s*\"aprobado\"","mensaje":"Falta el 11, justo en el límite."},{"patron":"\\b0:\\s*\"suspenso\"","mensaje":"Falta el 0: es válido."},{"patron":"20:\\s*\"aprobado\"","mensaje":"Falta el 20: es válido."},{"patron":"(-1|21):\\s*\"no válida\"","mensaje":"Falta un número fuera de rango."}],"bien":"Con los bordes, ya no sobrevive ninguno.","mal":"Los valores justos en cada frontera: 0, 11 y 20, y uno de fuera."}
+---
+## Míralo
+
+<Compara lados={[{n:"Tu código",c:"if n >= 11 {\n\treturn \"aprobado\"\n}",t:"Todo en verde."},{n:"Un mutante",c:"if n > 11 {\n\treturn \"aprobado\"\n}",t:"¿Sigue en verde? Entonces nadie prueba el 11."}]} />
+
+## La idea
+
+Una herramienta hace cientos de cambios pequeños, uno cada vez, y ejecuta tus pruebas:
+
+<Archivo texto={"$ go run github.com/go-gremlins/gremlins/cmd/gremlins@latest unleash .\n       LIVED CONDITIONALS_BOUNDARY at nota.go:5:9\n      KILLED CONDITIONALS_NEGATION at nota.go:5:9\n       LIVED CONDITIONALS_BOUNDARY at nota.go:5:18\n       LIVED CONDITIONALS_BOUNDARY at nota.go:7:9\n      KILLED CONDITIONALS_NEGATION at nota.go:7:9\n\nKilled: 3, Lived: 4, Not covered: 0\nTest efficacy: 42.86% (3/7)\nMutator coverage: 100.00% (7/7)"} />
+
+Fíjate: cobertura del **100 %** y más de la mitad de los fallos pasarían sin que nadie se entere.
+
+<Tarjetas datos={[["Bordes",">= por >","Falta el valor exacto"],["Al revés","== por !=","Nadie comprueba el resultado"],["Cuentas","+ por -","Se probó con un cero"]]} />
+
+## Cuándo usarlas
+
+Son lentas: ejecutan todo cientos de veces. Úsalas en lo delicado, como dinero o permisos, y de vez en cuando.
+
+<Ojo>
+Algunos mutantes no cambian nada: son equivalentes y sobreviven siempre. No busques el 100 %.
+</Ojo>
+
+<Fuentes de={[["Gremlins","https://gremlins.dev/"]]} />
+
+## En resumen
+
+- Rompen tu código para ver si **alguien se entera**.
+- Mutante vivo: falta un caso, casi siempre un borde.
+- Para lo importante, no para todo.

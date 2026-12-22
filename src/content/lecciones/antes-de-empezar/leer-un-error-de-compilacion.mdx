@@ -1,0 +1,41 @@
+---
+minutos: 6
+pregunta: "El compilador se queja en inglés. ¿Cómo le sacas la respuesta?"
+resumen: "Un error de Go dice el archivo, la línea, la columna y el motivo. Empieza siempre por el primero."
+ejercicios:
+  - {"tipo":"opciones","id":"partes","opciones":["En la 7","En la 14","No lo dice"],"enunciado":"En `main.go:7:14: undefined: totl`, ¿en qué línea está el fallo?","correcta":0,"bien":"Primero la línea y después la columna.","mal":"Van en orden: archivo, línea, columna."}
+  - {"tipo":"detective","id":"nombre","enunciado":"Toca la línea que tiene el fallo.","ejemplo":"antes-de-empezar/leer-un-error-de-compilacion/nombre.falla","bien":"`undefined` es «no lo conozco». Casi siempre es un nombre mal escrito.","mal":"El primer número después de `main.go` es la línea.","linea":8}
+  - {"tipo":"detective","id":"parentesis","enunciado":"Este se queja de una coma. ¿Dónde falta algo?","ejemplo":"antes-de-empezar/leer-un-error-de-compilacion/parentesis.falla","bien":"Falta cerrar el paréntesis. Go lo nota al llegar al final de esa línea.","mal":"Cuenta los paréntesis que se abren y se cierran.","linea":7}
+  - {"tipo":"laboratorio","id":"arregla","enunciado":"Este programa tiene dos fallos. Arréglalos para que imprima el mensaje.","inicio":"antes-de-empezar/leer-un-error-de-compilacion/arregla_inicio","solucion":"antes-de-empezar/leer-un-error-de-compilacion/arregla_solucion","bien":"Dos nombres mal escritos, los dos `undefined`.","mal":"Compara cada nombre con el original."}
+---
+## Míralo
+
+Un error se lee por trozos, de izquierda a derecha.
+
+<Flujo etapas={[["main.go","El archivo"],["7","La línea"],["14","La columna"],["undefined: totl","El motivo"]]} />
+
+## La idea
+
+El mensaje dice **dónde** mirar. Ve a esa línea antes de leer el resto. Este programa tiene una letra de menos:
+
+<Ejemplo archivo="antes-de-empezar/leer-un-error-de-compilacion/nombre_mal.falla" />
+
+## Los que más verás
+
+<Tarjetas datos={[["undefined","no existe","Nombre mal escrito o sin importar"],["declared and not used","sobra","Una variable que nadie usa"],["cannot use … as …","otro tipo","Un texto donde iba un número"]]} />
+
+<Ejemplo archivo="antes-de-empezar/leer-un-error-de-compilacion/tipo.falla" />
+
+<Ojo>
+Un solo fallo puede causar varios mensajes. Arregla **el primero** y vuelve a compilar: a menudo los demás desaparecen.
+
+Y si la línea señalada se ve bien, mira **la anterior**.
+</Ojo>
+
+En este curso, el mensaje sale tal como lo da Go. Debajo verás una explicación en español.
+
+## En resumen
+
+- Se lee: archivo, línea, columna y motivo.
+- Arregla primero **el primer error**.
+- `undefined` suele ser un nombre mal escrito.

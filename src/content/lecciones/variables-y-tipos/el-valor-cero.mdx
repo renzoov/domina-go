@@ -1,0 +1,91 @@
+---
+minutos: 8
+pregunta: Declaras una variable y no le das ningún valor. ¿Qué hay dentro?
+resumen: En Go, una variable sin valor inicial nunca guarda basura. Recibe el valor cero de su tipo, como 0, false o un texto vacío.
+ejercicios:
+  - tipo: opciones
+    id: valor-bool
+    enunciado: "Escribes `var encendida bool` y nada más. ¿Cuánto vale `encendida`?"
+    opciones: ["`false`", "`true`", "Cualquiera de los dos, según lo que hubiera en memoria", "Nada: el programa no compila"]
+    correcta: 0
+    bien: "El valor cero de un `bool` es `false`."
+    mal: "Mira qué queda en la caja cuando eliges `bool` en la animación."
+  - tipo: predice
+    id: puntos
+    enunciado: "¿Qué imprime este programa?"
+    ejemplo: variables-y-tipos/valor-cero/predice
+    bien: "`puntos` empieza en 0 y suma 5. Nadie cambió `gano`, así que sigue en `false`."
+    mal: "Piensa cuánto vale cada variable antes de la suma. `Println` separa los valores con un espacio."
+  - tipo: detective
+    id: sin-tipo
+    enunciado: "Este programa no compila. Toca la línea que tiene el fallo."
+    ejemplo: variables-y-tipos/valor-cero/sin_tipo.falla
+    linea: 7
+    bien: "A `total` le falta el tipo. Sin tipo ni valor, Go no sabe qué cero ponerle."
+    mal: "El mensaje dice que esperaba un tipo. El número que sigue a `main.go` es la línea."
+  - tipo: laboratorio
+    id: cuenta-nueva
+    enunciado: "Una cuenta nueva empieza sin saldo y sin activar. Declara `saldo` como `float64` y `activa` como `bool`, sin darles valor."
+    inicio: variables-y-tipos/valor-cero/lab_inicio.falla
+    solucion: variables-y-tipos/valor-cero/lab_solucion
+    exige:
+      - { patron: '\bsaldo\s+float64\b(?!\s*=)', mensaje: "Declara `saldo` de tipo `float64`, sin darle valor." }
+      - { patron: '\bactiva\s+bool\b(?!\s*=)', mensaje: "Declara `activa` de tipo `bool`, sin darle valor." }
+    bien: "El valor cero ya era el estado inicial que necesitabas."
+    mal: "Revisa las dos declaraciones."
+---
+
+## Míralo
+
+Elige un tipo y mira qué hace Go con la memoria de esa variable.
+
+<CajasCero />
+
+## La idea
+
+Toda variable de Go nace con un valor. Si tú no lo das, recibe el **valor cero** de su tipo.
+
+<Tarjetas datos={[["`int`","0","Puedes sumar desde ya"],["`float64`","0","Un total que empieza vacío"],["`bool`","false","Nadie lo ha activado"],["`string`",'""',"Texto sin letras, listo para unir"]]} />
+
+Más adelante verás tipos cuyo valor cero es `nil`, como los punteros y los mapas.
+
+## El código
+
+Cuatro variables declaradas y ninguna con valor. En la última línea, `%q` imprime el texto entre comillas para que se note que está vacío.
+
+<Ejemplo archivo="variables-y-tipos/valor-cero/ceros" />
+
+## Úsalo a tu favor
+
+Un contador empieza en 0 y un texto empieza vacío. No hace falta escribirlo:
+
+<Ejemplo archivo="variables-y-tipos/valor-cero/visitas" />
+
+<OtroLenguaje>
+**JavaScript:** una variable sin valor es `undefined`. En Go no existe algo así.
+
+**C# y Java:** los campos de una clase reciben un valor por defecto, pero una variable local sin valor no se puede leer. En Go, las dos reciben su valor cero.
+
+**C:** una variable local sin valor puede contener cualquier cosa. En Go nunca pasa.
+</OtroLenguaje>
+
+<Ojo>
+Un cero no dice si alguien lo puso o si nadie tocó la variable. Estos dos termómetros marcan lo mismo:
+
+<DosCeros />
+
+Si la diferencia importa, guárdala en otra variable:
+
+<Ejemplo archivo="variables-y-tipos/valor-cero/temperatura" />
+</Ojo>
+
+<PorDentro>
+El valor cero de estos tipos es memoria con todos sus bits en 0. Un `string` ocupa 16 bytes en un equipo de 64 bits: 8 indican dónde está el texto y 8, cuánto mide.
+</PorDentro>
+
+## En resumen
+
+- Una variable sin valor inicial recibe el **valor cero** de su tipo.
+- Es `0` en los números, `false` en `bool` y `""` en `string`.
+- Aprovéchalo: un contador no necesita `= 0`.
+- Si debes distinguir «cero» de «sin dato», usa otra variable.

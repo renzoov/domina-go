@@ -1,0 +1,49 @@
+---
+minutos: 6
+pregunta: "Buscas todas las fechas de un texto largo, sean cuales sean. ¿Cómo describes algo que cambia?"
+resumen: "Una expresión regular describe un patrón. regexp la compila y busca, extrae o reemplaza."
+ejercicios:
+  - {"tipo":"opciones","id":"patron","opciones":["`\\d+`","`\\d`","`[a-z]+`"],"enunciado":"¿Qué patrón encuentra «una o más cifras»?","correcta":0,"bien":"`\\d` es una cifra y `+`, una o más.","mal":"El `+` significa «una o más veces»."}
+  - {"tipo":"predice","id":"todas","ejemplo":"texto/expresiones-regulares/todas","bien":"El 12 sale entero gracias al `+`.","mal":"`-1` significa «todas».","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"predice","id":"valida","ejemplo":"texto/expresiones-regulares/valida","bien":"`^` y `$` obligan a que sea todo el texto.","mal":"Con `^` y `$`, ni un carácter de más.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"laboratorio","id":"ocultar","enunciado":"Cambia cada número del texto por `#`, sin importar cuántas cifras tenga.","inicio":"texto/expresiones-regulares/ocultar_inicio","solucion":"texto/expresiones-regulares/ocultar_solucion","exige":[{"patron":"regexp","mensaje":"Usa el paquete `regexp`."}],"bien":"Un patrón, todos los números.","mal":"Compila `\\d+` con `regexp.MustCompile` y usa `ReplaceAllString`."}
+---
+## Míralo
+
+<Flujo etapas={[["\\d{4}","Cuatro cifras: el año"],["-","Un guion"],["\\d{2}","Dos cifras: el mes"],["-","Otro guion"],["\\d{2}","El día"]]} />
+
+<Ejemplo archivo="texto/expresiones-regulares/fechas" />
+
+## La idea
+
+El patrón se escribe entre acentos graves, para no repetir las barras.
+
+<Tarjetas datos={[["Una cifra",`\\d`,"Letra o cifra: `\\w`"],["Cualquiera",".","Menos el salto de línea"],["Una o más","+","Cero o más: `*`"],["Opcional","?","Está o no está"],["Una de estas","[abc]","Un rango: `[a-z]`"],["Todo el texto","^ $","Principio y final"]]} />
+
+## Extraer partes
+
+Los paréntesis marcan lo que quieres llevarte:
+
+<Ejemplo archivo="texto/expresiones-regulares/partes" />
+
+`m[0]` es todo lo encontrado; después, cada paréntesis. Si no encuentra nada, `m` es `nil`.
+
+<Ojo>
+`MustCompile` detiene el programa si el patrón está mal escrito. Es lo correcto para patrones fijos. Si el patrón lo escribe un usuario, usa `Compile`, que devuelve un error.
+
+Y compílalo **una vez**, fuera de los bucles.
+</Ojo>
+
+<PorDentro>
+El motor de Go tarda en proporción al texto, sin sorpresas. A cambio no admite algunas funciones de otros lenguajes, como `(?=…)` o repetir un grupo con `\1`.
+</PorDentro>
+
+Si te basta con `strings.Contains` o `strings.Cut`, úsalos: se leen mejor.
+
+<Fuentes de={[["Paquete regexp","https://pkg.go.dev/regexp"],["Sintaxis de RE2","https://github.com/google/re2/wiki/Syntax"]]} />
+
+## En resumen
+
+- `regexp.MustCompile` prepara el patrón **una vez**.
+- `MatchString` valida, `FindAllString` busca, `ReplaceAllString` cambia.
+- Con `^` y `$` exiges el texto completo.

@@ -1,0 +1,1412 @@
+@@@ context | 6
+P: Alguien cierra la página a mitad de una búsqueda. ¿Por qué tu servidor sigue trabajando para nadie?
+R: Un context viaja por todas las llamadas. Si se cancela arriba, la señal baja a todo lo que cuelga de él.
+E predice hijo
+~~~
+func main() {
+	padre, cancelar := context.WithCancel(context.Background())
+	hijo, soltar := context.WithCancel(padre)
+	defer soltar()
+	cancelar()
+	<-hijo.Done()
+	fmt.Println(hijo.Err())
+}
+~~~
++ Cancelar al padre cancela al hijo.
+! `Err` dice por qué terminó.
+E opciones arriba
+? Cancelas el contexto de un hijo. ¿Qué le pasa al padre?
+* Nada
+- También se cancela
+- Se queda en pausa
++ La señal solo baja.
+! ¿Una rama cortada tumba el árbol?
+E detective orden
+? Este código compila, pero incumple una costumbre de Go. Toca la línea.
+~~~
+type Buscador struct {
+	Limite int
+}
+
+func (b Buscador) Buscar(texto string, ctx context.Context) error { //!
+	fmt.Println("busco", texto, b.Limite)
+	return ctx.Err()
+}
+
+func main() {
+	b := Buscador{Limite: 10}
+	fmt.Println(b.Buscar("go", context.Background()))
+}
+~~~
++ El `ctx` va siempre como **primer** argumento.
+! Mira el orden de los argumentos.
+E laboratorio para
+? Completa `contar`: envía 1, 2, 3… por el canal hasta que cancelen `ctx`, y entonces ciérralo.
+~~~
+func contar(ctx context.Context) <-chan int {
+	c := make(chan int)
+	go func() {
+		defer close(c)
+		for i := 1; i <= 3; i++ { // debería seguir hasta que cancelen
+			c <- i
+		}
+	}()
+	return c
+}
+
+func main() {
+	ctx, cancelar := context.WithCancel(context.Background())
+	c := contar(ctx)
+	suma := 0
+	for n := range c {
+		suma += n
+		if n == 10 {
+			cancelar()
+			break
+		}
+	}
+	cancelar()
+	fmt.Println(suma)
+}
+~~~
+~~~
+func contar(ctx context.Context) <-chan int {
+	c := make(chan int)
+	go func() {
+		defer close(c)
+		for i := 1; ; i++ {
+			select {
+			case c <- i:
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
+	return c
+}
+
+func main() {
+	ctx, cancelar := context.WithCancel(context.Background())
+	c := contar(ctx)
+	suma := 0
+	for n := range c {
+		suma += n
+		if n == 10 {
+			cancelar()
+			break
+		}
+	}
+	cancelar()
+	fmt.Println(suma)
+}
+~~~
+= ctx\.Done\(\) => Escucha `ctx.Done()` en un `select`.
++ La goroutine termina cuando nadie la necesita.
+! Un `for` sin fin con `select`: `case c <- i:` y `case <-ctx.Done(): return`.
+---
+## Míralo
+
+<Arbol titulo="Una cancelación que baja" pasos={[{t:"Una petición pone en marcha varios trabajos. Todos cuelgan del mismo `ctx`.",n:"petición; buscar<petición; precios<petición; base de datos<buscar; caché<buscar"},{t:"La persona cierra la página: se cancela **arriba**.",n:"petición|cancelada!; buscar<petición; precios<petición; base de datos<buscar; caché<buscar"},{t:"La señal baja un nivel…",n:"petición!; buscar<petición!; precios<petición!; base de datos<buscar; caché<buscar"},{t:"…y llega a todos. Nadie trabaja de más.",n:"petición!; buscar<petición!; precios<petición!; base de datos<buscar!; caché<buscar!"}]} />
+
+## La idea
+
+`WithCancel` da un contexto hijo y una función para cancelarlo. Quien trabaja mira `ctx.Done()`:
+
+~~~ go cancela
+func vigilar(ctx context.Context, nombre string, fin chan<- string) {
+	<-ctx.Done()
+	fin <- nombre + ": " + ctx.Err().Error()
+}
+
+func main() {
+	ctx, cancelar := context.WithCancel(context.Background())
+	fin := make(chan string)
+	go vigilar(ctx, "correo", fin)
+
+	fmt.Println("cancelo")
+	cancelar()
+	fmt.Println(<-fin)
+}
+~~~
+
+<Tarjetas datos={[["El primero de todos","context.Background","En `main` y en pruebas"],["Cancelar a mano","context.WithCancel","Da `cancelar`"],["¿Ya terminó?","ctx.Err","`nil` si sigue vivo"]]} />
+
+## Cómo se pasa
+
+Es siempre el **primer argumento** y se llama `ctx`. Se entrega a cada función que espere algo: red, disco o base de datos.
+
+~~~ archivo buscar.go
+func (t *Tienda) Buscar(ctx context.Context, texto string) ([]Producto, error)
+~~~
+
+<Ojo>
+Llama siempre a `cancelar`, aunque todo vaya bien: `defer cancelar()`. Si no, el contexto se queda ocupando memoria. `go vet` lo avisa.
+</Ojo>
+
+<Ojo>
+Cancelar es **pedir**, no matar. Si una goroutine no mira `ctx.Done()`, sigue como si nada.
+</Ojo>
+
+## En resumen
+
+- Un `ctx` por petición, y baja por todas las llamadas.
+- Quien trabaja mira `ctx.Done()`.
+- `defer cancelar()` siempre.
+@@@ plazos-y-valores-en-context | 5
+P: Una API ajena tarda 40 segundos en contestar. ¿Cuánto esperas tú?
+R: WithTimeout cancela solo al pasar el plazo. WithValue lleva datos de la petición, no argumentos.
+E predice plazo
+~~~
+func main() {
+	ctx, cancelar := context.WithTimeout(context.Background(), 5*time.Millisecond)
+	defer cancelar()
+	<-ctx.Done()
+	fmt.Println(errors.Is(ctx.Err(), context.DeadlineExceeded))
+}
+~~~
++ Nadie lo canceló a mano: venció el plazo.
+! Hay dos motivos posibles: cancelado o plazo vencido.
+E opciones corto
+? El padre tiene 2 segundos y le pides al hijo 10. ¿Cuánto tiene el hijo?
+* 2 segundos
+- 10 segundos
+- 12 segundos
++ Un hijo nunca vive más que su padre.
+! Al cancelarse el padre, ¿qué le pasa al hijo?
+E opciones valor
+? ¿Qué tiene sentido guardar con `context.WithValue`?
+* El identificador de la petición, para los registros
+- La conexión a la base de datos
+- El precio y la cantidad
++ Lo que una función **necesita** va como argumento, a la vista.
+! ¿Qué dato acompaña a la petición, sin que la función dependa de él?
+E laboratorio tope
+? Completa `conPlazo`: ejecuta `f` y devuelve su texto, o `ctx.Err()` si tarda más que `max`.
+~~~
+func conPlazo(max time.Duration, f func() string) (string, error) {
+	ctx, cancelar := context.WithTimeout(context.Background(), max)
+	defer cancelar()
+	r := make(chan string, 1)
+	go func() { r <- f() }()
+	_ = ctx
+	return <-r, nil
+}
+
+func main() {
+	fmt.Println(conPlazo(time.Second, func() string { return "a tiempo" }))
+	_, err := conPlazo(10*time.Millisecond, func() string { time.Sleep(300 * time.Millisecond); return "tarde" })
+	fmt.Println(err)
+}
+~~~
+~~~
+func conPlazo(max time.Duration, f func() string) (string, error) {
+	ctx, cancelar := context.WithTimeout(context.Background(), max)
+	defer cancelar()
+	r := make(chan string, 1)
+	go func() { r <- f() }()
+	select {
+	case s := <-r:
+		return s, nil
+	case <-ctx.Done():
+		return "", ctx.Err()
+	}
+}
+
+func main() {
+	fmt.Println(conPlazo(time.Second, func() string { return "a tiempo" }))
+	_, err := conPlazo(10*time.Millisecond, func() string { time.Sleep(300 * time.Millisecond); return "tarde" })
+	fmt.Println(err)
+}
+~~~
+= ctx\.Done\(\) => Compite con `ctx.Done()` en un `select`.
++ El canal con sitio para uno evita que la goroutine lenta se quede atascada.
+! `select` con `case s := <-r` y `case <-ctx.Done()`.
+---
+## Míralo
+
+<Flujo etapas={[["Petición","Plazo: 2 s"],["Buscar","Le quedan 2 s"],["API de precios","Le quedan 1,4 s"],["Se acabó","Todos paran"]]} />
+
+## Un plazo
+
+~~~ go plazo-api
+func precio(ctx context.Context, tarda time.Duration) (int, error) {
+	select {
+	case <-time.After(tarda): // hace de API ajena
+		return 30, nil
+	case <-ctx.Done():
+		return 0, fmt.Errorf("pedir precio: %w", ctx.Err())
+	}
+}
+
+func main() {
+	ctx, cancelar := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	defer cancelar()
+	fmt.Println(precio(ctx, time.Millisecond))
+	fmt.Println(precio(ctx, time.Minute))
+}
+~~~
+
+El plazo es **uno para todo**: si el primer paso gasta la mitad, al segundo le queda la otra mitad.
+
+<Compara lados={[{n:"WithTimeout",c:"context.WithTimeout(ctx, 2*time.Second)",t:"Dentro de 2 segundos."},{n:"WithDeadline",c:"context.WithDeadline(ctx, medianoche)",t:"A una hora concreta."}]} />
+
+## Decir el motivo
+
+~~~ go motivo
+func main() {
+	ctx, cancelar := context.WithCancelCause(context.Background())
+	cancelar(errors.New("la persona cerró la página"))
+	fmt.Println(ctx.Err())
+	fmt.Println(context.Cause(ctx))
+}
+~~~
+
+## Datos que acompañan
+
+~~~ go valor
+type clave struct{} // un tipo propio: nadie más puede chocar con ella
+
+func registrar(ctx context.Context, texto string) {
+	id, _ := ctx.Value(clave{}).(string)
+	fmt.Println("["+id+"]", texto)
+}
+
+func main() {
+	ctx := context.WithValue(context.Background(), clave{}, "pet-81")
+	registrar(ctx, "buscando")
+}
+~~~
+
+<Ojo>
+`WithValue` no es para pasar argumentos. Un dato escondido en el contexto no aparece en la firma, y el compilador no puede ayudarte si falta.
+</Ojo>
+
+## En resumen
+
+- Toda llamada a la red lleva un **plazo**.
+- Un hijo nunca dura más que su padre.
+- `WithValue`: solo datos de la petición.
+@@@ grupo-de-trabajadores | 6
+P: Mil fotos por encoger. ¿Lanzas mil goroutines a la vez?
+R: Un número fijo de goroutines recoge trabajo de un mismo canal hasta que se acaba.
+E opciones cuantos
+? El trabajo es calcular sin parar, en un equipo de 8 núcleos. ¿Cuántos trabajadores?
+* Unos 8
+- 1000
+- 1
++ Más no van más rápido: ya no hay núcleos libres.
+! ¿Cuántas cosas puede hacer de verdad a la vez?
+E ordena cierra
+? Ordena el final de un grupo de trabajadores.
+1. Se envía el último trabajo
+2. `close(trabajos)`
+3. Cada trabajador sale de su `for range`
+4. `wg.Wait()` termina
+5. `close(resultados)`
++ Se cierra cada canal cuando ya nadie va a escribir en él.
+! Los resultados se cierran al final.
+E predice suma
+~~~
+func main() {
+	trabajos := make(chan int)
+	var wg sync.WaitGroup
+	var total atomic.Int64
+	for range 3 {
+		wg.Go(func() {
+			for t := range trabajos {
+				total.Add(int64(t * t))
+			}
+		})
+	}
+	for i := 1; i <= 4; i++ {
+		trabajos <- i
+	}
+	close(trabajos)
+	wg.Wait()
+	fmt.Println(total.Load())
+}
+~~~
++ 1 + 4 + 9 + 16. No importa quién hizo cada uno.
+! Suma los cuadrados de 1 a 4.
+E laboratorio grupo
+? Completa `procesar`: `n` trabajadores aplican `f`, y el resultado conserva el **orden** de la entrada.
+~~~
+func procesar(datos []int, n int, f func(int) int) []int {
+	salida := make([]int, len(datos))
+	indices := make(chan int)
+	var wg sync.WaitGroup
+	// Lanza n trabajadores: cada uno recorre indices y escribe en salida[i]
+	_ = f
+	for range 0 {
+		indices <- 0
+	}
+	close(indices)
+	wg.Wait()
+	return salida
+}
+
+func main() {
+	fmt.Println(procesar([]int{1, 2, 3, 4, 5}, 2, func(x int) int { return x * 10 }))
+}
+~~~
+~~~
+func procesar(datos []int, n int, f func(int) int) []int {
+	salida := make([]int, len(datos))
+	indices := make(chan int)
+	var wg sync.WaitGroup
+	for range n {
+		wg.Go(func() {
+			for i := range indices {
+				salida[i] = f(datos[i])
+			}
+		})
+	}
+	for i := range datos {
+		indices <- i
+	}
+	close(indices)
+	wg.Wait()
+	return salida
+}
+
+func main() {
+	fmt.Println(procesar([]int{1, 2, 3, 4, 5}, 2, func(x int) int { return x * 10 }))
+}
+~~~
+= wg\.Go\(|go func => Lanza los trabajadores como goroutines.
+= salida\[i\]\s*= => Guarda cada resultado en `salida[i]`.
++ Enviar el **índice** es el truco para conservar el orden.
+! `for range n { wg.Go(…) }`, y luego envía cada `i`.
+---
+## Míralo
+
+~~~ carriles grupo2 | main, uno, dos
+func main() {
+	fotos, hechas := make(chan int), make(chan int, 3) //#c
+	var wg sync.WaitGroup
+	for range 2 {
+		wg.Go(func() {
+			for f := range fotos { //#e
+				hechas <- f * 10 //#h
+			}
+		}) //#z
+	}
+	for f := range 3 {
+		fotos <- f //#s
+	}
+	close(fotos) //#x
+	wg.Wait() //#w
+	fmt.Println(len(hechas), "hechas") //#p
+}
+::
+c,-,- | Un canal de trabajo y otro de resultados. | corre; no; no
+s,e,e | Dos trabajadores esperan en el **mismo** canal. | corre; espera; espera
+s,h,e | La primera foto la coge uno cualquiera. | corre; corre; espera | 0>1 foto 0
+s,h,h | La segunda, el otro. | corre; corre; corre | 0>2 foto 1
+s,e,h | Quien queda libre coge la siguiente. | corre; corre; corre | 0>1 foto 2
+x,e,e | No hay más: se **cierra** el canal. | corre; espera; espera
+w,z,z | Los dos salen de su bucle y terminan. | espera; fin; fin
+p,-,- | Tres fotos, dos trabajadores. | corre; fin; fin
+~~~
+
+## La idea
+
+Es una caja de tareas y un número **fijo** de manos:
+
+~~~ go fotos
+func encoger(foto string) string { return foto + " (pequeña)" }
+
+func main() {
+	fotos := make(chan string)
+	hechas := make(chan string)
+	var wg sync.WaitGroup
+	for range 3 { // tres trabajadores
+		wg.Go(func() {
+			for f := range fotos {
+				hechas <- encoger(f)
+			}
+		})
+	}
+	go func() { // reparte
+		for _, f := range []string{"playa", "monte", "lago", "gato"} {
+			fotos <- f
+		}
+		close(fotos)
+	}()
+	go func() { wg.Wait(); close(hechas) }()
+
+	n := 0
+	for range hechas {
+		n++
+	}
+	fmt.Println(n, "fotos")
+}
+~~~
+
+## ¿Cuántos?
+
+<Tarjetas datos={[["Calcular","los núcleos","`runtime.GOMAXPROCS(0)`"],["Esperar a la red","decenas","Hasta donde aguante el otro lado"],["Base de datos","sus conexiones","Más, solo hacen cola"]]} />
+
+<Ojo>
+Las goroutines son baratas; lo que hacen, no. Mil descargas a la vez agotan conexiones, memoria o la paciencia de la API.
+</Ojo>
+
+## En resumen
+
+- Un canal y **n** goroutines con `for range`.
+- Quien envía, cierra.
+- El orden de salida cambia: envía índices si te importa.
+@@@ repartir-y-juntar | 5
+P: Preguntas el precio a tres tiendas a la vez. ¿Cómo juntas las respuestas?
+R: Repartir lanza varias goroutines con una parte cada una; juntar mezcla sus resultados en un solo canal.
+E opciones primero
+? Solo te interesa la respuesta **más rápida**. ¿Qué haces al recibirla?
+* Usarla y cancelar a las demás
+- Esperar a todas
+- Cerrar el programa
++ Con `cancelar()`, dejan de gastar.
+! ¿Para qué siguen trabajando las otras?
+E opciones cierra
+? Tres goroutines escriben en el mismo canal. ¿Quién lo cierra?
+* Otra goroutine, cuando las tres han terminado
+- La primera que acabe
+- Quien recibe
++ `wg.Wait()` y después `close`.
+! Escribir en un canal cerrado provoca un `panic`.
+E laboratorio juntar
+? Completa `juntar`: mezcla varios canales en uno, que se cierra cuando todos se cierran.
+~~~
+func juntar(canales ...<-chan int) <-chan int {
+	salida := make(chan int)
+	var wg sync.WaitGroup
+	// Una goroutine por canal, que copia a salida
+	go func() { wg.Wait(); close(salida) }()
+	return salida
+}
+
+func de(ns ...int) <-chan int {
+	c := make(chan int)
+	go func() {
+		defer close(c)
+		for _, n := range ns {
+			c <- n
+		}
+	}()
+	return c
+}
+
+func main() {
+	suma, n := 0, 0
+	for x := range juntar(de(1, 2, 3), de(10, 20), de()) {
+		suma += x
+		n++
+	}
+	fmt.Println(n, suma)
+}
+~~~
+~~~
+func juntar(canales ...<-chan int) <-chan int {
+	salida := make(chan int)
+	var wg sync.WaitGroup
+	for _, c := range canales {
+		wg.Go(func() {
+			for x := range c {
+				salida <- x
+			}
+		})
+	}
+	go func() { wg.Wait(); close(salida) }()
+	return salida
+}
+
+func de(ns ...int) <-chan int {
+	c := make(chan int)
+	go func() {
+		defer close(c)
+		for _, n := range ns {
+			c <- n
+		}
+	}()
+	return c
+}
+
+func main() {
+	suma, n := 0, 0
+	for x := range juntar(de(1, 2, 3), de(10, 20), de()) {
+		suma += x
+		n++
+	}
+	fmt.Println(n, suma)
+}
+~~~
+= range canales => Recorre los canales y lanza una goroutine por cada uno.
++ En inglés se llama *fan-in*.
+! Por cada canal, `wg.Go(func() { for x := range c { salida <- x } })`.
+---
+## Míralo
+
+<Arbol titulo="Repartir y juntar" pasos={[{t:"Una pregunta: ¿cuánto cuesta?",n:"tú*; tienda A<tú; tienda B<tú; tienda C<tú"},{t:"**Repartir**: las tres trabajan a la vez.",n:"tú; tienda A<tú*; tienda B<tú*; tienda C<tú*"},{t:"**Juntar**: las respuestas llegan a un solo canal, en cualquier orden.",n:"tú*; tienda A|30<tú; tienda B|28<tú*; tienda C|35<tú"},{t:"Tardas lo que la más lenta, no la suma de las tres.",n:"tú|la mejor es 28*; tienda A|30<tú; tienda B|28<tú; tienda C|35<tú"}]} />
+
+## La idea
+
+~~~ go precios
+type Oferta struct {
+	Tienda string
+	Precio int
+}
+
+func main() {
+	tiendas := map[string]int{"A": 30, "B": 28, "C": 35}
+	ofertas := make(chan Oferta, len(tiendas))
+	for t, p := range tiendas {
+		go func() { ofertas <- Oferta{t, p} }() // repartir
+	}
+
+	mejor := <-ofertas // juntar
+	for range len(tiendas) - 1 {
+		if o := <-ofertas; o.Precio < mejor.Precio {
+			mejor = o
+		}
+	}
+	fmt.Println(mejor)
+}
+~~~
+
+Sabes cuántas respuestas esperas, así que basta con contar. No hace falta cerrar.
+
+## La primera que llegue
+
+~~~ go primera
+func pedir(ctx context.Context, nombre string, tarda time.Duration, r chan<- string) {
+	select {
+	case <-time.After(tarda):
+		r <- nombre
+	case <-ctx.Done():
+	}
+}
+
+func main() {
+	ctx, cancelar := context.WithCancel(context.Background())
+	defer cancelar()
+	r := make(chan string, 2) // sitio para todas: nadie se queda atascado
+	go pedir(ctx, "Lima", 5*time.Millisecond, r)
+	go pedir(ctx, "Madrid", time.Minute, r)
+	fmt.Println("gana", <-r)
+}
+~~~
+
+<Ojo>
+Si dejas de recibir antes de tiempo, las demás se quedan enviando para siempre. Dale **sitio** al canal o usa `ctx`.
+</Ojo>
+
+## En resumen
+
+- Repartir: una goroutine por parte. Juntar: un canal para todas.
+- Tardas lo que la más **lenta**.
+- Si te basta una, cancela el resto.
+@@@ tuberias | 5
+P: Una cadena de montaje: uno corta, otro pinta y otro embala. ¿Y si cada paso fuera una goroutine?
+R: Una tubería une pasos con canales: cada uno recibe, transforma y envía al siguiente.
+E predice pasos
+~~~
+func generar(n int) <-chan int {
+	c := make(chan int)
+	go func() {
+		defer close(c)
+		for i := range n {
+			c <- i
+		}
+	}()
+	return c
+}
+
+func doblar(e <-chan int) <-chan int {
+	c := make(chan int)
+	go func() {
+		defer close(c)
+		for x := range e {
+			c <- x * 2
+		}
+	}()
+	return c
+}
+
+func main() {
+	for x := range doblar(doblar(generar(3))) {
+		fmt.Print(x, " ")
+	}
+}
+~~~
++ Con un trabajador por paso, el orden se conserva.
+! Cada número se dobla dos veces.
+E opciones cierra
+? Un paso olvida `close` en su salida. ¿Qué ocurre?
+* El paso siguiente espera para siempre
+- Nada
+- Se pierde el último dato
++ Su `for range` no sabe que se acabó.
+! ¿Cómo sabe `for range` que no hay más?
+E opciones simple
+? Transformar una lista de 20 números sumando 1. ¿Hace falta una tubería?
+* No: un `for` es más claro y más rápido
+- Sí, siempre
+- Sí, si son enteros
++ Pasar por un canal cuesta más que la suma.
+! Compara lo que cuesta el paso con lo que cuesta el trabajo.
+E laboratorio filtro
+? Completa el paso `pares`: deja pasar solo los pares y termina si cancelan `ctx`.
+~~~
+func pares(ctx context.Context, entra <-chan int) <-chan int {
+	sale := make(chan int)
+	go func() {
+		defer close(sale)
+	}()
+	return sale
+}
+
+func main() {
+	entra := make(chan int)
+	go func() {
+		defer close(entra)
+		for i := range 7 {
+			entra <- i
+		}
+	}()
+	for x := range pares(context.Background(), entra) {
+		fmt.Print(x, " ")
+	}
+}
+~~~
+~~~
+func pares(ctx context.Context, entra <-chan int) <-chan int {
+	sale := make(chan int)
+	go func() {
+		defer close(sale)
+		for x := range entra {
+			if x%2 != 0 {
+				continue
+			}
+			select {
+			case sale <- x:
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
+	return sale
+}
+
+func main() {
+	entra := make(chan int)
+	go func() {
+		defer close(entra)
+		for i := range 7 {
+			entra <- i
+		}
+	}()
+	for x := range pares(context.Background(), entra) {
+		fmt.Print(x, " ")
+	}
+}
+~~~
+= ctx\.Done\(\) => Al enviar, escucha también `ctx.Done()`.
++ Recibe un canal, devuelve otro y sabe parar: encaja en cualquier tubería.
+! `for x := range entra` y, al enviar, un `select`.
+---
+## Míralo
+
+<Flujo etapas={[["leer","Saca líneas"],["canal","→"],["convertir","Texto a número"],["canal","→"],["sumar","El total"]]} />
+
+## La idea
+
+Cada paso es una función con la misma forma: **recibe un canal y devuelve otro**.
+
+~~~ go cadena
+func leer(textos ...string) <-chan string {
+	sale := make(chan string)
+	go func() {
+		defer close(sale)
+		for _, t := range textos {
+			sale <- t
+		}
+	}()
+	return sale
+}
+
+func convertir(entra <-chan string) <-chan int {
+	sale := make(chan int)
+	go func() {
+		defer close(sale)
+		for t := range entra {
+			if n, err := strconv.Atoi(t); err == nil {
+				sale <- n
+			}
+		}
+	}()
+	return sale
+}
+
+func main() {
+	total := 0
+	for n := range convertir(leer("10", "x", "32")) {
+		total += n
+	}
+	fmt.Println(total)
+}
+~~~
+
+Mientras un paso convierte la primera línea, el otro ya está leyendo la segunda.
+
+## Cuándo compensa
+
+<Compara lados={[{n:"Sí",c:"descargar → descomprimir → guardar",t:"Pasos lentos y distintos entre sí."},{n:"No",c:"x + 1 → x * 2",t:"El canal cuesta más que la cuenta. Usa un `for`."}]} />
+
+<Ojo>
+Si el final deja de recibir, **todos** los pasos se quedan atascados. En una tubería real cada envío lleva un `select` con `ctx.Done()`.
+</Ojo>
+
+## En resumen
+
+- Cada paso: canal de entrada, canal de salida.
+- Quien escribe, **cierra**.
+- Para cuentas pequeñas, un `for`.
+@@@ errgroup | 5
+P: De cinco descargas falla la segunda. ¿Cómo te enteras y paras las otras?
+R: errgroup lanza goroutines que pueden fallar, espera a todas y devuelve el primer error.
+E opciones que
+? ¿Qué devuelve `g.Wait()` si fallan tres goroutines?
+* El primer error que ocurrió
+- Los tres juntos
+- El último
++ Los demás se pierden. Si los necesitas todos, júntalos tú con `errors.Join`.
+! Guarda uno y cancela el resto.
+E opciones contexto
+? ¿Para qué sirve el `ctx` que devuelve `errgroup.WithContext`?
+* Se cancela en cuanto una falla
+- Para poner un plazo
+- Para guardar valores
++ Pásaselo a cada tarea y pararán pronto.
+! ¿Cómo se enteran las demás de que ya no hace falta seguir?
+E laboratorio mio
+? Hazlo tú con la librería estándar: `todas` ejecuta las tareas a la vez y devuelve el **primer** error.
+~~~
+func todas(tareas ...func() error) error {
+	var wg sync.WaitGroup
+	var primero error
+	for _, t := range tareas {
+		wg.Go(func() {
+			if err := t(); err != nil {
+				primero = err // carrera: usa sync.Once
+			}
+		})
+	}
+	return primero
+}
+
+func main() {
+	bien := func() error { return nil }
+	mal := func() error { return errors.New("sin red") }
+	fmt.Println(todas(bien, bien))
+	fmt.Println(todas(bien, mal, bien))
+}
+~~~
+~~~
+func todas(tareas ...func() error) error {
+	var wg sync.WaitGroup
+	var una sync.Once
+	var primero error
+	for _, t := range tareas {
+		wg.Go(func() {
+			if err := t(); err != nil {
+				una.Do(func() { primero = err })
+			}
+		})
+	}
+	wg.Wait()
+	return primero
+}
+
+func main() {
+	bien := func() error { return nil }
+	mal := func() error { return errors.New("sin red") }
+	fmt.Println(todas(bien, bien))
+	fmt.Println(todas(bien, mal, bien))
+}
+~~~
+= wg\.Wait\(\) => Espera a todas con `wg.Wait()`.
+= sync\.Once|sync\.Mutex => Protege `primero` con `sync.Once` o un `Mutex`.
++ Así, más o menos, es `errgroup` por dentro.
+! `una.Do(func() { primero = err })`, y `wg.Wait()` antes de devolver.
+---
+## Míralo
+
+<Arbol titulo="Una falla y las demás paran" pasos={[{t:"Tres descargas en el mismo grupo.",n:"grupo; foto<grupo*; video<grupo*; texto<grupo*"},{t:"Una falla.",n:"grupo; foto<grupo*; video|sin red<grupo!; texto<grupo*"},{t:"El `ctx` del grupo se cancela: las otras dejan de trabajar.",n:"grupo; foto<grupo~; video|sin red<grupo!; texto<grupo~"},{t:"`Wait` espera a que todas acaben y devuelve ese error.",n:"grupo|Wait: sin red!; foto<grupo~; video<grupo!; texto<grupo~"}]} />
+
+## La idea
+
+`errgroup` es del equipo de Go, pero se instala aparte: `go get golang.org/x/sync`.
+
+~~~ go descargas
+func descargar(ctx context.Context, nombre string) error {
+	if nombre == "video" {
+		return fmt.Errorf("%s: sin red", nombre)
+	}
+	return ctx.Err()
+}
+
+func main() {
+	g, ctx := errgroup.WithContext(context.Background())
+	for _, n := range []string{"foto", "video", "texto"} {
+		g.Go(func() error { return descargar(ctx, n) })
+	}
+	if err := g.Wait(); errors.Is(err, context.Canceled) || err != nil {
+		fmt.Println("algo falló:", err)
+	}
+}
+~~~
+
+## Con un tope
+
+`SetLimit` convierte el grupo en un equipo de trabajadores, sin escribir canales:
+
+~~~ go limite
+func main() {
+	var g errgroup.Group
+	g.SetLimit(2) // nunca más de dos a la vez
+	cuadrados := make([]int, 5)
+	for i := range cuadrados {
+		g.Go(func() error {
+			cuadrados[i] = i * i
+			return nil
+		})
+	}
+	fmt.Println(g.Wait(), cuadrados)
+}
+~~~
+
+<Compara lados={[{n:"sync.WaitGroup",c:"wg.Go(func() { … })\nwg.Wait()",t:"Si nada puede fallar."},{n:"errgroup.Group",c:"g.Go(func() error { … })\nerr := g.Wait()",t:"Si puede fallar, o quieres un tope."}]} />
+
+<Ojo>
+El `ctx` del grupo queda **cancelado** al terminar `Wait`, también si todo fue bien. No lo uses para lo que viene después.
+</Ojo>
+
+## En resumen
+
+- `g.Go` acepta funciones que devuelven error.
+- `g.Wait` espera a todas y da el **primero**.
+- `SetLimit` pone un tope sin canales.
+@@@ limitar-la-velocidad | 5
+P: Una API te permite 5 peticiones por segundo. A la sexta, te bloquea. ¿Cómo no pasarte?
+R: Un limitador reparte fichas: cada petición gasta una y se reponen con el tiempo.
+E opciones rafaga
+? `rate.NewLimiter(10, 3)`: ¿qué significan los números?
+* 10 fichas por segundo y hasta 3 acumuladas
+- 3 por segundo y 10 acumuladas
+- 10 peticiones en total
++ El segundo número es la ráfaga: lo que puedes gastar de golpe.
+! Primero el ritmo; después, el tamaño del cubo.
+E opciones cual
+? Tu **servidor** recibe demasiadas peticiones. ¿Esperas o rechazas?
+* Rechazas con `Allow` y el código 429
+- Las haces esperar con `Wait` sin límite
+- Las ignoras
++ Una cola sin fin acaba con la memoria.
+! ¿Quién paga la espera: tú o quien pregunta?
+E laboratorio cubo
+? Escribe el corazón de un limitador: `Pedir` gasta una ficha si queda; `Reponer` añade `n`, sin pasar del máximo.
+~~~
+type Cubo struct {
+	Fichas, Max int
+}
+
+func (c *Cubo) Pedir() bool {
+	return true
+}
+
+func (c *Cubo) Reponer(n int) {
+}
+
+func main() {
+	c := &Cubo{Fichas: 2, Max: 3}
+	fmt.Println(c.Pedir(), c.Pedir(), c.Pedir())
+	c.Reponer(10)
+	fmt.Println(c.Fichas)
+}
+~~~
+~~~
+type Cubo struct {
+	Fichas, Max int
+}
+
+func (c *Cubo) Pedir() bool {
+	if c.Fichas == 0 {
+		return false
+	}
+	c.Fichas--
+	return true
+}
+
+func (c *Cubo) Reponer(n int) {
+	c.Fichas = min(c.Fichas+n, c.Max)
+}
+
+func main() {
+	c := &Cubo{Fichas: 2, Max: 3}
+	fmt.Println(c.Pedir(), c.Pedir(), c.Pedir())
+	c.Reponer(10)
+	fmt.Println(c.Fichas)
+}
+~~~
++ Un cubo de fichas: así funcionan casi todos los limitadores.
+! `min(c.Fichas+n, c.Max)` evita pasarse.
+---
+## Míralo
+
+<Memoria titulo="Un cubo con fichas" pasos={[{t:"Caben 3 fichas. Está lleno.",f:[{n:"cubo",c:["●","●","●"]},{n:"petición",c:[""]}]},{t:"Cada petición gasta una. Tres seguidas pasan **de golpe**.",f:[{n:"cubo",c:["","",""]},{n:"petición",c:["pasa","pasa","pasa"],on:[0,1,2]}]},{t:"La cuarta no tiene ficha: espera o se rechaza.",f:[{n:"cubo",c:["","",""]},{n:"petición",c:["espera"],on:[0]}]},{t:"Las fichas vuelven a un ritmo fijo.",f:[{n:"cubo",c:["●","",""],on:[0]},{n:"petición",c:["pasa"],on:[0]}]}]} />
+
+## La idea
+
+`golang.org/x/time/rate`, también del equipo de Go:
+
+~~~ go ficha
+import (
+	"fmt"
+
+	"golang.org/x/time/rate"
+)
+
+func main() {
+	l := rate.NewLimiter(1, 3) // 1 por segundo, ráfaga de 3
+	for i := range 5 {
+		fmt.Println(i, l.Allow())
+	}
+}
+~~~
+
+<Compara lados={[{n:"Allow",c:"if !l.Allow() {\n\t// 429: vuelve luego\n}",t:"Contesta ya. Para **tu** servidor."},{n:"Wait",c:"if err := l.Wait(ctx); err != nil {\n\treturn err\n}",t:"Espera su turno. Para **llamar** a otros."}]} />
+
+~~~ go espera
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"golang.org/x/time/rate"
+)
+
+func main() {
+	l := rate.NewLimiter(rate.Every(20*time.Millisecond), 1)
+	inicio := time.Now()
+	for range 4 {
+		if err := l.Wait(context.Background()); err != nil {
+			fmt.Println(err)
+		}
+	}
+	fmt.Println("¿al menos 50 ms?", time.Since(inicio) > 50*time.Millisecond)
+}
+~~~
+
+## Limitar cuántas **a la vez**
+
+No es lo mismo que limitar el ritmo. Para eso basta un canal con sitio:
+
+~~~ go alavez
+func main() {
+	sitio := make(chan struct{}, 2) // dos a la vez
+	var wg sync.WaitGroup
+	var dentro, maximo atomic.Int32
+	for range 10 {
+		wg.Go(func() {
+			sitio <- struct{}{}
+			defer func() { <-sitio }()
+			if n := dentro.Add(1); n > maximo.Load() {
+				maximo.Store(n)
+			}
+			time.Sleep(time.Millisecond)
+			dentro.Add(-1)
+		})
+	}
+	wg.Wait()
+	fmt.Println("¿nunca más de 2?", maximo.Load() <= 2)
+}
+~~~
+
+<Ojo>
+En un servidor, un limitador **por persona**: con uno para todos, alguien abusando deja fuera al resto.
+</Ojo>
+
+## En resumen
+
+- **Ritmo**: `rate.Limiter`. **A la vez**: un canal o `SetLimit`.
+- `Allow` rechaza y `Wait` espera.
+- Uno por persona.
+@@@ goroutines-que-nunca-terminan | 5
+P: Tu servidor gasta más memoria cada día y hay que reiniciarlo. ¿Qué se está acumulando?
+R: Una goroutine bloqueada para siempre es una fuga: nadie la recoge. Cada go necesita una forma de terminar.
+E espera fuga
+~~~
+func buscar() string {
+	c := make(chan string)
+	go func() { c <- "caché" }()
+	go func() { c <- "disco" }()
+	return <-c
+}
+
+func main() {
+	buscar()
+}
+~~~
+? Recibimos una sola respuesta y `buscar` ya volvió. ¿Cómo queda cada una, si `main` siguiera viva?
+> la primera en enviar = termina
+> la otra = espera
++ La segunda espera a alguien que ya se fue. Es una fuga.
+! Hay dos envíos y una sola recepción.
+E opciones recoge
+? ¿El recolector de basura elimina una goroutine bloqueada?
+* No
+- Sí, al rato
+- Solo si gasta mucha memoria
++ Para él, sigue viva. Y todo lo que ella usa, también.
+! ¿Quién decide cuándo acaba una goroutine?
+E laboratorio arregla
+? Quita la fuga de `primera` sin cambiar lo que devuelve. Una sola palabra puede bastar.
+~~~
+func primera(fs ...func() int) int {
+	c := make(chan int)
+	for _, f := range fs {
+		go func() { c <- f() }()
+	}
+	return <-c
+}
+
+func main() {
+	time.Sleep(time.Millisecond) // deja el reloj en marcha
+	antes := runtime.NumGoroutine()
+	primera(func() int { return 1 }, func() int { return 2 }, func() int { return 3 })
+	time.Sleep(20 * time.Millisecond)
+	fmt.Println("fugas:", runtime.NumGoroutine()-antes)
+}
+~~~
+~~~
+func primera(fs ...func() int) int {
+	c := make(chan int, len(fs))
+	for _, f := range fs {
+		go func() { c <- f() }()
+	}
+	return <-c
+}
+
+func main() {
+	time.Sleep(time.Millisecond) // deja el reloj en marcha
+	antes := runtime.NumGoroutine()
+	primera(func() int { return 1 }, func() int { return 2 }, func() int { return 3 })
+	time.Sleep(20 * time.Millisecond)
+	fmt.Println("fugas:", runtime.NumGoroutine()-antes)
+}
+~~~
++ Con sitio para todas, cada una deja su respuesta y se va.
+! Dale capacidad al canal: una por goroutine.
+---
+## Míralo
+
+~~~ carriles fuga2 | main, lenta
+func pedir() string {
+	c := make(chan string) //#c
+	go func() {
+		time.Sleep(5 * time.Millisecond) //#s
+		c <- "tarde" //#e
+	}()
+	select {
+	case r := <-c: //#w
+		return r
+	case <-time.After(time.Millisecond):
+		return "me rindo" //#r
+	}
+}
+
+func main() {
+	time.Sleep(time.Millisecond)
+	antes := runtime.NumGoroutine()
+	fmt.Println(pedir()) //#p
+	time.Sleep(20 * time.Millisecond) //#z
+	fmt.Println("atrapadas:", runtime.NumGoroutine()-antes)
+}
+::
+c,- | `pedir` lanza una búsqueda lenta. | corre; no
+w,s | Espera la respuesta, con un límite. | espera; corre
+r,s | Se cansa y se va. | corre; corre
+p,e | La lenta termina y quiere enviar… | corre; espera
+z,e | …pero **ya no hay nadie**. Se queda ahí para siempre. | corre; espera
+~~~
+
+La salida dice 1: la que quedó atrapada. En un servidor, una más por cada petición.
+
+## Las tres causas
+
+<Tarjetas datos={[["Enviar sin nadie","c <- x","El que recibía se fue"],["Recibir sin nadie","<-c","Nadie envía ni cierra"],["Bucle sin salida","for { … }","Nadie mira `ctx`"]]} />
+
+## La pregunta que lo evita
+
+Antes de escribir `go`, contesta: **¿cómo termina?**
+
+~~~ go sana
+func pedir(ctx context.Context) string {
+	c := make(chan string, 1) // con sitio: el envío nunca se atasca
+	go func() {
+		time.Sleep(5 * time.Millisecond)
+		c <- "tarde"
+	}()
+	select {
+	case r := <-c:
+		return r
+	case <-ctx.Done():
+		return "me rindo"
+	}
+}
+
+func main() {
+	time.Sleep(time.Millisecond)
+	antes := runtime.NumGoroutine()
+	ctx, cancelar := context.WithTimeout(context.Background(), time.Millisecond)
+	defer cancelar()
+	fmt.Println(pedir(ctx))
+	time.Sleep(20 * time.Millisecond)
+	fmt.Println("atrapadas:", runtime.NumGoroutine()-antes)
+}
+~~~
+
+<Ojo>
+Una fuga no da error ni aparece en las pruebas. Solo se nota porque la memoria **nunca baja**.
+</Ojo>
+
+## En resumen
+
+- Bloqueada para siempre: es una **fuga**.
+- Cada `go` necesita un final claro.
+- Canal con sitio, o `ctx.Done()`.
+@@@ cazar-fugas-con-su-perfil | 5
+P: Sospechas que tu servidor tiene fugas. ¿Cómo encuentras la línea exacta entre mil goroutines?
+R: Desde Go 1.27, el perfil goroutineleak busca las goroutines que ya no pueden despertar y dice dónde están.
+E opciones como
+? ¿Cómo sabe Go que una goroutine está perdida?
+* Espera en algo que ya nadie más puede alcanzar
+- Lleva más de un minuto parada
+- Gasta mucha memoria
++ Si nadie tiene ese canal, nadie podrá despertarla.
+! No mira el tiempo. ¿Quién podría enviarle algo?
+E opciones global
+? Una goroutine espera en un canal guardado en una variable **global**. ¿La detecta?
+* No: alguien todavía podría usar ese canal
+- Sí
+- Solo en Linux
++ Lo que señala es seguro, pero no lo señala todo.
+! Desde cualquier parte se puede llegar a una global.
+E opciones cuando
+? ¿Se puede pedir este perfil en producción?
+* Sí, cuando haga falta: cuesta una pasada del recolector
+- No, detiene el programa
+- Solo con `-race`
++ No gasta nada mientras nadie lo pida.
+! Funciona a petición.
+---
+## Míralo
+
+<Memoria titulo="¿Quién puede despertarla?" pasos={[{t:"G1 espera en el canal `a`. `main` también lo tiene: aún puede enviar.",f:[{n:"main",c:["canal a"]},{n:"G1",c:["espera en a"]},{n:"G2",c:["espera en b"]}],l:[["0.0","1.0"]]},{t:"G2 espera en `b`. Busca quién más tiene `b`…",f:[{n:"main",c:["canal a"]},{n:"G1",c:["espera en a"]},{n:"G2",c:["espera en b"],on:[0]}]},{t:"**Nadie.** Ya no puede despertar: es una fuga segura.",f:[{n:"main",c:["canal a"]},{n:"G1",c:["espera en a"]},{n:"G2",c:["fuga en b"],on:[0]}]}]} />
+
+## La idea
+
+El recolector ya sabe qué se puede alcanzar y qué no. Este perfil lo aprovecha:
+
+~~~ go perfil
+func pedir() string {
+	c := make(chan string)
+	go func() {
+		time.Sleep(2 * time.Millisecond)
+		c <- "tarde" // aquí se queda atrapada
+	}()
+	select {
+	case r := <-c:
+		return r
+	case <-time.After(time.Millisecond):
+		return "me rindo"
+	}
+}
+
+func main() {
+	for range 3 {
+		pedir()
+	}
+	time.Sleep(50 * time.Millisecond)
+	p := pprof.Lookup("goroutineleak")
+	p.WriteTo(io.Discard, 1) // buscar las fugas ocurre aquí
+	fmt.Println("fugas:", p.Count())
+}
+~~~
+
+Si en vez de `io.Discard` pones `os.Stdout`, verás el detalle:
+
+~~~ consola
+goroutineleak profile: total 3
+3 @ 0x7ff6025fde8a 0x7ff602590f5c …
+#	main.pedir.func1+0x35	main.go:14
+~~~
+
+## En un servidor
+
+Importa `net/http/pprof` en un puerto interno y pídelo cuando quieras:
+
+~~~ consola
+$ go tool pprof http://localhost:6060/debug/pprof/goroutineleak
+(pprof) top
+~~~
+
+Cada grupo trae cuántas hay y la **línea** donde se atascaron.
+
+<Tarjetas datos={[["Fugas seguras","goroutineleak","Lo que no puede despertar"],["Todas","goroutine","Para las que no detecta"],["Cuántas hay","runtime.NumGoroutine","Ponla en tus métricas"]]} />
+
+## También en las pruebas
+
+`testing/synctest` avisa si al acabar una prueba queda alguna goroutine bloqueada. Lo verás en la sección 26.
+
+<Ojo>
+No abras `/debug/pprof` a internet: enseña el interior de tu programa. Escucha en `localhost` o detrás de una clave.
+</Ojo>
+
+<Fuentes de={[["Notas de Go 1.27","https://go.dev/doc/go1.27"],["El paquete runtime/pprof","https://pkg.go.dev/runtime/pprof"]]} />
+
+## En resumen
+
+- `goroutineleak` señala fugas **seguras**, con su línea.
+- No las ve todas: vigila también cuántas goroutines hay.
+- Cuesta solo cuando lo pides.
+@@@ reto | 15
+P: Un comprobador de enlaces: muchas páginas, pocos trabajadores, un plazo y ninguna fuga. ¿Lo montas?
+R: Reto de la sección: trabajadores, context, resultados en orden y cero goroutines perdidas.
+A context
+? Cancelas un contexto. ¿A quién afecta?
+* A él y a todos sus hijos
+- A su padre
+- A todo el programa
++ La señal solo baja.
+A grupo-de-trabajadores
+? ¿Quién cierra el canal de trabajos?
+* Quien envía
+- Cada trabajador
+- Nadie
++ Nadie más sabe que se acabó.
+A errgroup
+? ¿Qué devuelve `g.Wait()`?
+* El primer error
+- Todos
+- El número de fallos
++ Y espera a todas.
+A goroutines-que-nunca-terminan
+? ¿Qué hay que preguntarse antes de escribir `go`?
+* Cómo termina
+- Cuánto ocupa
+- En qué núcleo irá
++ Si no hay respuesta, hay fuga.
+E predice plazo
+~~~
+func main() {
+	padre, a := context.WithTimeout(context.Background(), 10*time.Millisecond)
+	defer a()
+	hijo, b := context.WithTimeout(padre, time.Hour)
+	defer b()
+	<-hijo.Done()
+	fmt.Println(hijo.Err() == context.DeadlineExceeded, time.Hour > 0)
+}
+~~~
++ El hijo cae con el plazo del padre, no con el suyo.
+! ¿Puede el hijo vivir más que su padre?
+E espera quien
+~~~
+func main() {
+	ctx, cancelar := context.WithCancel(context.Background())
+	go func() { <-ctx.Done() }()
+	c := make(chan int)
+	go func() { c <- 1 }()
+	cancelar()
+}
+~~~
+? Si `main` siguiera viva después de `cancelar()`, ¿cómo queda cada una?
+> la que mira ctx = termina
+> la que envía en c = espera
++ A la segunda nadie le avisó, y nadie recibe.
+! ¿Quién escucha la cancelación?
+E laboratorio enlaces
+? Completa `revisar`: `n` trabajadores comprueban cada dirección con `probar`. Devuelve los estados en orden. Si `ctx` se cancela, deja de repartir y devuelve `ctx.Err()`.
+~~~
+func revisar(ctx context.Context, urls []string, n int, probar func(context.Context, string) int) ([]int, error) {
+	estados := make([]int, len(urls))
+	return estados, nil
+}
+
+func main() {
+	probar := func(_ context.Context, u string) int {
+		if strings.Contains(u, "roto") {
+			return 404
+		}
+		return 200
+	}
+	urls := []string{"/inicio", "/roto", "/precios", "/otro-roto"}
+	fmt.Println(revisar(context.Background(), urls, 2, probar))
+
+	ctx, cancelar := context.WithCancel(context.Background())
+	cancelar()
+	_, err := revisar(ctx, urls, 2, probar)
+	fmt.Println(err)
+}
+~~~
+~~~
+func revisar(ctx context.Context, urls []string, n int, probar func(context.Context, string) int) ([]int, error) {
+	estados := make([]int, len(urls))
+	indices := make(chan int)
+	var wg sync.WaitGroup
+	for range n {
+		wg.Go(func() {
+			for i := range indices {
+				estados[i] = probar(ctx, urls[i])
+			}
+		})
+	}
+	defer wg.Wait()
+	defer close(indices)
+	for i := range urls {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		select {
+		case indices <- i:
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	}
+	return estados, nil
+}
+
+func main() {
+	probar := func(_ context.Context, u string) int {
+		if strings.Contains(u, "roto") {
+			return 404
+		}
+		return 200
+	}
+	urls := []string{"/inicio", "/roto", "/precios", "/otro-roto"}
+	fmt.Println(revisar(context.Background(), urls, 2, probar))
+
+	ctx, cancelar := context.WithCancel(context.Background())
+	cancelar()
+	_, err := revisar(ctx, urls, 2, probar)
+	fmt.Println(err)
+}
+~~~
+= ctx\.(Done|Err)\(\) => Mira `ctx` mientras repartes.
+= wg\.Go\(|go func => Lanza `n` trabajadores.
+= close\( => Cierra el canal para que los trabajadores terminen.
++ Orden, tope y salida limpia: ya puedes escribir concurrencia de verdad.
+! Reparte índices con un `select` que mire `ctx.Done()`; al final, `close` y `wg.Wait()`.
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["Índices","Uno por dirección"],["n trabajadores","for range"],["estados[i]","Cada uno en su hueco"],["ctx","Para salir antes"]]} />

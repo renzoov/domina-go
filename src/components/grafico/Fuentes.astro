@@ -1,0 +1,4 @@
+---
+interface Props { de: [string, string][] }
+---
+<p class="fuentes"><b>Fuentes: </b>{Astro.props.de.map(([t, u], i) => <>{i > 0 && ', '}<a href={u} target="_blank" rel="noopener noreferrer">{t}</a></>)}.</p>

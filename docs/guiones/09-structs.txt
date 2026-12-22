@@ -1,0 +1,1313 @@
+@@@ definir-y-crear-structs | 5
+P: Nombre, edad y ciudad van siempre juntos. ¿Cómo los guardas en una sola variable?
+R: Un struct agrupa campos con nombre y tipo. Se crea con llaves y se accede con un punto.
+E predice cero
+~~~
+type Libro struct {
+	Titulo  string
+	Paginas int
+	Leido   bool
+}
+
+func main() {
+	l := Libro{Titulo: "Go"}
+	fmt.Println(l.Paginas, l.Leido)
+}
+~~~
++ Los campos que no escribes nacen en su valor cero.
+! ¿Cuál es el valor cero de un `int` y de un `bool`?
+E predice copia
+~~~
+type Punto struct{ X, Y int }
+
+func main() {
+	a := Punto{1, 2}
+	b := a
+	b.X = 50
+	fmt.Println(a.X, b.X)
+}
+~~~
++ Asignar un *struct* copia todos sus campos.
+! `b` es otra caja.
+E laboratorio producto
+? Define `Producto` con `Nombre` y `Precio`, y crea uno que haga que el programa imprima «Café 350».
+~~~
+type Producto struct {
+}
+
+func main() {
+	p := Producto{}
+	fmt.Println(p)
+}
+~~~
+~~~
+type Producto struct {
+	Nombre string
+	Precio int
+}
+
+func main() {
+	p := Producto{Nombre: "Café", Precio: 350}
+	fmt.Println(p.Nombre, p.Precio)
+}
+~~~
+= struct => Define el tipo `Producto` con sus campos.
++ Un tipo tuyo, con nombres que se entienden.
+! Cada campo lleva su nombre y su tipo: `Nombre string`.
+---
+## Míralo
+
+<Memoria titulo="type Persona struct" pasos={[{t:"El tipo es un **molde**: dice qué campos hay. No ocupa nada.",f:[{n:"molde",c:["Nombre","Edad","Ciudad"]}]},{t:"`Persona{}` crea una caja con todo en su valor cero.",f:[{n:"molde",c:["Nombre","Edad","Ciudad"]},{n:"ana",c:["\"\"",0,"\"\""]}]},{t:"`ana.Edad = 31` cambia un campo.",f:[{n:"molde",c:["Nombre","Edad","Ciudad"]},{n:"ana",c:["\"\"",31,"\"\""],on:[1]}]},{t:"Con el mismo molde puedes crear todas las que quieras.",f:[{n:"molde",c:["Nombre","Edad","Ciudad"]},{n:"ana",c:["Ana",31,"Lima"]},{n:"beto",c:["Beto",27,"Cusco"]}]}]} />
+
+## La idea
+
+Un *struct* junta varios datos **en un solo valor**. Cada uno es un campo, con nombre y tipo.
+
+~~~ go persona
+type Persona struct {
+	Nombre string
+	Edad   int
+	Ciudad string
+}
+
+func main() {
+	ana := Persona{Nombre: "Ana", Edad: 31, Ciudad: "Lima"}
+	ana.Edad++
+
+	fmt.Println(ana.Nombre, ana.Edad)
+	fmt.Printf("%+v\n", ana)
+}
+~~~
+
+`%+v` imprime también los nombres de los campos.
+
+## Tres formas de crearlo
+
+<Compara lados={[{n:"Con nombres",c:"Persona{Nombre: \"Ana\", Edad: 31}",t:"**La recomendada.** El orden no importa y puedes omitir campos."},{n:"Por posición",c:"Persona{\"Ana\", 31, \"Lima\"}",t:"Todos y en orden. Solo para structs muy pequeños."},{n:"Vacío",c:"var p Persona",t:"Todo en su valor cero."}]} />
+
+## Uno dentro de otro
+
+~~~ go dentro
+type Direccion struct {
+	Calle  string
+	Numero int
+}
+
+type Cliente struct {
+	Nombre string
+	Casa   Direccion
+}
+
+func main() {
+	c := Cliente{Nombre: "Ana", Casa: Direccion{"Luna", 12}}
+	c.Casa.Numero = 14
+	fmt.Println(c.Casa.Calle, c.Casa.Numero)
+}
+~~~
+
+<Ojo>
+La **mayúscula** decide quién lo ve: `Nombre` se puede usar desde otros paquetes; `nombre`, solo dentro del suyo.
+</Ojo>
+
+<OtroLenguaje>
+Go no tiene clases. Un *struct* guarda los datos y los métodos se escriben aparte, en dos lecciones.
+</OtroLenguaje>
+
+## En resumen
+
+- Un *struct* agrupa **campos** con nombre.
+- Créalo con nombres: `Persona{Nombre: "Ana"}`.
+- Asignarlo **lo copia** entero.
+
+@@@ structs-anonimos-y-comparacion | 4
+P: Necesitas agrupar dos datos una sola vez. ¿Hace falta ponerle nombre al tipo?
+R: Un struct anónimo sirve para usos de una sola vez. Dos structs se comparan con == si sus campos lo permiten.
+E predice iguales
+~~~
+type Punto struct{ X, Y int }
+
+func main() {
+	a := Punto{1, 2}
+	b := Punto{1, 2}
+	fmt.Println(a == b, &a == &b)
+}
+~~~
++ Los valores son iguales; las direcciones, no.
+! El primero compara campos y el segundo, direcciones.
+E detective lista falla
+? Toca la línea que no compila.
+~~~
+type Caja struct {
+	Cosas []string
+}
+
+func main() {
+	a := Caja{}
+	b := Caja{}
+	fmt.Println(len(a.Cosas), len(b.Cosas))
+	fmt.Println(a == b) //!
+}
+~~~
++ Tiene un *slice* dentro, y los *slices* no se comparan con `==`.
+! ¿Qué campo no admite `==`?
+E laboratorio casos
+? Añade a la tabla el caso: entrada `-4`, espera `4`.
+~~~
+func absoluto(n int) int {
+	return max(n, -n)
+}
+
+func main() {
+	casos := []struct {
+		entrada int
+		espera  int
+	}{
+		{5, 5},
+		{0, 0},
+	}
+	for _, c := range casos {
+		fmt.Println(c.entrada, absoluto(c.entrada) == c.espera)
+	}
+}
+~~~
+~~~
+func absoluto(n int) int {
+	return max(n, -n)
+}
+
+func main() {
+	casos := []struct {
+		entrada int
+		espera  int
+	}{
+		{5, 5},
+		{0, 0},
+		{-4, 4},
+	}
+	for _, c := range casos {
+		fmt.Println(c.entrada, absoluto(c.entrada) == c.espera)
+	}
+}
+~~~
++ Así se escriben las pruebas en Go: una tabla de casos.
+! Es una línea como las otras: `{-4, 4},`.
+---
+## Míralo
+
+<Compara lados={[{n:"Con nombre",c:"type Punto struct{ X, Y int }\np := Punto{3, 4}",t:"Lo usarás en varios sitios."},{n:"Anónimo",c:"p := struct{ X, Y int }{3, 4}",t:"El tipo se escribe ahí mismo. Un solo uso."}]} />
+
+## La idea
+
+Donde más se ven es en **tablas de casos**, muy comunes en las pruebas:
+
+~~~ go tabla
+casos := []struct {
+	texto  string
+	espera int
+}{
+	{"sol", 3},
+	{"", 0},
+	{"luna", 4},
+}
+for _, c := range casos {
+	fmt.Println(c.texto, len(c.texto) == c.espera)
+}
+~~~
+
+Primero van los campos y después, los valores.
+
+## Comparar
+
+`==` compara **campo a campo**. Son iguales si lo son todos:
+
+<Memoria pasos={[{t:"`a == b`: mismos valores en cada campo.",f:[{n:"a",c:["Ana",31]},{n:"b",c:["Ana",31]}],l:[["0.0","1.0"],["0.1","1.1"]]},{t:"Un solo campo distinto basta: ahora es `false`.",f:[{n:"a",c:["Ana",31]},{n:"b",c:["Ana",32],on:[1]}],l:[["0.0","1.0"],["0.1","1.1"]]}]} />
+
+~~~ go comparar
+type Persona struct {
+	Nombre string
+	Edad   int
+}
+
+func main() {
+	a := Persona{"Ana", 31}
+	b := Persona{"Ana", 31}
+	fmt.Println(a == b)
+	b.Edad++
+	fmt.Println(a == b)
+	fmt.Println(a == Persona{} || b == Persona{})
+}
+~~~
+
+`p == (Persona{})` pregunta si está **vacío**. En un `if` hacen falta esos paréntesis.
+
+<Ojo>
+Si algún campo es un *slice*, un mapa o una función, `==` no compila. Compara campo a campo, o usa `reflect.DeepEqual` en pruebas.
+</Ojo>
+
+## En resumen
+
+- Un *struct* anónimo es para **un solo uso**.
+- `==` compara todos los campos.
+- Con *slices* o mapas dentro, no se puede.
+
+@@@ metodos | 5
+P: area(r) funciona. ¿Y si pudieras escribir r.Area()?
+R: Un método es una función con receptor. Se puede declarar para cualquier tipo propio del mismo paquete.
+E predice area
+~~~
+type Cuadro struct{ Lado int }
+
+func (c Cuadro) Area() int { return c.Lado * c.Lado }
+
+func main() {
+	fmt.Println(Cuadro{3}.Area() + Cuadro{4}.Area())
+}
+~~~
++ Cada llamada usa su propio `Lado`.
+! 9 más 16.
+E ordena metodo
+? Ordena el programa: el tipo, su método y su uso.
+~~~
+//[
+type Perro struct{ Nombre string }
+
+func (p Perro) Ladrar() string { return p.Nombre + ": ¡guau!" }
+
+func main() {
+	fmt.Println(Perro{"Rex"}.Ladrar())
+}
+//]
+~~~
++ Go acepta otros órdenes, pero este es el que se lee mejor.
+! Primero el tipo, luego lo que sabe hacer.
+E laboratorio saludo
+? Añade a `Persona` el método `Saludar`, que devuelve «Hola, soy Ana».
+~~~
+type Persona struct{ Nombre string }
+
+// Escribe aquí el método Saludar
+
+func main() {
+	fmt.Println(Persona{"Ana"}.Saludar())
+	fmt.Println(Persona{"Beto"}.Saludar())
+}
+~~~
+~~~
+type Persona struct{ Nombre string }
+
+func (p Persona) Saludar() string {
+	return "Hola, soy " + p.Nombre
+}
+
+func main() {
+	fmt.Println(Persona{"Ana"}.Saludar())
+	fmt.Println(Persona{"Beto"}.Saludar())
+}
+~~~
++ El receptor va entre `func` y el nombre.
+! `func (p Persona) Saludar() string {`.
+---
+## Míralo
+
+<Flujo etapas={[["func","Como siempre"],["(r Rectangulo)","El receptor: de quién es"],["Area()","El nombre"],["int","Lo que devuelve"]]} />
+
+~~~ traza llamada
+type Rectangulo struct{ Ancho, Alto int }
+
+func (r Rectangulo) Area() int { //#b
+	return r.Ancho * r.Alto //#c
+}
+
+func main() {
+	mesa := Rectangulo{4, 3} //#a
+	fmt.Println(mesa.Area()) //#d
+}
+::
+#a | Un rectángulo. | mesa={4 3}
+#b | `mesa.Area()` llama al método. `r` recibe a `mesa`. | r={4 3}
+#c | Dentro, `r` es el rectángulo que llamó.
+#d | Vuelve el resultado. | mesa={4 3} | 12
+~~~
+
+## La idea
+
+Un método es **una función con un dueño**. El dueño, o receptor, se escribe antes del nombre y se usa como un parámetro más.
+
+<Compara lados={[{n:"Función",c:"func Area(r Rectangulo) int\nArea(mesa)"},{n:"Método",c:"func (r Rectangulo) Area() int\nmesa.Area()"}]} />
+
+## No solo en structs
+
+Cualquier tipo que **tú** declares puede tener métodos:
+
+~~~ go propio
+type Celsius float64
+
+func (c Celsius) Fahrenheit() float64 {
+	return float64(c)*9/5 + 32
+}
+
+type Lista []int
+
+func (l Lista) Suma() int {
+	total := 0
+	for _, n := range l {
+		total += n
+	}
+	return total
+}
+
+func main() {
+	fmt.Println(Celsius(100).Fahrenheit())
+	fmt.Println(Lista{1, 2, 3}.Suma())
+}
+~~~
+
+<Ojo>
+No puedes añadir métodos a tipos de otro paquete, ni a `int` o `string`. Crea un tipo propio a partir de ellos.
+</Ojo>
+
+<OtroLenguaje>
+No existe `this` ni `self`: el receptor lleva el nombre que tú le des. Por costumbre, una o dos letras del tipo.
+</OtroLenguaje>
+
+## En resumen
+
+- `func (r Tipo) Nombre()` declara un **método**.
+- El receptor es el valor que llama.
+- Sirve para **cualquier tipo propio**.
+
+@@@ receptor-por-valor-o-por-puntero | 6
+P: Llamas a cuenta.Depositar(50) y el saldo no cambia. ¿Qué falta?
+R: Un receptor por valor trabaja con una copia. Con un receptor por puntero, el método cambia el original.
+E predice copia
+~~~
+type Luz struct{ Encendida bool }
+
+func (l Luz) Encender() { l.Encendida = true }
+
+func main() {
+	var sala Luz
+	sala.Encender()
+	fmt.Println(sala.Encendida)
+}
+~~~
++ Encendió una copia.
+! El receptor no lleva `*`.
+E predice puntero
+~~~
+type Contador struct{ N int }
+
+func (c *Contador) Sumar() { c.N++ }
+
+func main() {
+	var c Contador
+	c.Sumar()
+	c.Sumar()
+	fmt.Println(c.N)
+}
+~~~
++ Go pone el `&` por ti al llamar.
+! Con `*Contador`, el método trabaja con el original.
+E laboratorio cuenta
+? El saldo debe quedar en 120. Arregla el método.
+~~~
+type Cuenta struct{ Saldo int }
+
+func (c Cuenta) Depositar(monto int) {
+	c.Saldo += monto
+}
+
+func main() {
+	c := Cuenta{Saldo: 100}
+	c.Depositar(20)
+	fmt.Println(c.Saldo)
+}
+~~~
+~~~
+type Cuenta struct{ Saldo int }
+
+func (c *Cuenta) Depositar(monto int) {
+	c.Saldo += monto
+}
+
+func main() {
+	c := Cuenta{Saldo: 100}
+	c.Depositar(20)
+	fmt.Println(c.Saldo)
+}
+~~~
+= \*Cuenta => El receptor debe ser un puntero: `*Cuenta`.
++ Un asterisco y el cambio se queda.
+! Mira el receptor: ¿es una copia?
+---
+## Míralo
+
+<Memoria titulo="func (c Cuenta) Depositar" pasos={[{t:"`mia` tiene 100.",f:[{n:"mia",c:[100]}]},{t:"El método recibe **una copia** en `c`.",f:[{n:"mia",c:[100]},{n:"c",c:[100]}]},{t:"Suma en la copia. Al terminar, se pierde.",f:[{n:"mia",c:[100]},{n:"c",c:[150],on:[0]}]}]} />
+
+<Memoria titulo="func (c *Cuenta) Depositar" pasos={[{t:"El método recibe **la dirección**.",f:[{n:"c",c:["→"]},{n:"mia",c:[100]}],l:[["0.0","1.0"]]},{t:"Suma en la original.",f:[{n:"c",c:["→"]},{n:"mia",c:[150],on:[0]}],l:[["0.0","1.0"]]}]} />
+
+## La idea
+
+~~~ go los_dos
+type Cuenta struct{ Saldo int }
+
+func (c *Cuenta) Depositar(monto int) { c.Saldo += monto }
+func (c Cuenta) Resumen() string      { return fmt.Sprint("Saldo: ", c.Saldo) }
+
+func main() {
+	mia := Cuenta{Saldo: 100}
+	mia.Depositar(50)
+	fmt.Println(mia.Resumen())
+}
+~~~
+
+Al llamar no cambia nada: Go convierte `mia.Depositar(50)` en `(&mia).Depositar(50)`.
+
+## Cuál elegir
+
+<Camino variable="método" valores={["Depositar","Resumen de un struct grande","Distancia entre puntos"]} ramas={[["Modifica el dato","Puntero",[0]],["El struct es grande","Puntero",[1]],["Pequeño y no cambia","Valor",[2]]]} />
+
+**No los mezcles.** Si un método del tipo necesita puntero, usa puntero en todos.
+
+<Ojo>
+Los elementos de un mapa no tienen dirección fija, así que no se puede llamar a un método de puntero sobre ellos:
+
+~~~ go en_mapa falla
+type Cuenta struct{ Saldo int }
+
+func (c *Cuenta) Depositar(monto int) { c.Saldo += monto }
+
+func main() {
+	cuentas := map[string]Cuenta{"ana": {100}}
+	cuentas["ana"].Depositar(50)
+	fmt.Println(cuentas)
+}
+~~~
+
+La solución habitual es guardar punteros: `map[string]*Cuenta`.
+</Ojo>
+
+<Fuentes de={[["FAQ de Go: ¿valor o puntero en los métodos?","https://go.dev/doc/faq#methods_on_values_or_pointers"]]} />
+
+## En resumen
+
+- Receptor por **valor**: una copia.
+- Receptor por **puntero**: el original.
+- Elige uno y úsalo en todos los métodos del tipo.
+
+@@@ funciones-constructoras | 5
+P: Go no tiene constructores. ¿Quién comprueba que una cuenta nazca bien?
+R: Por costumbre, una función New prepara el valor y devuelve un error si los datos no son válidos.
+E opciones cuando
+? ¿Cuándo hace falta una función `New…`?
+* Cuando el valor cero no sirve o hay datos que comprobar
+- Siempre, para cada struct
+- Nunca, Go los crea solo
++ Si el valor cero ya funciona, no hace falta nada.
+! Piensa en `strings.Builder`: ¿necesita `New`?
+E predice mapa
+~~~
+type Agenda struct{ telefonos map[string]string }
+
+func NuevaAgenda() *Agenda {
+	return &Agenda{telefonos: map[string]string{}}
+}
+
+func main() {
+	a := NuevaAgenda()
+	a.telefonos["ana"] = "555"
+	fmt.Println(len(a.telefonos))
+}
+~~~
++ El mapa nació listo para escribir.
+! Sin la función, el mapa sería `nil`.
+E laboratorio valida
+? `NuevoProducto` debe devolver el error «precio inválido» si el precio es menor o igual que 0.
+~~~
+type Producto struct {
+	Nombre string
+	Precio int
+}
+
+func NuevoProducto(nombre string, precio int) (*Producto, error) {
+	return &Producto{nombre, precio}, nil
+}
+
+func main() {
+	p, err := NuevoProducto("pan", 120)
+	fmt.Println(p.Nombre, err)
+	p, err = NuevoProducto("aire", -1)
+	fmt.Println(p == nil, err)
+}
+~~~
+~~~
+type Producto struct {
+	Nombre string
+	Precio int
+}
+
+func NuevoProducto(nombre string, precio int) (*Producto, error) {
+	if precio <= 0 {
+		return nil, errors.New("precio inválido")
+	}
+	return &Producto{nombre, precio}, nil
+}
+
+func main() {
+	p, err := NuevoProducto("pan", 120)
+	fmt.Println(p.Nombre, err)
+	p, err = NuevoProducto("aire", -1)
+	fmt.Println(p == nil, err)
+}
+~~~
++ Un producto con precio malo nunca llega a existir.
+! Antes de crear, comprueba y devuelve `nil` y el error.
+---
+## Míralo
+
+<Flujo etapas={[["NuevaCuenta(\"Ana\", 50)","Los datos"],["¿Son válidos?","Si no, un error"],["&Cuenta{…}","Se prepara todo"],["cuenta, nil","Lista para usar"]]} />
+
+~~~ go cuenta
+type Cuenta struct {
+	titular string
+	saldo   int
+	notas   map[string]int
+}
+
+func NuevaCuenta(titular string, inicial int) (*Cuenta, error) {
+	if titular == "" {
+		return nil, errors.New("falta el titular")
+	}
+	return &Cuenta{
+		titular: titular,
+		saldo:   inicial,
+		notas:   map[string]int{},
+	}, nil
+}
+
+func main() {
+	c, err := NuevaCuenta("Ana", 50)
+	fmt.Println(c.titular, c.saldo, err)
+
+	_, err = NuevaCuenta("", 50)
+	fmt.Println(err)
+}
+~~~
+
+## La idea
+
+No es algo especial del lenguaje: es una **función normal** con un nombre acordado.
+
+<Tarjetas datos={[["Un tipo principal","New","`list.New()`"],["Varios tipos","NewReader","`bufio.NewReader(r)`"],["En este curso","NuevaCuenta","En español"]]} />
+
+Con los campos en **minúscula**, otros paquetes no pueden crear una cuenta a medias ni tocar el saldo. Tienen que pasar por tu función.
+
+## Mejor aún: que el cero sirva
+
+Si puedes, diseña el tipo para que funcione **sin preparar nada**:
+
+~~~ go sin_nuevo
+type Cola struct{ items []string }
+
+func (c *Cola) Entrar(s string) { c.items = append(c.items, s) }
+func (c *Cola) Largo() int      { return len(c.items) }
+
+func main() {
+	var c Cola
+	c.Entrar("Ana")
+	c.Entrar("Beto")
+	fmt.Println(c.Largo())
+}
+~~~
+
+<Ojo>
+Nada obliga a usar tu función dentro del **mismo paquete**: ahí cualquiera puede escribir `Cuenta{}`.
+</Ojo>
+
+## En resumen
+
+- Un «constructor» es **una función normal**: `New…`.
+- Prepara mapas y comprueba datos.
+- Si el valor cero ya sirve, no lo necesitas.
+
+@@@ composicion-con-embedding | 5
+P: Un empleado es una persona con puesto. ¿Repites todos los campos?
+R: Al incluir un tipo sin nombre de campo, sus campos y métodos quedan disponibles directamente.
+E predice sube
+~~~
+type Animal struct{ Nombre string }
+
+func (a Animal) Hablar() string { return a.Nombre + " hace ruido" }
+
+type Perro struct {
+	Animal
+	Raza string
+}
+
+func main() {
+	p := Perro{Animal{"Rex"}, "boxer"}
+	fmt.Println(p.Nombre, p.Animal.Nombre)
+	fmt.Println(p.Hablar())
+}
+~~~
++ Las dos rutas llegan al mismo campo, y el método también sube.
+! `p.Nombre` es un atajo de `p.Animal.Nombre`.
+E opciones forma
+? ¿Cuál de estos campos es *embedding*?
+* `Persona`
+- `Jefe Persona`
+- `Persona string`
++ Solo el tipo, sin nombre de campo.
+! El atajo aparece cuando **no** hay nombre.
+E laboratorio registro
+? Haz que `Pedido` incluya `Registro` para que `p.Anotar` funcione.
+~~~
+type Registro struct{ lineas []string }
+
+func (r *Registro) Anotar(s string) { r.lineas = append(r.lineas, s) }
+
+type Pedido struct {
+	Numero int
+}
+
+func main() {
+	p := Pedido{Numero: 7}
+	p.Anotar("creado")
+	p.Anotar("pagado")
+	fmt.Println(p.Numero, p.lineas)
+}
+~~~
+~~~
+type Registro struct{ lineas []string }
+
+func (r *Registro) Anotar(s string) { r.lineas = append(r.lineas, s) }
+
+type Pedido struct {
+	Registro
+	Numero int
+}
+
+func main() {
+	p := Pedido{Numero: 7}
+	p.Anotar("creado")
+	p.Anotar("pagado")
+	fmt.Println(p.Numero, p.lineas)
+}
+~~~
++ Una palabra y `Pedido` ya sabe anotar.
+! Escribe `Registro` solo, en una línea del *struct*.
+---
+## Míralo
+
+<Memoria titulo="Empleado incluye a Persona" pasos={[{t:"`Persona` tiene dos campos.",f:[{n:"Persona",c:["Nombre","Edad"]}]},{t:"`Empleado` la lleva **dentro**, y añade lo suyo.",f:[{n:"Empleado",c:["Persona","Puesto"]},{n:"Persona",c:["Nombre","Edad"]}],l:[["0.0","1.0"]]},{t:"`e.Nombre`: Go no lo ve en `Empleado` y mira dentro de `Persona`.",f:[{n:"Empleado",c:["Persona","Puesto"]},{n:"Persona",c:["Nombre","Edad"],on:[0]}],l:[["0.0","1.0"]]}]} />
+
+## La idea
+
+Escribe el tipo **sin nombre de campo**. Sus campos y métodos «suben» y se usan directamente. En inglés, *embedding*.
+
+~~~ go empleado
+type Persona struct {
+	Nombre string
+	Edad   int
+}
+
+func (p Persona) Saludar() string { return "Soy " + p.Nombre }
+
+type Empleado struct {
+	Persona
+	Puesto string
+}
+
+func main() {
+	e := Empleado{Persona: Persona{"Ana", 31}, Puesto: "diseño"}
+	fmt.Println(e.Nombre, e.Puesto)
+	fmt.Println(e.Saludar())
+	fmt.Printf("%+v\n", e)
+}
+~~~
+
+## Crearlo, más corto desde Go 1.27
+
+<Compara lados={[{n:"Siempre",c:"Empleado{\n\tPersona: Persona{Nombre: \"Ana\"},\n\tPuesto:  \"diseño\",\n}"},{n:"Desde Go 1.27",c:"Empleado{\n\tNombre: \"Ana\",\n\tPuesto: \"diseño\",\n}",t:"Los campos que suben también valen al crear."}]} />
+
+~~~ go corto
+type Persona struct{ Nombre string }
+
+type Empleado struct {
+	Persona
+	Puesto string
+}
+
+func main() {
+	e := Empleado{Nombre: "Ana", Puesto: "diseño"}
+	fmt.Println(e.Nombre, e.Persona.Nombre)
+}
+~~~
+
+## Si dos nombres chocan
+
+Gana el de **fuera**. El de dentro sigue ahí, con la ruta completa:
+
+~~~ go choque
+type Base struct{ ID int }
+
+type Pedido struct {
+	Base
+	ID string
+}
+
+func main() {
+	p := Pedido{Base{7}, "A-7"}
+	fmt.Println(p.ID, p.Base.ID)
+}
+~~~
+
+<Ojo>
+Si incluyes dos tipos que tienen el mismo campo, usar el atajo no compila: `ambiguous selector`. Escribe la ruta completa.
+</Ojo>
+
+<Fuentes de={[["Notas de Go 1.27","https://go.dev/doc/go1.27"]]} />
+
+## En resumen
+
+- Un tipo **sin nombre de campo** se incluye entero.
+- Sus campos y métodos **suben** al de fuera.
+- Si chocan, gana el de fuera.
+
+@@@ embedding-no-es-herencia | 5
+P: Un Perro incluye a Animal. ¿Puedes pasarlo donde piden un Animal?
+R: Con embedding no hay parentesco: un tipo tiene a otro dentro, no es el otro. Los métodos de dentro no saben de fuera.
+E detective parentesco falla
+? Toca la línea que no compila.
+~~~
+type Animal struct{ Nombre string }
+
+type Perro struct{ Animal }
+
+func pesar(a Animal) { fmt.Println("pesando a", a.Nombre) }
+
+func main() {
+	p := Perro{Animal{"Rex"}}
+	pesar(p.Animal)
+	pesar(p) //!
+}
+~~~
++ Un `Perro` **tiene** un `Animal`, pero no **es** un `Animal`.
+! La función pide un tipo exacto.
+E predice llama
+~~~
+type Base struct{}
+
+func (Base) Nombre() string    { return "base" }
+func (b Base) Mostrar() string { return "soy " + b.Nombre() }
+
+type Hijo struct{ Base }
+
+func (Hijo) Nombre() string { return "hijo" }
+
+func main() {
+	h := Hijo{}
+	fmt.Println(h.Nombre())
+	fmt.Println(h.Mostrar())
+}
+~~~
++ `Mostrar` recibe una `Base` y no sabe que está dentro de un `Hijo`.
+! ¿Qué receptor tiene `Mostrar`?
+E opciones comun
+? Quieres una función que acepte perros y gatos. ¿Qué usas?
+* Una interfaz con lo que necesitas de ellos
+- Un `Animal` incluido en los dos
+- Una clase padre
++ Es el tema de la próxima sección.
+! En Go, lo común se describe por lo que **saben hacer**.
+---
+## Míralo
+
+<Compara lados={[{n:"Herencia, en otros lenguajes",c:"class Perro extends Animal",t:"Un perro **es** un animal. Vale donde pidan uno."},{n:"Embedding, en Go",c:"type Perro struct {\n\tAnimal\n}",t:"Un perro **tiene** un animal dentro, con atajos."}]} />
+
+## La idea
+
+El *embedding* es una **comodidad para escribir menos**. No crea familias de tipos.
+
+La prueba: un método de dentro no conoce lo que hay fuera.
+
+~~~ traza no_cambia
+type Animal struct{}
+
+func (Animal) Sonido() string { return "..." } //#d
+func (a Animal) Hablar() { fmt.Println("dice", a.Sonido()) } //#c
+
+type Perro struct{ Animal }
+
+func (Perro) Sonido() string { return "guau" } //#b
+
+func main() {
+	p := Perro{} //#a
+	fmt.Println(p.Sonido()) //#e
+	p.Hablar() //#f
+}
+::
+#a | Un perro, con un animal dentro.
+#e | `Perro` tiene su propio `Sonido`.
+#b | Gana el de fuera. |  | guau
+#f | `Hablar` no está en `Perro`: sube el de `Animal`.
+#c | Aquí `a` es **el animal**, no el perro.
+#d | Así que usa el `Sonido` del animal. Con herencia habría dicho «guau». |  | dice ...
+~~~
+
+## Entonces, ¿cómo comparto comportamiento?
+
+<Tarjetas datos={[["Reutilizar código","embedding","O un campo normal"],["Tratar igual a varios","interfaz","Lo que saben hacer"],["Cambiar una parte","función","Pásala como parámetro"]]} />
+
+~~~ go interfaz
+type Sonoro interface{ Sonido() string }
+
+type Perro struct{}
+type Gato struct{}
+
+func (Perro) Sonido() string { return "guau" }
+func (Gato) Sonido() string  { return "miau" }
+
+func main() {
+	for _, s := range []Sonoro{Perro{}, Gato{}} {
+		fmt.Println(s.Sonido())
+	}
+}
+~~~
+
+<Ojo>
+Todo lo que incluyes **se ve desde fuera**. Si solo necesitas usarlo por dentro, ponlo en un campo normal en minúscula.
+</Ojo>
+
+<Fuentes de={[["FAQ de Go: ¿por qué no hay herencia de tipos?","https://go.dev/doc/faq#inheritance"]]} />
+
+## En resumen
+
+- *Embedding* es **tener**, no **ser**.
+- Los métodos de dentro no ven los de fuera.
+- Para tratar igual a varios tipos, usa **interfaces**.
+
+@@@ etiquetas-de-campo | 5
+P: En Go el campo es Nombre, pero en el JSON debe llamarse nombre. ¿Cómo se lo dices?
+R: Una etiqueta es un texto junto al campo que leen paquetes como encoding/json para saber cómo tratarlo.
+E predice nombre
+~~~
+type Libro struct {
+	Titulo string `json:"titulo"`
+	Paginas int   `json:"-"`
+}
+
+func main() {
+	b, _ := json.Marshal(Libro{"Go", 300})
+	fmt.Println(string(b))
+}
+~~~
++ El guion significa «no lo incluyas».
+! `json:"-"` tiene un significado especial.
+E opciones minuscula
+? Un campo se llama `clave`, en minúscula, y lleva una etiqueta `json`. ¿Aparece en el JSON?
+* No, porque otros paquetes no pueden verlo
+- Sí, gracias a la etiqueta
+- Solo si es un texto
++ `encoding/json` es otro paquete.
+! ¿Quién puede ver un campo en minúscula?
+E laboratorio usuario
+? Añade etiquetas para que el JSON sea `{"id":7,"correo":"ana@correo.com"}`.
+~~~
+type Usuario struct {
+	ID     int
+	Correo string
+	Clave  string
+}
+
+func main() {
+	b, _ := json.Marshal(Usuario{7, "ana@correo.com", "secreta"})
+	fmt.Println(string(b))
+}
+~~~
+~~~
+type Usuario struct {
+	ID     int    `json:"id"`
+	Correo string `json:"correo"`
+	Clave  string `json:"-"`
+}
+
+func main() {
+	b, _ := json.Marshal(Usuario{7, "ana@correo.com", "secreta"})
+	fmt.Println(string(b))
+}
+~~~
++ Y la clave no sale nunca.
+! `json:"id"` va entre acentos graves después del tipo. Para ocultar, `json:"-"`.
+---
+## Míralo
+
+<Compara lados={[{n:"En Go",c:"type Producto struct {\n\tNombre string `json:\"nombre\"`\n\tPrecio int    `json:\"precio\"`\n}"},{n:"En JSON",c:"{\"nombre\":\"pan\",\"precio\":120}"}]} />
+
+~~~ go ida_y_vuelta
+type Producto struct {
+	Nombre string `json:"nombre"`
+	Precio int    `json:"precio"`
+}
+
+func main() {
+	datos, _ := json.Marshal(Producto{"pan", 120})
+	fmt.Println(string(datos))
+
+	var p Producto
+	err := json.Unmarshal([]byte(`{"nombre":"café","precio":350}`), &p)
+	fmt.Println(p.Nombre, p.Precio, err)
+}
+~~~
+
+## La idea
+
+Una etiqueta es un texto que **Go ignora** y algunos paquetes leen. Tiene la forma `clave:"valor"`, entre acentos graves.
+
+<Tarjetas datos={[["Otro nombre",'json:"id"',"El que irá en el JSON"],["Nunca",'json:"-"',"Para datos privados"],["Si vale cero, fuera",'json:"id,omitzero"',"Desde Go 1.24"]]} />
+
+~~~ go opciones
+type Ficha struct {
+	Nombre string    `json:"nombre"`
+	Edad   int       `json:"edad,omitzero"`
+	Alta   time.Time `json:"alta,omitzero"`
+}
+
+func main() {
+	b, _ := json.Marshal(Ficha{Nombre: "Ana"})
+	fmt.Println(string(b))
+}
+~~~
+
+Otros paquetes usan la suya: `db:"…"`, `yaml:"…"`, `validate:"…"`.
+
+<Ojo>
+Una etiqueta mal escrita **no da error**: se ignora sin avisar. Un espacio después de los dos puntos ya la rompe. `go vet` lo detecta.
+</Ojo>
+
+<OtroLenguaje>
+Hacen un papel parecido a los atributos de C# o las anotaciones de Java, pero son solo texto.
+</OtroLenguaje>
+
+## En resumen
+
+- La etiqueta va **después del tipo**, entre acentos graves.
+- `json:"nombre"` cambia el nombre y `json:"-"` lo oculta.
+- Solo funciona en campos con **mayúscula**.
+
+@@@ opciones-funcionales | 6
+P: Un servidor tiene diez ajustes y casi nadie los cambia. ¿Cómo evitas una función con diez parámetros?
+R: Cada opción es una función que modifica la configuración. Quien llama pasa solo las que necesita.
+E predice orden
+~~~
+type Conf struct{ n int }
+
+func Con(n int) func(*Conf) { return func(c *Conf) { c.n = n } }
+
+func Nuevo(ops ...func(*Conf)) Conf {
+	c := Conf{n: 1}
+	for _, op := range ops {
+		op(&c)
+	}
+	return c
+}
+
+func main() {
+	fmt.Println(Nuevo().n, Nuevo(Con(5), Con(8)).n)
+}
+~~~
++ Sin opciones vale el valor inicial; con dos, gana la última.
+! Las opciones se aplican en orden.
+E opciones cuando
+? ¿Cuándo compensa este patrón?
+* Cuando hay muchos ajustes opcionales y vendrán más
+- En cualquier función con dos parámetros
+- Cuando todos los datos son obligatorios
++ Para pocos ajustes, un *struct* de configuración es más simple.
+! Lo obligatorio va como parámetro normal.
+E laboratorio tiempo
+? Escribe la opción `ConEspera`, que cambia el campo `espera`.
+~~~
+type Servidor struct {
+	puerto int
+	espera int
+}
+
+type Opcion func(*Servidor)
+
+func ConPuerto(p int) Opcion {
+	return func(s *Servidor) { s.puerto = p }
+}
+
+// Escribe aquí ConEspera
+
+func NuevoServidor(opciones ...Opcion) *Servidor {
+	s := &Servidor{puerto: 8080, espera: 30}
+	for _, aplicar := range opciones {
+		aplicar(s)
+	}
+	return s
+}
+
+func main() {
+	s := NuevoServidor(ConPuerto(9000), ConEspera(5))
+	fmt.Println(s.puerto, s.espera)
+}
+~~~
+~~~
+type Servidor struct {
+	puerto int
+	espera int
+}
+
+type Opcion func(*Servidor)
+
+func ConPuerto(p int) Opcion {
+	return func(s *Servidor) { s.puerto = p }
+}
+
+func ConEspera(segundos int) Opcion {
+	return func(s *Servidor) { s.espera = segundos }
+}
+
+func NuevoServidor(opciones ...Opcion) *Servidor {
+	s := &Servidor{puerto: 8080, espera: 30}
+	for _, aplicar := range opciones {
+		aplicar(s)
+	}
+	return s
+}
+
+func main() {
+	s := NuevoServidor(ConPuerto(9000), ConEspera(5))
+	fmt.Println(s.puerto, s.espera)
+}
+~~~
++ Una opción nueva no rompe a quien ya usaba la función.
+! Es igual que `ConPuerto`, pero cambia `s.espera`.
+---
+## Míralo
+
+<Memoria titulo="NuevoServidor(ConPuerto(9000), SinRegistro())" pasos={[{t:"Se crea con los valores de siempre.",f:[{n:"campos",c:["puerto","registro"]},{n:"valores",c:[8080,"true"]}]},{t:"Primera opción: cambia el puerto.",f:[{n:"campos",c:["puerto","registro"]},{n:"valores",c:[9000,"true"],on:[0]}]},{t:"Segunda: apaga el registro. Lo demás queda igual.",f:[{n:"campos",c:["puerto","registro"]},{n:"valores",c:[9000,"false"],on:[1]}]}]} />
+
+## La idea
+
+Junta tres cosas que ya conoces: **funciones como valores**, **cierres** y **`...`**.
+
+~~~ go servidor
+type Servidor struct {
+	puerto   int
+	registro bool
+}
+
+type Opcion func(*Servidor)
+
+func ConPuerto(p int) Opcion {
+	return func(s *Servidor) { s.puerto = p }
+}
+
+func SinRegistro() Opcion {
+	return func(s *Servidor) { s.registro = false }
+}
+
+func NuevoServidor(opciones ...Opcion) *Servidor {
+	s := &Servidor{puerto: 8080, registro: true}
+	for _, aplicar := range opciones {
+		aplicar(s)
+	}
+	return s
+}
+
+func main() {
+	fmt.Println(*NuevoServidor())
+	fmt.Println(*NuevoServidor(ConPuerto(9000)))
+	fmt.Println(*NuevoServidor(ConPuerto(9000), SinRegistro()))
+}
+~~~
+
+Cada llamada se lee como una frase, y quien no quiere cambiar nada no escribe nada.
+
+## La alternativa sencilla
+
+~~~ go con_struct
+type Config struct {
+	Puerto int
+	Titulo string
+}
+
+func Nuevo(c Config) string {
+	if c.Puerto == 0 {
+		c.Puerto = 8080
+	}
+	return fmt.Sprint(c.Titulo, " en ", c.Puerto)
+}
+
+func main() {
+	fmt.Println(Nuevo(Config{Titulo: "Web"}))
+}
+~~~
+
+<Tarjetas datos={[["Pocos ajustes","struct Config","Simple y a la vista"],["Muchos, en una librería","opciones","Crece sin romper nada"],["Obligatorio","parámetro","Que no se pueda olvidar"]]} />
+
+<Ojo>
+Con un *struct* no se distingue «puerto 0» de «no lo dijo». Con opciones, sí.
+</Ojo>
+
+Verás este patrón en muchas librerías, por ejemplo en gRPC.
+
+## En resumen
+
+- Una opción es **una función que cambia la configuración**.
+- La función principal pone los valores iniciales y las aplica en orden.
+- Para pocos ajustes, basta un *struct*.
+
+@@@ reto | 14
+P: Datos, métodos y composición. ¿Construyes una biblioteca que presta libros?
+R: Reto de la sección: structs, métodos con puntero y embedding en una biblioteca pequeña.
+A receptor-por-valor-o-por-puntero
+? Un método debe cambiar el *struct*. ¿Qué receptor lleva?
+* Un puntero: `*Tipo`
+- Un valor: `Tipo`
+- Da igual
++ Con un valor cambiaría una copia.
+A funciones-constructoras
+? ¿Qué es `NewReader`?
+* Una función normal con un nombre acordado
+- Una palabra clave de Go
+- Un método obligatorio
++ Go no tiene constructores.
+A embedding-no-es-herencia
+? `Perro` incluye a `Animal`. ¿Vale un `Perro` donde piden un `Animal`?
+* No, hay que pasar `p.Animal`
+- Sí, siempre
+- Solo si `Perro` está vacío
++ Tener no es ser.
+A etiquetas-de-campo
+? ¿Quién usa la etiqueta de un campo?
+* Paquetes como `encoding/json`
+- El compilador, para cambiar el nombre
+- Nadie: es un comentario
++ Para Go es solo texto.
+E predice mixto
+~~~
+type Caja struct{ n int }
+
+func (c Caja) A()  { c.n = 10 }
+func (c *Caja) B() { c.n++ }
+
+func main() {
+	c := Caja{1}
+	c.A()
+	c.B()
+	fmt.Println(c.n)
+}
+~~~
++ `A` trabaja con una copia; `B`, con el original.
+! Solo uno de los dos métodos cambia `c`.
+E predice sube
+~~~
+type Motor struct{ Potencia int }
+type Auto struct {
+	Motor
+	Marca string
+}
+
+func main() {
+	a := Auto{Marca: "Rayo"}
+	a.Potencia = 90
+	fmt.Println(a)
+}
+~~~
++ El motor va dentro, así que sale con sus propias llaves.
+! Imprime el *struct* entero: ¿cómo se ve el motor?
+E detective privado falla
+? Toca la línea que no compila.
+~~~
+type Punto struct{ X, Y int }
+
+func (p Punto) Suma() int { return p.X + p.Y }
+
+func main() {
+	p := Punto{X: 1, Y: 2}
+	fmt.Println(p.Suma())
+	fmt.Println(p.Z) //!
+}
+~~~
++ `Punto` no tiene un campo `Z`.
+! Compara los campos usados con los declarados.
+E laboratorio biblioteca
+? Completa `Prestar`: si el libro no existe, error «no existe»; si ya está prestado, error «ya prestado»; si no, márcalo como prestado.
+~~~
+type Libro struct {
+	Titulo   string
+	Prestado bool
+}
+
+type Biblioteca struct {
+	libros map[string]*Libro
+}
+
+func NuevaBiblioteca(titulos ...string) *Biblioteca {
+	b := &Biblioteca{libros: map[string]*Libro{}}
+	for _, t := range titulos {
+		b.libros[t] = &Libro{Titulo: t}
+	}
+	return b
+}
+
+func (b *Biblioteca) Prestar(titulo string) error {
+	return errors.New("sin hacer")
+}
+
+func main() {
+	b := NuevaBiblioteca("Go", "Redes")
+	fmt.Println(b.Prestar("Go"))
+	fmt.Println(b.Prestar("Go"))
+	fmt.Println(b.Prestar("Cocina"))
+	fmt.Println(b.libros["Go"].Prestado, b.libros["Redes"].Prestado)
+}
+~~~
+~~~
+type Libro struct {
+	Titulo   string
+	Prestado bool
+}
+
+type Biblioteca struct {
+	libros map[string]*Libro
+}
+
+func NuevaBiblioteca(titulos ...string) *Biblioteca {
+	b := &Biblioteca{libros: map[string]*Libro{}}
+	for _, t := range titulos {
+		b.libros[t] = &Libro{Titulo: t}
+	}
+	return b
+}
+
+func (b *Biblioteca) Prestar(titulo string) error {
+	l, ok := b.libros[titulo]
+	if !ok {
+		return errors.New("no existe")
+	}
+	if l.Prestado {
+		return errors.New("ya prestado")
+	}
+	l.Prestado = true
+	return nil
+}
+
+func main() {
+	b := NuevaBiblioteca("Go", "Redes")
+	fmt.Println(b.Prestar("Go"))
+	fmt.Println(b.Prestar("Go"))
+	fmt.Println(b.Prestar("Cocina"))
+	fmt.Println(b.libros["Go"].Prestado, b.libros["Redes"].Prestado)
+}
+~~~
++ El mapa guarda punteros: por eso marcar `l` marca el libro de verdad.
+! Busca con `l, ok := b.libros[titulo]` y resuelve primero los casos malos.
+---
+## Lo que vas a usar
+
+<Memoria titulo="Biblioteca" pasos={[{t:"El mapa guarda la dirección de cada libro.",f:[{n:"libros",c:["Go →","Redes →"]},{n:"Prestado",c:["false","false"]}],l:[["0.0","1.0"],["0.1","1.1"]]},{t:"`l.Prestado = true` sigue la flecha y lo cambia de verdad.",f:[{n:"libros",c:["Go →","Redes →"]},{n:"Prestado",c:["true","false"],on:[0]}],l:[["0.0","1.0"],["0.1","1.1"]]}]} />

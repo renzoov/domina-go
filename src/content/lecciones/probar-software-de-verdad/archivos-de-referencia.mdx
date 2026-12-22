@@ -1,0 +1,34 @@
+---
+minutos: 4
+pregunta: "Tu función genera una página de 200 líneas. ¿Escribes las 200 en la prueba?"
+resumen: "Guardas la salida buena en un archivo y la prueba compara con él. Una opción lo actualiza."
+ejercicios:
+  - {"tipo":"opciones","id":"actualiza","opciones":["`go test -actualizar`, y revisas la diferencia en git","Borrar la prueba","Copiar a mano las 200 líneas"],"enunciado":"Cambias la plantilla a propósito y la prueba falla. ¿Qué haces?","correcta":0,"bien":"La diferencia en git es la revisión.","mal":"¿Quién decide si el cambio está bien?"}
+  - {"tipo":"opciones","id":"fecha","opciones":["La prueba falla","Nada","Se actualiza sola"],"enunciado":"La salida lleva la fecha de hoy. ¿Qué ocurre mañana?","correcta":0,"bien":"Pasa la hora como argumento y usa una fija.","mal":"¿Es siempre igual la salida?"}
+  - {"tipo":"opciones","id":"mirar","opciones":["Actualizar sin mirar y dar por bueno un fallo","Que ocupa mucho","Que es lenta"],"enunciado":"¿Cuál es el riesgo de esta técnica?","correcta":0,"bien":"El archivo se revisa como el código.","mal":"¿Qué pasa si aceptas el archivo sin leerlo?"}
+---
+## Míralo
+
+<Flujo etapas={[["Tu función","Genera el texto"],["testdata/factura.golden","Lo que salió bien"],["¿Iguales?","Verde"],["¿Distintos?","Rojo, o actualizar"]]} />
+
+## La idea
+
+En inglés se llaman *golden files*:
+
+<Archivo nombre={"factura_test.go"} texto={"var actualizar = flag.Bool(\"actualizar\", false, \"reescribe los archivos de referencia\")\n\nfunc TestFactura(t *testing.T) {\n\tgot := Factura(pedidoDePrueba)\n\truta := filepath.Join(\"testdata\", \"factura.golden\")\n\tif *actualizar {\n\t\tif err := os.WriteFile(ruta, []byte(got), 0o644); err != nil {\n\t\t\tt.Fatal(err)\n\t\t}\n\t}\n\twant, err := os.ReadFile(ruta)\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\tif diff := cmp.Diff(string(want), got); diff != \"\" {\n\t\tt.Errorf(\"factura distinta (-quería +salió):\\n%s\", diff)\n\t}\n}"} />
+
+<Archivo texto={"$ go test -actualizar    # la primera vez, y al cambiar a propósito\n$ git diff testdata      # ¿es lo que querías?\n$ go test                # a partir de ahora, compara"} />
+
+## Que salga siempre igual
+
+<Ejemplo archivo="probar-software-de-verdad/archivos-de-referencia/estable" />
+
+<Ojo>
+En Windows, git puede cambiar los saltos de línea y tu prueba fallará. Añade `*.golden -text` a `.gitattributes`.
+</Ojo>
+
+## En resumen
+
+- La salida buena, en `testdata`.
+- `-actualizar` la reescribe; git te enseña el cambio.
+- Nada de fechas de hoy ni mapas sin ordenar.

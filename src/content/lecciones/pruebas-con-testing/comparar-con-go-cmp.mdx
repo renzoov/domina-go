@@ -1,0 +1,40 @@
+---
+minutos: 5
+pregunta: "Dos structs de veinte campos no son iguales. ¿En cuál difieren?"
+resumen: "go-cmp compara valores enteros y enseña solo la diferencia, campo a campo."
+ejercicios:
+  - {"tipo":"predice","id":"iguales","ejemplo":"pruebas-con-testing/comparar-con-go-cmp/iguales","bien":"`DeepEqual` distingue `nil` de vacío. Muchas veces no es lo que quieres.","mal":"Una lista `nil` y una vacía tienen cero elementos, pero…","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"signos","opciones":["Está en el primero y no en el segundo","Es negativo","Es un error"],"enunciado":"En la diferencia de go-cmp, ¿qué significa `-`?","correcta":0,"bien":"Con `cmp.Diff(want, got)`, `-` es lo que querías y `+` lo que salió.","mal":"Como en git: `-` se quita, `+` se pone."}
+  - {"tipo":"opciones","id":"ignora","opciones":["Ignorar ese campo con `cmpopts.IgnoreFields`","No probarlo","Quitar el campo"],"enunciado":"El struct lleva la hora de creación, que siempre cambia. ¿Qué haces?","correcta":0,"bien":"Se compara todo lo demás.","mal":"¿Se puede comparar todo menos eso?"}
+---
+## Míralo
+
+<Compara lados={[{n:"Con %+v",c:"got  {ID:7 Nombre:té Precio:250\n      Temas:[bebida hoja]}\nwant {ID:7 Nombre:té Precio:280\n      Temas:[bebida hoja]}",t:"Encuéntralo tú."},{n:"Con cmp.Diff",c:"  Producto{\n  \t… // iguales\n- \tPrecio: 280,\n+ \tPrecio: 250,\n  }",t:"Solo lo que cambia."}]} />
+
+## Primero, lo que ya tienes
+
+<Ejemplo archivo="pruebas-con-testing/comparar-con-go-cmp/estandar" />
+
+Para muchas pruebas, esto basta.
+
+## Cuando hay de todo dentro
+
+`github.com/google/go-cmp` compara structs con listas, mapas y punteros:
+
+<Ejemplo archivo="pruebas-con-testing/comparar-con-go-cmp/diferencia.prueba" />
+
+`Diff` da un texto vacío si son iguales. Si no, la diferencia.
+
+<Tarjetas datos={[["Sin un campo","cmpopts.IgnoreFields","La hora, el `ID`"],["Sin orden","cmpopts.SortSlices","Listas en cualquier orden"],["nil y vacío","cmpopts.EquateEmpty","Lo mismo"],["Decimales","cmpopts.EquateApprox","Con margen"]]} />
+
+<Ojo>
+go-cmp hace `panic` si encuentra campos privados, a propósito. Es solo para **pruebas**, no para tu programa.
+</Ojo>
+
+<Fuentes de={[["go-cmp","https://pkg.go.dev/github.com/google/go-cmp/cmp"]]} />
+
+## En resumen
+
+- Simple: `==`, `slices.Equal`, `maps.Equal`.
+- Complejo: `cmp.Diff(want, got)`.
+- `-` lo que querías, `+` lo que salió.

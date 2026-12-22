@@ -1,0 +1,39 @@
+---
+// Procesadores, hilos y goroutines por pasos. Filas separadas por «;»:
+//   «P0 M1: G1 | G2 G3»  procesador, su hilo, lo que ejecuta y su cola   ·   «cola: G7 G8» o «esperan: G5 M3»  una fila suelta
+// Una ficha termina en * si acaba de moverse o en ! si está atascada. «-» es un sitio vacío.
+import { enLinea } from '../../lib/resaltar';
+import Mandos from './Mandos.astro';
+interface Props { titulo?: string; pasos: { t: string; n: string }[] }
+const { titulo, pasos } = Astro.props;
+const ficha = (s: string) => ({ n: s.replace(/[*!]$/, ''), e: s.endsWith('*') ? 'on' : s.endsWith('!') ? 'roto' : '' });
+const fichas = (s = '') => s.trim().split(/\s+/).filter((x) => x && x !== '-').map(ficha);
+const lee = (t: string) => t.split(';').map((f) => {
+  const m = f.trim().match(/^(P\d+)(?:\s+(M\d+[*!]?|-))?:\s*(\S+)\s*(?:\|(.*))?$/);
+  if (m) return { p: m[1], m: m[2] && m[2] !== '-' ? ficha(m[2]) : null, g: m[3] === '-' ? null : ficha(m[3]), cola: fichas(m[4]) };
+  const s = f.trim().match(/^([^:]+):(.*)$/); if (!s) throw new Error(`Planificador: no entiendo «${f}»`);
+  return { suelta: s[1], cola: fichas(s[2]) };
+});
+---
+<div class="panel pl-p" data-pasos={JSON.stringify(pasos.map((p) => enLinea(p.t)))}>
+  {titulo && <header>{titulo}</header>}
+  <div class="pl-e">{pasos.map((p, k) => <div data-cuadro hidden={k > 0}>{lee(p.n).map((f) => f.suelta
+    ? <div class="pl-s"><b>{f.suelta}</b><div class="pl-q">{f.cola.length ? f.cola.map((g) => <i class={g.e}>{g.n}</i>) : <small>nadie</small>}</div></div>
+    : <div class:list={['pl-f', { quieto: !f.g }]}><b>{f.p}</b><span class:list={['pl-m', f.m?.e, { falta: !f.m }]}>{f.m?.n ?? 'sin hilo'}</span><span class="pl-c"><i class:list={['pl-g', f.g?.e, { falta: !f.g }]}>{f.g?.n ?? 'libre'}</i></span><div class="pl-q" aria-label="en su cola">{f.cola.map((g) => <i class={g.e}>{g.n}</i>)}</div></div>)}</div>)}</div>
+  <p class="fr" aria-live="polite" set:html={enLinea(pasos[0].t)} />
+  <Mandos n={pasos.length} />
+</div>
+<style is:global>
+  .pl-e{padding:16px 14px}.pl-e>div{display:grid;gap:10px}.pl-e>div[hidden]{display:none}
+  .pl-f{display:grid;grid-template-columns:34px 78px 86px minmax(0,1fr);align-items:center;gap:10px;padding:9px 12px;border:2px solid var(--a1);border-radius:12px;background:#10153a}.pl-f>b{font:700 1.05rem var(--fm);color:#b3bcff}.pl-f.quieto{border-style:dashed;background:#0b0e20}
+  .pl-m{padding:4px 6px;border-radius:7px;background:#232a63;font:700 .92rem var(--fm);text-align:center;color:#fff}.pl-m.on{background:var(--a2);color:#14120a}.pl-m.roto{background:var(--a3);color:#14060d}
+  .pl-m.falta{background:none;outline:2px dashed #ffffff55;font-weight:500;font-size:.8rem;color:#dbe0ea}
+  .pl-e i{display:inline-block;padding:4px 9px;border:2px solid var(--a1);border-radius:99px;background:#0b0e20;font:700 .92rem/1.3 var(--fm);color:#fff}.pl-e i.on{border-color:var(--a2);background:#3a3512;box-shadow:0 0 14px #ffe14d66;animation:pl-cae .45s ease-out}.pl-e i.roto{border-color:var(--a3);background:#4a1a33}
+  .pl-c{display:grid}.pl-e .pl-g{text-align:center;border-color:var(--a2);background:linear-gradient(90deg,#3a3512,#5a5116,#3a3512) 0 0/200% 100%;animation:pl-corre 1.6s linear infinite}.pl-e .pl-g.roto{border-color:var(--a3);background:#4a1a33;animation:none}.pl-e .pl-g.falta{border:2px dashed #ffffff55;background:none;animation:none;font-weight:500;color:#dbe0ea}
+  .pl-q{display:flex;flex-wrap:wrap;gap:6px;min-height:32px;align-items:center}.pl-f .pl-q{padding-left:12px;border-left:2px solid #ffffff2e}
+  .pl-s{display:grid;grid-template-columns:minmax(112px,auto) minmax(0,1fr);align-items:center;gap:10px;padding:7px 12px;border-radius:12px;background:#ffffff0d}.pl-s>b{font:700 .95rem var(--fm);color:var(--a2)}.pl-s small{color:#dbe0ea;font-size:.9rem}
+  @keyframes pl-corre{to{background-position:-200% 0}}@keyframes pl-cae{from{transform:translateY(-14px);opacity:0}}
+  @media(max-width:520px){.pl-e{padding:12px 8px}.pl-f{grid-template-columns:26px 58px 62px minmax(0,1fr);gap:6px;padding:8px 7px}.pl-f>b{font-size:.92rem}.pl-m{font-size:.8rem;padding:4px 2px}.pl-m.falta{font-size:.7rem}.pl-e i{padding:3px 6px;font-size:.8rem}.pl-q{gap:4px}.pl-f .pl-q{padding-left:6px}.pl-s{grid-template-columns:88px minmax(0,1fr);padding:7px 8px}.pl-s>b{font-size:.84rem}}
+  @media(prefers-reduced-motion:reduce){.pl-e i{animation:none!important}}
+</style>
+<script>import '../../scripts/pasos';</script>

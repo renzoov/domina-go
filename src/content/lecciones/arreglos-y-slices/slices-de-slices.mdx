@@ -1,0 +1,38 @@
+---
+minutos: 5
+pregunta: "Un tablero tiene filas y columnas. ¿Cómo lo guardas?"
+resumen: "Un slice de slices forma filas. Cada fila es independiente y puede tener su propia longitud."
+ejercicios:
+  - {"tipo":"predice","id":"celda","ejemplo":"arreglos-y-slices/slices-de-slices/celda","bien":"Fila 1, columna 0. Dos filas de tres.","mal":"Primero va la fila y después la columna.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"detective","id":"vacia","enunciado":"El programa se detiene. Toca la línea que falla.","ejemplo":"arreglos-y-slices/slices-de-slices/vacia.falla","bien":"Hay tres filas, pero las tres son `nil`.","mal":"`make` creó las filas. ¿Quién creó las columnas?","linea":8}
+  - {"tipo":"laboratorio","id":"crear","enunciado":"Crea un tablero de 2 filas y 3 columnas lleno de puntos `\".\"`.","inicio":"arreglos-y-slices/slices-de-slices/crear_inicio","solucion":"arreglos-y-slices/slices-de-slices/crear_solucion","bien":"Primero las filas y luego cada columna.","mal":"Recorre las filas con `for f := range tablero` y crea cada una con `make`."}
+---
+## Míralo
+
+Cada fila es un *slice* aparte.
+
+<Memoria titulo="tablero := make([][]int, 2)" pasos={[{t:"`make` crea dos filas. Todavía son `nil`.",f:[{n:"tablero",c:["nil","nil"]}]},{t:"Se crea la primera fila.",f:[{n:"tablero",c:["fila 0","nil"]},{n:"fila 0",c:[0,0,0]}],l:[["0.0","1.0"]]},{t:"Y la segunda.",f:[{n:"tablero",c:["fila 0","fila 1"]},{n:"fila 0",c:[0,0,0]},{n:"fila 1",c:[0,0,0]}],l:[["0.0","1.0"],["0.1","2.0"]]},{t:"`tablero[1][2] = 7`: fila 1, columna 2.",f:[{n:"tablero",c:["fila 0","fila 1"]},{n:"fila 0",c:[0,0,0]},{n:"fila 1",c:[0,0,7],on:[2]}],l:[["0.0","1.0"],["0.1","2.0"]]}]} />
+
+## La idea
+
+`[][]int` se lee «lista de listas de enteros». Se accede con dos posiciones: **fila y columna**.
+
+<Ejemplo archivo="arreglos-y-slices/slices-de-slices/tres_en_raya" />
+
+## Crearlo por código
+
+<Ejemplo archivo="arreglos-y-slices/slices-de-slices/por_codigo" />
+
+## Filas de distinto largo
+
+<Ejemplo archivo="arreglos-y-slices/slices-de-slices/dientes" />
+
+<Ojo>
+Si el tamaño es fijo, un arreglo de arreglos es más simple: `var t [3][3]string` ya está listo y se copia entero.
+</Ojo>
+
+## En resumen
+
+- `[][]T` es una lista de listas.
+- Se lee `t[fila][columna]`.
+- Con `make` hay que crear **cada fila**.

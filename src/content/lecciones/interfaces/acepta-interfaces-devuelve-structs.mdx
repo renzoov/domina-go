@@ -1,0 +1,36 @@
+---
+minutos: 5
+pregunta: "Es el consejo más repetido de Go. ¿Qué gana quien lo sigue?"
+resumen: "Pedir una interfaz deja usar la función con más cosas. Devolver un struct deja usar todo lo que tiene."
+ejercicios:
+  - {"tipo":"opciones","id":"recibe","opciones":["`io.Reader`","`*os.File`","`string` con el nombre de un archivo"],"enunciado":"Una función cuenta las líneas de un texto. ¿Qué parámetro la hace más útil?","correcta":0,"bien":"Sirve para archivos, red y pruebas.","mal":"¿Cuál acepta más orígenes?"}
+  - {"tipo":"opciones","id":"donde","opciones":["En el paquete que la usa","En el paquete del tipo que la cumple","En un paquete aparte llamado `interfaces`"],"enunciado":"¿Dónde conviene declarar la interfaz?","correcta":0,"bien":"Quien la usa sabe qué métodos necesita.","mal":"¿Quién sabe qué se necesita?"}
+  - {"tipo":"laboratorio","id":"lineas","enunciado":"Cambia `contar` para que funcione con cualquier lector, no solo con `*strings.Reader`.","inicio":"interfaces/acepta-interfaces-devuelve-structs/lineas_inicio","solucion":"interfaces/acepta-interfaces-devuelve-structs/lineas_solucion","exige":[{"patron":"io\\.Reader","mensaje":"El parámetro debe ser `io.Reader`."}],"bien":"La función no cambió por dentro. Ahora acepta mucho más.","mal":"Cambia el tipo del parámetro, y pruébalo con `contar(bytes.NewBufferString(\"uno\\ndos\"))`."}
+---
+## Míralo
+
+<Flujo etapas={[["Archivo, red, texto","Muchos orígenes"],["func Leer(r io.Reader)","Pide lo mínimo"],["*Informe","Devuelve algo concreto"],["Todos sus métodos","A mano, sin averiguar nada"]]} />
+
+## La idea
+
+<Compara lados={[{n:"Al recibir: interfaz",c:"func Leer(r io.Reader) *Informe",t:"Quien llama elige qué te da."},{n:"Al devolver: tipo concreto",c:"func Nuevo() *Informe",t:"Quien recibe ve todos los campos y métodos."}]} />
+
+<Ejemplo archivo="interfaces/acepta-interfaces-devuelve-structs/informe" />
+
+## No la crees antes de tiempo
+
+Una interfaz con **un solo tipo** que la cumpla suele sobrar. Como en Go se cumplen sin declararlo, puedes añadirla el día que aparezca el segundo.
+
+<Tarjetas datos={[["1","Usa el tipo","Escribe el código concreto"],["2","Aparece otro","Un segundo tipo, o una prueba"],["3","Crea la interfaz","Con los métodos que ya usas"]]} />
+
+<Ojo>
+Es un consejo, no una ley. `error` es una interfaz y se devuelve siempre. También se devuelve una interfaz cuando la función elige entre varios tipos.
+</Ojo>
+
+<Fuentes de={[["Go Code Review Comments: Interfaces","https://go.dev/wiki/CodeReviewComments#interfaces"]]} />
+
+## En resumen
+
+- **Pide** interfaces pequeñas.
+- **Devuelve** tipos concretos.
+- Declara la interfaz donde **se usa**, cuando haga falta.

@@ -1,0 +1,41 @@
+---
+minutos: 5
+pregunta: "Tres formas de no repetir código. ¿Cuál elige una persona con experiencia en Go?"
+resumen: "Empieza con código concreto. Usa interfaces si cambia el comportamiento y genéricos si solo cambia el tipo."
+ejercicios:
+  - {"tipo":"opciones","id":"pila","opciones":["Un tipo genérico","Una interfaz con un método por tipo","`any` y aserciones"],"enunciado":"Una cola que guarda pedidos, textos o números, siempre igual. ¿Qué usas?","correcta":0,"bien":"El código es idéntico; solo cambia el tipo.","mal":"¿Qué cambia: lo que hace o lo que guarda?"}
+  - {"tipo":"opciones","id":"pagos","opciones":["Una interfaz `Pago`","Una función genérica `Cobrar[T any]`","Un `switch` por tipo en cada función"],"enunciado":"Tarjeta, efectivo y transferencia se cobran de forma distinta. ¿Qué usas?","correcta":0,"bien":"Cada uno hace lo suyo detrás del mismo método.","mal":"Aquí cambia el comportamiento."}
+  - {"tipo":"opciones","id":"una","opciones":["No, todavía no hace falta","Sí, por si acaso","Sí, es más rápida"],"enunciado":"Has escrito una función de cinco líneas que hoy solo usas con `[]string`. ¿La haces genérica?","correcta":0,"bien":"Cuando aparezca el segundo uso, será fácil cambiarla.","mal":"¿Cuántos tipos la necesitan hoy?"}
+  - {"tipo":"predice","id":"innecesario","ejemplo":"genericos-e-iteradores/generico-interfaz-o-copia/innecesario","bien":"Hacen lo mismo. La segunda, con la interfaz, es más simple.","mal":"¿Aporta algo aquí el parámetro de tipo?","enunciado":"¿Qué imprime este programa?"}
+---
+## Míralo
+
+Elige tu caso.
+
+<Camino variable="tengo" valores={["una sola función","una pila para todo","varios medios de pago","ordenar listas","guardar en disco o en memoria"]} ramas={[["Un solo tipo, hoy","Código concreto",[0]],["Mismo código, distinto tipo","Genérico",[1,3]],["Mismo nombre, distinto comportamiento","Interfaz",[2,4]]]} />
+
+## La idea
+
+<Compara lados={[{n:"Concreto",c:"func Total(p []Pedido) int",t:"Empieza siempre aquí."},{n:"Interfaz",c:"func Avisar(a Avisador)",t:"Cada tipo **se comporta** distinto."},{n:"Genérico",c:"func Primero[T any](l []T) T",t:"El tipo cambia, el código **no**."}]} />
+
+## La misma idea, tres veces
+
+<Ejemplo archivo="genericos-e-iteradores/generico-interfaz-o-copia/tres" />
+
+Aquí las dos se combinan: la interfaz dice **qué sabe hacer** cada figura y el genérico recorre **cualquier** lista.
+
+## Tres señales de que sobra
+
+<Tarjetas datos={[["Un solo tipo","sobra [T]","Escribe el tipo"],["Solo llama a métodos","sobra [T]","Usa la interfaz"],["Un switch por tipo","mal camino","Pide un método"]]} />
+
+<Ojo>
+Copiar cinco líneas no es un pecado. En Go se dice: *a little copying is better than a little dependency*, «copiar un poco es mejor que depender un poco».
+</Ojo>
+
+<Fuentes de={[["«When To Use Generics»","https://go.dev/blog/when-generics"],["Go Proverbs","https://go-proverbs.github.io/"]]} />
+
+## En resumen
+
+- Primero, **código concreto**.
+- Cambia el **comportamiento**: interfaz.
+- Cambia **solo el tipo**: genérico.

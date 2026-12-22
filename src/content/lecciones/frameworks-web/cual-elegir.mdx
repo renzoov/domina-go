@@ -1,0 +1,34 @@
+---
+minutos: 4
+pregunta: "Empiezas una API mañana. ¿Con cuál?"
+resumen: "Con net/http o chi en la mayoría de los casos. Gin o Echo, si el equipo ya los usa o quieres más hecho."
+ejercicios:
+  - {"tipo":"opciones","id":"primera","opciones":["`net/http`, y chi si necesitas grupos","Fiber, por la velocidad","Tres a la vez, para comparar"],"enunciado":"Primera API, equipo pequeño, veinte rutas. ¿Qué eliges?","correcta":0,"bien":"Cambiar de uno a otro después es fácil.","mal":"¿Qué te deja más opciones abiertas?"}
+  - {"tipo":"opciones","id":"equipo","opciones":["Seguir con Gin","Reescribirlo con chi","Mezclar los dos"],"enunciado":"Entras en un proyecto con Gin que funciona bien. ¿Qué haces?","correcta":0,"bien":"Un cambio así cuesta mucho y no lo nota nadie.","mal":"¿Qué ganan las personas que usan esa web?"}
+  - {"tipo":"opciones","id":"logica","opciones":["En una función que no sabe nada de HTTP","Dentro de la ruta","En un middleware"],"enunciado":"¿Dónde pones el cálculo del descuento?","correcta":0,"bien":"Así da igual el framework, y se prueba en una línea.","mal":"¿Debería cambiar si cambias de framework?"}
+---
+## Míralo
+
+<Camino variable="lo tuyo es" valores={["empezar sin instalar nada","muchas rutas y grupos","validación y todo hecho","un proyecto que ya usa Gin","una API para otros programas de Go"]} ramas={[["Lo que trae Go","`net/http`",[0,4]],["Compatible y ordenado","chi",[1]],["Más hecho","Gin o Echo",[2]],["Lo que ya hay","Quédate con ello",[3]]]} />
+
+## Los cinco, en una tabla
+
+<Compara lados={[{n:"net/http y chi",c:"func(w http.ResponseWriter,\n     r *http.Request)",t:"Nada te ata. Escribes algo más."},{n:"Gin",c:"func(c *gin.Context)",t:"El más usado: mucha gente lo conoce."},{n:"Echo",c:"func(c *echo.Context) error",t:"Ordenado, con errores que se devuelven."},{n:"Fiber",c:"func(c fiber.Ctx) error",t:"Fuera de `net/http`: solo si has medido que lo necesitas."}]} />
+
+## Lo que de verdad importa
+
+Que tu lógica **no conozca** el framework. La ruta solo traduce: de HTTP a tu función, y de vuelta.
+
+<Flujo etapas={[["Ruta","Lee la petición"],["Tu lógica","Sin HTTP dentro"],["Datos","Guardar y buscar"],["Ruta","Contesta"]]} />
+
+<Ejemplo archivo="frameworks-web/cual-elegir/separa" />
+
+<Ojo>
+Elige por el equipo y el mantenimiento, no por una gráfica de peticiones por segundo.
+</Ojo>
+
+## En resumen
+
+- Duda: `net/http` o chi.
+- Ya hay uno: **sigue** con él.
+- La lógica, siempre fuera de las rutas.

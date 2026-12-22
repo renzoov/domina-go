@@ -1,0 +1,39 @@
+---
+minutos: 5
+pregunta: "¿Escribir la prueba **antes** que el código? ¿Y qué prueba, si no hay nada?"
+resumen: "Rojo, verde, refactorizar: una prueba que falla, el código justo para pasarla y luego limpiar."
+ejercicios:
+  - {"tipo":"ordena","id":"ciclo","enunciado":"Ordena una vuelta de TDD.","lineas":["Escribir una prueba pequeña","Verla fallar","Escribir lo mínimo para que pase","Limpiar, con todo en verde"],"titulo":"Ordena los hechos","bien":"Y otra vez, con el siguiente paso.","mal":"Si no la ves fallar, no sabes si comprueba algo."}
+  - {"tipo":"opciones","id":"minimo","opciones":["`return 0`","La función entera, con todos los casos","Nada todavía"],"enunciado":"La primera prueba pide que `Sumar(\"\")` dé 0. ¿Qué escribes?","correcta":0,"bien":"La siguiente prueba te obligará a escribir algo mejor.","mal":"Lo **mínimo** para ponerla en verde."}
+  - {"tipo":"opciones","id":"cuando","opciones":["Cuando estás explorando y no sabes qué quieres","Con reglas claras","Arreglando un fallo"],"enunciado":"¿Cuándo **no** aporta mucho TDD?","correcta":0,"bien":"Prueba ideas, tíralo y empieza de nuevo con pruebas.","mal":"¿Puedes escribir lo que esperas, si no lo sabes?"}
+  - {"tipo":"laboratorio","id":"vuelta","enunciado":"Rojo: la prueba nueva falla. Ponla en verde: `Sumar` acepta números separados por comas, y un texto vacío da 0.","inicio":"probar-software-de-verdad/tdd/vuelta_inicio.prueba","solucion":"probar-software-de-verdad/tdd/vuelta_solucion.prueba","exige":[{"patron":"\"1,2,30\": 33","mensaje":"No toques la prueba: arregla la función."}],"bien":"Los casos viejos siguen en verde: eso es lo que da tranquilidad.","mal":"Parte por comas con `strings.SplitSeq` o `strings.Split` y suma."}
+---
+## Míralo
+
+<Flujo etapas={[["Rojo","Una prueba que falla"],["Verde","Lo justo para pasar"],["Limpiar","Sin cambiar qué hace"],["Otra vez","El siguiente paso"]]} />
+
+## Una vuelta completa
+
+Queremos números romanos. **Rojo**: la prueba más simple.
+
+<Ejemplo archivo="probar-software-de-verdad/tdd/rojo.prueba.falla" />
+
+**Verde**: `return "I"`. Sí, así de simple. Añades el 2, luego el 4, luego el 9… y cada caso pide un poco más, hasta que aparece la forma general:
+
+<Ejemplo archivo="probar-software-de-verdad/tdd/verde.prueba" />
+
+**Limpiar** es cambiar la forma sin cambiar el resultado. Con las pruebas en verde, no da miedo.
+
+## Qué te da
+
+<Tarjetas datos={[["Piensas el uso","antes que el código","La función sale más cómoda"],["Paso corto","minutos","Siempre sabes qué rompió algo"],["Para arreglar","un fallo","La prueba lo repite primero"]]} />
+
+<Ojo>
+No te saltes la tercera parte. Rojo y verde sin limpiar deja código que funciona y nadie entiende.
+</Ojo>
+
+## En resumen
+
+- **Rojo**, **verde** y limpiar.
+- Lo mínimo en cada paso.
+- Muy bueno con reglas claras y para arreglar fallos.

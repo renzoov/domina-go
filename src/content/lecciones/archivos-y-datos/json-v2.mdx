@@ -1,0 +1,46 @@
+---
+minutos: 6
+pregunta: "Este JSON trae `\"rol\"` dos veces. ¿Con cuál te quedas?"
+resumen: "encoding/json/v2, estable desde Go 1.27, es más estricto: rechaza nombres repetidos y distingue mayúsculas."
+ejercicios:
+  - {"tipo":"predice","id":"repetido","ejemplo":"archivos-y-datos/json-v2/repetido","bien":"v1 se queda con el último en silencio. v2 lo rechaza.","mal":"Una versión acepta repetidos y la otra no.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"vacia","opciones":["`[]`","`null`","Da error"],"enunciado":"Una lista `nil`, ¿cómo queda con v2?","correcta":0,"bien":"Es lo que esperan casi todas las páginas web.","mal":"Justo al contrario que con v1."}
+  - {"tipo":"opciones","id":"migrar","opciones":["No: v1 sigue funcionando y tiene soporte","Sí, v1 desaparece en Go 1.28","Solo en Linux"],"enunciado":"¿Hay que cambiar ya todo tu código a v2?","correcta":0,"bien":"Úsalo en código nuevo, o donde necesites su rigor.","mal":"Las notas de Go 1.27 dicen que nadie está obligado."}
+---
+## Míralo
+
+<Compara lados={[{n:"encoding/json",c:"\"ROL\" encaja con rol\nrepetidos: gana el último\nlista nil → null",t:"Permisivo, por compatibilidad."},{n:"encoding/json/v2",c:"\"ROL\" no encaja con rol\nrepetidos: error\nlista nil → []",t:"Estricto y predecible."}]} />
+
+## La idea
+
+Dos programas que entienden **distinto** el mismo JSON son un problema de seguridad: uno revisa el permiso «lector» y el otro ejecuta como «admin». v2 cierra esa puerta.
+
+<Ejemplo archivo="archivos-y-datos/json-v2/nuevo" />
+
+Fíjate: `cosas` sale `[]`, y el `&` se queda como está. Con v1 saldrían `null` y `\u0026`.
+
+## Leer y escribir directo
+
+Ya no hace falta crear un `Encoder` para lo más común:
+
+<Tarjetas datos={[["A bytes","json.Marshal","Igual que antes"],["A un destino","json.MarshalWrite","Un `io.Writer`"],["De un origen","json.UnmarshalRead","Un `io.Reader`"]]} />
+
+## Opciones en cada llamada
+
+<Ejemplo archivo="archivos-y-datos/json-v2/opciones" />
+
+<Ojo>
+En v2, el orden de las claves de un **mapa** no está asegurado, y `omitempty` cambió: para números y booleanos usa `omitzero`, que se comporta igual en las dos.
+</Ojo>
+
+<PorDentro>
+Desde Go 1.27, el paquete de siempre funciona por dentro con v2 y conserva su comportamiento. Leer JSON es bastante más rápido sin tocar tu código.
+</PorDentro>
+
+<Fuentes de={[["Notas de Go 1.27","https://go.dev/doc/go1.27"],["Diferencias entre v1 y v2","https://pkg.go.dev/encoding/json#hdr-Migrating_to_v2"]]} />
+
+## En resumen
+
+- v2 rechaza repetidos y distingue mayúsculas.
+- Las listas `nil` salen como `[]`.
+- v1 sigue vivo: cambia cuando te convenga.

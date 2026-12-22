@@ -1,0 +1,32 @@
+---
+minutos: 4
+pregunta: "Ves `require.NoError(t, err)` en todos los proyectos. ¿Te estás perdiendo algo?"
+resumen: "Testify acorta las comprobaciones. No hace falta, pero es muy común: conviene saber leerlo."
+ejercicios:
+  - {"tipo":"opciones","id":"diferencia","opciones":["`require` corta la prueba si falla; `assert` sigue","`assert` es más nuevo","Ninguna"],"enunciado":"¿Qué diferencia hay entre `assert` y `require`?","correcta":0,"bien":"Como `t.Fatal` y `t.Error`.","mal":"Una de las dos no deja continuar."}
+  - {"tipo":"opciones","id":"orden","opciones":["El primero, `a`","El segundo, `b`","Da igual"],"enunciado":"En `assert.Equal(t, a, b)`, ¿cuál es lo esperado?","correcta":0,"bien":"Al revés, el mensaje de fallo te confunde.","mal":"La firma dice `expected, actual`."}
+  - {"tipo":"detective","id":"orden","enunciado":"Si esta prueba fallara, el mensaje diría lo contrario de la verdad. Toca la línea.","ejemplo":"pruebas-con-testing/hace-falta-testify/orden.prueba","bien":"Lo esperado va antes: `assert.Equal(t, 8, got)`.","mal":"Mira el orden de los argumentos.","linea":15}
+---
+## Míralo
+
+<Compara lados={[{n:"Solo testing",c:"got, err := Total(c)\nif err != nil {\n\tt.Fatal(err)\n}\nif got != 42 {\n\tt.Errorf(\"Total = %d, quería 42\", got)\n}",t:"Nada que instalar, y tú eliges el mensaje."},{n:"Con Testify",c:"got, err := Total(c)\nrequire.NoError(t, err)\nassert.Equal(t, 42, got)",t:"Más corto. El mensaje lo pone la librería."}]} />
+
+## La idea
+
+<Ejemplo archivo="pruebas-con-testing/hace-falta-testify/usa.prueba" />
+
+## ¿La uso?
+
+<Camino variable="tu proyecto" valores={["empieza de cero","ya usa Testify","es una librería pública"]} ramas={[["Empieza sin ella","`if` y go-cmp llegan muy lejos",[0]],["Síguela","Mezclar dos estilos cansa",[1]],["Evítala","Cada dependencia la heredan otros",[2]]]} />
+
+El equipo de Go recomienda no usar librerías de *asserts*: prefieren que cada mensaje lo escriba quien entiende el fallo. Mucha gente no está de acuerdo, y las dos opciones funcionan.
+
+<Ojo>
+`require` no se puede usar dentro de otra goroutine: `FailNow` solo funciona en la de la prueba. Ahí, `assert`.
+</Ojo>
+
+## En resumen
+
+- No hace falta, pero la verás mucho.
+- `require` corta y `assert` sigue.
+- Lo **esperado**, primero.

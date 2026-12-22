@@ -1,0 +1,34 @@
+---
+minutos: 5
+pregunta: "Si el usuario no existe, lo creas. Si falla la red, reintentas. ¿Cómo distingues los errores?"
+resumen: "Declara errores conocidos con var ErrAlgo y compáralos con errors.Is, que mira en todas las capas."
+ejercicios:
+  - {"tipo":"predice","id":"capas","ejemplo":"errores/errores-conocidos-y-errors-is/capas","bien":"`==` solo mira la capa de fuera.","mal":"El error está envuelto.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"texto","opciones":["Porque el mensaje puede cambiar o llevar contexto","Porque es más lento","Porque no compila"],"enunciado":"¿Por qué no conviene comparar `err.Error()` con un texto?","correcta":0,"bien":"El texto es para personas; el valor, para el código.","mal":"¿Qué pasa si mañana corrigen una falta en el mensaje?"}
+  - {"tipo":"laboratorio","id":"invitado","enunciado":"Si el usuario no existe, `saludo` debe devolver «Hola, invitado». Con otro error, «inténtalo luego».","inicio":"errores/errores-conocidos-y-errors-is/invitado_inicio","solucion":"errores/errores-conocidos-y-errors-is/invitado_solucion","exige":[{"patron":"errors\\.Is","mensaje":"Distingue el error con `errors.Is`."}],"bien":"Primero el caso especial, después los demás.","mal":"`errors.Is(err, ErrNoExiste)` es verdadero aunque esté envuelto."}
+---
+## Míralo
+
+`errors.Is(err, ErrNoExiste)` abre las capas una a una.
+
+<Memoria pasos={[{t:"¿Es la capa de fuera? No. Sigue.",f:[{n:"capa",c:["perfil"],on:[0]},{n:"capa",c:["buscar 7"]},{n:"causa",c:["ErrNoExiste"]}],l:[["0.0","1.0"],["1.0","2.0"]]},{t:"¿La siguiente? Tampoco.",f:[{n:"capa",c:["perfil"]},{n:"capa",c:["buscar 7"],on:[0]},{n:"causa",c:["ErrNoExiste"]}],l:[["0.0","1.0"],["1.0","2.0"]]},{t:"¿La última? **Sí**: devuelve `true`.",f:[{n:"capa",c:["perfil"]},{n:"capa",c:["buscar 7"]},{n:"causa",c:["ErrNoExiste"],on:[0]}],l:[["0.0","1.0"],["1.0","2.0"]]}]} />
+
+## La idea
+
+Un **error conocido** es una variable del paquete que otros pueden reconocer. Por costumbre empieza por `Err`.
+
+<Ejemplo archivo="errores/errores-conocidos-y-errors-is/tienda" />
+
+## Los que ya vienen hechos
+
+<Tarjetas datos={[["Fin de los datos","io.EOF","Al leer hasta el final"],["No está el archivo","fs.ErrNotExist","Al abrirlo"],["Se acabó el tiempo","DeadlineExceeded","Del paquete `context`"]]} />
+
+<Ojo>
+Usa `errors.Is`, no `==`. El día que alguien añada contexto con `%w`, `==` dejará de funcionar **sin avisar**.
+</Ojo>
+
+## En resumen
+
+- Un error conocido: `var ErrX = errors.New("…")`.
+- Se reconoce con **`errors.Is`**, a través de las capas.
+- No compares textos.

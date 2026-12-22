@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Tubos · domina-go</title>
+<link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;600;700&family=Mulish:wght@400;700&family=Cousine:wght@400;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="comun/base.css">
+<style>
+:root{--fondo:#03130f;--panel:#07231b;--borde:#1f7a5c;--texto2:#e2fff3;--p:#00d98b;--sp:#00231a;--s2:#ff7c3b;--s3:#ffe08a;--ft:'Josefin Sans';--fx:Mulish;--fc:Cousine;--r:22px;--ck:#00e695}
+h1,h2,h3{font-weight:700}.hero{position:relative;min-height:calc(100vh - 74px);overflow:hidden}.hero .c{position:absolute;inset:0}.hero .tx{position:relative;max-width:500px;margin:clamp(20px,6vh,70px) clamp(18px,3vw,44px);padding:36px;background:#03130f;border:3px solid #ff7c3b;border-radius:36px}.hero h1{font-size:clamp(2.7rem,4.2vw,4rem)}.hero p{font-size:1.2rem;margin:18px 0 24px}
+.aut li{border:3px solid var(--p);border-radius:99px;padding:36px 44px;display:grid;align-content:center;position:relative;overflow:hidden}.aut li::before{content:"";position:absolute;left:0;top:0;bottom:0;width:90px;background:linear-gradient(90deg,#0000,#ff7c3b99);animation:tubo 5s linear infinite}.aut li:nth-child(2)::before{animation-delay:-1.7s}.aut li:nth-child(3)::before{animation-delay:-3.3s}@keyframes tubo{from{transform:translateX(-100px)}to{transform:translateX(560px)}}.aut li>*{position:relative}
+.cam{gap:0}.cam li{border-left:26px solid #0c5a41;padding:0 0 34px 34px;position:relative}.cam li::before{content:"";position:absolute;left:-37px;top:0;width:42px;height:42px;border-radius:50%;background:var(--s2);border:7px solid var(--fondo)}.cam h3{font-size:2rem;padding-top:8px}.obr h3{font-size:2.2rem;color:var(--s2)}
+@media(max-width:860px){.hero .tx{padding:24px;margin-bottom:330px}}
+.mk{border-radius:50%;width:16px;height:16px;border:3px solid var(--panel);outline:3px solid var(--p);background:var(--s2)}.secs::before{content:"";position:absolute;left:9px;top:14px;bottom:14px;width:10px;background:#0c5a41;border-radius:9px}
+</style></head><body><script src="comun/temario.js"></script><script src="comun/base.js"></script><script>
+const E=(s,q,x)=>{const e=s[q],c=e==='espera'?'#ff7c3b':e==='fin'?'#ffe08a':'#00d98b';return `<rect x="${x}" y="120" width="140" height="130" rx="22" fill="${e==='no'?'none':'#0c5a41'}" stroke="${e==='no'?'#1f7a5c':c}" stroke-width="5" ${e==='no'?'stroke-dasharray="10 9"':''}/><text x="${x+70}" y="205" text-anchor="middle" font-size="21" font-weight="700" fill="#fff">${q==='main'?'main':'saludar'}</text><text x="${x+70}" y="231" text-anchor="middle" font-size="17" fill="#ffe08a">${ESTADO[e]}</text>`};
+boceto({lema:'Del canal a la cabeza',hero:`<section class="hero"><div class="c"></div><div class="tx"><h1>Envía. Recibe. Entiende.</h1><p>Aprende Go desde cero. Aquí los canales son tubos y ves viajar cada dato.</p><div class="btns"><a class="btn" href="#leccion">Empezar</a><a class="btn b2" href="#camino">Ver el temario</a></div></div></section>`,
+jugador:s=>`<path d="M90 130V82Q90 52 120 52H360Q390 52 390 82V130" fill="none" stroke="#1f7a5c" stroke-width="50"/><path d="M90 130V82Q90 52 120 52H360Q390 52 390 82V130" fill="none" stroke="#03130f" stroke-width="40"/><text x="240" y="108" text-anchor="middle" font-size="18" fill="#fff">canal ch</text>`+E(s,'sal',20)+E(s,'main',320),
+donde:{sal:[90,152],tubo:[240,52],main:[390,152]},ficha:`<rect x="-48" y="-16" width="96" height="32" rx="16" fill="#ff7c3b"/><text y="6" text-anchor="middle" font-size="18" font-weight="700" fill="#03130f">"Hola"</text>`,
+listo:$=>lienzo($('.hero .c'),(x,w,h,t)=>{
+ // red de tubos con curvas redondas y cápsulas que viajan
+ const m=innerWidth<860,y0=m?h*.62:0,H=h-y0,X=k=>m?w*k:w*(.42+k*.58),R=[[[1.1,.12],[.62,.12],[.62,.5],[.3,.5],[.3,1.2]],[[1.1,.32],[.8,.32],[.8,.72],[.12,.72],[.12,1.2]],[[.45,-.2],[.45,.28],[.92,.28],[.92,1.2]],[[.2,-.2],[.2,.86],[1.1,.86]]];
+ R.forEach((r,n)=>{const p=r.map(a=>[X(a[0]),y0+a[1]*H]),tr=()=>{x.beginPath();x.moveTo(...p[0]);for(let i=1;i<p.length-1;i++)x.arcTo(...p[i],...p[i+1],46);x.lineTo(...p.at(-1))};x.lineJoin='round';x.lineCap='butt';x.setLineDash([]);
+ for(const [c,g] of [['#03130f',56],['#1f7a5c',46],['#06281e',34]]){tr();x.strokeStyle=c;x.lineWidth=g;x.stroke()}
+ tr();x.setLineDash([54,300]);x.lineDashOffset=-(t*(110+n*28)+n*90);x.strokeStyle=n%2?'#00d98b':'#ff7c3b';x.lineWidth=24;x.stroke();tr();x.setLineDash([10,344]);x.lineDashOffset-=22;x.strokeStyle='#fff';x.lineWidth=24;x.stroke();x.setLineDash([]);
+ tr();x.strokeStyle='#ffffff2e';x.lineWidth=3;x.stroke()})})});
+</script></body></html>

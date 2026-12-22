@@ -1,0 +1,32 @@
+---
+minutos: 6
+pregunta: "Alguien escribe en la sala y lo tienen que ver cien personas. ¿Quién lleva la lista?"
+resumen: "Un hub: guarda quién está conectado y copia cada mensaje en el canal de cada cliente."
+ejercicios:
+  - {"tipo":"opciones","id":"protege","opciones":["Un candado, o una sola goroutine que la lleve","Nada","Una por cliente"],"enunciado":"La lista de clientes la tocan muchas goroutines. ¿Qué necesita?","correcta":0,"bien":"Entrar, salir y repartir ocurren a la vez.","mal":"¿Qué le pasa a un mapa con dos que escriben?"}
+  - {"tipo":"opciones","id":"escribe","opciones":["No: deja el mensaje en el canal de cada cliente","Sí, en todas, una por una","Solo en la primera"],"enunciado":"¿El hub escribe en las conexiones?","correcta":0,"bien":"Una conexión lenta no frena a las demás.","mal":"¿Qué pasaría si la tercera va muy lenta?"}
+  - {"tipo":"laboratorio","id":"salas","enunciado":"Añade salas: `Publicar` envía solo a quien esté en esa sala.","inicio":"websockets/repartir-mensajes/salas_inicio","solucion":"websockets/repartir-mensajes/salas_solucion","bien":"Funciona… mientras todos lean. La siguiente lección trata de quien no lee.","mal":"Crea el mapa de la sala si no existe, apunta el canal y recórrelo al publicar."}
+---
+## Míralo
+
+<Arbol titulo="Un mensaje, muchas copias" pasos={[{t:"Ana escribe. Su lectora se lo da al hub.",n:"hub; Ana<hub*; Beto<hub; Caro<hub"},{t:"El hub lo recibe una vez.",n:"hub|«hola»*; Ana<hub; Beto<hub; Caro<hub"},{t:"Deja una copia en el canal de cada cliente.",n:"hub; Ana<hub*; Beto<hub*; Caro<hub*"},{t:"Cada escritora envía la suya, a su ritmo.",n:"hub; Ana|→ hola<hub*; Beto|→ hola<hub*; Caro|→ hola<hub*"}]} />
+
+## La idea
+
+<Ejemplo archivo="websockets/repartir-mensajes/hub" />
+
+`Entrar` devuelve también cómo **salir**: `defer salir()` y no se olvida.
+
+## ¿Candado o goroutine?
+
+<Compara lados={[{n:"Con candado",c:"h.mu.Lock()\ndefer h.mu.Unlock()\nh.clientes[c] = true",t:"Menos código. La opción normal."},{n:"Con una goroutine",c:"for {\n\tselect {\n\tcase c := <-h.entrar:\n\tcase c := <-h.salir:\n\tcase m := <-h.mensajes:\n\t}\n}",t:"La verás en muchos tutoriales. Ningún candado, más canales."}]} />
+
+<Ojo>
+Quien no sale de la lista se queda en memoria para siempre. Es la fuga más común de los chats.
+</Ojo>
+
+## En resumen
+
+- El hub sabe **quién está** y reparte copias.
+- Escribe en canales, nunca en conexiones.
+- `defer salir()` siempre.

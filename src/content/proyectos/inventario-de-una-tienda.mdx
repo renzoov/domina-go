@@ -1,0 +1,123 @@
+---
+n: 2
+horas: "1 o 2 horas"
+pregunta: "Una tienda recibe cajas, vende y a veces le piden lo que no tiene. ¿Puedes llevarle las cuentas?"
+resumen: "Construye en tu navegador el inventario de una tienda con Go: structs, métodos, mapas y errores, en seis pasos con pruebas."
+pasos:
+  - archivo: producto.go
+    enunciado: "Haz que `Valor` diga cuánto valen todas las unidades del producto."
+    funciones: [Valor]
+    pista: "`p` es la ficha: usa `p.Precio` y `p.Unidades`."
+    bien: "Tu ficha ya sabe cuánto vale."
+  - archivo: almacen.go
+    enunciado: "Escribe `Nuevo` y `Agregar`. Si el producto ya estaba, suma sus unidades y cambia el precio."
+    funciones: [Nuevo, Agregar]
+    pista: "Crea el mapa en `Nuevo`. En `Agregar`, mira primero la cantidad y después si el producto está."
+    bien: "Las cajas entran y las cuentas cuadran."
+  - archivo: almacen.go
+    enunciado: "Escribe `Vender`. Resta las unidades, o devuelve el error que toque sin cambiar nada."
+    funciones: [Vender]
+    pista: "Comprueba en este orden: la cantidad, si existe y si quedan bastantes. Resta al final."
+    bien: "Nunca venderás lo que no tienes."
+  - archivo: informe.go
+    enunciado: "Escribe `Pocos`: los nombres con **menos** unidades que el mínimo, en orden alfabético."
+    funciones: [Pocos]
+    importa: [slices]
+    pista: "Recorre el mapa, junta los nombres con `append` y ordénalos con `slices.Sort`."
+    bien: "La tienda ya avisa de lo que hay que pedir."
+  - archivo: informe.go
+    enunciado: "Escribe `Resumen`: una línea por producto, en orden, y el total sin salto de línea al final."
+    funciones: [Resumen]
+    importa: [fmt, maps, slices, strings]
+    pista: "Compara letra a letra con lo que se espera. El signo ⏎ es un salto de línea."
+    bien: "Un informe que cualquiera entiende."
+  - archivo: ventas.go
+    enunciado: "Escribe `Atender`: vende lo que puedas, suma lo cobrado y junta los fallos en un solo error."
+    funciones: [Atender]
+    importa: [errors, fmt]
+    pista: "Si `Vender` falla, envuelve el error con `%w` y sigue con el siguiente pedido."
+    bien: "¡Inventario terminado! Pulsa «Ejecutar el programa» y míralo funcionar entero."
+---
+## Míralo
+
+Juega con el almacén terminado. Abajo verás el método que se llama y lo que responde.
+
+<Tienda />
+
+## Cómo está hecho
+
+Cuatro archivos y un `main.go` que los usa. Todos dicen `package main`, así que se ven entre ellos sin importar nada.
+
+<Flujo etapas={[["producto.go","Una ficha"],["almacen.go","Entra y sale"],["informe.go","Avisa y suma"],["ventas.go","Un día entero"]]} />
+
+A la derecha tienes tu código. Escribe donde dice `// Paso 1: escribe aquí` y pulsa **Comprobar**.
+
+<Paso n={1} t="La ficha del producto" />
+
+Cada producto guarda su nombre, su precio y cuántas unidades quedan. Tu trabajo es el método `Valor`.
+
+<Tarjetas datos={[["Precio","450","céntimos"],["Unidades","3","cafés"],["Valor()","1350","son 13,50 €"]]} />
+
+<Ojo>
+El precio va en **céntimos** y en un `int`. Con decimales, sumar dinero deja restos raros: `0.1 + 0.2` no siempre da `0.3`.
+</Ojo>
+
+<Paso n={2} t="Entra mercancía" />
+
+El almacén guarda las fichas en un mapa: con el nombre encuentras la ficha.
+
+<Memoria titulo="Llegan 2 cafés más" pasos={[{t:"`Nuevo` crea el mapa vacío.",f:[{n:"productos",c:[""]}]},{t:"Entra el café: no estaba, así que se crea su ficha.",f:[{n:"productos",c:["café"]},{n:"ficha",c:["450","5"]}],l:[["0.0","1.0"]]},{t:"Llegan 2 más: ya estaba, así que se suma en la **misma** ficha.",f:[{n:"productos",c:["café"]},{n:"ficha",c:["450","7"],on:[1]}],l:[["0.0","1.0"]]}]} />
+
+El mapa guarda **punteros** (`*Producto`). Por eso, al cambiar la ficha que sacas del mapa, cambia la del almacén.
+
+<Compara lados={[{n:"¿Está el café?",c:"p, ok := a.productos[\"café\"]",t:"`ok` es `false` si no está."}]} />
+
+<Ojo>
+Un mapa que nadie creó vale `nil`, y escribir en él detiene el programa. Créalo en `Nuevo`.
+</Ojo>
+
+<Paso n={3} t="Vender sin pasarse" />
+
+Aquí está lo importante de una tienda: decir que no. Los tres errores ya están escritos arriba en `almacen.go`.
+
+<Tarjetas datos={[["Vender -3","ErrCantidad","Vender en negativo metería unidades"],["Vender leche","ErrNoExiste","No hay ficha"],["Vender 9 panes","ErrSinUnidades","Solo quedan 4"]]} />
+
+Primero comprueba todo y **después** resta. Si algo falla, el almacén se queda como estaba.
+
+<Paso n={4} t="Avisar de lo que falta" />
+
+`Pocos(2)` da los productos con menos de 2 unidades, para saber qué pedir.
+
+<Ojo>
+Un mapa se recorre **en un orden distinto cada vez**. Si no ordenas la lista, las pruebas fallarán unas veces sí y otras no.
+</Ojo>
+
+<Paso n={5} t="El resumen del día" />
+
+Un texto con una línea por producto y el total al final. Así debe quedar con 5 cafés, 4 panes y 3 tés:
+
+<Archivo nombre="Resumen()" texto={"café: 5 = 22.50 €\npan: 4 = 4.40 €\nté: 3 = 9.60 €\nTotal: 36.50 €"} />
+
+Tres piezas te lo ponen fácil:
+
+- `slices.Sorted(maps.Keys(m))` da las claves de un mapa ya ordenadas.
+- `strings.Builder` junta las líneas sin copiar el texto una y otra vez.
+- `%.2f` escribe dos decimales. Para pasar de céntimos a euros, `float64(total)/100`.
+
+<Paso n={6} t="Un día de ventas" />
+
+Llegan varios pedidos seguidos. Si uno falla, la tienda no cierra: lo apunta y atiende al siguiente.
+
+<Flujo etapas={[["2 cafés","Cobra 9,00 €"],["1 leche","No existe"],["2 tés","Cobra 6,40 €"],["9 panes","No quedan"]]} />
+
+Cada fallo lleva su número y su nombre, contando desde 1. Después se juntan todos:
+
+<Compara lados={[{n:"Un fallo con contexto",c:"fmt.Errorf(\"pedido %d, %s: %w\",\n    i+1, p.Nombre, err)",t:"`%w` conserva el error original dentro."},{n:"Todos en uno",c:"errors.Join(fallos...)",t:"Con la lista vacía da `nil`."}]} />
+
+## Y ahora, hazlo tuyo
+
+Cuando pases los seis pasos, abre `main.go`, cambia los productos y pulsa **Ejecutar el programa**. Para seguir:
+
+- Añade un método `Rebajar(nombre string, porcentaje int) error`.
+- Guarda cuántas unidades se vendieron de cada producto.
+- Haz que `Resumen` marque con un aviso lo que está a punto de acabarse.

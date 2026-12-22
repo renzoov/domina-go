@@ -1,0 +1,5262 @@
+{
+ "go": "1.27.3",
+ "ejemplos": {
+  "antes-de-empezar/go-run-y-go-build/donde.go": {
+   "hash": "251b091a8aefa40f",
+   "salida": "¿Dónde corro? Ejecuta y mira:\nEn una computadora"
+  },
+  "antes-de-empezar/gofmt/alineado.go": {
+   "hash": "a0a4f1151ceaaf00",
+   "salida": "Ana 31"
+  },
+  "antes-de-empezar/instalar-go-y-elegir-editor/version.go": {
+   "hash": "532dea0afd4c4a59",
+   "salida": "Este programa corre con go1.27.3"
+  },
+  "antes-de-empezar/leer-un-error-de-compilacion/arregla_inicio.go": {
+   "hash": "db44ee8738c5ee2b",
+   "salida": "main.go:6:2: declared and not used: mensaje\nmain.go:7:6: undefined: fmt.Printn\nmain.go:7:13: undefined: mensage",
+   "falla": true
+  },
+  "antes-de-empezar/leer-un-error-de-compilacion/arregla_solucion.go": {
+   "hash": "7c452193149a31c6",
+   "salida": "Todo en orden"
+  },
+  "antes-de-empezar/leer-un-error-de-compilacion/nombre.falla.go": {
+   "hash": "4e9e15763dbc4550",
+   "salida": "main.go:8:14: undefined: totl",
+   "falla": true
+  },
+  "antes-de-empezar/leer-un-error-de-compilacion/nombre_mal.falla.go": {
+   "hash": "6aea9916407188b7",
+   "salida": "main.go:6:2: declared and not used: precio\nmain.go:7:14: undefined: preco",
+   "falla": true
+  },
+  "antes-de-empezar/leer-un-error-de-compilacion/parentesis.falla.go": {
+   "hash": "155ef7a2454d8f82",
+   "salida": "main.go:7:19: syntax error: unexpected newline in argument list; possibly missing comma or )",
+   "falla": true
+  },
+  "antes-de-empezar/leer-un-error-de-compilacion/tipo.falla.go": {
+   "hash": "db2769f2306c14a7",
+   "salida": "main.go:6:17: cannot use \"treinta\" (untyped string constant) as int value in variable declaration",
+   "falla": true
+  },
+  "antes-de-empezar/que-es-go-y-donde-se-usa/hola.go": {
+   "hash": "9d2e5857ee537c17",
+   "salida": "Hola desde Go"
+  },
+  "antes-de-empezar/reto/oculto.falla.go": {
+   "hash": "a86dc40731bb0d27",
+   "salida": "main.go:7:2: declared and not used: ciudad",
+   "falla": true
+  },
+  "antes-de-empezar/reto/orden.go": {
+   "hash": "b488208f39ae7af5",
+   "salida": "Hola\nAdiós"
+  },
+  "antes-de-empezar/reto/tarjeta_inicio.go": {
+   "hash": "53219aa2010606fb",
+   "salida": "main.go:10:28: syntax error: unexpected newline in argument list; possibly missing comma or )",
+   "falla": true
+  },
+  "antes-de-empezar/reto/tarjeta_solucion.go": {
+   "hash": "a19ad243e5ac43fd",
+   "salida": "Ana Torres\nProgramadora\nAprendiendo Go"
+  },
+  "antes-de-empezar/tu-primer-programa-palabra-por-palabra/armar.go": {
+   "hash": "44ddfa40b5a9b21e",
+   "salida": "Hola"
+  },
+  "antes-de-empezar/tu-primer-programa-palabra-por-palabra/dos_lineas.go": {
+   "hash": "1fe5ac8960bec33a",
+   "salida": "uno\ndos tres"
+  },
+  "antes-de-empezar/tu-primer-programa-palabra-por-palabra/dos_saludos_inicio.go": {
+   "hash": "0665f5787635867b",
+   "salida": "Hola, Ana"
+  },
+  "antes-de-empezar/tu-primer-programa-palabra-por-palabra/dos_saludos_solucion.go": {
+   "hash": "a0551f3978018d63",
+   "salida": "Hola, Ana\nHola, Luis"
+  },
+  "antes-de-empezar/tu-primer-programa-palabra-por-palabra/llave.falla.go": {
+   "hash": "1a16ee0d355c69e7",
+   "salida": "main.go:6:1: syntax error: unexpected semicolon or newline before {",
+   "falla": true
+  },
+  "antes-de-empezar/tu-primer-programa-palabra-por-palabra/saludo.go": {
+   "hash": "5bf1b79d7c13be3f",
+   "salida": "Hola, mundo\nYa programo en Go"
+  },
+  "antes-de-empezar/tu-primer-programa-palabra-por-palabra/varios.go": {
+   "hash": "601ac8b839d0e925",
+   "salida": "Tengo 3 gatos\n4"
+  },
+  "antes-de-empezar/variables-e-importaciones-sin-usar/descarta.go": {
+   "hash": "bebca23578f8bdc9",
+   "salida": "43"
+  },
+  "antes-de-empezar/variables-e-importaciones-sin-usar/import_sin_usar.falla.go": {
+   "hash": "d7517f0d0c71e4c3",
+   "salida": "main.go:5:2: \"os\" imported and not used",
+   "falla": true
+  },
+  "antes-de-empezar/variables-e-importaciones-sin-usar/importa.falla.go": {
+   "hash": "d7517f0d0c71e4c3",
+   "salida": "main.go:5:2: \"os\" imported and not used",
+   "falla": true
+  },
+  "antes-de-empezar/variables-e-importaciones-sin-usar/sin_usar.falla.go": {
+   "hash": "99931f652339b0b1",
+   "salida": "main.go:7:2: declared and not used: iva",
+   "falla": true
+  },
+  "antes-de-empezar/variables-e-importaciones-sin-usar/sobra.falla.go": {
+   "hash": "423c293b141d04c0",
+   "salida": "main.go:7:2: declared and not used: descuento",
+   "falla": true
+  },
+  "antes-de-empezar/ya-programas-lo-que-cambia-viniendo-de-c-java-o-javascript/bucle.go": {
+   "hash": "39bfc4634c075a30",
+   "salida": "3"
+  },
+  "antes-de-empezar/ya-programas-lo-que-cambia-viniendo-de-c-java-o-javascript/errores.go": {
+   "hash": "a28b213eb054632b",
+   "salida": "No es un número: strconv.Atoi: parsing \"doce\": invalid syntax"
+  },
+  "archivos-y-datos/archivos-grandes-con-bufio/escribe.go": {
+   "hash": "25b8bd675932bbcb",
+   "salida": "antes de Flush: 0\ndespués: 21"
+  },
+  "archivos-y-datos/archivos-grandes-con-bufio/lineas.go": {
+   "hash": "beb536c1a54342f9",
+   "salida": "1:\"ana\" 2:\"\" 3:\"beto\""
+  },
+  "archivos-y-datos/archivos-grandes-con-bufio/palabras_inicio.go": {
+   "hash": "ecdebd5b11800bbb",
+   "salida": "0 <nil>"
+  },
+  "archivos-y-datos/archivos-grandes-con-bufio/palabras_solucion.go": {
+   "hash": "f7c9c794f0ba7002",
+   "salida": "2 <nil>"
+  },
+  "archivos-y-datos/archivos-grandes-con-bufio/recorre.go": {
+   "hash": "1278d8abcb7387df",
+   "salida": "suma 53"
+  },
+  "archivos-y-datos/csv-y-compresion/coma.go": {
+   "hash": "f6be10174c111b1e",
+   "salida": "2 Pérez, Ana"
+  },
+  "archivos-y-datos/csv-y-compresion/comprime.go": {
+   "hash": "ac94883fd7eb5604",
+   "salida": "¿menos de 100 bytes? true\n5000"
+  },
+  "archivos-y-datos/csv-y-compresion/escribe.go": {
+   "hash": "331af21ce2a982c9",
+   "salida": "nombre,comentario\nAna,\"dijo \"\"hola\"\", y salió\"\n<nil>"
+  },
+  "archivos-y-datos/csv-y-compresion/lee.go": {
+   "hash": "55b6074cddebfd87",
+   "salida": "[\"nombre\" \"nota\"]\n[\"Pérez, Ana\" \"18\"]\n[\"Beto\" \"15\"]"
+  },
+  "archivos-y-datos/csv-y-compresion/total_inicio.go": {
+   "hash": "93ff154d8d44425a",
+   "salida": "0 <nil>"
+  },
+  "archivos-y-datos/csv-y-compresion/total_solucion.go": {
+   "hash": "fa77996b74a4ce25",
+   "salida": "15 <nil>"
+  },
+  "archivos-y-datos/encerrar-el-acceso-con-os-root/fuera.go": {
+   "hash": "85af3de7b51e83e4",
+   "salida": "true"
+  },
+  "archivos-y-datos/encerrar-el-acceso-con-os-root/paredes.go": {
+   "hash": "072a0f370977a8f8",
+   "salida": "hola <nil>\nopenat ../claves.txt: path escapes from parent"
+  },
+  "archivos-y-datos/encerrar-el-acceso-con-os-root/servir_inicio.go": {
+   "hash": "b2084f5346b1a243",
+   "salida": "hola <nil>\n\"1234\" false"
+  },
+  "archivos-y-datos/encerrar-el-acceso-con-os-root/servir_solucion.go": {
+   "hash": "247bcb9773f09674",
+   "salida": "hola <nil>\n\"\" true"
+  },
+  "archivos-y-datos/excel-con-excelize/formato.go": {
+   "hash": "4ac6008e97564953",
+   "salida": "gráfico: <nil>\nguardar: <nil>"
+  },
+  "archivos-y-datos/excel-con-excelize/leer.go": {
+   "hash": "910c9cc76359da02",
+   "salida": "[[Ana 18] [Beto 15]] <nil>"
+  },
+  "archivos-y-datos/excel-con-excelize/ventas.go": {
+   "hash": "abf1ca2b41aa092e",
+   "salida": "total 355 <nil>\n<nil>"
+  },
+  "archivos-y-datos/identificadores-con-uuid/compara.go": {
+   "hash": "9a0c9fe5fcc44f7a",
+   "salida": "true <nil>"
+  },
+  "archivos-y-datos/identificadores-con-uuid/crea.go": {
+   "hash": "c62f3d9fda217fc1",
+   "salida": "36 letras, 16 bytes\n¿en orden? true"
+  },
+  "archivos-y-datos/identificadores-con-uuid/texto.go": {
+   "hash": "7dcc5ed52d926a17",
+   "salida": "{\"id\":\"6ba7b810-9dad-11d1-80b4-00c04fd430c8\",\"nombre\":\"Ana\"}"
+  },
+  "archivos-y-datos/io-reader-e-io-writer/contar_inicio.go": {
+   "hash": "48b67a1a1deb0e02",
+   "salida": "0 <nil>\n0 <nil>"
+  },
+  "archivos-y-datos/io-reader-e-io-writer/contar_solucion.go": {
+   "hash": "628aa4ed344315cd",
+   "salida": "3 <nil>\n0 <nil>"
+  },
+  "archivos-y-datos/io-reader-e-io-writer/copia.go": {
+   "hash": "44cea6b57a7ea6c6",
+   "salida": "Un texto que hace de archivo\n29 bytes, <nil>"
+  },
+  "archivos-y-datos/io-reader-e-io-writer/cuantos.go": {
+   "hash": "7749f6ec175507cf",
+   "salida": "4 hola <nil>"
+  },
+  "archivos-y-datos/io-reader-e-io-writer/encaja.go": {
+   "hash": "bc927f8435905014",
+   "salida": "abcd abcd"
+  },
+  "archivos-y-datos/json-leer-validar-y-casos-raros/errores.go": {
+   "hash": "33c235abd27c8e4e",
+   "salida": "tipo equivocado en edad\nno es JSON válido"
+  },
+  "archivos-y-datos/json-leer-validar-y-casos-raros/falta.go": {
+   "hash": "0020946bf66dcb3a",
+   "salida": "true 0"
+  },
+  "archivos-y-datos/json-leer-validar-y-casos-raros/lee.go": {
+   "hash": "af0444d0d094b007",
+   "salida": "Ana 21 <nil>"
+  },
+  "archivos-y-datos/json-leer-validar-y-casos-raros/libre.go": {
+   "hash": "46a005a4e97da442",
+   "salida": "float64 [a b]"
+  },
+  "archivos-y-datos/json-leer-validar-y-casos-raros/tipo.go": {
+   "hash": "95a76d8f1f65c597",
+   "salida": "true"
+  },
+  "archivos-y-datos/json-leer-validar-y-casos-raros/validar_inicio.go": {
+   "hash": "c1679cd497900d28",
+   "salida": "{Ana 30} <nil>\n{ 30} <nil>\nfalse"
+  },
+  "archivos-y-datos/json-leer-validar-y-casos-raros/validar_solucion.go": {
+   "hash": "ad7c5e050990423e",
+   "salida": "{Ana 30} <nil>\n{ 0} falta el nombre\ntrue"
+  },
+  "archivos-y-datos/json-v2/nuevo.go": {
+   "hash": "01a16d982fcaae5f",
+   "salida": "{\"dueno\":\"Ana & Luis\",\"cosas\":[]} <nil>"
+  },
+  "archivos-y-datos/json-v2/opciones.go": {
+   "hash": "6ba8d678e58e5630",
+   "salida": "<nil> true\n<nil> Ana\ntrue"
+  },
+  "archivos-y-datos/json-v2/repetido.go": {
+   "hash": "ba7413cf67bf85fb",
+   "salida": "true admin\nfalse"
+  },
+  "archivos-y-datos/json/comilla.go": {
+   "hash": "a292ab06939a12ba",
+   "salida": "{\"edad\":30,\"Nombre\":\"Ana\",\"ciudad\":\"Lima\"}"
+  },
+  "archivos-y-datos/json/etiqueta.go": {
+   "hash": "e9f4602a1646479d",
+   "salida": "{\"titulo\":\"Rayuela\"}"
+  },
+  "archivos-y-datos/json/libro.go": {
+   "hash": "2cc96b2c3793e711",
+   "salida": "{\n  \"titulo\": \"Rayuela\",\n  \"precio\": 12.5,\n  \"temas\": [\n    \"novela\"\n  ]\n}"
+  },
+  "archivos-y-datos/json/omite.go": {
+   "hash": "f08496c4bd374ee7",
+   "salida": "[{\"nombre\":\"leer\"},{\"nombre\":\"correr\",\"hecha\":true,\"cuando\":\"2026-12-20T00:00:00Z\"}]"
+  },
+  "archivos-y-datos/json/pedido_inicio.go": {
+   "hash": "3db5a1bcda65e5c8",
+   "salida": "{\"Cliente\":\"Ana\",\"Articulos\":[\"pan\",\"té\"],\"Urgente\":true,\"Clave\":\"x9\"} <nil>"
+  },
+  "archivos-y-datos/json/pedido_solucion.go": {
+   "hash": "365f63357d324c03",
+   "salida": "{\"cliente\":\"Ana\",\"articulos\":[\"pan\",\"té\"],\"urgente\":true} <nil>"
+  },
+  "archivos-y-datos/leer-y-escribir-archivos/abre.go": {
+   "hash": "2a48725951096fe0",
+   "salida": "hola  <nil>\ntrue"
+  },
+  "archivos-y-datos/leer-y-escribir-archivos/existe.go": {
+   "hash": "6d6da48fa78a3f80",
+   "salida": "true"
+  },
+  "archivos-y-datos/leer-y-escribir-archivos/notas.go": {
+   "hash": "10b6397d515e5376",
+   "salida": "Ana 18\nBeto 15"
+  },
+  "archivos-y-datos/leer-y-escribir-archivos/sumar_inicio.go": {
+   "hash": "ae595bf7f4ff503f",
+   "salida": "<nil> <nil>"
+  },
+  "archivos-y-datos/leer-y-escribir-archivos/sumar_solucion.go": {
+   "hash": "0772b50b8143df55",
+   "salida": "<nil> <nil>\nlunes\nmartes"
+  },
+  "archivos-y-datos/recorrer-carpetas/baja.go": {
+   "hash": "7dfa7c1548ec3061",
+   "salida": "musica\nmusica/lista.txt\nmusica/rock\nmusica/rock/tema.mp3\n<nil>"
+  },
+  "archivos-y-datos/recorrer-carpetas/lista.go": {
+   "hash": "00edb798dbb72cb8",
+   "salida": "playa.jpg ¿carpeta? false\nviaje ¿carpeta? true"
+  },
+  "archivos-y-datos/recorrer-carpetas/peso_inicio.go": {
+   "hash": "6f758f9a14caa4a7",
+   "salida": "0 <nil>"
+  },
+  "archivos-y-datos/recorrer-carpetas/peso_solucion.go": {
+   "hash": "1b075ab798f192c6",
+   "salida": "500 <nil>"
+  },
+  "archivos-y-datos/reportes-en-pdf-con-tablas-y-graficos/barras_inicio.go": {
+   "hash": "7984d1049fd62866",
+   "salida": "[0 0 0]"
+  },
+  "archivos-y-datos/reportes-en-pdf-con-tablas-y-graficos/barras_solucion.go": {
+   "hash": "d7866ffc23930745",
+   "salida": "[20 40 10]"
+  },
+  "archivos-y-datos/reportes-en-pdf-con-tablas-y-graficos/factura.go": {
+   "hash": "6378abdb9100bb17",
+   "salida": "páginas: 1\nguardar: <nil>"
+  },
+  "archivos-y-datos/reportes-en-pdf-con-tablas-y-graficos/grafico.go": {
+   "hash": "dc5fb7e357d25cfd",
+   "salida": "<nil>"
+  },
+  "archivos-y-datos/reto/copia.go": {
+   "hash": "9c2044409a6c9884",
+   "salida": "unexpected EOF"
+  },
+  "archivos-y-datos/reto/resumen_inicio.go": {
+   "hash": "dacc80acf333991e",
+   "salida": "[]\n<nil>\n[]\n<nil>"
+  },
+  "archivos-y-datos/reto/resumen_solucion.go": {
+   "hash": "4fe91b26d57fc68c",
+   "salida": "[{\"producto\":\"pan\",\"unidades\":2},{\"producto\":\"té\",\"unidades\":4}]\n<nil>\nfila 2: strconv.Atoi: parsing \"dos\": invalid syntax"
+  },
+  "archivos-y-datos/reto/tuberia.go": {
+   "hash": "8820596b4b644e5c",
+   "salida": "ho 2"
+  },
+  "arreglos-y-slices/append-y-la-mudanza/largo.go": {
+   "hash": "b5ceb6631da96584",
+   "salida": "3 4"
+  },
+  "arreglos-y-slices/append-y-la-mudanza/mudanzas.go": {
+   "hash": "fbc0868246bc3e2e",
+   "salida": "mudanza al llegar a 3 elementos: de 2 a 4\nmudanza al llegar a 5 elementos: de 4 a 8\nmudanza al llegar a 9 elementos: de 8 a 16"
+  },
+  "arreglos-y-slices/append-y-la-mudanza/pierde.falla.go": {
+   "hash": "009ec050fa4072e0",
+   "salida": "main.go:8:2: append(s, 4) (value of type []int) is not used",
+   "falla": true
+  },
+  "arreglos-y-slices/arreglos/copia.go": {
+   "hash": "15cae6b9122c5159",
+   "salida": "x z"
+  },
+  "arreglos-y-slices/arreglos/crear.go": {
+   "hash": "2efa5792afd2d077",
+   "salida": "verde 3\n[2 3 5 7] 4\ntrue"
+  },
+  "arreglos-y-slices/arreglos/cuenta.go": {
+   "hash": "eeee1ecbd3d77930",
+   "salida": "[0 9 0 0] 4"
+  },
+  "arreglos-y-slices/arreglos/fuera.falla.go": {
+   "hash": "47f8f34c9f5041e7",
+   "salida": "main.go:9:19: invalid argument: index 3 out of bounds [0:3]",
+   "falla": true
+  },
+  "arreglos-y-slices/arreglos/indice.falla.go": {
+   "hash": "7addf994a19b6cb5",
+   "salida": "panic: runtime error: index out of range [3] with length 3\n\ngoroutine 1 [running]:\nmain.main()\n\tmain.go:9",
+   "falla": true
+  },
+  "arreglos-y-slices/copiar-y-recortar-sin-sorpresas/clon.go": {
+   "hash": "3d9b0728b9817c1d",
+   "salida": "1 50"
+  },
+  "arreglos-y-slices/copiar-y-recortar-sin-sorpresas/copiar.go": {
+   "hash": "fdcad2a9707be7b3",
+   "salida": "2 [1 2]"
+  },
+  "arreglos-y-slices/copiar-y-recortar-sin-sorpresas/quitar.go": {
+   "hash": "30fe80482bd0f6a8",
+   "salida": "[Ana Caro Dani]\n[Ana Eva Caro Dani]"
+  },
+  "arreglos-y-slices/copiar-y-recortar-sin-sorpresas/tope_inicio.go": {
+   "hash": "4ebedbc74a923cc0",
+   "salida": "[1 2 99 4] [1 2 99]"
+  },
+  "arreglos-y-slices/copiar-y-recortar-sin-sorpresas/tope_solucion.go": {
+   "hash": "89bf8849cee9abd7",
+   "salida": "[1 2 3 4] [1 2 99]"
+  },
+  "arreglos-y-slices/copiar-y-recortar-sin-sorpresas/tres_formas.go": {
+   "hash": "e4e65aa9af6eda6d",
+   "salida": "[1 2 3 4]\n[99 3] [1 2 77]"
+  },
+  "arreglos-y-slices/dos-slices-un-mismo-arreglo/comparte.go": {
+   "hash": "7e6aa2cdcdcd0749",
+   "salida": "[1 99 3 4]"
+  },
+  "arreglos-y-slices/dos-slices-un-mismo-arreglo/compartir.go": {
+   "hash": "a53d5673516ee15f",
+   "salida": "[10 6 7 8]"
+  },
+  "arreglos-y-slices/dos-slices-un-mismo-arreglo/pisa.go": {
+   "hash": "94b39f67afb6188d",
+   "salida": "[1 2 99 4]"
+  },
+  "arreglos-y-slices/dos-slices-un-mismo-arreglo/pisar.go": {
+   "hash": "041a4740e817b3d9",
+   "salida": "[1 2 99 4]\n[1 2 99]"
+  },
+  "arreglos-y-slices/dos-slices-un-mismo-arreglo/separa_inicio.go": {
+   "hash": "ffff312395b81675",
+   "salida": "[X b c] [X b c]"
+  },
+  "arreglos-y-slices/dos-slices-un-mismo-arreglo/separa_solucion.go": {
+   "hash": "5959ea3afa11596f",
+   "salida": "[a b c] [X b c]"
+  },
+  "arreglos-y-slices/el-paquete-slices/busca.go": {
+   "hash": "f6572ced4109de03",
+   "salida": "true -1"
+  },
+  "arreglos-y-slices/el-paquete-slices/ordena.go": {
+   "hash": "9352cbdaf06229b7",
+   "salida": "[1 2 3] 3"
+  },
+  "arreglos-y-slices/el-paquete-slices/podio_inicio.go": {
+   "hash": "dc61e4f3ceb7b229",
+   "salida": "[40 95 62]"
+  },
+  "arreglos-y-slices/el-paquete-slices/podio_solucion.go": {
+   "hash": "69275d8f25a20d6f",
+   "salida": "[95 88 71]"
+  },
+  "arreglos-y-slices/el-paquete-slices/por_largo.go": {
+   "hash": "7acc2356e9014ad3",
+   "salida": "[uva kiwi manzana]"
+  },
+  "arreglos-y-slices/el-paquete-slices/varias.go": {
+   "hash": "576cc3cbf91e5e41",
+   "salida": "true\n2\n[kiwi pera uva]\ntrue"
+  },
+  "arreglos-y-slices/longitud-y-capacidad/ceros.go": {
+   "hash": "61b2a1c5830feb07",
+   "salida": "[0 0 0 7]"
+  },
+  "arreglos-y-slices/longitud-y-capacidad/cuadrados.go": {
+   "hash": "95ac75e3d41d8401",
+   "salida": "[0 1 4 9 16]"
+  },
+  "arreglos-y-slices/longitud-y-capacidad/make.go": {
+   "hash": "dc109fa883bb67f4",
+   "salida": "2 5 [0 0]"
+  },
+  "arreglos-y-slices/longitud-y-capacidad/mas_alla.falla.go": {
+   "hash": "28b343f0693e70f1",
+   "salida": "panic: runtime error: index out of range [3] with length 2\n\ngoroutine 1 [running]:\nmain.main()\n\tmain.go:8",
+   "falla": true
+  },
+  "arreglos-y-slices/longitud-y-capacidad/medir.go": {
+   "hash": "a1c566a8ac914639",
+   "salida": "0 3\n2 3 [uno dos]"
+  },
+  "arreglos-y-slices/reto/espera_inicio.go": {
+   "hash": "a6b0262c4751b9a5",
+   "salida": "panic: runtime error: index out of range [0] with length 0\n\ngoroutine 1 [running]:\nmain.main()\n\tmain.go:13",
+   "falla": true
+  },
+  "arreglos-y-slices/reto/espera_solucion.go": {
+   "hash": "2510160ad415724e",
+   "salida": "[ANA Beto Caro] [Dani]\n[Dani] 0"
+  },
+  "arreglos-y-slices/reto/guarda.falla.go": {
+   "hash": "580b733cd348e685",
+   "salida": "main.go:11:2: append(n, 9) (value of type []int) is not used",
+   "falla": true
+  },
+  "arreglos-y-slices/reto/reserva.go": {
+   "hash": "19fe167594940858",
+   "salida": "3 1"
+  },
+  "arreglos-y-slices/reto/trozos.go": {
+   "hash": "ba31de069aaa9c89",
+   "salida": "[1 2 0 4 5] 2"
+  },
+  "arreglos-y-slices/slice-nil-y-slice-vacio/json.go": {
+   "hash": "0f4ac74056c16919",
+   "salida": "null []"
+  },
+  "arreglos-y-slices/slice-nil-y-slice-vacio/nulo.go": {
+   "hash": "f8b0e578ab46e947",
+   "salida": "0 true\n[5] false"
+  },
+  "arreglos-y-slices/slice-nil-y-slice-vacio/util.go": {
+   "hash": "f44dc377fcef5a03",
+   "salida": "hay 0\n[pan]"
+  },
+  "arreglos-y-slices/slices-de-slices/celda.go": {
+   "hash": "12448f42e40c638b",
+   "salida": "4 2 3"
+  },
+  "arreglos-y-slices/slices-de-slices/crear_inicio.go": {
+   "hash": "c0f45dd054a8b821",
+   "salida": ""
+  },
+  "arreglos-y-slices/slices-de-slices/crear_solucion.go": {
+   "hash": "f4c17c47ecd8aea4",
+   "salida": ". . .\n. . ."
+  },
+  "arreglos-y-slices/slices-de-slices/dientes.go": {
+   "hash": "284c83a457d19c09",
+   "salida": "día 0 tiene 1\ndía 1 tiene 0\ndía 2 tiene 3"
+  },
+  "arreglos-y-slices/slices-de-slices/por_codigo.go": {
+   "hash": "330e1c3750d301b6",
+   "salida": "[[0 1 2 3] [4 5 6 7]]"
+  },
+  "arreglos-y-slices/slices-de-slices/tres_en_raya.go": {
+   "hash": "a72b28ec3703f61c",
+   "salida": "X - X\nO X O\nO X X"
+  },
+  "arreglos-y-slices/slices-de-slices/vacia.falla.go": {
+   "hash": "f09f6c5689b1cbda",
+   "salida": "3\npanic: runtime error: index out of range [0] with length 0\n\ngoroutine 1 [running]:\nmain.main()\n\tmain.go:8",
+   "falla": true
+  },
+  "arreglos-y-slices/slices/anadir.go": {
+   "hash": "dbd1946fd50dee59",
+   "salida": "[Ana Beto Caro Dani] 4"
+  },
+  "arreglos-y-slices/slices/centro_inicio.go": {
+   "hash": "cddfbe253b5aa12d",
+   "salida": "[1 5 6 7 9]"
+  },
+  "arreglos-y-slices/slices/centro_solucion.go": {
+   "hash": "b5cd2ec311f3d2c8",
+   "salida": "[5 6 7]"
+  },
+  "arreglos-y-slices/slices/cortar.go": {
+   "hash": "57660f8602bfea3e",
+   "salida": "[lun mar]\n[lun mar]\n[jue vie]\nvie"
+  },
+  "arreglos-y-slices/slices/corte.go": {
+   "hash": "d00546da2846c154",
+   "salida": "[b c]"
+  },
+  "arreglos-y-slices/slices/orillas.go": {
+   "hash": "268ff9068a8a9ea4",
+   "salida": "[10 20] [40]"
+  },
+  "bases-de-datos/consultar-y-recorrer/lista.go": {
+   "hash": "269af193bc329ef7",
+   "salida": "[{1 pan 250} {2 té 500}] <nil>"
+  },
+  "bases-de-datos/consultar-y-recorrer/orden.go": {
+   "hash": "e2098ab5339f227e",
+   "salida": "true"
+  },
+  "bases-de-datos/consultar-y-recorrer/una.go": {
+   "hash": "e806bdd8cac4f93d",
+   "salida": "pan <nil>\n producto 9: no existe"
+  },
+  "bases-de-datos/database-sql-y-los-controladores/abre.go": {
+   "hash": "3b9b917d8129e749",
+   "salida": "tabla lista: true"
+  },
+  "bases-de-datos/el-grupo-de-conexiones/ajustes.go": {
+   "hash": "bd9bb2c4f94a5915",
+   "salida": "20"
+  },
+  "bases-de-datos/el-grupo-de-conexiones/grupo_inicio.go": {
+   "hash": "3b422b6f81128db5",
+   "salida": " <nil>\n<nil>\nfatal error: all goroutines are asleep - deadlock!\n\ngoroutine 1 [chan send]:\nmain.(*Grupo).Devolver(...)\n\tmain.go:23\nmain.main()\n\tmain.go:33",
+   "falla": true
+  },
+  "bases-de-datos/el-grupo-de-conexiones/grupo_solucion.go": {
+   "hash": "7a82d685b1b26345",
+   "salida": "c1 <nil>\ncontext deadline exceeded\nc1 <nil>"
+  },
+  "bases-de-datos/el-grupo-de-conexiones/presta.go": {
+   "hash": "cb98164866f30da8",
+   "salida": "context deadline exceeded"
+  },
+  "bases-de-datos/migraciones/migra.go": {
+   "hash": "f9a957f801c86783",
+   "salida": "aplicada 0001_clientes.sql\naplicada 0002_telefono.sql\n<nil>\n<nil>"
+  },
+  "bases-de-datos/migraciones/pendientes_inicio.go": {
+   "hash": "475f8c53597e2921",
+   "salida": "[0003_indices.sql 0001_clientes.sql 0002_pedidos.sql]\n0003_indices.sql"
+  },
+  "bases-de-datos/migraciones/pendientes_solucion.go": {
+   "hash": "f21aeccc890d54a2",
+   "salida": "[0002_pedidos.sql 0003_indices.sql]\n0003_indices.sql"
+  },
+  "bases-de-datos/parametros-e-inyeccion-sql/ordenar_inicio.go": {
+   "hash": "e008f140cd77d636",
+   "salida": " ORDER BY precio\n ORDER BY nombre\n ORDER BY precio; DROP TABLE productos"
+  },
+  "bases-de-datos/parametros-e-inyeccion-sql/ordenar_solucion.go": {
+   "hash": "c4cec595bb0f7dc0",
+   "salida": " ORDER BY precio\n ORDER BY nombre\n ORDER BY id"
+  },
+  "bases-de-datos/parametros-e-inyeccion-sql/pega.go": {
+   "hash": "6f98b1dab942efa9",
+   "salida": "SELECT * FROM clientes WHERE nombre = 'x' OR '1'='1'"
+  },
+  "bases-de-datos/parametros-e-inyeccion-sql/segura.go": {
+   "hash": "decc045ae4f0e1d1",
+   "salida": "pegando: 2 con parámetro: 0"
+  },
+  "bases-de-datos/reto/almacen_inicio.go": {
+   "hash": "d42275bb9bf248de",
+   "salida": "<nil>\nmap[pan:3 té:-2]\n20 map[pan:-17 té:-2]"
+  },
+  "bases-de-datos/reto/almacen_solucion.go": {
+   "hash": "2e7ecfe058064401",
+   "salida": "té: no hay suficiente\nmap[pan:5 té:1]\n5 map[pan:0 té:1]"
+  },
+  "bases-de-datos/reto/nulos.go": {
+   "hash": "eea4b92773ca7105",
+   "salida": "5 2"
+  },
+  "bases-de-datos/transacciones/banco.go": {
+   "hash": "617b38cc0c295cdb",
+   "salida": "<nil>\nsaldo insuficiente\nbeto 70"
+  },
+  "bases-de-datos/transacciones/enTx_inicio.go": {
+   "hash": "32e2ca6b1c55d84b",
+   "salida": "<nil>\n<nil>"
+  },
+  "bases-de-datos/transacciones/enTx_solucion.go": {
+   "hash": "e20e1be213c8183a",
+   "salida": "confirmo\n<nil>\ndeshago\nsin saldo"
+  },
+  "bases-de-datos/transacciones/fuera.go": {
+   "hash": "ba2c6417706a8b55",
+   "salida": "0"
+  },
+  "bases-de-datos/valores-nulos/null.go": {
+   "hash": "fe81640e081f95df",
+   "salida": "false true true"
+  },
+  "bases-de-datos/valores-nulos/telefono.go": {
+   "hash": "8739e97652527edd",
+   "salida": "sin teléfono\ntrue"
+  },
+  "control-de-flujo/break-continue-y-etiquetas/busca_inicio.go": {
+   "hash": "e7438c9a3fc8096d",
+   "salida": "Encontrado: -2\nEncontrado: -5"
+  },
+  "control-de-flujo/break-continue-y-etiquetas/busca_solucion.go": {
+   "hash": "7877193de1971452",
+   "salida": "Encontrado: -2"
+  },
+  "control-de-flujo/break-continue-y-etiquetas/corta.go": {
+   "hash": "6136cf54349fdb15",
+   "salida": "6"
+  },
+  "control-de-flujo/break-continue-y-etiquetas/dos_saltos.go": {
+   "hash": "28c113d81659efee",
+   "salida": "0\n2\nfuera"
+  },
+  "control-de-flujo/break-continue-y-etiquetas/etiqueta.go": {
+   "hash": "49191aa0d9f8cbee",
+   "salida": "En la mesa 0 no está\nDani está en la mesa 1"
+  },
+  "control-de-flujo/break-continue-y-etiquetas/salta.go": {
+   "hash": "0aab38699086c844",
+   "salida": "1 3 5"
+  },
+  "control-de-flujo/contar-con-range-10/aplausos.go": {
+   "hash": "de7a2a8a7b6527ae",
+   "salida": "¡Bravo! ¡Bravo! ¡Bravo!"
+  },
+  "control-de-flujo/contar-con-range-10/cuenta_atras.go": {
+   "hash": "24571badde463af8",
+   "salida": "3\n2\n1\nDespegue"
+  },
+  "control-de-flujo/contar-con-range-10/doble.go": {
+   "hash": "1e3435116fb1d09a",
+   "salida": "10"
+  },
+  "control-de-flujo/contar-con-range-10/escalera_inicio.go": {
+   "hash": "6044d33b75f67699",
+   "salida": "*"
+  },
+  "control-de-flujo/contar-con-range-10/escalera_solucion.go": {
+   "hash": "cdef1f51f7abdef2",
+   "salida": "*\n**\n***\n****"
+  },
+  "control-de-flujo/contar-con-range-10/tres.go": {
+   "hash": "0489c5563e254ec6",
+   "salida": "0\n1\n2\n¡Ya!"
+  },
+  "control-de-flujo/contar-con-range-10/ultimo.go": {
+   "hash": "163207c16f4413fb",
+   "salida": "0 1 2 3"
+  },
+  "control-de-flujo/for/contar.go": {
+   "hash": "0c2ca3dbf7fbbba1",
+   "salida": "vuelta 0\nvuelta 1\nvuelta 2\nfin"
+  },
+  "control-de-flujo/for/cuenta.go": {
+   "hash": "806cc9210078eb03",
+   "salida": "1\n2\n3\nlisto"
+  },
+  "control-de-flujo/for/mientras.go": {
+   "hash": "0782cc8bc2ca147e",
+   "salida": "4 semanas, saldo -20"
+  },
+  "control-de-flujo/for/mitad.go": {
+   "hash": "cb24e7aa1b19fa5e",
+   "salida": "4"
+  },
+  "control-de-flujo/for/sin_fin.go": {
+   "hash": "2372cde4e9fc9e7e",
+   "salida": "Salí en el intento 3"
+  },
+  "control-de-flujo/for/suma.go": {
+   "hash": "061afc25ec8538e7",
+   "salida": "6"
+  },
+  "control-de-flujo/for/tabla_inicio.go": {
+   "hash": "b9b8f8513d201cfa",
+   "salida": "3 x 1 = 3"
+  },
+  "control-de-flujo/for/tabla_solucion.go": {
+   "hash": "e83b0186b17a10d4",
+   "salida": "3 x 1 = 3\n3 x 2 = 6\n3 x 3 = 9\n3 x 4 = 12\n3 x 5 = 15"
+  },
+  "control-de-flujo/if-con-declaracion-incluida/clima.go": {
+   "hash": "8585b426e92d923e",
+   "salida": "Calor"
+  },
+  "control-de-flujo/if-con-declaracion-incluida/con_declaracion.go": {
+   "hash": "b9d309bd6afe4d75",
+   "salida": "42 es grande\nfin"
+  },
+  "control-de-flujo/if-con-declaracion-incluida/else_abajo.falla.go": {
+   "hash": "e210fc2f5cff4e6c",
+   "salida": "main.go:9:2: syntax error: unexpected keyword else, expected }",
+   "falla": true
+  },
+  "control-de-flujo/if-con-declaracion-incluida/entrada_inicio.go": {
+   "hash": "3d69eab1a650d4d1",
+   "salida": "100 100 100"
+  },
+  "control-de-flujo/if-con-declaracion-incluida/entrada_solucion.go": {
+   "hash": "6fd9856ff64148f2",
+   "salida": "0 50 100"
+  },
+  "control-de-flujo/if-con-declaracion-incluida/nota.go": {
+   "hash": "1a8edfafc1fa337d",
+   "salida": "aprobado"
+  },
+  "control-de-flujo/if-con-declaracion-incluida/vida.falla.go": {
+   "hash": "cd327d80948c2b4f",
+   "salida": "main.go:9:14: undefined: n",
+   "falla": true
+  },
+  "control-de-flujo/la-variable-del-bucle/hoy.go": {
+   "hash": "43da5a88c90f74f0",
+   "salida": "0 1 2"
+  },
+  "control-de-flujo/la-variable-del-bucle/nombres.go": {
+   "hash": "1fa5c8d93283911a",
+   "salida": "Hola, Ana\nHola, Beto\nHola, Caro"
+  },
+  "control-de-flujo/repetir-con-range/cambia.go": {
+   "hash": "56b8c17765962c38",
+   "salida": "[20 40 60]"
+  },
+  "control-de-flujo/repetir-con-range/copia.go": {
+   "hash": "796e5a1a5576e8f0",
+   "salida": "[10 20]"
+  },
+  "control-de-flujo/repetir-con-range/lista.go": {
+   "hash": "56c2ee188a4f0f81",
+   "salida": "0 Ana\n1 Beto\n2 Caro"
+  },
+  "control-de-flujo/repetir-con-range/mayor_inicio.go": {
+   "hash": "2e779487b7dafc81",
+   "salida": "Máxima: 18"
+  },
+  "control-de-flujo/repetir-con-range/mayor_solucion.go": {
+   "hash": "1fc42519f5c70c8c",
+   "salida": "Máxima: 31"
+  },
+  "control-de-flujo/repetir-con-range/posiciones.go": {
+   "hash": "d968d5791c103975",
+   "salida": "0 1 2 3"
+  },
+  "control-de-flujo/repetir-con-range/total.go": {
+   "hash": "576bea8ebf7bbe73",
+   "salida": "Total: 745"
+  },
+  "control-de-flujo/reto/cajero_inicio.go": {
+   "hash": "e90730f4d7c23837",
+   "salida": "Sobran 380"
+  },
+  "control-de-flujo/reto/cajero_solucion.go": {
+   "hash": "4f982b9638b338e6",
+   "salida": "1 de 200\n1 de 100\n1 de 50\n1 de 20\nSobran 10"
+  },
+  "control-de-flujo/reto/dobles.go": {
+   "hash": "df1bfed99df6605d",
+   "salida": "6"
+  },
+  "control-de-flujo/reto/fizz.go": {
+   "hash": "5d65697c0d137e06",
+   "salida": "1 2 fizz 4 buzz"
+  },
+  "control-de-flujo/reto/vida.falla.go": {
+   "hash": "d7d9c584bc38923e",
+   "salida": "main.go:11:29: undefined: i",
+   "falla": true
+  },
+  "control-de-flujo/switch-sin-break/cae.go": {
+   "hash": "46dbbcfc1b5cb870",
+   "salida": "todo lo del 3\nmás lo del 2"
+  },
+  "control-de-flujo/switch-sin-break/dia.go": {
+   "hash": "7c7931d63a41501c",
+   "salida": "descanso"
+  },
+  "control-de-flujo/switch-sin-break/mes.go": {
+   "hash": "3715d6720ebc4470",
+   "salida": "28 o 29 días"
+  },
+  "control-de-flujo/switch-sin-break/primero.go": {
+   "hash": "3e936ed3b1cb61cc",
+   "salida": "grande"
+  },
+  "control-de-flujo/switch-sin-break/propina.go": {
+   "hash": "0d85f47ab0540ea1",
+   "salida": "Un 10 %: 8"
+  },
+  "control-de-flujo/switch-sin-break/semaforo_inicio.go": {
+   "hash": "009343f31179b7ff",
+   "salida": "cuidado cuidado cuidado cuidado"
+  },
+  "control-de-flujo/switch-sin-break/semaforo_solucion.go": {
+   "hash": "51a67d2395b6ea7d",
+   "salida": "avanza frena para cuidado"
+  },
+  "el-compilador-y-las-fronteras/codigo-en-linea-y-otras-optimizaciones/cuatro_inicio.go": {
+   "hash": "32553c6ff2f79df1",
+   "salida": "10"
+  },
+  "el-compilador-y-las-fronteras/codigo-en-linea-y-otras-optimizaciones/cuatro_solucion.go": {
+   "hash": "a076beb14f1fedb9",
+   "salida": "10"
+  },
+  "el-compilador-y-las-fronteras/como-seguir-las-novedades/apoyo_inicio.go": {
+   "hash": "6c3083ab5994fba9",
+   "salida": "false false\ntrue true"
+  },
+  "el-compilador-y-las-fronteras/como-seguir-las-novedades/apoyo_solucion.go": {
+   "hash": "1300810bd56356fe",
+   "salida": "true false\ntrue false"
+  },
+  "el-compilador-y-las-fronteras/criptografia-poscuantica/acordar.go": {
+   "hash": "97983aadeecca3e1",
+   "salida": "true <nil>\n1184 bytes de candado, 1088 de caja"
+  },
+  "el-compilador-y-las-fronteras/criptografia-poscuantica/firma.go": {
+   "hash": "7887c527d4bef624",
+   "salida": "3309 bytes de firma <nil>\n<nil>\nmldsa: invalid signature"
+  },
+  "el-compilador-y-las-fronteras/criptografia-poscuantica/firmar_inicio.go": {
+   "hash": "93e0911e53d7bc18",
+   "salida": "true\ntrue\ntrue"
+  },
+  "el-compilador-y-las-fronteras/criptografia-poscuantica/firmar_solucion.go": {
+   "hash": "7c71c6a6d63cc5ce",
+   "salida": "true\nfalse\nfalse"
+  },
+  "el-compilador-y-las-fronteras/del-codigo-al-ejecutable/arbol_inicio.go": {
+   "hash": "af6ca89bbf6b5ad4",
+   "salida": "[] <nil>\ntrue"
+  },
+  "el-compilador-y-las-fronteras/del-codigo-al-ejecutable/arbol_solucion.go": {
+   "hash": "84efd3978f0b7e05",
+   "salida": "[Abrir Leer] <nil>\ntrue"
+  },
+  "el-compilador-y-las-fronteras/del-codigo-al-ejecutable/ver.go": {
+   "hash": "ce22edef9d3f5e5d",
+   "salida": "operación +\n  nombre a\n  operación *\n    nombre b\n    número 2"
+  },
+  "el-compilador-y-las-fronteras/instrucciones-vectoriales/carriles_inicio.go": {
+   "hash": "5baa45457514c1dd",
+   "salida": "55 1 0"
+  },
+  "el-compilador-y-las-fronteras/instrucciones-vectoriales/carriles_solucion.go": {
+   "hash": "4956d40b4469ed96",
+   "salida": "55 1 0"
+  },
+  "el-compilador-y-las-fronteras/leer-el-ensamblador-que-genera-go/procesador_inicio.go": {
+   "hash": "9d7f2d74338cb216",
+   "salida": "2\n4"
+  },
+  "el-compilador-y-las-fronteras/leer-el-ensamblador-que-genera-go/procesador_solucion.go": {
+   "hash": "40b3f28873238417",
+   "salida": "5\n41"
+  },
+  "el-compilador-y-las-fronteras/llamar-a-c-con-cgo/cadena_inicio.go": {
+   "hash": "d0dab0ff3a85d647",
+   "salida": "[71 111]\n\"hola\\x00xy\"\n\"ida y vuelta\""
+  },
+  "el-compilador-y-las-fronteras/llamar-a-c-con-cgo/cadena_solucion.go": {
+   "hash": "feaf5f49bccc0e84",
+   "salida": "[71 111 0]\n\"hola\"\n\"ida y vuelta\""
+  },
+  "el-compilador-y-las-fronteras/reflexion/cambiar.go": {
+   "hash": "24986c2ded47822c",
+   "salida": "false\ntrue Leo"
+  },
+  "el-compilador-y-las-fronteras/reflexion/mirar.go": {
+   "hash": "9821209a4f9ab155",
+   "salida": "Nombre string Ana nombre\nEdad int 30 edad"
+  },
+  "el-compilador-y-las-fronteras/reflexion/tipo.go": {
+   "hash": "dc987f1d53b15797",
+   "salida": "main.Euros float64 9.5"
+  },
+  "el-compilador-y-las-fronteras/reflexion/validar_inicio.go": {
+   "hash": "eae68c4e6ce6ce43",
+   "salida": "[]\n[]"
+  },
+  "el-compilador-y-las-fronteras/reflexion/validar_solucion.go": {
+   "hash": "7c7a2e70fc5c5f13",
+   "salida": "[Correo]\n[Calle]"
+  },
+  "el-compilador-y-las-fronteras/reto/compilador_inicio.go": {
+   "hash": "c0460454c19a67e2",
+   "salida": " = 0\n = 0\n = 0\n = 0"
+  },
+  "el-compilador-y-las-fronteras/reto/compilador_solucion.go": {
+   "hash": "ad0bbafe9031fd9c",
+   "salida": "LOAD a, LOAD b, PUSH 2, MUL, ADD = 11\nLOAD a, LOAD b, ADD, PUSH 2, MUL = 16\nLOAD a, PUSH 3600, ADD = 3605\nPUSH 10 = 10"
+  },
+  "el-compilador-y-las-fronteras/reto/plegar.go": {
+   "hash": "798b8826a4861318",
+   "salida": "86400 * ParenExpr"
+  },
+  "el-compilador-y-las-fronteras/unsafe/bits.go": {
+   "hash": "06fff9b8dbade578",
+   "salida": "4609434218613702656\ntrue"
+  },
+  "el-compilador-y-las-fronteras/unsafe/texto.go": {
+   "hash": "11c70a9f1eea7a1c",
+   "salida": "hola\ncola"
+  },
+  "el-compilador-y-las-fronteras/unsafe/ver_inicio.go": {
+   "hash": "fb84d9f5d403f52a",
+   "salida": "[]\npanic: runtime error: index out of range [0] with length 0\n\ngoroutine 1 [running]:\nmain.main()\n\tmain.go:13",
+   "falla": true
+  },
+  "el-compilador-y-las-fronteras/unsafe/ver_solucion.go": {
+   "hash": "cc5723b30022c0d9",
+   "salida": "[1 0 0 0 2 1 0 0]\n9 true"
+  },
+  "el-planificador/g-m-y-p/cola_inicio.go": {
+   "hash": "db7261c15ad2114a",
+   "salida": "[G0 G1 G2 G3 G4 G5] []"
+  },
+  "el-planificador/g-m-y-p/cola_solucion.go": {
+   "hash": "bfa50c71586094a4",
+   "salida": "[G2 G3 G4 G5] [G0 G1]"
+  },
+  "el-planificador/g-m-y-p/orden_pc.go": {
+   "hash": "34ca3ed4ae0f16b9",
+   "salida": "2 0 1"
+  },
+  "el-planificador/gomaxprocs-y-los-contenedores/calcula_inicio.go": {
+   "hash": "eaf37ffb6ac06d1e",
+   "salida": "64 64 64 1 4"
+  },
+  "el-planificador/gomaxprocs-y-los-contenedores/calcula_solucion.go": {
+   "hash": "d81c6f5fd8875a82",
+   "salida": "64 3 2 1 4"
+  },
+  "el-planificador/gomaxprocs-y-los-contenedores/cuantos.go": {
+   "hash": "e7c753a9e92b5fdd",
+   "salida": "al menos uno: true\nnunca más que núcleos: true"
+  },
+  "el-planificador/goroutine-frente-a-hilo/memoria.go": {
+   "hash": "ccbc8580b11dbf22",
+   "salida": "goroutines: true\n¿menos de 10 KB de pila cada una? true"
+  },
+  "el-planificador/goroutine-frente-a-hilo/muchas_inicio.go": {
+   "hash": "ab2dde3083141d36",
+   "salida": "0"
+  },
+  "el-planificador/goroutine-frente-a-hilo/muchas_solucion.go": {
+   "hash": "a8568ac0c896c914",
+   "salida": "10000"
+  },
+  "el-planificador/interrumpir-a-quien-no-suelta/suelta_inicio.go": {
+   "hash": "8d1e5fda00ee3f5a",
+   "salida": "12497500 <nil>\n<nil>"
+  },
+  "el-planificador/interrumpir-a-quien-no-suelta/suelta_solucion.go": {
+   "hash": "7eb457bbc4dcc202",
+   "salida": "12497500 <nil>\ncontext canceled"
+  },
+  "el-planificador/interrumpir-a-quien-no-suelta/turno_pc.go": {
+   "hash": "ddee9ab642a01c89",
+   "salida": "la otra corrió: true"
+  },
+  "el-planificador/que-pasa-cuando-una-goroutine-espera/canal.go": {
+   "hash": "f2732ec2176c6bf0",
+   "salida": "1"
+  },
+  "el-planificador/reto/planifica_inicio.go": {
+   "hash": "abd5bb7f25101a51",
+   "salida": "0\n0\n0\n0"
+  },
+  "el-planificador/reto/planifica_solucion.go": {
+   "hash": "a967392901dd971b",
+   "salida": "3\n4\n2\n2"
+  },
+  "el-planificador/reto/robo.go": {
+   "hash": "a2a734edbaf51b51",
+   "salida": "4"
+  },
+  "el-planificador/robar-trabajo/robar_inicio.go": {
+   "hash": "aeba770b37b7ca24",
+   "salida": "0 [] [G1 G2 G3 G4 G5]\n0"
+  },
+  "el-planificador/robar-trabajo/robar_solucion.go": {
+   "hash": "ef7a89abb720d618",
+   "salida": "3 [G1 G2 G3] [G4 G5]\n0"
+  },
+  "el-planificador/un-canal-por-dentro/anillo_inicio.go": {
+   "hash": "7c9acdccffe71548",
+   "salida": "false false false false\n0 false\nfalse [0 0 0]\n0 false"
+  },
+  "el-planificador/un-canal-por-dentro/anillo_solucion.go": {
+   "hash": "af9c6e9f63fb24a9",
+   "salida": "true true true false\n1 true\ntrue [4 2 3]\n2 true"
+  },
+  "el-planificador/un-canal-por-dentro/llenar.go": {
+   "hash": "09e39e646e57bbe8",
+   "salida": "3 3 2"
+  },
+  "entrega-y-buenas-costumbres/codigo-que-parece-go/feliz.go": {
+   "hash": "f59738e9ab0aa1e0",
+   "salida": "bienvenida, Ana <nil>\n Beto es menor de edad"
+  },
+  "entrega-y-buenas-costumbres/codigo-que-parece-go/plano_inicio.go": {
+   "hash": "26ebe54a3c689666",
+   "salida": "18 <nil>\n20 <nil>\n0 cantidad no válida"
+  },
+  "entrega-y-buenas-costumbres/codigo-que-parece-go/plano_solucion.go": {
+   "hash": "eb4078d70e10afc7",
+   "salida": "18 <nil>\n20 <nil>\n0 cantidad no válida"
+  },
+  "entrega-y-buenas-costumbres/errores-clasicos-de-go/bucle.go": {
+   "hash": "4e24fdcfda270759",
+   "salida": "abro 0\nuso 0\ncierro 0\nabro 1\nuso 1\ncierro 1"
+  },
+  "entrega-y-buenas-costumbres/errores-clasicos-de-go/comparte.go": {
+   "hash": "94b39f67afb6188d",
+   "salida": "[1 2 99 4]"
+  },
+  "entrega-y-buenas-costumbres/errores-clasicos-de-go/mapa.falla.go": {
+   "hash": "6579f9842060444a",
+   "salida": "0\npanic: assignment to entry in nil map\n\ngoroutine 1 [running]:\nmain.main()\n\tmain.go:12",
+   "falla": true
+  },
+  "entrega-y-buenas-costumbres/errores-clasicos-de-go/nil_inicio.go": {
+   "hash": "bcb1158308acfc2c",
+   "salida": "false\nfuera de rango: 50"
+  },
+  "entrega-y-buenas-costumbres/errores-clasicos-de-go/nil_solucion.go": {
+   "hash": "aef4171655f98205",
+   "salida": "true\nfuera de rango: 50"
+  },
+  "entrega-y-buenas-costumbres/errores-clasicos-de-go/tapa.go": {
+   "hash": "a7355bd16161860d",
+   "salida": "<nil>"
+  },
+  "entrega-y-buenas-costumbres/metricas-y-trazas-con-opentelemetry/tramo.go": {
+   "hash": "a5cb2ebf723de56b",
+   "salida": "cobrar tiene madre: true [{\"total\":250}]\ncomprar tiene madre: false []"
+  },
+  "entrega-y-buenas-costumbres/reto/revisa_inicio.go": {
+   "hash": "508ab9e952bac82d",
+   "salida": "panic: assignment to entry in nil map\n\ngoroutine 1 [running]:\nmain.Leer({0x7ff726087404, 0x7}, {0x3e85911efe68?, 0x3e85911efe38?, 0x7ff725ff93d9?})\n\tmain.go:21\nmain.main()\n\tmain.go:28",
+   "falla": true
+  },
+  "entrega-y-buenas-costumbres/reto/revisa_solucion.go": {
+   "hash": "89be822377caf9f7",
+   "salida": "{*** map[pan:2 té:7]} <nil>\nlínea 2: strconv.Atoi: parsing \"dos\": invalid syntax"
+  },
+  "entrega-y-buenas-costumbres/reto/trampas.go": {
+   "hash": "b2833f4e421c521b",
+   "salida": "[0 0 8] [0 0 8]"
+  },
+  "entrega-y-buenas-costumbres/revisar-codigo-escrito-con-ia/arregla_inicio.go": {
+   "hash": "73d24b4a8dcb08bd",
+   "salida": "5 <nil>\n[1 5 9]\npanic: runtime error: index out of range [0] with length 0\n\ngoroutine 1 [running]:\nmain.Mediana({0x0, 0x0, 0x1adca7823e78?})\n\tmain.go:10\nmain.main()\n\tmain.go:17",
+   "falla": true
+  },
+  "entrega-y-buenas-costumbres/revisar-codigo-escrito-con-ia/arregla_solucion.go": {
+   "hash": "2596f86dac660c48",
+   "salida": "5 <nil>\n[9 1 5]\n0 lista vacía"
+  },
+  "entrega-y-buenas-costumbres/revisar-codigo-escrito-con-ia/ia.go": {
+   "hash": "c32a71eef9828fe8",
+   "salida": "15"
+  },
+  "entrega-y-buenas-costumbres/seguridad/azar.go": {
+   "hash": "ba7e146f5bfcd904",
+   "salida": "13"
+  },
+  "entrega-y-buenas-costumbres/seguridad/cifra.go": {
+   "hash": "c8d7659f85554eba",
+   "salida": "mi secreto <nil>\ntrue"
+  },
+  "entrega-y-buenas-costumbres/seguridad/compara.go": {
+   "hash": "8e65074a09cf960b",
+   "salida": "true\nfalse"
+  },
+  "entrega-y-buenas-costumbres/seguridad/oculta_inicio.go": {
+   "hash": "82d18091ddda70c5",
+   "salida": "{ana s3creta}\ns3creta s3creta\ntrue"
+  },
+  "entrega-y-buenas-costumbres/seguridad/oculta_solucion.go": {
+   "hash": "2b651d57dd092fcb",
+   "salida": "{ana ***}\n*** ***\ntrue"
+  },
+  "entrega-y-buenas-costumbres/un-ejecutable-con-su-version-dentro/info.go": {
+   "hash": "449e56d66b2e5ddd",
+   "salida": "true\ntengo la arquitectura: true"
+  },
+  "entrega-y-buenas-costumbres/un-ejecutable-con-su-version-dentro/muestra_inicio.go": {
+   "hash": "feedf1ecbd539324",
+   "salida": "v1.4.0"
+  },
+  "entrega-y-buenas-costumbres/un-ejecutable-con-su-version-dentro/muestra_solucion.go": {
+   "hash": "cd9d719baaabe0fa",
+   "salida": "v1.4.0 (linux/amd64)\ndesarrollo (windows/arm64)"
+  },
+  "errores/buenas-y-malas-costumbres/completo.go": {
+   "hash": "6de93c8536fd365a",
+   "salida": "edad 31\nuso 18 por defecto\naviso: leer edad \"x\": strconv.Atoi: parsing \"x\": invalid syntax"
+  },
+  "errores/buenas-y-malas-costumbres/limpia_inicio.go": {
+   "hash": "7be30d3af8b1df16",
+   "salida": "ERROR: sin datos\nno se pudo: sin datos"
+  },
+  "errores/buenas-y-malas-costumbres/limpia_solucion.go": {
+   "hash": "20ea44caed431300",
+   "salida": "no se pudo: procesar: sin datos"
+  },
+  "errores/buenas-y-malas-costumbres/tapado.go": {
+   "hash": "a9ea415b8657b1b6",
+   "salida": "<nil>"
+  },
+  "errores/crear-errores/distintos.go": {
+   "hash": "2f80f8014b4c169a",
+   "salida": "false true"
+  },
+  "errores/crear-errores/edad_inicio.go": {
+   "hash": "865c4bcedd67acae",
+   "salida": "<nil>\n<nil>"
+  },
+  "errores/crear-errores/edad_solucion.go": {
+   "hash": "946fd00ec2cf31ac",
+   "salida": "<nil>\nedad negativa: -5"
+  },
+  "errores/crear-errores/formato.go": {
+   "hash": "a3d95b4d60bece85",
+   "salida": "asiento 12B ocupado"
+  },
+  "errores/crear-errores/retirar.go": {
+   "hash": "118bbac26cbdbec8",
+   "salida": "70 <nil>\n100 el monto debe ser positivo\n100 faltan 50 para retirar 150"
+  },
+  "errores/envolver-con-w/cadena.go": {
+   "hash": "d85e6eefd99506e3",
+   "salida": "abrir perfil: bajar foto: sin red"
+  },
+  "errores/envolver-con-w/capas.go": {
+   "hash": "0203fc0fec852a00",
+   "salida": "abrir perfil de ana: bajar foto 7: sin red\nbajar foto 7: sin red"
+  },
+  "errores/envolver-con-w/contexto_inicio.go": {
+   "hash": "986caa4e2cb0fc79",
+   "salida": "sin permiso\ntrue"
+  },
+  "errores/envolver-con-w/contexto_solucion.go": {
+   "hash": "2b754828ec3fb2b9",
+   "salida": "cargar ajustes.json: sin permiso\ntrue"
+  },
+  "errores/errores-conocidos-y-errors-is/capas.go": {
+   "hash": "6db5b2e4e6276bc4",
+   "salida": "false true"
+  },
+  "errores/errores-conocidos-y-errors-is/invitado_inicio.go": {
+   "hash": "ba5421e7205169a3",
+   "salida": "Hola, Ana\nHola, \nHola,"
+  },
+  "errores/errores-conocidos-y-errors-is/invitado_solucion.go": {
+   "hash": "c2cee5d2714012a8",
+   "salida": "Hola, Ana\nHola, invitado\ninténtalo luego"
+  },
+  "errores/errores-conocidos-y-errors-is/tienda.go": {
+   "hash": "8465a3eb8cf0c073",
+   "salida": "pan comprado\nté vuelve mañana\ncomprar \"oro\": producto desconocido"
+  },
+  "errores/if-err-nil/encadena_inicio.go": {
+   "hash": "f80035c8ca800a27",
+   "salida": "150 <nil>\n0 <nil>"
+  },
+  "errores/if-err-nil/encadena_solucion.go": {
+   "hash": "99980a1cde09bcb2",
+   "salida": "150 <nil>\n0 strconv.Atoi: parsing \"tres\": invalid syntax"
+  },
+  "errores/if-err-nil/pasos.go": {
+   "hash": "53d718ba675796c8",
+   "salida": "42 <nil>"
+  },
+  "errores/if-err-nil/precio.go": {
+   "hash": "dc5a14da05940837",
+   "salida": "180 <nil>\n0 strconv.Atoi: parsing \"diez\": invalid syntax"
+  },
+  "errores/los-errores-son-valores/abrir.go": {
+   "hash": "263cad4bca7a5534",
+   "salida": "42 <nil>\n0 strconv.Atoi: parsing \"hola\": invalid syntax\nel programa sigue"
+  },
+  "errores/los-errores-son-valores/cuenta_inicio.go": {
+   "hash": "cb735be29df0298d",
+   "salida": "5 datos, 0 malos"
+  },
+  "errores/los-errores-son-valores/cuenta_solucion.go": {
+   "hash": "2c9358dd1361562b",
+   "salida": "5 datos, 3 malos"
+  },
+  "errores/los-errores-son-valores/guarda.go": {
+   "hash": "c2a78ce3f0205396",
+   "salida": "true\nsigo aquí"
+  },
+  "errores/los-errores-son-valores/lista.go": {
+   "hash": "495818625b62b135",
+   "salida": "2 fallos\nstrconv.Atoi: parsing \"x\": invalid syntax"
+  },
+  "errores/panic-y-recover/caida.go": {
+   "hash": "1d8b439886e2fc68",
+   "salida": "b limpia\natrapado: ¡fuego!"
+  },
+  "errores/panic-y-recover/pendiente.go": {
+   "hash": "28e49a45a18c2d9e",
+   "salida": "limpieza\natrapado: algo grave"
+  },
+  "errores/panic-y-recover/seguro_inicio.go": {
+   "hash": "4e300707e6a549f0",
+   "salida": "<nil>\npanic: índice malo\n\ngoroutine 1 [running]:\nmain.main.func2(...)\n\tmain.go:12\nmain.ejecutar(...)\n\tmain.go:6\nmain.main()\n\tmain.go:12",
+   "falla": true
+  },
+  "errores/panic-y-recover/seguro_solucion.go": {
+   "hash": "ff8b5fe1220f74ea",
+   "salida": "<nil>\nfalló: índice malo\nsigo en pie"
+  },
+  "errores/panic-y-recover/servidor.go": {
+   "hash": "5cb83552d4d86070",
+   "salida": "pedido 0 nota 7\npedido 1 nota 8\npedido 2 falló: runtime error: index out of range [2] with length 2\npedido 3 falló: runtime error: index out of range [3] with length 2"
+  },
+  "errores/reto/importar_inicio.go": {
+   "hash": "e25794c98a0717cb",
+   "salida": "0 buenas\n<nil>"
+  },
+  "errores/reto/importar_solucion.go": {
+   "hash": "5bc4bac00041724b",
+   "salida": "2 buenas\nlínea 2: se esperaba nombre,nota\nlínea 3: nota inválida\nempieza por la línea 2"
+  },
+  "errores/reto/recupera.go": {
+   "hash": "6cba6028d8f902e2",
+   "salida": "0 división imposible"
+  },
+  "errores/reto/tipo.falla.go": {
+   "hash": "1b8f48907d142115",
+   "salida": "main.go:13:9: cannot use \"demasiado pequeño\" (constant of type string) as error value in return statement: string does not implement error (missing method Error)",
+   "falla": true
+  },
+  "errores/reto/unidos.go": {
+   "hash": "6af879cfa59871b0",
+   "salida": "true true"
+  },
+  "errores/tipos-de-error/campo_inicio.go": {
+   "hash": "4b9fac945bfcd451",
+   "salida": "revisa: registrar: correo: falta la @"
+  },
+  "errores/tipos-de-error/campo_solucion.go": {
+   "hash": "238f69942fa8737e",
+   "salida": "revisa: correo"
+  },
+  "errores/tipos-de-error/datos.go": {
+   "hash": "5a3bc06f943f4f2e",
+   "salida": "405"
+  },
+  "errores/tipos-de-error/numerror.go": {
+   "hash": "d573d6a84a03fd67",
+   "salida": "función: Atoi\ntexto: 12x\ncausa: invalid syntax"
+  },
+  "errores/tipos-de-error/saldo.go": {
+   "hash": "3dae59564847eb01",
+   "salida": "pagar: saldo insuficiente: faltan 70\nRecarga al menos 70"
+  },
+  "errores/unir-varios-errores/cierre.go": {
+   "hash": "3211ca1601f05ba3",
+   "salida": "disco lleno\nno se pudo cerrar"
+  },
+  "errores/unir-varios-errores/dentro.go": {
+   "hash": "37b92fac24fdc0e0",
+   "salida": "true false"
+  },
+  "errores/unir-varios-errores/formulario_inicio.go": {
+   "hash": "d812dd6d85738e98",
+   "salida": "<nil>\nfalta el nombre"
+  },
+  "errores/unir-varios-errores/formulario_solucion.go": {
+   "hash": "60e49a7b28ef966e",
+   "salida": "<nil>\nfalta el nombre\nedad negativa"
+  },
+  "errores/unir-varios-errores/nulos.go": {
+   "hash": "d4a6332369e240d6",
+   "salida": "true\na\nb"
+  },
+  "errores/unir-varios-errores/validar.go": {
+   "hash": "defffb2667e35e5d",
+   "salida": "muy corta\nsin números\n---\n<nil>"
+  },
+  "frameworks-web/cual-elegir/separa.go": {
+   "hash": "9ea3a1b8c1bdd945",
+   "salida": "200 180"
+  },
+  "frameworks-web/echo-y-fiber/conecho.go": {
+   "hash": "7e8dd6d54d39d8bd",
+   "salida": "200 {\"id\":\"1\",\"titulo\":\"Rayuela\"}\n404 {\"message\":\"no existe\"}"
+  },
+  "frameworks-web/echo-y-fiber/confiber.go": {
+   "hash": "6ff267edba1ff80e",
+   "salida": "200 {\"id\":\"1\",\"titulo\":\"Rayuela\"}"
+  },
+  "frameworks-web/la-api-con-net-http/codigo.go": {
+   "hash": "754b8d8ba4dda89a",
+   "salida": "400 404"
+  },
+  "frameworks-web/la-api-con-net-http/leer_inicio.go": {
+   "hash": "4d24c7d82a60ee26",
+   "salida": " <nil>\n<nil>"
+  },
+  "frameworks-web/la-api-con-net-http/leer_solucion.go": {
+   "hash": "1b658fe44d223544",
+   "salida": "Rayuela <nil>\nleer cuerpo: json: unknown field \"precio\""
+  },
+  "frameworks-web/la-api-con-net-http/libros.go": {
+   "hash": "ba3d7048220af80f",
+   "salida": "200 {\"id\":1,\"titulo\":\"Rayuela\"}\n404 {\"error\":\"no existe\"}"
+  },
+  "frameworks-web/la-misma-api-con-chi/cadena_inicio.go": {
+   "hash": "2ec522069572d039",
+   "salida": "ruta"
+  },
+  "frameworks-web/la-misma-api-con-chi/cadena_solucion.go": {
+   "hash": "b7d1feb976187a07",
+   "salida": "registro sesión ruta"
+  },
+  "frameworks-web/la-misma-api-con-chi/libros.go": {
+   "hash": "3472039e51f63af2",
+   "salida": "200 {\"id\":\"1\",\"titulo\":\"Rayuela\"}\n401 entra primero"
+  },
+  "frameworks-web/la-misma-api-con-gin/gorutina.go": {
+   "hash": "fd5a9d6ae87ed415",
+   "salida": "ok"
+  },
+  "frameworks-web/la-misma-api-con-gin/libros.go": {
+   "hash": "92a27a5575cf8226",
+   "salida": "200 {\"id\":\"1\",\"titulo\":\"Rayuela\"}\n400 {\"error\":\"título de 3 letras o más\"}"
+  },
+  "frameworks-web/reto/mini_inicio.go": {
+   "hash": "92ac1a1aa2f0c99d",
+   "salida": "200 \"\" hola\n200 \"\" \n200 \"\""
+  },
+  "frameworks-web/reto/mini_solucion.go": {
+   "hash": "62f4642c006b36ca",
+   "salida": "200 \"\" hola\n404 \"sí\" {\"error\":\"no existe\"}\n500 \"sí\" {\"error\":\"algo falló\"}"
+  },
+  "frameworks-web/reto/prefijo.go": {
+   "hash": "81e46211edd24428",
+   "salida": "200 /libros"
+  },
+  "funciones/cantidad-variable-de-argumentos/cuantos.go": {
+   "hash": "dea1476a3b143cf5",
+   "salida": "2 0"
+  },
+  "funciones/cantidad-variable-de-argumentos/lista.falla.go": {
+   "hash": "b8a4050d674de6db",
+   "salida": "main.go:16:20: cannot use notas (variable of type []int) as int value in argument to sumar",
+   "falla": true
+  },
+  "funciones/cantidad-variable-de-argumentos/mayor_inicio.go": {
+   "hash": "177c7a64d69659e1",
+   "salida": "0\n0"
+  },
+  "funciones/cantidad-variable-de-argumentos/mayor_solucion.go": {
+   "hash": "8a2e473330eebfe7",
+   "salida": "9\n-1"
+  },
+  "funciones/cantidad-variable-de-argumentos/reparte.go": {
+   "hash": "79a95934db1517ef",
+   "salida": "2026-12-22\na-b"
+  },
+  "funciones/cantidad-variable-de-argumentos/sin_copia.go": {
+   "hash": "c7787fb5697d7e2e",
+   "salida": "[0 9]"
+  },
+  "funciones/cantidad-variable-de-argumentos/sumar.go": {
+   "hash": "bb26699c88f88894",
+   "salida": "Notas: 26\nUna: 5\nNada: 0"
+  },
+  "funciones/cierres/alcancia_inicio.go": {
+   "hash": "2984098b30eeb7ea",
+   "salida": "50\n30\n20"
+  },
+  "funciones/cierres/alcancia_solucion.go": {
+   "hash": "946aea99f9704ac3",
+   "salida": "50\n80\n100"
+  },
+  "funciones/cierres/cuenta.go": {
+   "hash": "808962b51531adcb",
+   "salida": "3"
+  },
+  "funciones/cierres/descuento.go": {
+   "hash": "cb66c33f3526d347",
+   "salida": "80 50"
+  },
+  "funciones/cierres/despues.go": {
+   "hash": "ce13efb49bd376a4",
+   "salida": "15"
+  },
+  "funciones/cierres/recuerda.go": {
+   "hash": "842e52817822c3f0",
+   "salida": "1\n2\n3"
+  },
+  "funciones/cierres/separados.go": {
+   "hash": "c43b5e2af272824b",
+   "salida": "3 1"
+  },
+  "funciones/defer/fichero.go": {
+   "hash": "e1ca89cecd76add4",
+   "salida": "abierto\ntrabajando\ncerrado"
+  },
+  "funciones/defer/luces_inicio.go": {
+   "hash": "ffef8f11349af7c9",
+   "salida": "luces encendidas\nnadie\nluces encendidas\nreunión"
+  },
+  "funciones/defer/luces_solucion.go": {
+   "hash": "5246ec4d0dd53681",
+   "salida": "luces encendidas\nnadie\nluces apagadas\nluces encendidas\nreunión\nluces apagadas"
+  },
+  "funciones/defer/orden.go": {
+   "hash": "82435742e03afcb6",
+   "salida": "tres\ndos\nuno"
+  },
+  "funciones/defer/sale.go": {
+   "hash": "856e7ef1cfe178f4",
+   "salida": "adiós 9\npequeño\nadiós 2"
+  },
+  "funciones/defer/taller.go": {
+   "hash": "6f35bcfe7717d62d",
+   "salida": "abre la puerta\nenciende la luz\ntrabaja\napaga la luz\ncierra la puerta"
+  },
+  "funciones/devolver-varios-valores/cambia.go": {
+   "hash": "27ff5ec2cd0c8617",
+   "salida": "dos uno"
+  },
+  "funciones/devolver-varios-valores/con_error.go": {
+   "hash": "3b2b4db475a8d005",
+   "salida": "5 <nil>\n0 no se puede dividir entre cero"
+  },
+  "funciones/devolver-varios-valores/descarta.go": {
+   "hash": "ecc534e3358dc97f",
+   "salida": "Solo me importa lo que sobra: 2"
+  },
+  "funciones/devolver-varios-valores/minmax_inicio.go": {
+   "hash": "448f6729d4e89e56",
+   "salida": "3 8\n9 2"
+  },
+  "funciones/devolver-varios-valores/minmax_solucion.go": {
+   "hash": "690178b5188fc3e8",
+   "salida": "3 8\n2 9"
+  },
+  "funciones/devolver-varios-valores/reparto.go": {
+   "hash": "b40721e53185969b",
+   "salida": "Cada uno: 3\nSobran: 2"
+  },
+  "funciones/devolver-varios-valores/uno.falla.go": {
+   "hash": "7ede8042b46dc001",
+   "salida": "main.go:12:7: assignment mismatch: 1 variable but partes returns 2 values",
+   "falla": true
+  },
+  "funciones/funciones-como-valores/aplica.go": {
+   "hash": "a1be93df3fcf083c",
+   "salida": "16"
+  },
+  "funciones/funciones-como-valores/calculadora.go": {
+   "hash": "8b132276f5322639",
+   "salida": "12\n2"
+  },
+  "funciones/funciones-como-valores/cambiar.go": {
+   "hash": "2af52bff2af6a480",
+   "salida": "[2 4 6]\n[1 4 9]"
+  },
+  "funciones/funciones-como-valores/filtra_inicio.go": {
+   "hash": "6fb45db71f8576dd",
+   "salida": "[]\n[]"
+  },
+  "funciones/funciones-como-valores/filtra_solucion.go": {
+   "hash": "60ce15d55137fb67",
+   "salida": "[8 12 20]\n[3 5]"
+  },
+  "funciones/funciones-como-valores/nula.falla.go": {
+   "hash": "e5bda191e013b360",
+   "salida": "true\npanic: runtime error: invalid memory address or nil pointer dereference\n\ngoroutine 1 [running]:\nmain.main()\n\tmain.go:8",
+   "falla": true
+  },
+  "funciones/las-trampas-de-defer/bucle.go": {
+   "hash": "1ec561a0a442f968",
+   "salida": "abre 0\ncierra 0\nabre 1\ncierra 1"
+  },
+  "funciones/las-trampas-de-defer/foto.go": {
+   "hash": "cb78f8ceaa56ab4b",
+   "salida": "fin de main\nen vivo: 99\nfoto: 1"
+  },
+  "funciones/las-trampas-de-defer/medir.go": {
+   "hash": "32f42828823b229b",
+   "salida": "trabajando\nmain tardó menos de un segundo: true"
+  },
+  "funciones/las-trampas-de-defer/pronto.go": {
+   "hash": "3bef367e7f2f519b",
+   "salida": "ahora: 2\npendiente: 1"
+  },
+  "funciones/las-trampas-de-defer/resultado.go": {
+   "hash": "db7c0fdbd8de6f11",
+   "salida": "15"
+  },
+  "funciones/las-trampas-de-defer/tarde.go": {
+   "hash": "f7693d28fb610803",
+   "salida": "pendiente: 2"
+  },
+  "funciones/parametros-y-resultados/area_inicio.go": {
+   "hash": "29952ec7ec2fdd81",
+   "salida": "main.go:8:14: undefined: area\nmain.go:9:14: undefined: area",
+   "falla": true
+  },
+  "funciones/parametros-y-resultados/area_solucion.go": {
+   "hash": "4d7efd335db4e6ff",
+   "salida": "20\n30"
+  },
+  "funciones/parametros-y-resultados/doble.go": {
+   "hash": "dbba27510edebf57",
+   "salida": "14"
+  },
+  "funciones/parametros-y-resultados/falta.falla.go": {
+   "hash": "d97353c3bd999cd6",
+   "salida": "main.go:9:1: missing return",
+   "falla": true
+  },
+  "funciones/parametros-y-resultados/llama.go": {
+   "hash": "1582c48dfdd957a6",
+   "salida": "Pagas 60"
+  },
+  "funciones/parametros-y-resultados/sin_resultado.go": {
+   "hash": "83805af0d451dba0",
+   "salida": "Hola, Ana\nAT"
+  },
+  "funciones/resultados-con-nombre/cero.go": {
+   "hash": "afd748f1d1230225",
+   "salida": "7 false"
+  },
+  "funciones/resultados-con-nombre/explicito.go": {
+   "hash": "0deb63505115cd36",
+   "salida": "alto 6 sobra 2"
+  },
+  "funciones/resultados-con-nombre/medidas.go": {
+   "hash": "c502e836ad63c2dc",
+   "salida": "6 2"
+  },
+  "funciones/resultados-con-nombre/tapado.falla.go": {
+   "hash": "b388cae3f7f3d8a2",
+   "salida": "main.go:12:4: result parameter n not in scope at return\n\tmain.go:10:3: inner declaration of var n int\nmain.go:12:4: result parameter err not in scope at return\n\tmain.go:10:6: inner declaration of var err error",
+   "falla": true
+  },
+  "funciones/reto/caja_inicio.go": {
+   "hash": "3389c55b2d6b487a",
+   "salida": "0 <nil>\n0 <nil>\n0 <nil>\ncaja cerrada"
+  },
+  "funciones/reto/caja_solucion.go": {
+   "hash": "2dd60d0b5965168b",
+   "salida": "200 <nil>\n200 monto inválido\n250 <nil>\ncaja cerrada"
+  },
+  "funciones/reto/mezcla.go": {
+   "hash": "1dc54153efba180d",
+   "salida": "10"
+  },
+  "funciones/reto/pila.go": {
+   "hash": "c7d6c2d168c1970d",
+   "salida": "ya 2 1 0"
+  },
+  "funciones/reto/recibe.falla.go": {
+   "hash": "22f459b362b3ad5c",
+   "salida": "main.go:13:25: cannot use doble(2) (value of type int) as func(int) int value in argument to aplicar",
+   "falla": true
+  },
+  "funciones/todo-se-pasa-por-valor/anade.go": {
+   "hash": "f00fbc3f0b9bb690",
+   "salida": "dentro: [1 2 3]\nfuera:  [1 2]"
+  },
+  "funciones/todo-se-pasa-por-valor/devuelve_inicio.go": {
+   "hash": "d3c3a831fae7613e",
+   "salida": "Nivel 3"
+  },
+  "funciones/todo-se-pasa-por-valor/devuelve_solucion.go": {
+   "hash": "b6217e5778d3d212",
+   "salida": "Nivel 4"
+  },
+  "funciones/todo-se-pasa-por-valor/lista.go": {
+   "hash": "dfd99942ab729040",
+   "salida": "[X b]"
+  },
+  "funciones/todo-se-pasa-por-valor/los_dos.go": {
+   "hash": "595a5ab940499abe",
+   "salida": "[1 2] [99 2]"
+  },
+  "funciones/todo-se-pasa-por-valor/numero.go": {
+   "hash": "dadd742217b8e140",
+   "salida": "5"
+  },
+  "genericos-e-iteradores/conjuntos-de-tipos-y/convierte.go": {
+   "hash": "388eeaee5dd73447",
+   "salida": "25 50"
+  },
+  "genericos-e-iteradores/conjuntos-de-tipos-y/promedio_inicio.go": {
+   "hash": "ff6c56b6c2ec1d15",
+   "salida": "main.go:21:22: in call to promedio, T (type Grados) does not satisfy Numero",
+   "falla": true
+  },
+  "genericos-e-iteradores/conjuntos-de-tipos-y/promedio_solucion.go": {
+   "hash": "b3209566e15af1c6",
+   "salida": "1.5\n21"
+  },
+  "genericos-e-iteradores/conjuntos-de-tipos-y/puntos.falla.go": {
+   "hash": "50896f2ef7b80535",
+   "salida": "main.go:12:19: Puntos does not satisfy int | float64 (possibly missing ~ for int in int | float64)",
+   "falla": true
+  },
+  "genericos-e-iteradores/conjuntos-de-tipos-y/suma.go": {
+   "hash": "a7adf6f60ebe650b",
+   "salida": "6 0.75"
+  },
+  "genericos-e-iteradores/conjuntos-de-tipos-y/total.go": {
+   "hash": "aabfc7fb654d609c",
+   "salida": "6\n15"
+  },
+  "genericos-e-iteradores/crear-tus-iteradores/all.go": {
+   "hash": "40d8822ffdf0922f",
+   "salida": "Ana 555-1\nBeto 555-2"
+  },
+  "genericos-e-iteradores/crear-tus-iteradores/filtrar_inicio.go": {
+   "hash": "3dc416e01c9d950e",
+   "salida": "[]"
+  },
+  "genericos-e-iteradores/crear-tus-iteradores/filtrar_solucion.go": {
+   "hash": "780ef0cedeea6580",
+   "salida": "[8 10 5]"
+  },
+  "genericos-e-iteradores/crear-tus-iteradores/parejas.go": {
+   "hash": "c39dbc8d035afd84",
+   "salida": "Ana oro\nBeto plata\nCaro nada"
+  },
+  "genericos-e-iteradores/crear-tus-iteradores/seq.go": {
+   "hash": "5595fb287160fb6d",
+   "salida": "[0 1 4 9]"
+  },
+  "genericos-e-iteradores/funciones-genericas/contiene.go": {
+   "hash": "6b80a9e720002674",
+   "salida": "[2 4] [sol]"
+  },
+  "genericos-e-iteradores/funciones-genericas/mapear.go": {
+   "hash": "1c23157021f42542",
+   "salida": "[3 4]"
+  },
+  "genericos-e-iteradores/funciones-genericas/opera.falla.go": {
+   "hash": "1b94a7cdf24e5fec",
+   "salida": "main.go:14:9: invalid operation: operator + not defined on a (variable of type T constrained by any)",
+   "falla": true
+  },
+  "genericos-e-iteradores/funciones-genericas/primero.go": {
+   "hash": "254773f232cf4f5a",
+   "salida": "8 a!"
+  },
+  "genericos-e-iteradores/funciones-genericas/ultimo_inicio.go": {
+   "hash": "de7afa601db9d8b6",
+   "salida": "main.go:8:14: undefined: ultimo\nmain.go:9:14: undefined: ultimo",
+   "falla": true
+  },
+  "genericos-e-iteradores/funciones-genericas/ultimo_solucion.go": {
+   "hash": "d0335a6e16cb4fe3",
+   "salida": "3\nz"
+  },
+  "genericos-e-iteradores/generico-interfaz-o-copia/innecesario.go": {
+   "hash": "49ae8972a52c314d",
+   "salida": "true"
+  },
+  "genericos-e-iteradores/generico-interfaz-o-copia/tres.go": {
+   "hash": "1af8b3034d54da69",
+   "salida": "14\nestrella"
+  },
+  "genericos-e-iteradores/inferencia-de-tipos/como_valor.go": {
+   "hash": "d63b1969b3017c32",
+   "salida": "[2 4 6]"
+  },
+  "genericos-e-iteradores/inferencia-de-tipos/deduce.go": {
+   "hash": "f720d85e8812a5f9",
+   "salida": "int float64 string int32"
+  },
+  "genericos-e-iteradores/inferencia-de-tipos/deducir.go": {
+   "hash": "09f95b5d06cb2d16",
+   "salida": "[eco eco eco]\n[1 1]"
+  },
+  "genericos-e-iteradores/inferencia-de-tipos/par_inicio.go": {
+   "hash": "d7579818162c039e",
+   "salida": "main.go:10:16: in call to convertir, cannot infer S (declared at main.go:5:16)",
+   "falla": true
+  },
+  "genericos-e-iteradores/inferencia-de-tipos/par_solucion.go": {
+   "hash": "5743ae0d8c3f3281",
+   "salida": "float64 3.5"
+  },
+  "genericos-e-iteradores/inferencia-de-tipos/resultado.falla.go": {
+   "hash": "29ca1d6cca2f9a09",
+   "salida": "main.go:12:19: in call to vacia, cannot infer T (declared at main.go:5:12)",
+   "falla": true
+  },
+  "genericos-e-iteradores/iterar-sobre-funciones/cuenta_inicio.go": {
+   "hash": "096414376a71f291",
+   "salida": "alto"
+  },
+  "genericos-e-iteradores/iterar-sobre-funciones/cuenta_solucion.go": {
+   "hash": "f9fee0471fa20599",
+   "salida": "5\n4\n3\nalto"
+  },
+  "genericos-e-iteradores/iterar-sobre-funciones/fibonacci.go": {
+   "hash": "3a4db5a1b4677542",
+   "salida": "0 1 1 2 3 5 8 13 21 34"
+  },
+  "genericos-e-iteradores/iterar-sobre-funciones/hechos.go": {
+   "hash": "c788f34627464da2",
+   "salida": "a b c \n2z 1y 0x"
+  },
+  "genericos-e-iteradores/iterar-sobre-funciones/pares.go": {
+   "hash": "6c06b30dbd0cbddc",
+   "salida": "0 2 4 6"
+  },
+  "genericos-e-iteradores/iterar-sobre-funciones/turnos.go": {
+   "hash": "5ef77fed2a6a7696",
+   "salida": "uno\ndos\nfin"
+  },
+  "genericos-e-iteradores/metodos-genericos/azar.go": {
+   "hash": "a0fee1a33a06c037",
+   "salida": "true\ntime.Duration"
+  },
+  "genericos-e-iteradores/metodos-genericos/cadena.go": {
+   "hash": "33df8e0e853c62b5",
+   "salida": "[30 30]"
+  },
+  "genericos-e-iteradores/metodos-genericos/convierte.go": {
+   "hash": "9320a76ef36fa777",
+   "salida": "[3 4]"
+  },
+  "genericos-e-iteradores/metodos-genericos/reducir_inicio.go": {
+   "hash": "c4fd01a4f6883c27",
+   "salida": "main.go:11:16: n.Reducir undefined (type Lista[int] has no field or method Reducir)\nmain.go:14:16: n.Reducir undefined (type Lista[int] has no field or method Reducir)",
+   "falla": true
+  },
+  "genericos-e-iteradores/metodos-genericos/reducir_solucion.go": {
+   "hash": "d695f5b74b63050c",
+   "salida": "1;2;3;\n6.5"
+  },
+  "genericos-e-iteradores/restricciones-y-comparable/buscar_inicio.go": {
+   "hash": "773b90f1b7dfcc49",
+   "salida": "main.go:7:6: invalid operation: x == busca (incomparable types in type set)",
+   "falla": true
+  },
+  "genericos-e-iteradores/restricciones-y-comparable/buscar_solucion.go": {
+   "hash": "92e9896e5cb9291b",
+   "salida": "1\n-1"
+  },
+  "genericos-e-iteradores/restricciones-y-comparable/claves.go": {
+   "hash": "1954b7d8a10549cd",
+   "salida": "map[a:2 b:1]\nmap[true:2]"
+  },
+  "genericos-e-iteradores/restricciones-y-comparable/lista.falla.go": {
+   "hash": "8c0f26b255e48022",
+   "salida": "main.go:10:21: []int does not satisfy comparable",
+   "falla": true
+  },
+  "genericos-e-iteradores/restricciones-y-comparable/mayor.go": {
+   "hash": "bcf3066c1f28f39c",
+   "salida": "9 2.5 beto"
+  },
+  "genericos-e-iteradores/restricciones-y-comparable/metodo.go": {
+   "hash": "bdbf7e168b827b7d",
+   "salida": "rojo y azul"
+  },
+  "genericos-e-iteradores/reto/cache_inicio.go": {
+   "hash": "4533ddb330d21b01",
+   "salida": "4 3 4\ncalculado 3 veces"
+  },
+  "genericos-e-iteradores/reto/cache_solucion.go": {
+   "hash": "a6a222a030524946",
+   "salida": "4 3 4\ncalculado 2 veces\nluna 4\nsol 3"
+  },
+  "genericos-e-iteradores/reto/perezoso.go": {
+   "hash": "6d34b55fb74d4756",
+   "salida": "[1][2][3]"
+  },
+  "genericos-e-iteradores/reto/promesa.falla.go": {
+   "hash": "98c74e404eede1d7",
+   "salida": "main.go:18:20: bool does not satisfy cmp.Ordered (bool missing in ~int | ~int8 | ~int16 | ~int32 | ~int64 | ~uint | ~uint8 | ~uint16 | ~uint32 | ~uint64 | ~uintptr | ~float32 | ~float64 | ~string)",
+   "falla": true
+  },
+  "genericos-e-iteradores/reto/suma.go": {
+   "hash": "683b1c7a26f37080",
+   "salida": "6"
+  },
+  "genericos-e-iteradores/tipos-genericos/conjunto.go": {
+   "hash": "eb898758d0dcad90",
+   "salida": "1 true false"
+  },
+  "genericos-e-iteradores/tipos-genericos/mezcla.falla.go": {
+   "hash": "46a021ac5281f3b4",
+   "salida": "main.go:11:6: cannot use b (variable of struct type Caja[string]) as Caja[int] value in assignment",
+   "falla": true
+  },
+  "genericos-e-iteradores/tipos-genericos/pila.go": {
+   "hash": "59b31bf9dd215056",
+   "salida": "2 b"
+  },
+  "genericos-e-iteradores/tipos-genericos/pila_completa.go": {
+   "hash": "3e6923c760471a2d",
+   "salida": "2 1\nmain.Pila[int] main.Pila[string]"
+  },
+  "genericos-e-iteradores/tipos-genericos/sacar_inicio.go": {
+   "hash": "d745f5ddece3b80f",
+   "salida": "0 false\n0 false\n0 false"
+  },
+  "genericos-e-iteradores/tipos-genericos/sacar_solucion.go": {
+   "hash": "90d9761f4b886b00",
+   "salida": "2 true\n1 true\n0 false"
+  },
+  "goroutines-y-canales/bloqueos-mutuos/arregla_inicio.go": {
+   "hash": "7c0c089fc7949f54",
+   "salida": "fatal error: all goroutines are asleep - deadlock!\n\ngoroutine 1 [sync.WaitGroup.Wait]:\nmain.main()\n\tmain.go:16\n\ngoroutine 7 [chan send]:\nmain.trabajar(...)\n\tmain.go:8\nmain.main.func1()\n\tmain.go:14\n\ngoroutine 8 [chan send]:\nmain.trabajar(...)\n\tmain.go:8\nmain.main.func1()\n\tmain.go:14\n\ngoroutine 9 [chan send]:\nmain.trabajar(...)\n\tmain.go:8\nmain.main.func1()\n\tmain.go:14",
+   "falla": true
+  },
+  "goroutines-y-canales/bloqueos-mutuos/arregla_solucion.go": {
+   "hash": "349031a97cb88f19",
+   "salida": "14"
+  },
+  "goroutines-y-canales/bloqueos-mutuos/cruce.falla.go": {
+   "hash": "ed3802397ea4008b",
+   "salida": "fatal error: all goroutines are asleep - deadlock!\n\ngoroutine 1 [chan receive]:\nmain.main()\n\tmain.go:11\n\ngoroutine 6 [chan receive]:\nmain.ana(...)\n\tmain.go:4\ncreated by main.main in goroutine 1\n\tmain.go:10",
+   "falla": true
+  },
+  "goroutines-y-canales/bloqueos-mutuos/cruz.falla.go": {
+   "hash": "992304330cd2e1fe",
+   "salida": "fatal error: all goroutines are asleep - deadlock!\n\ngoroutine 1 [chan receive]:\nmain.main()\n\tmain.go:11\n\ngoroutine 6 [chan receive]:\nmain.ana(...)\n\tmain.go:4\ncreated by main.main in goroutine 1\n\tmain.go:10",
+   "falla": true
+  },
+  "goroutines-y-canales/bloqueos-mutuos/mensaje.falla.go": {
+   "hash": "6db37e685e9517a8",
+   "salida": "antes\nfatal error: all goroutines are asleep - deadlock!\n\ngoroutine 1 [chan receive]:\nmain.main()\n\tmain.go:8",
+   "falla": true
+  },
+  "goroutines-y-canales/bloqueos-mutuos/suelto.go": {
+   "hash": "7a17c39d9adb3803",
+   "salida": "ana recibe pan\nmain recibe queso"
+  },
+  "goroutines-y-canales/bloqueos-mutuos/wg.falla.go": {
+   "hash": "d84ab4d328cc4640",
+   "salida": "fatal error: all goroutines are asleep - deadlock!\n\ngoroutine 1 [sync.WaitGroup.Wait]:\nmain.main()\n\tmain.go:12\n\ngoroutine 7 [chan send]:\nmain.main.func1()\n\tmain.go:11",
+   "falla": true
+  },
+  "goroutines-y-canales/canales-con-espacio/buzon.go": {
+   "hash": "9c5dca99e7c7e0d9",
+   "salida": "guardadas: 2 de 3\ncarta\npostal"
+  },
+  "goroutines-y-canales/canales-con-espacio/lleno.go": {
+   "hash": "648c2a922ea141b5",
+   "salida": "2 3\n10"
+  },
+  "goroutines-y-canales/canales-con-espacio/permisos.go": {
+   "hash": "b880831bb73f75ca",
+   "salida": "nunca más de 2: true"
+  },
+  "goroutines-y-canales/canales-con-espacio/tercero.go": {
+   "hash": "41e8995a6c3f14f0",
+   "salida": "dentro hay 2"
+  },
+  "goroutines-y-canales/canales-con-espacio/tope.falla.go": {
+   "hash": "412d47d9a83e0d0f",
+   "salida": "fatal error: all goroutines are asleep - deadlock!\n\ngoroutine 1 [chan send]:\nmain.main()\n\tmain.go:9",
+   "falla": true
+  },
+  "goroutines-y-canales/canales-nil/interruptor.go": {
+   "hash": "47dc6ca9cf5cdb60",
+   "salida": "nada que enviar\nenviado foto"
+  },
+  "goroutines-y-canales/canales-nil/junta.go": {
+   "hash": "0cc8aeea8ba74011",
+   "salida": "suma 33"
+  },
+  "goroutines-y-canales/canales-nil/make.falla.go": {
+   "hash": "f05f05f373bba6af",
+   "salida": "fatal error: all goroutines are asleep - deadlock!\n\ngoroutine 1 [chan receive (nil chan)]:\nmain.main()\n\tmain.go:8\n\ngoroutine 7 [chan send (nil chan)]:\nmain.main.func1()\n\tmain.go:7\ncreated by main.main in goroutine 1\n\tmain.go:7",
+   "falla": true
+  },
+  "goroutines-y-canales/canales-nil/nulo.go": {
+   "hash": "9ca3a2971a4a5e8d",
+   "salida": "true"
+  },
+  "goroutines-y-canales/canales/bloqueo.falla.go": {
+   "hash": "96961206343382e3",
+   "salida": "fatal error: all goroutines are asleep - deadlock!\n\ngoroutine 1 [chan send]:\nmain.main()\n\tmain.go:7",
+   "falla": true
+  },
+  "goroutines-y-canales/canales/carta.go": {
+   "hash": "318b58204cb5acbd",
+   "salida": "carta"
+  },
+  "goroutines-y-canales/canales/orden.falla.go": {
+   "hash": "76551d80392d637b",
+   "salida": "fatal error: all goroutines are asleep - deadlock!\n\ngoroutine 1 [chan send]:\nmain.main()\n\tmain.go:7",
+   "falla": true
+  },
+  "goroutines-y-canales/canales/pizza.go": {
+   "hash": "9232598a8acabf76",
+   "salida": "Llegó la pizza"
+  },
+  "goroutines-y-canales/canales/quien.falla.go": {
+   "hash": "d1a6795059ba3a53",
+   "salida": "hola\nfatal error: all goroutines are asleep - deadlock!\n\ngoroutine 1 [chan receive]:\nmain.main()\n\tmain.go:19\n\ngoroutine 8 [chan receive]:\nmain.beto(...)\n\tmain.go:10\ncreated by main.main in goroutine 1\n\tmain.go:17",
+   "falla": true
+  },
+  "goroutines-y-canales/canales/suma.go": {
+   "hash": "6988b3c53209efe3",
+   "salida": "14"
+  },
+  "goroutines-y-canales/canales/total_inicio.go": {
+   "hash": "5ebbb9a9183feefe",
+   "salida": "total: 0"
+  },
+  "goroutines-y-canales/canales/total_solucion.go": {
+   "hash": "ca4b3d0053899878",
+   "salida": "total: 42"
+  },
+  "goroutines-y-canales/canales/varios.go": {
+   "hash": "e1287c28bf8038de",
+   "salida": "recibo 10\nrecibo 20\nrecibo 30"
+  },
+  "goroutines-y-canales/cerrar-un-canal-y-recorrerlo/aviso.go": {
+   "hash": "211af280b4d17681",
+   "salida": "\"último\" true\n\"\" false"
+  },
+  "goroutines-y-canales/cerrar-un-canal-y-recorrerlo/cerrado.go": {
+   "hash": "5b4edca09271d100",
+   "salida": "0 false"
+  },
+  "goroutines-y-canales/cerrar-un-canal-y-recorrerlo/pares_inicio.go": {
+   "hash": "d72c2414df09a553",
+   "salida": "enviados: 0"
+  },
+  "goroutines-y-canales/cerrar-un-canal-y-recorrerlo/pares_solucion.go": {
+   "hash": "75172024b7118461",
+   "salida": "enviados: 4\n2\n4\n6\n8"
+  },
+  "goroutines-y-canales/cerrar-un-canal-y-recorrerlo/pedidos.go": {
+   "hash": "651f2708a14a199f",
+   "salida": "pan\nté\ncerrado"
+  },
+  "goroutines-y-canales/cerrar-un-canal-y-recorrerlo/rango.go": {
+   "hash": "00e62a16d1580c57",
+   "salida": "11"
+  },
+  "goroutines-y-canales/cerrar-un-canal-y-recorrerlo/roto.falla.go": {
+   "hash": "e3656a9deb880fb7",
+   "salida": "panic: send on closed channel\n\ngoroutine 1 [running]:\nmain.main()\n\tmain.go:6",
+   "falla": true
+  },
+  "goroutines-y-canales/cerrar-un-canal-y-recorrerlo/salida.go": {
+   "hash": "147404f6308bdd02",
+   "salida": "pararon 5"
+  },
+  "goroutines-y-canales/concurrencia-no-es-paralelismo/maxprocs.go": {
+   "hash": "1f62020a21e394a5",
+   "salida": "1\n1"
+  },
+  "goroutines-y-canales/concurrencia-no-es-paralelismo/nucleos.go": {
+   "hash": "5d79dd36e8e158fa",
+   "salida": "¿más de cero? true\ngoroutines: 1"
+  },
+  "goroutines-y-canales/esperar-con-waitgroup-go/antes.go": {
+   "hash": "a84932d013e71f43",
+   "salida": ""
+  },
+  "goroutines-y-canales/esperar-con-waitgroup-go/cuenta.go": {
+   "hash": "431b37b3adbd3650",
+   "salida": "[10 20 30]"
+  },
+  "goroutines-y-canales/esperar-con-waitgroup-go/descargas.go": {
+   "hash": "29a021f2c1c0b43f",
+   "salida": "lista a.jpg\nlista b.jpg\nlista c.jpg"
+  },
+  "goroutines-y-canales/esperar-con-waitgroup-go/dos.go": {
+   "hash": "797ae32168a55861",
+   "salida": "todo listo"
+  },
+  "goroutines-y-canales/esperar-con-waitgroup-go/largos_inicio.go": {
+   "hash": "7435a5b90808c66f",
+   "salida": "[0 0 0]"
+  },
+  "goroutines-y-canales/esperar-con-waitgroup-go/largos_solucion.go": {
+   "hash": "2e4af9a81a4ea25c",
+   "salida": "[3 4 8]"
+  },
+  "goroutines-y-canales/reto/capacidad.go": {
+   "hash": "4d2a6588cf1ec18b",
+   "salida": "1 1 2\n0 false"
+  },
+  "goroutines-y-canales/reto/final.go": {
+   "hash": "83111ac93d10255d",
+   "salida": "3"
+  },
+  "goroutines-y-canales/reto/juntar_inicio.go": {
+   "hash": "e054e0e0a837fb5d",
+   "salida": "0 0"
+  },
+  "goroutines-y-canales/reto/juntar_solucion.go": {
+   "hash": "e77e60c22385bca1",
+   "salida": "55 2"
+  },
+  "goroutines-y-canales/reto/nadie.falla.go": {
+   "hash": "9ef493202b616133",
+   "salida": "1\n2\nfatal error: all goroutines are asleep - deadlock!\n\ngoroutine 1 [chan receive]:\nmain.main()\n\tmain.go:11",
+   "falla": true
+  },
+  "goroutines-y-canales/select/atiende.go": {
+   "hash": "f58cd1b678cc86f3",
+   "salida": "dato 0\ndato 1\ndato 2\nhasta luego"
+  },
+  "goroutines-y-canales/select/bucle.go": {
+   "hash": "e5963c806f0f00b3",
+   "salida": "dato 5\nadiós"
+  },
+  "goroutines-y-canales/select/defecto.go": {
+   "hash": "63903298c9e63127",
+   "salida": "enviado\nlleno"
+  },
+  "goroutines-y-canales/select/intenta.go": {
+   "hash": "8f06a10ff370087c",
+   "salida": "nada nuevo\ntengo un aviso"
+  },
+  "goroutines-y-canales/select/primero.go": {
+   "hash": "7bf05225c10ff534",
+   "salida": "gana liebre"
+  },
+  "goroutines-y-canales/select/quien.go": {
+   "hash": "f28cbab4bd6fe4ee",
+   "salida": "correo"
+  },
+  "goroutines-y-canales/tiempos-limite/conjunto.go": {
+   "hash": "4117ead381baa38f",
+   "salida": "se acabó el tiempo; ¿llegó algo? true"
+  },
+  "goroutines-y-canales/tiempos-limite/limite.go": {
+   "hash": "b5ed6f6bb7046d49",
+   "salida": "me rindo"
+  },
+  "goroutines-y-canales/tiempos-limite/limite_inicio.go": {
+   "hash": "fe40fd8f5340c3a6",
+   "salida": "datos <nil>\ndatos <nil>"
+  },
+  "goroutines-y-canales/tiempos-limite/limite_solucion.go": {
+   "hash": "636e7f4724c7598e",
+   "salida": "datos <nil>\n sin respuesta"
+  },
+  "goroutines-y-canales/tiempos-limite/tarde.go": {
+   "hash": "68a01b69eee6949d",
+   "salida": "tardó demasiado"
+  },
+  "goroutines-y-canales/tu-primera-goroutine/anonima.go": {
+   "hash": "3b9d5d7d74daa899",
+   "salida": "dentro de la goroutine\nfin"
+  },
+  "goroutines-y-canales/tu-primera-goroutine/lanza.go": {
+   "hash": "37125cb1f2f8fe6b",
+   "salida": "42"
+  },
+  "goroutines-y-canales/tu-primera-goroutine/muchas.go": {
+   "hash": "ac58e0f4c82ee993",
+   "salida": "49995000"
+  },
+  "goroutines-y-canales/tu-primera-goroutine/nada.go": {
+   "hash": "bc681e2b37e91d65",
+   "salida": "hola\nfin"
+  },
+  "goroutines-y-canales/tu-primera-goroutine/pierde.go": {
+   "hash": "0488dcc354d70313",
+   "salida": "fin"
+  },
+  "graphql/crear-y-editar/traduce_inicio.go": {
+   "hash": "eb32d38dffea3b45",
+   "salida": "{crear: el precio debe ser mayor que cero }\n{ese libro ya existe }\n{pq: relation libros does not exist }"
+  },
+  "graphql/crear-y-editar/traduce_solucion.go": {
+   "hash": "cfbf94b243e140d5",
+   "salida": "{el precio debe ser mayor que cero PRECIO}\n{ese libro ya existe EXISTE}\n{algo ha fallado INTERNO}"
+  },
+  "graphql/el-problema-n-1-y-como-agrupar-lecturas/agrupa_inicio.go": {
+   "hash": "12e4ba94534a645b",
+   "salida": "[]"
+  },
+  "graphql/el-problema-n-1-y-como-agrupar-lecturas/agrupa_solucion.go": {
+   "hash": "a66d652180732e3f",
+   "salida": "consulta: [3 7 9]\n[Julio Jorge ¿? Julio]"
+  },
+  "graphql/el-problema-n-1-y-como-agrupar-lecturas/cargador.go": {
+   "hash": "05720d64d5bf5e81",
+   "salida": "consulta: [3 7]\n[Julio Jorge Julio]"
+  },
+  "graphql/escribir-los-resolvers/resolver_inicio.go": {
+   "hash": "05ab028b71f50ed7",
+   "salida": "[] <nil>\n[] <nil>"
+  },
+  "graphql/escribir-los-resolvers/resolver_solucion.go": {
+   "hash": "a965495138312751",
+   "salida": "[{Rayuela 280} {Bestiario 200}] <nil>\n[{Bestiario 200}] <nil>"
+  },
+  "graphql/escribir-los-resolvers/servidor.go": {
+   "hash": "1f379c9b6a33e29b",
+   "salida": "{\"data\":{\"libro\":{\"titulo\":\"Rayuela\"}}}\n  busco al autor 7\n{\"data\":{\"libro\":{\"titulo\":\"Rayuela\",\"autor\":{\"nombre\":\"Julio\"}}}}\n{\"data\":{\"libro\":null}}"
+  },
+  "graphql/que-es-y-cuando-conviene-frente-a-rest/elige_inicio.go": {
+   "hash": "6e8498b3bcc697be",
+   "salida": "map[paginas:600 precio:280 titulo:Rayuela] <nil>\nmap[paginas:600 precio:280 titulo:Rayuela] <nil>"
+  },
+  "graphql/que-es-y-cuando-conviene-frente-a-rest/elige_solucion.go": {
+   "hash": "efc1b67c70970755",
+   "salida": "map[precio:280 titulo:Rayuela] <nil>\nmap[] no existe el campo \"color\""
+  },
+  "graphql/reto/motor_inicio.go": {
+   "hash": "58c9e528a814d8c7",
+   "salida": "[] <nil>\n[] <nil>\n[] <nil>"
+  },
+  "graphql/reto/motor_solucion.go": {
+   "hash": "300a0965eacf8c8b",
+   "salida": "[Rayuela Ficciones Bestiario] <nil>\nleo autores [3 7]\n[Rayuela de Julio Ficciones de Jorge Bestiario de Julio] <nil>\n[] no existe el campo \"color\""
+  },
+  "graphql/sesion-permisos-y-consultas-demasiado-costosas-y-sus-pruebas/coste_inicio.go": {
+   "hash": "d1c46146f87f2ea8",
+   "salida": "1 1 1"
+  },
+  "graphql/sesion-permisos-y-consultas-demasiado-costosas-y-sus-pruebas/coste_solucion.go": {
+   "hash": "28034b77c2c152d9",
+   "salida": "1 2 301"
+  },
+  "graphql/sesion-permisos-y-consultas-demasiado-costosas-y-sus-pruebas/limite.prueba.go": {
+   "hash": "234d696be3a6e059",
+   "salida": "=== RUN   TestLimite\n--- PASS: TestLimite (0.00s)\nPASS"
+  },
+  "grpc/cambiar-el-contrato-sin-romper-a-nadie-y-probarlo/compatible_inicio.go": {
+   "hash": "19e3a3bc929d0eda",
+   "salida": "false\nfalse\nfalse\nfalse"
+  },
+  "grpc/cambiar-el-contrato-sin-romper-a-nadie-y-probarlo/compatible_solucion.go": {
+   "hash": "d650673d87dbdef3",
+   "salida": "false\ntrue\ntrue\nfalse"
+  },
+  "grpc/cambiar-el-contrato-sin-romper-a-nadie-y-probarlo/prueba.prueba.go": {
+   "hash": "0c782935e74fb43d",
+   "salida": "=== RUN   TestBuscar\n--- PASS: TestBuscar (0.00s)\nPASS"
+  },
+  "grpc/cuatro-formas-de-llamar/flujo_inicio.go": {
+   "hash": "c2fb7726a1db0df1",
+   "salida": ""
+  },
+  "grpc/cuatro-formas-de-llamar/flujo_solucion.go": {
+   "hash": "5d17c2d44e064adb",
+   "salida": "250\n260\nfin: context canceled"
+  },
+  "grpc/cuatro-formas-de-llamar/flujos.go": {
+   "hash": "c81676fe0ba8b231",
+   "salida": "precio 250\nprecio 260\nterminó bien: true\nguardados 2 <nil>"
+  },
+  "grpc/el-contrato/numero.go": {
+   "hash": "46f3403abc7f079d",
+   "salida": "4"
+  },
+  "grpc/errores-tiempos-limite-y-cancelacion/codigos.go": {
+   "hash": "1395c8e7104192cd",
+   "salida": "7 OK\n0 InvalidArgument\n99 NotFound\n8 DeadlineExceeded"
+  },
+  "grpc/errores-tiempos-limite-y-cancelacion/reintenta_inicio.go": {
+   "hash": "ebae722df3949739",
+   "salida": "1 Unavailable\n1 NotFound\n1 Unavailable"
+  },
+  "grpc/errores-tiempos-limite-y-cancelacion/reintenta_solucion.go": {
+   "hash": "92696f7edce8105f",
+   "salida": "3 <nil>\n1 NotFound\n3 Unavailable"
+  },
+  "grpc/generar-el-codigo-y-tu-primer-servidor/servidor.go": {
+   "hash": "fea956133c45e885",
+   "salida": "té 250 <nil>"
+  },
+  "grpc/interceptores-permisos-y-conexion-segura/interceptor.go": {
+   "hash": "22500baa9d9013d2",
+   "salida": "Unauthenticated\npasa a /inventario.v1.Inventario/Buscar\nté <nil>"
+  },
+  "grpc/interceptores-permisos-y-conexion-segura/permiso_inicio.go": {
+   "hash": "e84cbb0b43ee9784",
+   "salida": "busco té\n250 <nil>\nbusco té\n250 <nil>"
+  },
+  "grpc/interceptores-permisos-y-conexion-segura/permiso_solucion.go": {
+   "hash": "28693dcb8cab6912",
+   "salida": " Unauthenticated\nbusco té\n250 <nil>"
+  },
+  "grpc/protocol-buffers/tamano.go": {
+   "hash": "7169081137244b4b",
+   "salida": "10 bytes: 08 07 12 03 74 c3 a9 18 fa 01 <nil>\n36 bytes: {\"id\":7,\"nombre\":\"té\",\"precio\":250}\nté 250 <nil>"
+  },
+  "grpc/protocol-buffers/varint_inicio.go": {
+   "hash": "4f3a1549003193a5",
+   "salida": "1 → 01\n127 → 7f\n128 → 80\n300 → 2c"
+  },
+  "grpc/protocol-buffers/varint_solucion.go": {
+   "hash": "b20123e8689b405a",
+   "salida": "1 → 01\n127 → 7f\n128 → 80 01\n300 → ac 02"
+  },
+  "grpc/reto/mensaje_inicio.go": {
+   "hash": "6f4dd6ca4cb2f486",
+   "salida": "17 bytes\n{0 } <nil>\n<nil>"
+  },
+  "grpc/reto/mensaje_solucion.go": {
+   "hash": "91c395bdbca9aa5c",
+   "salida": "17 bytes\n{300 té} <nil>\nmensaje cortado"
+  },
+  "grpc/un-cliente-y-context-de-punta-a-punta/cliente.go": {
+   "hash": "1e5dc7dbf73b7863",
+   "salida": "servidor: ¿hay plazo? true ¿menos de 2 s? true\nservidor: petición [a81]\ncliente: té <nil>"
+  },
+  "interfaces/acepta-interfaces-devuelve-structs/informe.go": {
+   "hash": "894e7f8febb8c28e",
+   "salida": "2 5 <nil>"
+  },
+  "interfaces/acepta-interfaces-devuelve-structs/lineas_inicio.go": {
+   "hash": "6f086332de587bc3",
+   "salida": "3"
+  },
+  "interfaces/acepta-interfaces-devuelve-structs/lineas_solucion.go": {
+   "hash": "3e6c7b14d29215a2",
+   "salida": "3\n2"
+  },
+  "interfaces/any/describe.go": {
+   "hash": "02ccbb46f5429556",
+   "salida": "42 es int\nhola es string\n[1 2] es []int"
+  },
+  "interfaces/any/json.go": {
+   "hash": "d922a0732cab57a6",
+   "salida": "map[string]interface {}\nmap[edad:31 nombre:Ana]"
+  },
+  "interfaces/any/mezcla.go": {
+   "hash": "f70413b257b1d722",
+   "salida": "4 dos"
+  },
+  "interfaces/any/suma.falla.go": {
+   "hash": "f95705d5d454c812",
+   "salida": "main.go:9:14: invalid operation: x + 1 (mismatched types any and untyped int)",
+   "falla": true
+  },
+  "interfaces/aserciones-de-tipo/cae.falla.go": {
+   "hash": "2fd99937c24dba18",
+   "salida": "8\npanic: interface conversion: interface {} is int, not string\n\ngoroutine 1 [running]:\nmain.main()\n\tmain.go:9",
+   "falla": true
+  },
+  "interfaces/aserciones-de-tipo/largo_inicio.go": {
+   "hash": "3bf62d9fe22c3cf5",
+   "salida": "-1 -1 -1"
+  },
+  "interfaces/aserciones-de-tipo/largo_solucion.go": {
+   "hash": "0d019d193ade0253",
+   "salida": "4 -1 0"
+  },
+  "interfaces/aserciones-de-tipo/ok.go": {
+   "hash": "fb5584abe0f601dd",
+   "salida": "0 false"
+  },
+  "interfaces/aserciones-de-tipo/sabe.go": {
+   "hash": "1f155ef528b1429c",
+   "salida": "un perro\nno sé describirlo"
+  },
+  "interfaces/aserciones-de-tipo/segura.go": {
+   "hash": "0bc1cb8b39e1d384",
+   "salida": "HOLA\nno es un int"
+  },
+  "interfaces/componer-interfaces/comprobar.go": {
+   "hash": "692c7e3529f384b2",
+   "salida": "si compila, cumple"
+  },
+  "interfaces/componer-interfaces/guardar_inicio.go": {
+   "hash": "845d3c242ed64238",
+   "salida": "main.go:15:13: undefined: Archivo",
+   "falla": true
+  },
+  "interfaces/componer-interfaces/guardar_solucion.go": {
+   "hash": "18b3adea64ecd830",
+   "salida": "datos\nfalse"
+  },
+  "interfaces/componer-interfaces/menor.go": {
+   "hash": "778b5f1dfe86ba2f",
+   "salida": "ab"
+  },
+  "interfaces/componer-interfaces/sumar.go": {
+   "hash": "5992b72cefdda22d",
+   "salida": "vuela y nada"
+  },
+  "interfaces/cumplir-sin-declararlo/animales.go": {
+   "hash": "d19238aac1060e0a",
+   "salida": "Hace guau\nHace miau"
+  },
+  "interfaces/cumplir-sin-declararlo/con_puntero.falla.go": {
+   "hash": "48413eb45c479f83",
+   "salida": "main.go:10:19: cannot use Reloj{} (value of struct type Reloj) as Contador value in variable declaration: Reloj does not implement Contador (method Sumar has pointer receiver)",
+   "falla": true
+  },
+  "interfaces/cumplir-sin-declararlo/falta.falla.go": {
+   "hash": "8958959ef4ffb352",
+   "salida": "main.go:16:8: cannot use Piedra{} (value of struct type Piedra) as Sonoro value in argument to tocar: Piedra does not implement Sonoro (missing method Sonar)",
+   "falla": true
+  },
+  "interfaces/cumplir-sin-declararlo/pagos_inicio.go": {
+   "hash": "5fa135abe8abbe13",
+   "salida": "main.go:18:38: cannot use Efectivo{} (value of struct type Efectivo) as Pago value in array or slice literal: Efectivo does not implement Pago (missing method Cobrar)",
+   "falla": true
+  },
+  "interfaces/cumplir-sin-declararlo/pagos_solucion.go": {
+   "hash": "5ab5fb444910366b",
+   "salida": "tarjeta: 30\nefectivo: 30"
+  },
+  "interfaces/cumplir-sin-declararlo/recorre.go": {
+   "hash": "4d07d5634d461000",
+   "salida": "19"
+  },
+  "interfaces/dentro-de-una-interfaz/campos.falla.go": {
+   "hash": "7bf8a54043fcf203",
+   "salida": "main.go:13:16: a.Nombre undefined (type Animal has no field or method Nombre)",
+   "falla": true
+  },
+  "interfaces/dentro-de-una-interfaz/iguales.go": {
+   "hash": "db3eb6a1eab1e7a2",
+   "salida": "true false"
+  },
+  "interfaces/dentro-de-una-interfaz/mirar.go": {
+   "hash": "1bbc08b142295e49",
+   "salida": "true\nmain.Perro {Rex}\nfalse guau"
+  },
+  "interfaces/dentro-de-una-interfaz/tipo.go": {
+   "hash": "f60ac375c378c7ef",
+   "salida": "int string"
+  },
+  "interfaces/interfaces-pequenas/copiar.go": {
+   "hash": "0ca0d67377a3b637",
+   "salida": "Hola desde un texto\n20 bytes, error: <nil>"
+  },
+  "interfaces/interfaces-pequenas/destino.go": {
+   "hash": "58616a13c1bbd45e",
+   "salida": "Hola, Ana\n11 bytes guardados"
+  },
+  "interfaces/interfaces-pequenas/mayus_inicio.go": {
+   "hash": "267cad370eb4ae74",
+   "salida": "0"
+  },
+  "interfaces/interfaces-pequenas/mayus_solucion.go": {
+   "hash": "11a67a7cbed36fc1",
+   "salida": "10"
+  },
+  "interfaces/interfaces-pequenas/pedido.go": {
+   "hash": "3ae6689aad97f85f",
+   "salida": "pendiente enviado\nEl pedido está enviado"
+  },
+  "interfaces/interfaces-pequenas/string.go": {
+   "hash": "7f2ca01a6aabe6ff",
+   "salida": "Son las 09:05"
+  },
+  "interfaces/inyectar-dependencias-sin-framework/falso.go": {
+   "hash": "fc0c0ca08126a8d0",
+   "salida": "Buenos días\nBuenas tardes"
+  },
+  "interfaces/inyectar-dependencias-sin-framework/funcion.go": {
+   "hash": "27591d6e49425239",
+   "salida": "cobrado 50"
+  },
+  "interfaces/inyectar-dependencias-sin-framework/tienda.go": {
+   "hash": "1f983d1ffc2eb398",
+   "salida": "» Se vendió café\navisos en silencio: 2"
+  },
+  "interfaces/inyectar-dependencias-sin-framework/tienda_inicio.go": {
+   "hash": "5328d1a7359c74c0",
+   "salida": "enviando correo: vendido pan\n[]"
+  },
+  "interfaces/inyectar-dependencias-sin-framework/tienda_solucion.go": {
+   "hash": "f6bc1544c2ae6fb7",
+   "salida": "[vendido pan]"
+  },
+  "interfaces/la-trampa-del-nil-que-no-es-nil/arregla_inicio.go": {
+   "hash": "38f4701b8f952396",
+   "salida": "false\nfalse"
+  },
+  "interfaces/la-trampa-del-nil-que-no-es-nil/arregla_solucion.go": {
+   "hash": "f0c754e0707fa231",
+   "salida": "true\nfalse"
+  },
+  "interfaces/la-trampa-del-nil-que-no-es-nil/demostracion.go": {
+   "hash": "802c9d4af8cb14c0",
+   "salida": "con trampa: false\nbien: true\n*main.MiError <nil>"
+  },
+  "interfaces/la-trampa-del-nil-que-no-es-nil/trampa.go": {
+   "hash": "352080b7a4823ec5",
+   "salida": "false"
+  },
+  "interfaces/reto/avisos_inicio.go": {
+   "hash": "622893950a3a5eaa",
+   "salida": "<nil>\n<nil>"
+  },
+  "interfaces/reto/avisos_solucion.go": {
+   "hash": "f3fe21cc877bbcc9",
+   "salida": "pantalla: hola\npantalla: hola\nsin señal\npantalla: bien\n<nil>"
+  },
+  "interfaces/reto/cuenta.go": {
+   "hash": "96cf838eebbee05b",
+   "salida": "2"
+  },
+  "interfaces/reto/metodo.go": {
+   "hash": "3793cf345d01e4b9",
+   "salida": "hecho"
+  },
+  "interfaces/reto/puntero.falla.go": {
+   "hash": "489bf04070e7948e",
+   "salida": "main.go:13:18: cannot use Marca{} (value of struct type Marca) as Sumador value in variable declaration: Marca does not implement Sumador (method Sumar has pointer receiver)",
+   "falla": true
+  },
+  "interfaces/switch-de-tipos/describir.go": {
+   "hash": "5fcba9884974ef83",
+   "salida": "entero, el doble es 42\ntexto de 4 bytes\nlista de 2\nnada\nno conozco bool"
+  },
+  "interfaces/switch-de-tipos/elige.go": {
+   "hash": "66087295c4c519f9",
+   "salida": "entero 5 texto a otro"
+  },
+  "interfaces/switch-de-tipos/nulo.go": {
+   "hash": "2d1bc51bff19dd6d",
+   "salida": "nada error otro"
+  },
+  "interfaces/switch-de-tipos/suma_inicio.go": {
+   "hash": "a1c33452218d7a96",
+   "salida": "301"
+  },
+  "interfaces/switch-de-tipos/suma_solucion.go": {
+   "hash": "e691b5df7cbb4dc9",
+   "salida": "321"
+  },
+  "interfaces/switch-de-tipos/varios.go": {
+   "hash": "aefaa1ac83dca567",
+   "salida": "true true false"
+  },
+  "las-herramientas-de-go/analisis-con-staticcheck-y-golangci-lint/nano.go": {
+   "hash": "a8d1df3cfb270fa0",
+   "salida": "espero\nsigo"
+  },
+  "las-herramientas-de-go/analisis-con-staticcheck-y-golangci-lint/pierde.go": {
+   "hash": "71abdc48bea8bfa2",
+   "salida": "ana"
+  },
+  "las-herramientas-de-go/compilar-para-otro-sistema/donde.go": {
+   "hash": "726051185529112b",
+   "salida": "no sé: plan9\ntrue"
+  },
+  "las-herramientas-de-go/compilar-para-otro-sistema/sistema.go": {
+   "hash": "cb29a385a7b11e0e",
+   "salida": "true"
+  },
+  "las-herramientas-de-go/depurar-con-delve/malo.go": {
+   "hash": "79fdf49ae23ee354",
+   "salida": "16"
+  },
+  "las-herramientas-de-go/depurar-con-delve/promedio.go": {
+   "hash": "702c48b6a7ec9bde",
+   "salida": "16"
+  },
+  "las-herramientas-de-go/generar-codigo/nombre_inicio.go": {
+   "hash": "394872a81de8ef2c",
+   "salida": "1 2"
+  },
+  "las-herramientas-de-go/generar-codigo/nombre_solucion.go": {
+   "hash": "5cca9bcb79fa4239",
+   "salida": "Martes Miercoles"
+  },
+  "las-herramientas-de-go/go-fix/moderno_inicio.go": {
+   "hash": "b3aef23466bc4384",
+   "salida": "true 10"
+  },
+  "las-herramientas-de-go/go-fix/moderno_solucion.go": {
+   "hash": "7911ff764e4eca01",
+   "salida": "true 10"
+  },
+  "las-herramientas-de-go/go-vet/copia.go": {
+   "hash": "131e670c4ec18758",
+   "salida": "3"
+  },
+  "las-herramientas-de-go/go-vet/formato.go": {
+   "hash": "ef69c4cb20747ba5",
+   "salida": "%!d(string=diez) pesos"
+  },
+  "las-herramientas-de-go/incluir-archivos-con-embed/carpeta_inicio.go": {
+   "hash": "56c4d2eebf8e8568",
+   "salida": "[]"
+  },
+  "las-herramientas-de-go/incluir-archivos-con-embed/carpeta_solucion.go": {
+   "hash": "63362c4434f5f911",
+   "salida": "[adios.txt hola.txt]"
+  },
+  "las-herramientas-de-go/incluir-archivos-con-embed/propio.go": {
+   "hash": "5a875e37861d6cee",
+   "salida": "primera línea: package main"
+  },
+  "las-herramientas-de-go/reto/ignora.go": {
+   "hash": "748272d144f6de9c",
+   "salida": "[ana beto] \" 18 \""
+  },
+  "las-herramientas-de-go/reto/moderniza_inicio.go": {
+   "hash": "1bda5ac64e001950",
+   "salida": "grupo...abc\nsin nombre"
+  },
+  "las-herramientas-de-go/reto/moderniza_solucion.go": {
+   "hash": "34d6b1022a9ff1a3",
+   "salida": "grupo...abc\nsin nombre"
+  },
+  "las-herramientas-de-go/reto/verbo.go": {
+   "hash": "d7e2906750b703d6",
+   "salida": "Ana tiene %!d(string=30)"
+  },
+  "mapas/borrar-y-vaciar/agotados_inicio.go": {
+   "hash": "88711f1c2ed49f4d",
+   "salida": "map[café:0 jugo:5 pan:3 té:0]"
+  },
+  "mapas/borrar-y-vaciar/agotados_solucion.go": {
+   "hash": "e3df1530f61a695b",
+   "salida": "map[jugo:5 pan:3]"
+  },
+  "mapas/borrar-y-vaciar/borra.go": {
+   "hash": "94a7c547c3a8c31c",
+   "salida": "1"
+  },
+  "mapas/borrar-y-vaciar/compartido.go": {
+   "hash": "17e85097c066006c",
+   "salida": "0\n1 0"
+  },
+  "mapas/borrar-y-vaciar/quitar.go": {
+   "hash": "a2481e39f214a155",
+   "salida": "2 map[ana:true caro:true]\n0 map[]"
+  },
+  "mapas/borrar-y-vaciar/vacia.go": {
+   "hash": "0a8da2bdb6760202",
+   "salida": "[0 0 0] 3"
+  },
+  "mapas/conjuntos-con-mapas/comunes.go": {
+   "hash": "8cc235e21a3d8858",
+   "salida": "Los dos días: [beto caro]"
+  },
+  "mapas/conjuntos-con-mapas/distintos.go": {
+   "hash": "19dfe86778762995",
+   "salida": "2 false"
+  },
+  "mapas/conjuntos-con-mapas/invitados.go": {
+   "hash": "58b6bb4221154d58",
+   "salida": "ana ya estaba\n2 personas"
+  },
+  "mapas/conjuntos-con-mapas/unicos_inicio.go": {
+   "hash": "a554ddd7bc685d5b",
+   "salida": "[ana beto ana caro beto]"
+  },
+  "mapas/conjuntos-con-mapas/unicos_solucion.go": {
+   "hash": "0b73ad224c62ab26",
+   "salida": "[ana beto caro]"
+  },
+  "mapas/crear-leer-y-escribir/agenda.go": {
+   "hash": "5872304636dcb29a",
+   "salida": "32\n0\n2"
+  },
+  "mapas/crear-leer-y-escribir/contar_inicio.go": {
+   "hash": "3ec5e70d48db8e84",
+   "salida": "main.go:6:2: declared and not used: frutas",
+   "falla": true
+  },
+  "mapas/crear-leer-y-escribir/contar_solucion.go": {
+   "hash": "abc12759bbdbc36a",
+   "salida": "map[kiwi:1 pera:1 uva:3]"
+  },
+  "mapas/crear-leer-y-escribir/cuenta.go": {
+   "hash": "80fc3a1e76f84e2e",
+   "salida": "3 10"
+  },
+  "mapas/crear-leer-y-escribir/letras.go": {
+   "hash": "8fe66daf7bd35db9",
+   "salida": "3 2 1"
+  },
+  "mapas/crear-leer-y-escribir/nulo.falla.go": {
+   "hash": "39cdd3229d03d228",
+   "salida": "0\n0\npanic: assignment to entry in nil map\n\ngoroutine 1 [running]:\nmain.main()\n\tmain.go:9",
+   "falla": true
+  },
+  "mapas/crear-leer-y-escribir/precios.go": {
+   "hash": "3b47eebeb28fffa8",
+   "salida": "350\nmap[café:350 jugo:275 pan:120]"
+  },
+  "mapas/el-orden-cambia-a-proposito/en_orden.go": {
+   "hash": "6efbb9991a405ae5",
+   "salida": "ana 31\nbeto 27\ncaro 45"
+  },
+  "mapas/el-orden-cambia-a-proposito/por_valor.go": {
+   "hash": "b4356733fc36b625",
+   "salida": "[beto ana caro]"
+  },
+  "mapas/el-orden-cambia-a-proposito/tabla_inicio.go": {
+   "hash": "cc57afbd9f12d2ac",
+   "salida": "pan 120\njugo 275\ncafé 350"
+  },
+  "mapas/el-orden-cambia-a-proposito/tabla_solucion.go": {
+   "hash": "c418345b5a602d4b",
+   "salida": "café 350\njugo 275\npan 120"
+  },
+  "mapas/el-paquete-maps/ajustes_inicio.go": {
+   "hash": "610ae3eb5773228d",
+   "salida": "map[idioma:es tema:oscuro]\nmap[idioma:es tema:oscuro]"
+  },
+  "mapas/el-paquete-maps/ajustes_solucion.go": {
+   "hash": "a85d394384782ff6",
+   "salida": "map[idioma:es tema:claro]\nmap[idioma:es tema:oscuro]"
+  },
+  "mapas/el-paquete-maps/copia.go": {
+   "hash": "5948749ffd3a7940",
+   "salida": "1 9"
+  },
+  "mapas/el-paquete-maps/listas.go": {
+   "hash": "1af0ac16bb2e84df",
+   "salida": "[café pan té]\n8"
+  },
+  "mapas/el-paquete-maps/mezcla.go": {
+   "hash": "301310f41a5cabde",
+   "salida": "map[a:1 b:20 c:30]"
+  },
+  "mapas/el-paquete-maps/varias.go": {
+   "hash": "52d275a0e8019a9f",
+   "salida": "map[café:8 pan:3 té:0]\nmap[café:8 pan:3]\nfalse"
+  },
+  "mapas/existe-la-clave-el-segundo-valor/dos.go": {
+   "hash": "4deb7d0bb6a88eb5",
+   "salida": "0 true\n0 false"
+  },
+  "mapas/existe-la-clave-el-segundo-valor/en_if.go": {
+   "hash": "34ec69e54caaeb9b",
+   "salida": "Ana tiene 31\nNo conozco a Zoe"
+  },
+  "mapas/existe-la-clave-el-segundo-valor/ok.go": {
+   "hash": "2111d20081c57ffa",
+   "salida": "true false"
+  },
+  "mapas/existe-la-clave-el-segundo-valor/precio_inicio.go": {
+   "hash": "d4c9c7de466bba64",
+   "salida": "pan cuesta 120\nagua cuesta 0\nleche cuesta 0"
+  },
+  "mapas/existe-la-clave-el-segundo-valor/precio_solucion.go": {
+   "hash": "cd7e381ff754e8bd",
+   "salida": "pan cuesta 120\nagua cuesta 0\nno vendemos leche"
+  },
+  "mapas/que-puede-ser-clave/coordenada.go": {
+   "hash": "73f340f91d7f232c",
+   "salida": "pozo"
+  },
+  "mapas/que-puede-ser-clave/lista.falla.go": {
+   "hash": "e76bce6b4f40c084",
+   "salida": "main.go:8:16: invalid map key type []string",
+   "falla": true
+  },
+  "mapas/que-puede-ser-clave/struct.go": {
+   "hash": "cdb48be007a064a3",
+   "salida": "Beto\ntrue"
+  },
+  "mapas/reto/agrupa.go": {
+   "hash": "7c5d01be312373d2",
+   "salida": "map[3:[sol mar] 4:[luna]]"
+  },
+  "mapas/reto/cambia.go": {
+   "hash": "5a557cef406f710b",
+   "salida": "map[total:10]"
+  },
+  "mapas/reto/nulo.falla.go": {
+   "hash": "1b865d84a34fc8ec",
+   "salida": "true\npanic: assignment to entry in nil map\n\ngoroutine 1 [running]:\nmain.main()\n\tmain.go:10",
+   "falla": true
+  },
+  "mapas/reto/ventas_inicio.go": {
+   "hash": "210bdc01a1cf9b4d",
+   "salida": "[{pan 3} {café 5} {pan 4} {té 5}] map[]"
+  },
+  "mapas/reto/ventas_solucion.go": {
+   "hash": "907acbaf0f54388e",
+   "salida": "pan 7\ncafé 5\nté 5"
+  },
+  "memoria-compartida/atomicos/cambia.go": {
+   "hash": "43c8a3bdf2051d7a",
+   "salida": "{es claro} {en oscuro}"
+  },
+  "memoria-compartida/atomicos/contador.go": {
+   "hash": "189fda079f2bb80c",
+   "salida": "1000"
+  },
+  "memoria-compartida/atomicos/dos.go": {
+   "hash": "e97eb1373277c755",
+   "salida": "true"
+  },
+  "memoria-compartida/atomicos/gana.go": {
+   "hash": "2c702fc7cb1c58ab",
+   "salida": "true\nfalse"
+  },
+  "memoria-compartida/atomicos/suma.go": {
+   "hash": "b5a12320426e969b",
+   "salida": "600"
+  },
+  "memoria-compartida/canal-o-candado/concanal.go": {
+   "hash": "cb7d38b311eb3b47",
+   "salida": "100"
+  },
+  "memoria-compartida/canal-o-candado/concandado.go": {
+   "hash": "17f9d5a0833b12aa",
+   "salida": "100"
+  },
+  "memoria-compartida/carreras-de-datos/aparte.go": {
+   "hash": "70a2de7a9650eeca",
+   "salida": "[24 36 30]"
+  },
+  "memoria-compartida/carreras-de-datos/aparte_inicio.go": {
+   "hash": "7172e8d41c833312",
+   "salida": "4950"
+  },
+  "memoria-compartida/carreras-de-datos/aparte_solucion.go": {
+   "hash": "6ba08b9d132477d3",
+   "salida": "4950"
+  },
+  "memoria-compartida/carreras-de-datos/comparte.go": {
+   "hash": "1a985f63de658ffb",
+   "salida": "true"
+  },
+  "memoria-compartida/carreras-de-datos/pierde.go": {
+   "hash": "37e181d8c51cba0e",
+   "salida": "¿llega a pasarse de 1000? false"
+  },
+  "memoria-compartida/mutex-y-rwmutex/contador_inicio.go": {
+   "hash": "fd89d410e4cd4430",
+   "salida": "1000"
+  },
+  "memoria-compartida/mutex-y-rwmutex/contador_solucion.go": {
+   "hash": "1be0d7e98cb86101",
+   "salida": "1000"
+  },
+  "memoria-compartida/mutex-y-rwmutex/cuenta.go": {
+   "hash": "c6721cffb51a542f",
+   "salida": "1000"
+  },
+  "memoria-compartida/mutex-y-rwmutex/cuenta_segura.go": {
+   "hash": "2dd12b8744385b4b",
+   "salida": "1000"
+  },
+  "memoria-compartida/mutex-y-rwmutex/olvido.falla.go": {
+   "hash": "942766084bbb1b0d",
+   "salida": "fatal error: all goroutines are asleep - deadlock!\n\ngoroutine 1 [sync.Mutex.Lock]:\nmain.(*Caja).Total(0x1bcb8070108?)\n\tmain.go:14\nmain.(*Caja).Sumar(0x2d7b51d72068?, 0x2d7b51d5bea8?)\n\tmain.go:23\nmain.main()\n\tmain.go:28",
+   "falla": true
+  },
+  "memoria-compartida/mutex-y-rwmutex/turno.go": {
+   "hash": "867998d61ca070c9",
+   "salida": "120"
+  },
+  "memoria-compartida/reto/cerrado.falla.go": {
+   "hash": "c3c3a89aad3741f1",
+   "salida": "fatal error: all goroutines are asleep - deadlock!\n\ngoroutine 1 [sync.Mutex.Lock]:\nmain.main()\n\tmain.go:12",
+   "falla": true
+  },
+  "memoria-compartida/reto/marcador_inicio.go": {
+   "hash": "bc53747b523ed29f",
+   "salida": " 0\n 0"
+  },
+  "memoria-compartida/reto/marcador_solucion.go": {
+   "hash": "38b490af580033e7",
+   "salida": "ana 300\ncaro 301"
+  },
+  "memoria-compartida/reto/once.go": {
+   "hash": "f41cc7ff4e1ecd2c",
+   "salida": "8"
+  },
+  "memoria-compartida/sync-once-y-sus-variantes/clasica.go": {
+   "hash": "31e7ace7a796d701",
+   "salida": "[pan té] 2"
+  },
+  "memoria-compartida/sync-once-y-sus-variantes/una_inicio.go": {
+   "hash": "cb097a5e82313617",
+   "salida": "es 51"
+  },
+  "memoria-compartida/sync-once-y-sus-variantes/una_solucion.go": {
+   "hash": "f87302c2308ddf2b",
+   "salida": "es 1"
+  },
+  "memoria-compartida/sync-once-y-sus-variantes/unavez.go": {
+   "hash": "ef5070ed5504f606",
+   "salida": "abro el archivo\nlisto\nlisto"
+  },
+  "memoria-compartida/sync-once-y-sus-variantes/valor.go": {
+   "hash": "590a2aa58b87230b",
+   "salida": "arranca\nleyendo configuración…\nes\nes"
+  },
+  "memoria-compartida/sync-once-y-sus-variantes/veces.go": {
+   "hash": "61edccb4d25f2b70",
+   "salida": "cargando\n14"
+  },
+  "memoria-compartida/sync-pool-y-sync-map/mapa.go": {
+   "hash": "664a76378d6611f2",
+   "salida": "18 true\ntrue"
+  },
+  "memoria-compartida/sync-pool-y-sync-map/recicla.go": {
+   "hash": "832ea8d4b9574ec7",
+   "salida": "Hola, Ana\nHola, Beto"
+  },
+  "memoria-compartida/sync-pool-y-sync-map/sucio.go": {
+   "hash": "709e00cad5f8bb2d",
+   "salida": "unodos"
+  },
+  "memoria-y-recoleccion/alinear-los-campos-de-un-struct/ordena_inicio.go": {
+   "hash": "1f4339d8c49b13fd",
+   "salida": "40 1.5 2 99"
+  },
+  "memoria-y-recoleccion/alinear-los-campos-de-un-struct/ordena_solucion.go": {
+   "hash": "e958bbd6f27638cb",
+   "salida": "24 1.5 2 99"
+  },
+  "memoria-y-recoleccion/alinear-los-campos-de-un-struct/tam.go": {
+   "hash": "80d540bd49ea04c6",
+   "salida": "12 8"
+  },
+  "memoria-y-recoleccion/alinear-los-campos-de-un-struct/tamanos.go": {
+   "hash": "6c5c57b879d3adb2",
+   "salida": "mal:  24\nbien: 16\nPrecio empieza en el byte 8"
+  },
+  "memoria-y-recoleccion/analisis-de-escape/cuenta_pc.go": {
+   "hash": "80bcd6719b57ec2d",
+   "salida": "puntero: 1\nvalor:   0"
+  },
+  "memoria-y-recoleccion/analisis-de-escape/reusar_inicio.go": {
+   "hash": "c7d74708c282bf9e",
+   "salida": "\n\n2"
+  },
+  "memoria-y-recoleccion/analisis-de-escape/reusar_solucion.go": {
+   "hash": "e5627f3d9ec635d2",
+   "salida": "HOLA\nGO\n64"
+  },
+  "memoria-y-recoleccion/como-reparte-memoria-go/mide_pc.go": {
+   "hash": "90212ace92e41c82",
+   "salida": "48 bytes cada uno"
+  },
+  "memoria-y-recoleccion/como-reparte-memoria-go/talla.go": {
+   "hash": "1ec4b9894287dfca",
+   "salida": "33 48"
+  },
+  "memoria-y-recoleccion/como-reparte-memoria-go/tallas_inicio.go": {
+   "hash": "bcc4002dbc03b80b",
+   "salida": "1 8 33 100 500"
+  },
+  "memoria-y-recoleccion/como-reparte-memoria-go/tallas_solucion.go": {
+   "hash": "116e92f3241e52d5",
+   "salida": "8 8 48 112 500"
+  },
+  "memoria-y-recoleccion/el-modelo-de-memoria/carrera.go": {
+   "hash": "bee4a42ec90b74b2",
+   "salida": "3 true"
+  },
+  "memoria-y-recoleccion/el-modelo-de-memoria/enlace.go": {
+   "hash": "56aa611cdc5ef816",
+   "salida": "hola"
+  },
+  "memoria-y-recoleccion/el-modelo-de-memoria/publicar_inicio.go": {
+   "hash": "f080d90d1e1246e1",
+   "salida": "{en USD}"
+  },
+  "memoria-y-recoleccion/el-modelo-de-memoria/publicar_solucion.go": {
+   "hash": "ff77bdf93f3dba18",
+   "salida": "{en USD}"
+  },
+  "memoria-y-recoleccion/gogc-y-gomemlimit/objetivo_inicio.go": {
+   "hash": "dea3f13adfb7f874",
+   "salida": "50 50\n300 50"
+  },
+  "memoria-y-recoleccion/gogc-y-gomemlimit/objetivo_solucion.go": {
+   "hash": "8d168dbefd78467e",
+   "salida": "100 250\n460 460"
+  },
+  "memoria-y-recoleccion/gogc-y-gomemlimit/veces_pc.go": {
+   "hash": "6c9b154e0a762806",
+   "salida": "con 400 pasa menos veces: true"
+  },
+  "memoria-y-recoleccion/green-tea/paginas_inicio.go": {
+   "hash": "20439d8b5026a9ee",
+   "salida": ""
+  },
+  "memoria-y-recoleccion/green-tea/paginas_solucion.go": {
+   "hash": "996b940344295491",
+   "salida": "página 0 → 3\npágina 1 → 2\npágina 2 → 1"
+  },
+  "memoria-y-recoleccion/la-pila-que-crece/hondo_inicio.go": {
+   "hash": "68a9e3b1e33ba6eb",
+   "salida": "4999950000 0"
+  },
+  "memoria-y-recoleccion/la-pila-que-crece/hondo_solucion.go": {
+   "hash": "8a01c87703743c83",
+   "salida": "4999950000 0"
+  },
+  "memoria-y-recoleccion/la-pila-que-crece/recursiva_pc.go": {
+   "hash": "69eee6ef654d2386",
+   "salida": "100000"
+  },
+  "memoria-y-recoleccion/mapas-por-dentro/hash.go": {
+   "hash": "a630909bfc31438d",
+   "salida": "misma clave, mismo hash: true\notra clave, otro hash:   true\nla marca cabe en 7 bits: true"
+  },
+  "memoria-y-recoleccion/mapas-por-dentro/partes_inicio.go": {
+   "hash": "c1da2c368ad334af",
+   "salida": "0 0\n0 0\n0 0"
+  },
+  "memoria-y-recoleccion/mapas-por-dentro/partes_solucion.go": {
+   "hash": "f34dc76271435075",
+   "salida": "3 5\n1 2\n0 127"
+  },
+  "memoria-y-recoleccion/pila-y-heap/destinos.go": {
+   "hash": "35493254b66275c0",
+   "salida": "5 10"
+  },
+  "memoria-y-recoleccion/pila-y-heap/punteros_inicio.go": {
+   "hash": "2795eecd819b416c",
+   "salida": "<nil>\n<nil>"
+  },
+  "memoria-y-recoleccion/pila-y-heap/punteros_solucion.go": {
+   "hash": "e84514a036117217",
+   "salida": "{Go 300} true\n{ 0} false"
+  },
+  "memoria-y-recoleccion/pila-y-heap/vive.go": {
+   "hash": "76458d83c066f778",
+   "salida": "11 10"
+  },
+  "memoria-y-recoleccion/punteros-debiles-y-limpieza/cache_inicio.go": {
+   "hash": "042e92e5bbb2871b",
+   "salida": "false 2"
+  },
+  "memoria-y-recoleccion/punteros-debiles-y-limpieza/cache_solucion.go": {
+   "hash": "a39a28e1f4e57212",
+   "salida": "true 1"
+  },
+  "memoria-y-recoleccion/punteros-debiles-y-limpieza/debil.go": {
+   "hash": "186a78da39e359af",
+   "salida": "¿sigue? true\nlimpiada: playa\n¿sigue? false"
+  },
+  "memoria-y-recoleccion/punteros-debiles-y-limpieza/dos.go": {
+   "hash": "45337e4ce7626612",
+   "salida": "playa"
+  },
+  "memoria-y-recoleccion/punteros-debiles-y-limpieza/unico.go": {
+   "hash": "4bef5d23a63cb0be",
+   "salida": "true Madrid"
+  },
+  "memoria-y-recoleccion/recoleccion-concurrente-en-tres-colores/marcar_inicio.go": {
+   "hash": "ed5fa1b1cffb1373",
+   "salida": "[]\n[]"
+  },
+  "memoria-y-recoleccion/recoleccion-concurrente-en-tres-colores/marcar_solucion.go": {
+   "hash": "bfa24ff68b9d15f8",
+   "salida": "[A C]\n[A B C D]"
+  },
+  "memoria-y-recoleccion/recoleccion-concurrente-en-tres-colores/seguir.go": {
+   "hash": "dd8933ea345c3bf0",
+   "salida": ""
+  },
+  "memoria-y-recoleccion/reto/recolector_inicio.go": {
+   "hash": "f4c68809f6ea1a10",
+   "salida": "[1 2 3 4] 0\n[1 2 3 4 5] 0 4\n[1 2 3 4 5] 0"
+  },
+  "memoria-y-recoleccion/reto/recolector_solucion.go": {
+   "hash": "26097d2f3ed898f8",
+   "salida": "[1 2 3 4] 0\n[1 2 5] 1 4\n[] 2"
+  },
+  "memoria-y-recoleccion/reto/slice.go": {
+   "hash": "b2523cbb5816ee7b",
+   "salida": "3 1000000 3 true"
+  },
+  "novedades/v1_18.go": {
+   "hash": "026e15dffc0a51f3",
+   "salida": "7 leo"
+  },
+  "novedades/v1_19.go": {
+   "hash": "e2e4fbda6de158ca",
+   "salida": "1"
+  },
+  "novedades/v1_20.go": {
+   "hash": "42ee45646d0735e4",
+   "salida": "falta el nombre\nedad negativa"
+  },
+  "novedades/v1_21.go": {
+   "hash": "7c873cac0031e7c1",
+   "salida": "[3 7 9] true 3"
+  },
+  "novedades/v1_22.go": {
+   "hash": "d04b888e8f8e6dd3",
+   "salida": "[0 1 2]"
+  },
+  "novedades/v1_23.go": {
+   "hash": "07ae5189767861c4",
+   "salida": "Ana 30\nLeo 25"
+  },
+  "novedades/v1_24.go": {
+   "hash": "901c57300fea5a65",
+   "salida": "true"
+  },
+  "novedades/v1_25.go": {
+   "hash": "ffcdd23582be6726",
+   "salida": "3"
+  },
+  "novedades/v1_26.go": {
+   "hash": "1f94212c2f3dc6cb",
+   "salida": "Ana 30"
+  },
+  "novedades/v1_27.go": {
+   "hash": "3e640016bf8a58a4",
+   "salida": "[2 4]"
+  },
+  "orm-y-alternativas/cual-elegir/repo.go": {
+   "hash": "f1e1fd2b93b6194b",
+   "salida": "[sal té] <nil>"
+  },
+  "orm-y-alternativas/ent/usa.go": {
+   "hash": "f86d1f3059ae852f",
+   "salida": "Rayuela 280 Julio\ntrue"
+  },
+  "orm-y-alternativas/gorm-relaciones-y-el-problema-n-1/agrupar_inicio.go": {
+   "hash": "5c85c8ac77e8adaa",
+   "salida": "map[]"
+  },
+  "orm-y-alternativas/gorm-relaciones-y-el-problema-n-1/agrupar_solucion.go": {
+   "hash": "ea9f608af4405ba4",
+   "salida": "map[1:[Rayuela Bestiario] 2:[Ficciones] 3:[]]"
+  },
+  "orm-y-alternativas/gorm-relaciones-y-el-problema-n-1/nmasuno.go": {
+   "hash": "cf5f3e03058b133b",
+   "salida": "en el bucle: 4\ncon Preload: 2 libros del primero: 2"
+  },
+  "orm-y-alternativas/gorm/basico.go": {
+   "hash": "3d4c2eccb4642c10",
+   "salida": "<nil> id 1\n[{1 té 250}] <nil>\n1 <nil>\n1 <nil>\ntrue"
+  },
+  "orm-y-alternativas/gorm/donde.go": {
+   "hash": "221ea5976388d521",
+   "salida": "2"
+  },
+  "orm-y-alternativas/gorm/sql.go": {
+   "hash": "8b8a87d5d509db2c",
+   "salida": "SELECT * FROM `productos` WHERE precio <= 300 ORDER BY precio"
+  },
+  "orm-y-alternativas/pgx/productos.compila.go": {
+   "hash": "ff171ddbb93f2012",
+   "salida": "",
+   "compila": true
+  },
+  "orm-y-alternativas/reto/consulta_inicio.go": {
+   "hash": "79432c37a6e54a9b",
+   "salida": "SELECT * FROM productos []\nSELECT * FROM productos []"
+  },
+  "orm-y-alternativas/reto/consulta_solucion.go": {
+   "hash": "7a59eb0bf640d52a",
+   "salida": "SELECT * FROM productos []\nSELECT * FROM productos WHERE precio <= ? AND nombre <> ? ORDER BY precio [300 sal]"
+  },
+  "orm-y-alternativas/reto/etiqueta.go": {
+   "hash": "c1e58201da98c821",
+   "salida": "nombre_producto precio"
+  },
+  "orm-y-alternativas/sqlc/usa.go": {
+   "hash": "7cb78d3a0934d0b4",
+   "salida": "[{3 sal 90} {1 té 250}] <nil>"
+  },
+  "paquetes-y-modulos/como-elige-go-las-versiones/elegir_inicio.go": {
+   "hash": "6517cefd91e38f7b",
+   "salida": "[0 0 0]"
+  },
+  "paquetes-y-modulos/como-elige-go-las-versiones/elegir_solucion.go": {
+   "hash": "4834030cdcdafa21",
+   "salida": "[1 10 1]"
+  },
+  "paquetes-y-modulos/go-sum-proxy-y-seguridad/huella_inicio.go": {
+   "hash": "32a2d2d66f4e1fc2",
+   "salida": "false\nfalse"
+  },
+  "paquetes-y-modulos/go-sum-proxy-y-seguridad/huella_solucion.go": {
+   "hash": "d5ea1d984e6ce825",
+   "salida": "true\nfalse"
+  },
+  "paquetes-y-modulos/init-y-el-orden-de-arranque/arranque.go": {
+   "hash": "6d7ab999edd3d02f",
+   "salida": "1. variable\n2. init\n3. main 18"
+  },
+  "paquetes-y-modulos/init-y-el-orden-de-arranque/orden.go": {
+   "hash": "9c211bdf07e1fc2a",
+   "salida": "init 11 10\nmain"
+  },
+  "paquetes-y-modulos/init-y-el-orden-de-arranque/sin_inicio.go": {
+   "hash": "17017f323a841a94",
+   "salida": "5"
+  },
+  "paquetes-y-modulos/init-y-el-orden-de-arranque/sin_solucion.go": {
+   "hash": "1c792b0dc031c4e3",
+   "salida": "5"
+  },
+  "paquetes-y-modulos/la-version-2-y-su-ruta/alias.go": {
+   "hash": "e8a310ebed6bda2c",
+   "salida": "true"
+  },
+  "paquetes-y-modulos/organizar-un-proyecto/nombres.go": {
+   "hash": "d329a8056f6a19bf",
+   "salida": "strings.Builder, no strings.StringBuilder"
+  },
+  "paquetes-y-modulos/paquetes-y-nombres-con-mayuscula/campos.go": {
+   "hash": "dc535e2efae5f4c4",
+   "salida": "{\"Titular\":\"Ana\"}"
+  },
+  "paquetes-y-modulos/paquetes-y-nombres-con-mayuscula/privado.falla.go": {
+   "hash": "c273440d1234f002",
+   "salida": "main.go:11:15: name indexFunc not exported by package strings",
+   "falla": true
+  },
+  "paquetes-y-modulos/reto/carga_inicio.go": {
+   "hash": "1e3ba3e802311c92",
+   "salida": "[]"
+  },
+  "paquetes-y-modulos/reto/carga_solucion.go": {
+   "hash": "4d6e44b54a7fe5b6",
+   "salida": "[precios factura correo main]"
+  },
+  "paquetes-y-modulos/reto/prepara.go": {
+   "hash": "3b51b231cab2ede0",
+   "salida": "sumo 10 5\n30"
+  },
+  "patrones-de-concurrencia/cazar-fugas-con-su-perfil/perfil.go": {
+   "hash": "7af6a3a6fe7a2076",
+   "salida": "fugas: 3"
+  },
+  "patrones-de-concurrencia/context/cancela.go": {
+   "hash": "b0e41473ed1e5102",
+   "salida": "cancelo\ncorreo: context canceled"
+  },
+  "patrones-de-concurrencia/context/hijo.go": {
+   "hash": "098b817bb11db24f",
+   "salida": "context canceled"
+  },
+  "patrones-de-concurrencia/context/orden.go": {
+   "hash": "f38f04cfcace7d7d",
+   "salida": "busco go 10\n<nil>"
+  },
+  "patrones-de-concurrencia/context/para_inicio.go": {
+   "hash": "94d9e7995bddb7a7",
+   "salida": "6"
+  },
+  "patrones-de-concurrencia/context/para_solucion.go": {
+   "hash": "26599cd7c0d81e4c",
+   "salida": "55"
+  },
+  "patrones-de-concurrencia/errgroup/descargas.go": {
+   "hash": "8106c22037b5a65b",
+   "salida": "algo falló: video: sin red"
+  },
+  "patrones-de-concurrencia/errgroup/limite.go": {
+   "hash": "ef1a3f0c4b879a0e",
+   "salida": "<nil> [0 1 4 9 16]"
+  },
+  "patrones-de-concurrencia/errgroup/mio_inicio.go": {
+   "hash": "5abba74d5c26679a",
+   "salida": "<nil>\n<nil>"
+  },
+  "patrones-de-concurrencia/errgroup/mio_solucion.go": {
+   "hash": "5792a4356aac4ed2",
+   "salida": "<nil>\nsin red"
+  },
+  "patrones-de-concurrencia/goroutines-que-nunca-terminan/arregla_inicio.go": {
+   "hash": "51e63480e38f1cb3",
+   "salida": "fugas: 2"
+  },
+  "patrones-de-concurrencia/goroutines-que-nunca-terminan/arregla_solucion.go": {
+   "hash": "031f6ed129302295",
+   "salida": "fugas: 0"
+  },
+  "patrones-de-concurrencia/goroutines-que-nunca-terminan/fuga.go": {
+   "hash": "3312d4addf1c0c8a",
+   "salida": ""
+  },
+  "patrones-de-concurrencia/goroutines-que-nunca-terminan/fuga2.go": {
+   "hash": "a0d8992b7d02e813",
+   "salida": "me rindo\natrapadas: 1"
+  },
+  "patrones-de-concurrencia/goroutines-que-nunca-terminan/sana.go": {
+   "hash": "472b2e838220c0ce",
+   "salida": "me rindo\natrapadas: 0"
+  },
+  "patrones-de-concurrencia/grupo-de-trabajadores/fotos.go": {
+   "hash": "fc679cbd317f632e",
+   "salida": "4 fotos"
+  },
+  "patrones-de-concurrencia/grupo-de-trabajadores/grupo2.go": {
+   "hash": "31775332e9cb66d5",
+   "salida": "3 hechas"
+  },
+  "patrones-de-concurrencia/grupo-de-trabajadores/grupo_inicio.go": {
+   "hash": "25eb2ae986134ad7",
+   "salida": "[0 0 0 0 0]"
+  },
+  "patrones-de-concurrencia/grupo-de-trabajadores/grupo_solucion.go": {
+   "hash": "1965ee6fd14c68fe",
+   "salida": "[10 20 30 40 50]"
+  },
+  "patrones-de-concurrencia/grupo-de-trabajadores/suma.go": {
+   "hash": "7226d360ef574534",
+   "salida": "30"
+  },
+  "patrones-de-concurrencia/limitar-la-velocidad/alavez.go": {
+   "hash": "b5c889dcf6eb292b",
+   "salida": "¿nunca más de 2? true"
+  },
+  "patrones-de-concurrencia/limitar-la-velocidad/cubo_inicio.go": {
+   "hash": "835c8a4d9237f76e",
+   "salida": "true true true\n2"
+  },
+  "patrones-de-concurrencia/limitar-la-velocidad/cubo_solucion.go": {
+   "hash": "3c9f2ea4436d5bb3",
+   "salida": "true true false\n3"
+  },
+  "patrones-de-concurrencia/limitar-la-velocidad/espera.go": {
+   "hash": "fec2830e9b637d00",
+   "salida": "¿al menos 50 ms? true"
+  },
+  "patrones-de-concurrencia/limitar-la-velocidad/ficha.go": {
+   "hash": "2265185765d7201b",
+   "salida": "0 true\n1 true\n2 true\n3 false\n4 false"
+  },
+  "patrones-de-concurrencia/plazos-y-valores-en-context/motivo.go": {
+   "hash": "38a92b2ed02fcc24",
+   "salida": "context canceled\nla persona cerró la página"
+  },
+  "patrones-de-concurrencia/plazos-y-valores-en-context/plazo.go": {
+   "hash": "dab2ab29baf42182",
+   "salida": "true"
+  },
+  "patrones-de-concurrencia/plazos-y-valores-en-context/plazo_api.go": {
+   "hash": "decab9093568dca3",
+   "salida": "30 <nil>\n0 pedir precio: context deadline exceeded"
+  },
+  "patrones-de-concurrencia/plazos-y-valores-en-context/tope_inicio.go": {
+   "hash": "6e2617f3a4bc10e8",
+   "salida": "a tiempo <nil>\n<nil>"
+  },
+  "patrones-de-concurrencia/plazos-y-valores-en-context/tope_solucion.go": {
+   "hash": "87627cd71180ca40",
+   "salida": "a tiempo <nil>\ncontext deadline exceeded"
+  },
+  "patrones-de-concurrencia/plazos-y-valores-en-context/valor.go": {
+   "hash": "af57ada88bfc2ba2",
+   "salida": "[pet-81] buscando"
+  },
+  "patrones-de-concurrencia/repartir-y-juntar/juntar_inicio.go": {
+   "hash": "d4e41a9c42680795",
+   "salida": "0 0"
+  },
+  "patrones-de-concurrencia/repartir-y-juntar/juntar_solucion.go": {
+   "hash": "9e78e2b63c79d55d",
+   "salida": "5 36"
+  },
+  "patrones-de-concurrencia/repartir-y-juntar/precios.go": {
+   "hash": "3986bea27cfb3ae8",
+   "salida": "{B 28}"
+  },
+  "patrones-de-concurrencia/repartir-y-juntar/primera.go": {
+   "hash": "6f9fb33b0f772626",
+   "salida": "gana Lima"
+  },
+  "patrones-de-concurrencia/reto/enlaces_inicio.go": {
+   "hash": "775ef5d0bf6257c2",
+   "salida": "[0 0 0 0] <nil>\n<nil>"
+  },
+  "patrones-de-concurrencia/reto/enlaces_solucion.go": {
+   "hash": "d86fba594e6e2c7f",
+   "salida": "[200 404 200 404] <nil>\ncontext canceled"
+  },
+  "patrones-de-concurrencia/reto/plazo.go": {
+   "hash": "28a7242bfb39e5c3",
+   "salida": "true true"
+  },
+  "patrones-de-concurrencia/reto/quien.go": {
+   "hash": "a47c6fa9e8a61b17",
+   "salida": ""
+  },
+  "patrones-de-concurrencia/tuberias/cadena.go": {
+   "hash": "5fd53e8041d1955d",
+   "salida": "42"
+  },
+  "patrones-de-concurrencia/tuberias/filtro_inicio.go": {
+   "hash": "3b14f703f81e058d",
+   "salida": ""
+  },
+  "patrones-de-concurrencia/tuberias/filtro_solucion.go": {
+   "hash": "475bdd74e4f666c5",
+   "salida": "0 2 4 6"
+  },
+  "patrones-de-concurrencia/tuberias/pasos.go": {
+   "hash": "ccf96b3f49861481",
+   "salida": "0 4 8"
+  },
+  "portada/saludo.go": {
+   "hash": "28068b429132d43d",
+   "salida": "Hola"
+  },
+  "probar-software-de-verdad/archivos-de-referencia/estable.go": {
+   "hash": "9a70f94902a28727",
+   "salida": "Ventas del 2026-01-02\npan     12\nté       3"
+  },
+  "probar-software-de-verdad/codigo-dificil-de-probar/nucleo.go": {
+   "hash": "7df737b9b96998d6",
+   "salida": "premio para ana\n<nil>"
+  },
+  "probar-software-de-verdad/codigo-dificil-de-probar/pura_inicio.go": {
+   "hash": "4b3bc28db7453d9e",
+   "salida": "false false\nfalse"
+  },
+  "probar-software-de-verdad/codigo-dificil-de-probar/pura_solucion.go": {
+   "hash": "e5e67dc041af657c",
+   "salida": "true false\nfalse"
+  },
+  "probar-software-de-verdad/dobles-con-interfaces-pequenas/doble.go": {
+   "hash": "b52766f2bdad7375",
+   "salida": "buenas tardes"
+  },
+  "probar-software-de-verdad/dobles-con-interfaces-pequenas/espia_inicio.go": {
+   "hash": "6d1666c27e24b23d",
+   "salida": "0 []\n0 0"
+  },
+  "probar-software-de-verdad/dobles-con-interfaces-pequenas/espia_solucion.go": {
+   "hash": "562033499c2cfe37",
+   "salida": "0 [ana beto]\n1 0"
+  },
+  "probar-software-de-verdad/dobles-con-interfaces-pequenas/pedido.prueba.go": {
+   "hash": "5692c8d111f1dc2e",
+   "salida": "=== RUN   TestConfirmar\n--- PASS: TestConfirmar (0.00s)\nPASS"
+  },
+  "probar-software-de-verdad/fuzzing/propiedad_inicio.go": {
+   "hash": "c418a47063f8ff0e",
+   "salida": "hola true\naño false\n日本 false"
+  },
+  "probar-software-de-verdad/fuzzing/propiedad_solucion.go": {
+   "hash": "9bd3cec21c4238ae",
+   "salida": "hola true\naño true\n日本 true"
+  },
+  "probar-software-de-verdad/probar-contra-una-base-de-datos-real/sqlite.prueba.go": {
+   "hash": "728452067559a11b",
+   "salida": "=== RUN   TestCrearDuplicado\n--- PASS: TestCrearDuplicado (0.00s)\nPASS"
+  },
+  "probar-software-de-verdad/probar-programas-de-terminal/contar_inicio.prueba.go": {
+   "hash": "3510001a49c41578",
+   "salida": "=== RUN   TestEjecutar\n--- PASS: TestEjecutar (0.00s)\nPASS"
+  },
+  "probar-software-de-verdad/probar-programas-de-terminal/contar_solucion.prueba.go": {
+   "hash": "98c6df606c943d86",
+   "salida": "=== RUN   TestEjecutar\n--- PASS: TestEjecutar (0.00s)\nPASS"
+  },
+  "probar-software-de-verdad/probar-programas-de-terminal/saluda.prueba.go": {
+   "hash": "294f9e533714f62a",
+   "salida": "=== RUN   TestEjecutar\n=== RUN   TestEjecutar/normal\n=== RUN   TestEjecutar/a_gritos\n=== RUN   TestEjecutar/sin_nombre\n--- PASS: TestEjecutar (0.00s)\n    --- PASS: TestEjecutar/normal (0.00s)\n    --- PASS: TestEjecutar/a_gritos (0.00s)\n    --- PASS: TestEjecutar/sin_nombre (0.00s)\nPASS"
+  },
+  "probar-software-de-verdad/probar-servicios-con-httptest/cliente.prueba.go": {
+   "hash": "e648d7be17dda256",
+   "salida": "=== RUN   TestPrecioCaida\n--- PASS: TestPrecioCaida (0.00s)\nPASS"
+  },
+  "probar-software-de-verdad/probar-servicios-con-httptest/ruta.prueba.go": {
+   "hash": "7d2d381975e00de2",
+   "salida": "=== RUN   TestSaludo\n--- PASS: TestSaludo (0.00s)\nPASS"
+  },
+  "probar-software-de-verdad/probar-servicios-con-httptest/ruta_inicio.prueba.go": {
+   "hash": "975760d78868c073",
+   "salida": "=== RUN   TestDoble\n--- PASS: TestDoble (0.00s)\nPASS"
+  },
+  "probar-software-de-verdad/probar-servicios-con-httptest/ruta_solucion.prueba.go": {
+   "hash": "0ea71b682fa9da79",
+   "salida": "=== RUN   TestDoble\n--- PASS: TestDoble (0.00s)\nPASS"
+  },
+  "probar-software-de-verdad/pruebas-de-mutacion/mata_inicio.prueba.go": {
+   "hash": "73b4a9b7f46691d0",
+   "salida": "=== RUN   TestNota\n--- PASS: TestNota (0.00s)\nPASS"
+  },
+  "probar-software-de-verdad/pruebas-de-mutacion/mata_solucion.prueba.go": {
+   "hash": "7a5a80b056b88d21",
+   "salida": "=== RUN   TestNota\n--- PASS: TestNota (0.00s)\nPASS"
+  },
+  "probar-software-de-verdad/reto/renovar_inicio.prueba.go": {
+   "hash": "6223ceed66b2ace1",
+   "salida": "=== RUN   TestVigilar\n    main_test.go:37: fallos=0: err=<nil> llamadas=0 días=0; quería 1 llamadas y 30 días\n--- FAIL: TestVigilar (0.00s)\nFAIL",
+   "falla": true
+  },
+  "probar-software-de-verdad/reto/renovar_solucion.prueba.go": {
+   "hash": "104ed052d65e0a22",
+   "salida": "=== RUN   TestVigilar\n--- PASS: TestVigilar (0.00s)\nPASS"
+  },
+  "probar-software-de-verdad/tdd/rojo.prueba.falla.go": {
+   "hash": "ab9cccce45296db5",
+   "salida": "=== RUN   TestRomano\n    main_test.go:9: Romano(1) = \"\", quería \"I\"\n--- FAIL: TestRomano (0.00s)\nFAIL",
+   "falla": true
+  },
+  "probar-software-de-verdad/tdd/verde.prueba.go": {
+   "hash": "f3fa4d99ed282eb9",
+   "salida": "=== RUN   TestRomano\n--- PASS: TestRomano (0.00s)\nPASS"
+  },
+  "probar-software-de-verdad/tdd/vuelta_inicio.prueba.go": {
+   "hash": "2c1376469dd2ff0c",
+   "salida": "=== RUN   TestSumar\n    main_test.go:16: Sumar(\"1,2\") = 0, quería 3\n    main_test.go:16: Sumar(\"1,2,30\") = 0, quería 33\n--- FAIL: TestSumar (0.00s)\nFAIL",
+   "falla": true
+  },
+  "probar-software-de-verdad/tdd/vuelta_solucion.prueba.go": {
+   "hash": "db03159a32ccebe2",
+   "salida": "=== RUN   TestSumar\n--- PASS: TestSumar (0.00s)\nPASS"
+  },
+  "probar-software-de-verdad/tiempo-y-concurrencia/avisa.prueba.go": {
+   "hash": "5664cc4cfb8418a5",
+   "salida": "=== RUN   TestCancelar\n--- PASS: TestCancelar (0.00s)\nPASS"
+  },
+  "probar-software-de-verdad/tiempo-y-concurrencia/cache_inicio.prueba.go": {
+   "hash": "1b65a075575e8ff5",
+   "salida": "=== RUN   TestCache\n--- PASS: TestCache (0.00s)\nPASS"
+  },
+  "probar-software-de-verdad/tiempo-y-concurrencia/cache_solucion.prueba.go": {
+   "hash": "ec8f43d1511fa7a9",
+   "salida": "=== RUN   TestCache\n--- PASS: TestCache (0.00s)\nPASS"
+  },
+  "probar-software-de-verdad/tiempo-y-concurrencia/reintenta.prueba.go": {
+   "hash": "e6697188ee4d36cd",
+   "salida": "=== RUN   TestReintentar\n--- PASS: TestReintentar (0.00s)\nPASS"
+  },
+  "probar-software-de-verdad/tipos-de-prueba/corta.prueba.go": {
+   "hash": "6fea1db584377b06",
+   "salida": "=== RUN   TestInforme\n    main_test.go:9: aquí iría la prueba lenta\n--- PASS: TestInforme (0.00s)\nPASS"
+  },
+  "programas-de-terminal/argumentos-y-flag/parse.go": {
+   "hash": "0b84ccd7d243c1ed",
+   "salida": "puerto 8080"
+  },
+  "programas-de-terminal/argumentos-y-flag/propio.go": {
+   "hash": "1a4d659bef425e95",
+   "salida": "esperaría 250ms\n<nil>\ninvalid value \"mucho\" for flag -espera: parse error"
+  },
+  "programas-de-terminal/argumentos-y-flag/repite_inicio.go": {
+   "hash": "2af4eb426843f9aa",
+   "salida": "flag provided but not defined: -grito\nUsage of saludar:\n  -veces int\n    \tcuántas veces (default 1)"
+  },
+  "programas-de-terminal/argumentos-y-flag/repite_solucion.go": {
+   "hash": "b6f5a986329d741c",
+   "salida": "Hola, Ana\nHola, Ana\nHOLA, BETO"
+  },
+  "programas-de-terminal/argumentos-y-flag/resto.go": {
+   "hash": "af973490767c0945",
+   "salida": "3 [Ana Beto]"
+  },
+  "programas-de-terminal/cobra-y-subcomandos/ayuda.go": {
+   "hash": "7470ec3ce79b9c2b",
+   "salida": "Apunta lo que tienes que hacer\n\nUsage:\n  tareas [command]\n\nAvailable Commands:\n  agregar     Añade una tarea\n  help        Help about any command\n  listar      Muestra las pendientes\n\nFlags:\n  -h, --help   help for tareas\n\nUse \"tareas [command] --help\" for more information about a command."
+  },
+  "programas-de-terminal/cobra-y-subcomandos/sin_inicio.go": {
+   "hash": "7f1504cb8dd23261",
+   "salida": "<nil>\n<nil>\n<nil>"
+  },
+  "programas-de-terminal/cobra-y-subcomandos/sin_solucion.go": {
+   "hash": "af044ebc94ebadb6",
+   "salida": "agrego [pan té]\n<nil>\nno conozco \"borrar\"\nfalta la orden"
+  },
+  "programas-de-terminal/cobra-y-subcomandos/tareas.go": {
+   "hash": "c4b139ff66af2f65",
+   "salida": "agregada: comprar pan urgente: true"
+  },
+  "programas-de-terminal/configuracion-y-variables-de-entorno/carga_inicio.go": {
+   "hash": "b6756e25575d2d5a",
+   "salida": "{8080 } <nil>\n{8080 } <nil>"
+  },
+  "programas-de-terminal/configuracion-y-variables-de-entorno/carga_solucion.go": {
+   "hash": "ec534cf1c0b0c91b",
+   "salida": "{9000 x1} <nil>\n{0 } falta CLAVE"
+  },
+  "programas-de-terminal/configuracion-y-variables-de-entorno/entorno.go": {
+   "hash": "d8cccad37df7be1e",
+   "salida": "{8080 tienda.db} <nil>"
+  },
+  "programas-de-terminal/configuracion-y-variables-de-entorno/vacia.go": {
+   "hash": "64a6069f0420cc14",
+   "salida": "\"\" true false"
+  },
+  "programas-de-terminal/ejecutar-otros-programas/falla.go": {
+   "hash": "5c64a32f54652c48",
+   "salida": "¿no está? true\nterminó con código 2"
+  },
+  "programas-de-terminal/ejecutar-otros-programas/version.go": {
+   "hash": "f34308386ab46f16",
+   "salida": "true"
+  },
+  "programas-de-terminal/entrada-salida-y-codigos-de-salida/corte.falla.go": {
+   "hash": "e810ac25ebe8c9a0",
+   "salida": "salgo",
+   "falla": true
+  },
+  "programas-de-terminal/entrada-salida-y-codigos-de-salida/defer.go": {
+   "hash": "3adc3fc9f0671d69",
+   "salida": "trabajando\ncerrando"
+  },
+  "programas-de-terminal/entrada-salida-y-codigos-de-salida/mayusculas_inicio.go": {
+   "hash": "020ccbd4caca91f5",
+   "salida": "0\n0"
+  },
+  "programas-de-terminal/entrada-salida-y-codigos-de-salida/mayusculas_solucion.go": {
+   "hash": "975ba8858e20c865",
+   "salida": "HOLA\nADIÓS\n0\nerror: no hay nada que leer\n1"
+  },
+  "programas-de-terminal/interfaces-de-terminal-con-bubble-tea/menu.go": {
+   "hash": "328b0d0ec30e9c34",
+   "salida": "  pan\n> té\n  café"
+  },
+  "programas-de-terminal/interfaces-de-terminal-con-bubble-tea/modelo_inicio.go": {
+   "hash": "173e9822ab7ab07d",
+   "salida": "pan pan pan pan pan"
+  },
+  "programas-de-terminal/interfaces-de-terminal-con-bubble-tea/modelo_solucion.go": {
+   "hash": "1a00d610c5d5a0c4",
+   "salida": "pan té café café té"
+  },
+  "programas-de-terminal/reto/conjunto.go": {
+   "hash": "47e58febb36285dc",
+   "salida": "5 true 3"
+  },
+  "programas-de-terminal/reto/grep_inicio.go": {
+   "hash": "2af1e4536e80bc36",
+   "salida": "1\n1\n1\n2"
+  },
+  "programas-de-terminal/reto/grep_solucion.go": {
+   "hash": "90649a51715dc911",
+   "salida": "1: Pan\n3: pan duro\n0\npan duro\n0\n1\n2"
+  },
+  "programas-de-terminal/senales/cierre.go": {
+   "hash": "2cb9080cf576c186",
+   "salida": "guardo lo que falta\nadiós"
+  },
+  "programas-de-terminal/senales/limite.go": {
+   "hash": "b31e53a5c98289ce",
+   "salida": "guardado\nno dio tiempo"
+  },
+  "programas-de-terminal/senales/real.compila.go": {
+   "hash": "d6baf00896c9cac2",
+   "salida": "",
+   "compila": true
+  },
+  "pruebas-con-testing/ayudantes-limpieza-y-carpetas-temporales/ayudante_inicio.prueba.go": {
+   "hash": "26b1ec6020f8cbc0",
+   "salida": "=== RUN   TestLeer\n    main_test.go:16: open : The system cannot find the file specified.\n--- FAIL: TestLeer (0.00s)\nFAIL",
+   "falla": true
+  },
+  "pruebas-con-testing/ayudantes-limpieza-y-carpetas-temporales/ayudante_solucion.prueba.go": {
+   "hash": "a813b11fa216e9b1",
+   "salida": "=== RUN   TestLeer\n--- PASS: TestLeer (0.00s)\nPASS"
+  },
+  "pruebas-con-testing/ayudantes-limpieza-y-carpetas-temporales/carpeta.prueba.go": {
+   "hash": "ef429c548b5f12f5",
+   "salida": "=== RUN   TestContar\n--- PASS: TestContar (0.00s)\nPASS"
+  },
+  "pruebas-con-testing/cobertura/falta_inicio.prueba.go": {
+   "hash": "c1ece5ec93e712d7",
+   "salida": "=== RUN   TestEnvio\n--- PASS: TestEnvio (0.00s)\nPASS"
+  },
+  "pruebas-con-testing/cobertura/falta_solucion.prueba.go": {
+   "hash": "25549beb6e74feba",
+   "salida": "=== RUN   TestEnvio\n--- PASS: TestEnvio (0.00s)\nPASS"
+  },
+  "pruebas-con-testing/cobertura/mentira.prueba.go": {
+   "hash": "5c937494f3288a56",
+   "salida": "=== RUN   TestTotal\n--- PASS: TestTotal (0.00s)\nPASS"
+  },
+  "pruebas-con-testing/comparar-con-go-cmp/diferencia.prueba.go": {
+   "hash": "21ae35d98a79cb05",
+   "salida": "=== RUN   TestPedido\n--- PASS: TestPedido (0.00s)\nPASS"
+  },
+  "pruebas-con-testing/comparar-con-go-cmp/estandar.go": {
+   "hash": "399c844ed4f076e0",
+   "salida": "true\ntrue\ntrue"
+  },
+  "pruebas-con-testing/comparar-con-go-cmp/iguales.go": {
+   "hash": "5694940431b5bd97",
+   "salida": "true false"
+  },
+  "pruebas-con-testing/ejemplos-que-tambien-son-documentacion/ejemplo_inicio.prueba.go": {
+   "hash": "603de55717e52d2b",
+   "salida": "=== RUN   ExampleIniciales\n--- PASS: ExampleIniciales (0.00s)\nPASS"
+  },
+  "pruebas-con-testing/ejemplos-que-tambien-son-documentacion/ejemplo_solucion.prueba.go": {
+   "hash": "666f8a175413f59c",
+   "salida": "=== RUN   ExampleIniciales\n--- PASS: ExampleIniciales (0.00s)\nPASS"
+  },
+  "pruebas-con-testing/ejemplos-que-tambien-son-documentacion/mapa.prueba.go": {
+   "hash": "aaa42745e4a9293b",
+   "salida": "=== RUN   Example_notas\n--- PASS: Example_notas (0.00s)\nPASS"
+  },
+  "pruebas-con-testing/ejemplos-que-tambien-son-documentacion/total.prueba.go": {
+   "hash": "d77920b4796b80f2",
+   "salida": "=== RUN   ExampleCarrito_Total\n--- PASS: ExampleCarrito_Total (0.00s)\nPASS"
+  },
+  "pruebas-con-testing/hace-falta-testify/orden.prueba.go": {
+   "hash": "8e98a922d663a3cb",
+   "salida": "=== RUN   TestDoble\n--- PASS: TestDoble (0.00s)\nPASS"
+  },
+  "pruebas-con-testing/hace-falta-testify/usa.prueba.go": {
+   "hash": "451f7aa0ac92faf8",
+   "salida": "=== RUN   TestTotal\n--- PASS: TestTotal (0.00s)\nPASS"
+  },
+  "pruebas-con-testing/medir-con-b-loop/prepara.go": {
+   "hash": "77428276421abe56",
+   "salida": "listo"
+  },
+  "pruebas-con-testing/mensajes-de-fallo-que-ayudan/errores.prueba.go": {
+   "hash": "5554313c376e9673",
+   "salida": "=== RUN   TestLeer\n--- PASS: TestLeer (0.00s)\nPASS"
+  },
+  "pruebas-con-testing/mensajes-de-fallo-que-ayudan/formula.prueba.falla.go": {
+   "hash": "ae7bffd1fef638c0",
+   "salida": "=== RUN   TestPrecio\n    main_test.go:10: Precio(\"té\", 3) = 15, quería 13\n--- FAIL: TestPrecio (0.00s)\nFAIL",
+   "falla": true
+  },
+  "pruebas-con-testing/mensajes-de-fallo-que-ayudan/mensaje_inicio.go": {
+   "hash": "6e27596e0099f1fc",
+   "salida": "no coincide: pan"
+  },
+  "pruebas-con-testing/mensajes-de-fallo-que-ayudan/mensaje_solucion.go": {
+   "hash": "53c4759cdc20d149",
+   "salida": "Recortar(\" pan \") = \"pan \", quería \"pan\""
+  },
+  "pruebas-con-testing/por-que-probar-y-que-probar/bordes.go": {
+   "hash": "c1f23ecee2e5f327",
+   "salida": "10 false\n11 true\n12 true"
+  },
+  "pruebas-con-testing/pruebas-en-paralelo/paralelo.go": {
+   "hash": "881bddcd40881fd1",
+   "salida": "¿menos de la suma? true"
+  },
+  "pruebas-con-testing/pruebas-en-paralelo/tabla.prueba.go": {
+   "hash": "2ea21fbe80323c83",
+   "salida": "=== RUN   TestLenta\n=== PAUSE TestLenta\n=== CONT  TestLenta\n=== RUN   TestLenta/2\n=== PAUSE TestLenta/2\n=== RUN   TestLenta/3\n=== PAUSE TestLenta/3\n=== RUN   TestLenta/4\n=== PAUSE TestLenta/4\n=== CONT  TestLenta/2\n=== CONT  TestLenta/4\n=== CONT  TestLenta/3\n--- PASS: TestLenta (0.00s)\n    --- PASS: TestLenta/4 (0.00s)\n    --- PASS: TestLenta/2 (0.00s)\n    --- PASS: TestLenta/3 (0.00s)\nPASS"
+  },
+  "pruebas-con-testing/reto/estrellas_inicio.prueba.go": {
+   "hash": "2bde74fd8236992a",
+   "salida": "=== RUN   TestMedia\n=== RUN   TestMedia/normal\n--- PASS: TestMedia (0.00s)\n    --- PASS: TestMedia/normal (0.00s)\nPASS"
+  },
+  "pruebas-con-testing/reto/estrellas_solucion.prueba.go": {
+   "hash": "88f71444e9d50bd5",
+   "salida": "=== RUN   TestMedia\n=== RUN   TestMedia/normal\n=== RUN   TestMedia/ninguna\n=== RUN   TestMedia/con_decimales\n=== RUN   TestMedia/fuera\n--- PASS: TestMedia (0.00s)\n    --- PASS: TestMedia/normal (0.00s)\n    --- PASS: TestMedia/ninguna (0.00s)\n    --- PASS: TestMedia/con_decimales (0.00s)\n    --- PASS: TestMedia/fuera (0.00s)\nPASS"
+  },
+  "pruebas-con-testing/subpruebas-con-t-run/edad.prueba.go": {
+   "hash": "ef623b2b9273f1e6",
+   "salida": "=== RUN   TestLeerEdad\n=== RUN   TestLeerEdad/normal\n=== RUN   TestLeerEdad/vacío\n=== RUN   TestLeerEdad/negativo\n--- PASS: TestLeerEdad (0.00s)\n    --- PASS: TestLeerEdad/normal (0.00s)\n    --- PASS: TestLeerEdad/vacío (0.00s)\n    --- PASS: TestLeerEdad/negativo (0.00s)\nPASS"
+  },
+  "pruebas-con-testing/subpruebas-con-t-run/run_inicio.prueba.go": {
+   "hash": "02d5e7169f5d7b12",
+   "salida": "=== RUN   TestPar\n--- PASS: TestPar (0.00s)\nPASS"
+  },
+  "pruebas-con-testing/subpruebas-con-t-run/run_solucion.prueba.go": {
+   "hash": "176efa9632705bce",
+   "salida": "=== RUN   TestPar\n=== RUN   TestPar/cero\n--- PASS: TestPar (0.00s)\n    --- PASS: TestPar/cero (0.00s)\nPASS"
+  },
+  "pruebas-con-testing/tablas-de-casos/descuento.prueba.go": {
+   "hash": "b61b9d681d4ca727",
+   "salida": "=== RUN   TestDescuento\n--- PASS: TestDescuento (0.00s)\nPASS"
+  },
+  "pruebas-con-testing/tablas-de-casos/tabla.go": {
+   "hash": "b9aaae5e82f41cf2",
+   "salida": "Largo(\"\") = 0, quería 1"
+  },
+  "pruebas-con-testing/tablas-de-casos/tabla_inicio.prueba.go": {
+   "hash": "20b0676a5a33ced6",
+   "salida": "=== RUN   TestCategoria\n--- PASS: TestCategoria (0.00s)\nPASS"
+  },
+  "pruebas-con-testing/tablas-de-casos/tabla_solucion.prueba.go": {
+   "hash": "f2ce16d9f2bc148a",
+   "salida": "=== RUN   TestCategoria\n--- PASS: TestCategoria (0.00s)\nPASS"
+  },
+  "pruebas-con-testing/tu-primera-prueba/escribe_inicio.prueba.go": {
+   "hash": "1fec3fa2746c53b3",
+   "salida": "=== RUN   TestIniciales\n--- PASS: TestIniciales (0.00s)\nPASS"
+  },
+  "pruebas-con-testing/tu-primera-prueba/escribe_solucion.prueba.go": {
+   "hash": "8df1f64e0faa9d60",
+   "salida": "=== RUN   TestIniciales\n--- PASS: TestIniciales (0.00s)\nPASS"
+  },
+  "pruebas-con-testing/tu-primera-prueba/roto.prueba.falla.go": {
+   "hash": "a6ccc67bdb5da15a",
+   "salida": "=== RUN   TestTotal\n    main_test.go:10: Total(3, 5) = 8, quería 15\n--- FAIL: TestTotal (0.00s)\nFAIL",
+   "falla": true
+  },
+  "pruebas-con-testing/tu-primera-prueba/sale.go": {
+   "hash": "8110a9cb4638064b",
+   "salida": "mal"
+  },
+  "pruebas-con-testing/tu-primera-prueba/total.prueba.go": {
+   "hash": "ebaeabe345bb746c",
+   "salida": "=== RUN   TestTotal\n--- PASS: TestTotal (0.00s)\nPASS"
+  },
+  "punteros/direccion-y-contenido/cadena.go": {
+   "hash": "766ff11a6a3da54f",
+   "salida": "1 20"
+  },
+  "punteros/direccion-y-contenido/duplica_inicio.go": {
+   "hash": "5db26057c5977529",
+   "salida": "40 40"
+  },
+  "punteros/direccion-y-contenido/duplica_solucion.go": {
+   "hash": "04f8395ff5645447",
+   "salida": "80 80"
+  },
+  "punteros/direccion-y-contenido/ida_y_vuelta.go": {
+   "hash": "5054f5a467a8eb5a",
+   "salida": "10\n11 21"
+  },
+  "punteros/direccion-y-contenido/struct.go": {
+   "hash": "1ba98a9c098aaf31",
+   "salida": "Tom Tom"
+  },
+  "punteros/direccion-y-contenido/tipos.falla.go": {
+   "hash": "28d24f7bda0f30c0",
+   "salida": "main.go:9:14: invalid operation: p + 1 (mismatched types *int and untyped int)",
+   "falla": true
+  },
+  "punteros/new-con-valor-inicial/cero.go": {
+   "hash": "039a00035beec399",
+   "salida": "0 hola"
+  },
+  "punteros/new-con-valor-inicial/formas.go": {
+   "hash": "5c5db75c68ce6352",
+   "salida": "0 12 texto\n*int *int *string"
+  },
+  "punteros/new-con-valor-inicial/nuevo.go": {
+   "hash": "684e4924855d2fb2",
+   "salida": "6"
+  },
+  "punteros/new-con-valor-inicial/opcional.go": {
+   "hash": "f55fe37e11a32804",
+   "salida": "{\"hijos\":0} {\"hijos\":null}"
+  },
+  "punteros/new-con-valor-inicial/opcional_inicio.go": {
+   "hash": "f7b936140e956f10",
+   "salida": "true true"
+  },
+  "punteros/new-con-valor-inicial/opcional_solucion.go": {
+   "hash": "9b536f6e6d5e6043",
+   "salida": "true false"
+  },
+  "punteros/por-que-no-hay-aritmetica-de-punteros/elemento.go": {
+   "hash": "725fa2cbeb98c755",
+   "salida": "[10 21 30]"
+  },
+  "punteros/por-que-no-hay-aritmetica-de-punteros/indice.go": {
+   "hash": "86eab56fa9d4971b",
+   "salida": "[11 21 31]"
+  },
+  "punteros/por-que-no-hay-aritmetica-de-punteros/suma.falla.go": {
+   "hash": "3dc459a0fdd7f98b",
+   "salida": "main.go:9:2: invalid operation: p++ (non-numeric type *int)",
+   "falla": true
+  },
+  "punteros/puntero-o-valor/local.go": {
+   "hash": "3589d5c2854b6a3e",
+   "salida": "hola"
+  },
+  "punteros/puntero-o-valor/ya_comparte.go": {
+   "hash": "e870ca998d803e06",
+   "salida": "map[x:1] [1 0]"
+  },
+  "punteros/punteros-como-parametros/cuenta.go": {
+   "hash": "be2cdaca4b1e532f",
+   "salida": "150"
+  },
+  "punteros/punteros-como-parametros/destino.go": {
+   "hash": "9a92cc737705d237",
+   "salida": "1"
+  },
+  "punteros/punteros-como-parametros/intercambia_inicio.go": {
+   "hash": "14dd9a185b14bdef",
+   "salida": "1 2"
+  },
+  "punteros/punteros-como-parametros/intercambia_solucion.go": {
+   "hash": "08e80ec727c2dfeb",
+   "salida": "2 1"
+  },
+  "punteros/punteros-como-parametros/sscan.go": {
+   "hash": "ce6458c8b9518a1a",
+   "salida": "Ana 31 2 <nil>"
+  },
+  "punteros/punteros-como-parametros/sube.go": {
+   "hash": "bef96778746f2360",
+   "salida": "25"
+  },
+  "punteros/punteros-nil/caida.falla.go": {
+   "hash": "70c59bb5ded76113",
+   "salida": "Ana\npanic: runtime error: invalid memory address or nil pointer dereference\n\ngoroutine 1 [running]:\nmain.main()\n\tmain.go:16",
+   "falla": true
+  },
+  "punteros/punteros-nil/comprobada.go": {
+   "hash": "484088a3d083d99a",
+   "salida": "no existe"
+  },
+  "punteros/punteros-nil/nulo.falla.go": {
+   "hash": "7592a172568ea01f",
+   "salida": "true\npanic: runtime error: invalid memory address or nil pointer dereference\n\ngoroutine 1 [running]:\nmain.main()\n\tmain.go:8",
+   "falla": true
+  },
+  "punteros/punteros-nil/protege_inicio.go": {
+   "hash": "59d7f7e9ef110303",
+   "salida": "31 años\npanic: runtime error: invalid memory address or nil pointer dereference\n\ngoroutine 1 [running]:\nmain.mostrar(...)\n\tmain.go:6\nmain.main()\n\tmain.go:11",
+   "falla": true
+  },
+  "punteros/punteros-nil/protege_solucion.go": {
+   "hash": "fb784047cd136c44",
+   "salida": "31 años\nsin dato"
+  },
+  "punteros/que-es-un-puntero/cambia.go": {
+   "hash": "ed3ebfd25289e212",
+   "salida": "31"
+  },
+  "punteros/que-es-un-puntero/dos.go": {
+   "hash": "ca4b6f3e52a2a166",
+   "salida": "6"
+  },
+  "punteros/que-es-un-puntero/flecha.go": {
+   "hash": "dba249ba475186e4",
+   "salida": "31 30"
+  },
+  "punteros/reto/compartido.go": {
+   "hash": "90ce64a3e7812053",
+   "salida": "7 5"
+  },
+  "punteros/reto/lista_inicio.go": {
+   "hash": "640621121b9c24c8",
+   "salida": "5\npanic: runtime error: invalid memory address or nil pointer dereference\n\ngoroutine 1 [running]:\nmain.sumar(...)\n\tmain.go:11\nmain.main()\n\tmain.go:17",
+   "falla": true
+  },
+  "punteros/reto/lista_solucion.go": {
+   "hash": "a193b8d33410bdd6",
+   "salida": "35\n0"
+  },
+  "punteros/reto/nulo.falla.go": {
+   "hash": "cdd0843918349a99",
+   "salida": "1\ntrue\npanic: runtime error: invalid memory address or nil pointer dereference\n\ngoroutine 1 [running]:\nmain.main()\n\tmain.go:14",
+   "falla": true
+  },
+  "punteros/reto/rastro.go": {
+   "hash": "7197f97df86c283b",
+   "salida": "2 9"
+  },
+  "que-puedo-construir/agentes-e-inteligencia-artificial/agente_inicio.go": {
+   "hash": "fba5cee60e26454a",
+   "salida": " sin hacer\n sin hacer"
+  },
+  "que-puedo-construir/agentes-e-inteligencia-artificial/agente_solucion.go": {
+   "hash": "fe972a0db6782c89",
+   "salida": "Quedan 12 cajas de té. <nil>\n demasiadas vueltas"
+  },
+  "que-puedo-construir/agentes-e-inteligencia-artificial/mcp.go": {
+   "hash": "b0e0051396918a6e",
+   "salida": "false {\"cajas\":12}\ntrue no conozco \"café\""
+  },
+  "que-puedo-construir/aparatos-pequenos-con-tinygo/media_inicio.go": {
+   "hash": "81ad9e63bb2b09b7",
+   "salida": "20 26 23 50 23"
+  },
+  "que-puedo-construir/aparatos-pequenos-con-tinygo/media_solucion.go": {
+   "hash": "370dff62c2a55851",
+   "salida": "20 23 23 33 32"
+  },
+  "que-puedo-construir/apis-y-servicios-web/api.go": {
+   "hash": "746242856bf4ac74",
+   "salida": "/go 302 https://go.dev\n/nada 404"
+  },
+  "que-puedo-construir/herramientas-de-terminal/duplicados_inicio.go": {
+   "hash": "cebcb35641db687a",
+   "salida": "[]"
+  },
+  "que-puedo-construir/herramientas-de-terminal/duplicados_solucion.go": {
+   "hash": "3279a00da237767f",
+   "salida": "[[a.jpg copia.jpg z/a.jpg]]"
+  },
+  "que-puedo-construir/la-nube/reconcilia_inicio.go": {
+   "hash": "538db1341642c8b0",
+   "salida": "[]\n0"
+  },
+  "que-puedo-construir/la-nube/reconcilia_solucion.go": {
+   "hash": "5a108774082a6f63",
+   "salida": "[borrar web-9 crear web-2 crear web-3]\n0"
+  },
+  "que-puedo-construir/microservicios/frontera.go": {
+   "hash": "a1795e6259083c02",
+   "salida": "<nil>\ncomprar: solo quedan 1 de té"
+  },
+  "que-puedo-construir/reto/vigia_inicio.go": {
+   "hash": "0145bb90f05ce7ae",
+   "salida": "¿a tiempo? true"
+  },
+  "que-puedo-construir/reto/vigia_solucion.go": {
+   "hash": "bbf2fb72925fc2ef",
+   "salida": "caida: contestó 503\nlenta: context deadline exceeded\n¿a tiempo? true"
+  },
+  "rendimiento/caches-del-procesador-y-falsa-comparticion/local_inicio.go": {
+   "hash": "c7d369c3d46a661e",
+   "salida": "28"
+  },
+  "rendimiento/caches-del-procesador-y-falsa-comparticion/local_solucion.go": {
+   "hash": "8262664ce04be932",
+   "salida": "28"
+  },
+  "rendimiento/caches-del-procesador-y-falsa-comparticion/recorridos.go": {
+   "hash": "e2fb5347b933808f",
+   "salida": "36 36"
+  },
+  "rendimiento/comparar-con-benchstat/mediana_inicio.go": {
+   "hash": "28870a33c5f3b349",
+   "salida": "28.4 [12 11 95 12.5 11.5]\n2.5"
+  },
+  "rendimiento/comparar-con-benchstat/mediana_solucion.go": {
+   "hash": "ad6cf590bd3782da",
+   "salida": "12 [12 11 95 12.5 11.5]\n2.5"
+  },
+  "rendimiento/la-caja-negra/anillo_inicio.go": {
+   "hash": "b06a666864e442d2",
+   "salida": "[] false"
+  },
+  "rendimiento/la-caja-negra/anillo_solucion.go": {
+   "hash": "0d6f1a410cbc359c",
+   "salida": "[e5 e6 e7 e8 e9] true"
+  },
+  "rendimiento/la-caja-negra/grabador_pc.go": {
+   "hash": "472c47c760e568b2",
+   "salida": "guardado: true <nil>"
+  },
+  "rendimiento/medir-antes-de-cambiar/ganancia_inicio.go": {
+   "hash": "5f74a9bea44d2267",
+   "salida": "1000.00\n2.00\n10.00"
+  },
+  "rendimiento/medir-antes-de-cambiar/ganancia_solucion.go": {
+   "hash": "51c540d8ade5d446",
+   "salida": "1.05\n1.33\n5.26"
+  },
+  "rendimiento/menos-asignaciones/prestado.go": {
+   "hash": "6425aefa61accad2",
+   "salida": "Hola, Ana\nHola, Leo"
+  },
+  "rendimiento/menos-asignaciones/unir_inicio.go": {
+   "hash": "966d992bde3ddc19",
+   "salida": "100,200,300,400,500,600,700,800 false"
+  },
+  "rendimiento/menos-asignaciones/unir_solucion.go": {
+   "hash": "3d5d75bd7d888ba3",
+   "salida": "100,200,300,400,500,600,700,800 true"
+  },
+  "rendimiento/optimizar-con-perfiles/directo_inicio.go": {
+   "hash": "88778e303920c896",
+   "salida": "17 0"
+  },
+  "rendimiento/optimizar-con-perfiles/directo_solucion.go": {
+   "hash": "3e86a0013401fa4b",
+   "salida": "17 3"
+  },
+  "rendimiento/perfil-de-cpu-con-pprof/muestras_inicio.go": {
+   "hash": "c2cd1b57c73de311",
+   "salida": "memmove 0 0\nconcat 0 0\nInforme 0 0\nmain 0 0"
+  },
+  "rendimiento/perfil-de-cpu-con-pprof/muestras_solucion.go": {
+   "hash": "2acb85dcaf6722a2",
+   "salida": "memmove 2 2\nconcat 1 3\nInforme 0 3\nmain 0 4"
+  },
+  "rendimiento/perfil-de-memoria/fuga.go": {
+   "hash": "7aa27027d01771fd",
+   "salida": "3"
+  },
+  "rendimiento/perfil-de-memoria/trozo_inicio.go": {
+   "hash": "05a09462d8cc1d17",
+   "salida": "GO27 false"
+  },
+  "rendimiento/perfil-de-memoria/trozo_solucion.go": {
+   "hash": "ba05d5f9d3637e48",
+   "salida": "GO27 true"
+  },
+  "rendimiento/reto/informe_inicio.go": {
+   "hash": "34672c37dc4812ec",
+   "salida": "p033 1005, p066 1001, p099 997\n1781 p000 false"
+  },
+  "rendimiento/reto/informe_solucion.go": {
+   "hash": "ddd00cc26d7466e6",
+   "salida": "p033 1005, p066 1001, p099 997\n1781 p000 true"
+  },
+  "rendimiento/reto/pool.go": {
+   "hash": "6c5ef83751e2baf5",
+   "salida": "Ficha de Ana"
+  },
+  "rendimiento/trazas-de-ejecucion/desglose_inicio.go": {
+   "hash": "d40afbe6d9b49e57",
+   "salida": "map[]"
+  },
+  "rendimiento/trazas-de-ejecucion/desglose_solucion.go": {
+   "hash": "4f8fc6e6546f9948",
+   "salida": "map[corre:6 espera:90 lista:4]"
+  },
+  "rendimiento/trazas-de-ejecucion/fila.go": {
+   "hash": "faa80e75e2fbb318",
+   "salida": ""
+  },
+  "rendimiento/trazas-de-ejecucion/partes_pc.go": {
+   "hash": "13e5f08bc0fbf54f",
+   "salida": "hay traza: true"
+  },
+  "servicios-web/consumir-otras-apis/cambio.go": {
+   "hash": "4a6a91b5e202aee5",
+   "salida": "{USD 3.75} <nil>"
+  },
+  "servicios-web/consumir-otras-apis/cuerpo.go": {
+   "hash": "5a27342df6ecaf9d",
+   "salida": "404 <nil>"
+  },
+  "servicios-web/consumir-otras-apis/dolar_inicio.go": {
+   "hash": "08931d17fc8169fa",
+   "salida": "0 <nil>\n0 <nil>"
+  },
+  "servicios-web/consumir-otras-apis/dolar_solucion.go": {
+   "hash": "1befe56c54def1f3",
+   "salida": "3.75 <nil>\n0 código 404"
+  },
+  "servicios-web/cors-y-proteccion-entre-origenes/csrf.go": {
+   "hash": "db138bf5d11d35c6",
+   "salida": "200 403"
+  },
+  "servicios-web/cors-y-proteccion-entre-origenes/permitir_inicio.go": {
+   "hash": "0988484c09aab0cc",
+   "salida": "\"\"\n\"\""
+  },
+  "servicios-web/cors-y-proteccion-entre-origenes/permitir_solucion.go": {
+   "hash": "a6551962828befdf",
+   "salida": "\"https://tienda.com\"\n\"\""
+  },
+  "servicios-web/cors-y-proteccion-entre-origenes/protege.go": {
+   "hash": "107d2c5de349cf73",
+   "salida": "403"
+  },
+  "servicios-web/errores-de-una-api/ruta.go": {
+   "hash": "cd1f683e39b982aa",
+   "salida": "registro: /libros/7 libro 7: no existe\n404 {\"error\":\"no existe\"}"
+  },
+  "servicios-web/errores-de-una-api/traduce_inicio.go": {
+   "hash": "56e11a517502222c",
+   "salida": "0\n0 0\n0"
+  },
+  "servicios-web/errores-de-una-api/traduce_solucion.go": {
+   "hash": "6a1a5bb98d064a21",
+   "salida": "404\n409 403\n500"
+  },
+  "servicios-web/eventos-del-servidor-sse/avisos.go": {
+   "hash": "f0bb557a205cb6c6",
+   "salida": "llegó: preparando\nllegó: en camino\nllegó: entregado"
+  },
+  "servicios-web/eventos-del-servidor-sse/linea.go": {
+   "hash": "52e48ba0a2d521b8",
+   "salida": "\"event: precio\\ndata: 30\\n\""
+  },
+  "servicios-web/handler/contador_inicio.go": {
+   "hash": "311d6ed797cf850f",
+   "salida": "visita \nvisita \nvisita"
+  },
+  "servicios-web/handler/contador_solucion.go": {
+   "hash": "cad50a328e6c12f7",
+   "salida": "visita 1\nvisita 2\nvisita 3"
+  },
+  "servicios-web/handler/despues.go": {
+   "hash": "fbc7631acfd1e12a",
+   "salida": "200"
+  },
+  "servicios-web/handler/tienda.go": {
+   "hash": "919a1025d33ec1c2",
+   "salida": "Bienvenida a La Esquina"
+  },
+  "servicios-web/handler/tipo.go": {
+   "hash": "70fd576ba9f554b1",
+   "salida": "hola POST"
+  },
+  "servicios-web/middleware/capas.go": {
+   "hash": "e01d0dfe01dc8f8f",
+   "salida": "A> B> ruta <B <A"
+  },
+  "servicios-web/middleware/clave_inicio.go": {
+   "hash": "47899f1e30ba7036",
+   "salida": "200 tesoro\n200 tesoro"
+  },
+  "servicios-web/middleware/clave_solucion.go": {
+   "hash": "d8a2749fa4a567cc",
+   "salida": "200 tesoro\n401 sin permiso"
+  },
+  "servicios-web/middleware/olvida.go": {
+   "hash": "35e713f6acfbde1e",
+   "salida": "GET /\n\"\""
+  },
+  "servicios-web/middleware/recupera.go": {
+   "hash": "434a0081b2f1ea4b",
+   "salida": "panic: ay\n500"
+  },
+  "servicios-web/middleware/registro.go": {
+   "hash": "aa4b68265c5e17da",
+   "salida": "GET /hola ¿menos de un segundo? true"
+  },
+  "servicios-web/plantillas-html-seguras/escapa.go": {
+   "hash": "2525b2e882c26413",
+   "salida": "<p>&lt;b&gt;hola&lt;/b&gt;</p>"
+  },
+  "servicios-web/plantillas-html-seguras/lista_inicio.go": {
+   "hash": "1572bd8eb508d7d8",
+   "salida": "<ul></ul>\n<ul></ul>"
+  },
+  "servicios-web/plantillas-html-seguras/lista_solucion.go": {
+   "hash": "d54593d62d481b53",
+   "salida": "<ul><li>pan</li><li>té &amp; miel</li></ul>\n<ul>nada</ul>"
+  },
+  "servicios-web/plantillas-html-seguras/perfil.go": {
+   "hash": "d3b5362758d53bc8",
+   "salida": "<h1>Ana &lt;3</h1>\n<a href=\"#ZgotmplZ\">web</a>\n<i>18</i><i>15</i>"
+  },
+  "servicios-web/recibir-y-responder-json/crea.go": {
+   "hash": "587359d173de2416",
+   "salida": "201 400"
+  },
+  "servicios-web/recibir-y-responder-json/notas.go": {
+   "hash": "8bb59e398c6270eb",
+   "salida": "201 {\"id\":1,\"texto\":\"pan\"}"
+  },
+  "servicios-web/recibir-y-responder-json/sumar_inicio.go": {
+   "hash": "74361b152e6d5d91",
+   "salida": "200 application/json \n200 application/json"
+  },
+  "servicios-web/recibir-y-responder-json/sumar_solucion.go": {
+   "hash": "a9120be8c549f254",
+   "salida": "200 application/json {\"suma\":5}\n400 text/plain; charset=utf-8 JSON no válido"
+  },
+  "servicios-web/reto/notas_inicio.go": {
+   "hash": "fa41354731dc1005",
+   "salida": "200 \n200 \n200 \n200"
+  },
+  "servicios-web/reto/notas_solucion.go": {
+   "hash": "cd275c57c009a872",
+   "salida": "201 {\"id\":1,\"texto\":\"comprar pan\"}\n422 falta el texto\n200 {\"id\":1,\"texto\":\"comprar pan\"}\n404 no existe"
+  },
+  "servicios-web/reto/orden.go": {
+   "hash": "e45e5a10996e23bc",
+   "salida": "200 200 404"
+  },
+  "servicios-web/reto/return.go": {
+   "hash": "7e7438a22d2e0e94",
+   "salida": "guardo \"\"\n400"
+  },
+  "servicios-web/rutas-con-metodo-y-comodines/libros.go": {
+   "hash": "6f4b755b9bc523a4",
+   "salida": "200 Rayuela\n404 no existe"
+  },
+  "servicios-web/rutas-con-metodo-y-comodines/rutas_inicio.go": {
+   "hash": "96c09f01dd9613b7",
+   "salida": "GET 404\n404 page not found\n\nDELETE 404\nPOST 404"
+  },
+  "servicios-web/rutas-con-metodo-y-comodines/rutas_solucion.go": {
+   "hash": "d89055f863af84ca",
+   "salida": "GET 200\nHola, Ana\nDELETE 204\nPOST 405"
+  },
+  "servicios-web/rutas-con-metodo-y-comodines/valor.go": {
+   "hash": "5c2f6b151bf74c2f",
+   "salida": "libro 7\nformulario"
+  },
+  "servicios-web/sesiones-y-autenticacion/clave.go": {
+   "hash": "e5d0a417ad25acdb",
+   "salida": "true\nfalse"
+  },
+  "servicios-web/sesiones-y-autenticacion/cookie.go": {
+   "hash": "335a023d236dd6e5",
+   "salida": "true true true"
+  },
+  "servicios-web/sesiones-y-autenticacion/sesiones_inicio.go": {
+   "hash": "3858af0e444a5b09",
+   "salida": " false\n false\n false\n false"
+  },
+  "servicios-web/sesiones-y-autenticacion/sesiones_solucion.go": {
+   "hash": "e874f4a05f15c822",
+   "salida": "ana@ejemplo.com true\n false\n false\n false"
+  },
+  "servicios-web/sockets-tcp-por-debajo-de-http/amano.go": {
+   "hash": "d6c276b112049099",
+   "salida": "HTTP/1.1 200 OK"
+  },
+  "servicios-web/sockets-tcp-por-debajo-de-http/eco_inicio.go": {
+   "hash": "ea48cf1273910676",
+   "salida": "\"hola\\n\" <nil>\n\"go\\n\" <nil>\n\"adiós\\n\" <nil>"
+  },
+  "servicios-web/sockets-tcp-por-debajo-de-http/eco_solucion.go": {
+   "hash": "fe6cb3d3923f0efc",
+   "salida": "\"HOLA\\n\" <nil>\n\"GO\\n\" <nil>\n\"\" EOF"
+  },
+  "servicios-web/sockets-tcp-por-debajo-de-http/saluda.go": {
+   "hash": "228b2d8035ec3d84",
+   "salida": "Hola, Ana"
+  },
+  "servicios-web/tiempos-limite-y-cierre-ordenado/cierre.go": {
+   "hash": "2b84892da5f9693a",
+   "salida": "pedido guardado"
+  },
+  "servicios-web/un-servidor-en-diez-lineas/completo.go": {
+   "hash": "6d3ad575c1a7e777",
+   "salida": "200 Hola desde Go"
+  },
+  "servicios-web/un-servidor-en-diez-lineas/hola.go": {
+   "hash": "b0f3c753d78e6db7",
+   "salida": "200 Hola, Ana"
+  },
+  "servicios-web/validar-la-entrada/alta_inicio.go": {
+   "hash": "f2d71c28211d06b5",
+   "salida": "map[]\nmap[]"
+  },
+  "servicios-web/validar-la-entrada/alta_solucion.go": {
+   "hash": "f9e56a01b681a9b3",
+   "salida": "map[]\nmap[edad:fuera de rango nombre:falta]"
+  },
+  "servicios-web/validar-la-entrada/registro.go": {
+   "hash": "d5445cf390f9b5f4",
+   "salida": "422 {\"clave\":\"mínimo 12 caracteres\",\"correo\":\"no parece un correo\"}"
+  },
+  "structs-y-metodos/composicion-con-embedding/choque.go": {
+   "hash": "b6ba461c54eaf988",
+   "salida": "A-7 7"
+  },
+  "structs-y-metodos/composicion-con-embedding/corto.go": {
+   "hash": "f45b090034592d61",
+   "salida": "Ana Ana"
+  },
+  "structs-y-metodos/composicion-con-embedding/empleado.go": {
+   "hash": "f41c1099276df02f",
+   "salida": "Ana diseño\nSoy Ana\n{Persona:{Nombre:Ana Edad:31} Puesto:diseño}"
+  },
+  "structs-y-metodos/composicion-con-embedding/registro_inicio.go": {
+   "hash": "5a17cdec4dad2f87",
+   "salida": "main.go:15:4: p.Anotar undefined (type Pedido has no field or method Anotar)\nmain.go:16:4: p.Anotar undefined (type Pedido has no field or method Anotar)\nmain.go:17:26: p.lineas undefined (type Pedido has no field or method lineas)",
+   "falla": true
+  },
+  "structs-y-metodos/composicion-con-embedding/registro_solucion.go": {
+   "hash": "347ff9bb5cd3f0d6",
+   "salida": "7 [creado pagado]"
+  },
+  "structs-y-metodos/composicion-con-embedding/sube.go": {
+   "hash": "cd6da5bdc643919f",
+   "salida": "Rex Rex\nRex hace ruido"
+  },
+  "structs-y-metodos/definir-y-crear-structs/cero.go": {
+   "hash": "764403566a4ab3d9",
+   "salida": "0 false"
+  },
+  "structs-y-metodos/definir-y-crear-structs/copia.go": {
+   "hash": "ef8f9c3d0ce39c2e",
+   "salida": "1 50"
+  },
+  "structs-y-metodos/definir-y-crear-structs/dentro.go": {
+   "hash": "c3a890c0f3f36493",
+   "salida": "Luna 14"
+  },
+  "structs-y-metodos/definir-y-crear-structs/persona.go": {
+   "hash": "ca73bbda9327dc1b",
+   "salida": "Ana 32\n{Nombre:Ana Edad:32 Ciudad:Lima}"
+  },
+  "structs-y-metodos/definir-y-crear-structs/producto_inicio.go": {
+   "hash": "0f41fd8b49ec39b6",
+   "salida": "{}"
+  },
+  "structs-y-metodos/definir-y-crear-structs/producto_solucion.go": {
+   "hash": "5161f92286ce2f6b",
+   "salida": "Café 350"
+  },
+  "structs-y-metodos/embedding-no-es-herencia/interfaz.go": {
+   "hash": "6b093683847fd67c",
+   "salida": "guau\nmiau"
+  },
+  "structs-y-metodos/embedding-no-es-herencia/llama.go": {
+   "hash": "2d93aca357a91b57",
+   "salida": "hijo\nsoy base"
+  },
+  "structs-y-metodos/embedding-no-es-herencia/no_cambia.go": {
+   "hash": "682c9d5a32bb1f5a",
+   "salida": "guau\ndice ..."
+  },
+  "structs-y-metodos/embedding-no-es-herencia/parentesco.falla.go": {
+   "hash": "0f2d07dc16bbd38f",
+   "salida": "main.go:14:8: cannot use p (variable of struct type Perro) as Animal value in argument to pesar",
+   "falla": true
+  },
+  "structs-y-metodos/etiquetas-de-campo/ida_y_vuelta.go": {
+   "hash": "b22ef101dc9aa497",
+   "salida": "{\"nombre\":\"pan\",\"precio\":120}\ncafé 350 <nil>"
+  },
+  "structs-y-metodos/etiquetas-de-campo/nombre.go": {
+   "hash": "4fc8a75e77a1f2f8",
+   "salida": "{\"titulo\":\"Go\"}"
+  },
+  "structs-y-metodos/etiquetas-de-campo/opciones.go": {
+   "hash": "429b1a804c2a746d",
+   "salida": "{\"nombre\":\"Ana\"}"
+  },
+  "structs-y-metodos/etiquetas-de-campo/usuario_inicio.go": {
+   "hash": "220a82ae9223fd96",
+   "salida": "{\"ID\":7,\"Correo\":\"ana@correo.com\",\"Clave\":\"secreta\"}"
+  },
+  "structs-y-metodos/etiquetas-de-campo/usuario_solucion.go": {
+   "hash": "a5e7e7aac4fe8a93",
+   "salida": "{\"id\":7,\"correo\":\"ana@correo.com\"}"
+  },
+  "structs-y-metodos/funciones-constructoras/cuenta.go": {
+   "hash": "4b7d7a084f3689a0",
+   "salida": "Ana 50 <nil>\nfalta el titular"
+  },
+  "structs-y-metodos/funciones-constructoras/mapa.go": {
+   "hash": "c4531b4f72d8092e",
+   "salida": "1"
+  },
+  "structs-y-metodos/funciones-constructoras/sin_nuevo.go": {
+   "hash": "b2c913d962d645d6",
+   "salida": "2"
+  },
+  "structs-y-metodos/funciones-constructoras/valida_inicio.go": {
+   "hash": "73634ccb300e8401",
+   "salida": "pan <nil>\nfalse <nil>"
+  },
+  "structs-y-metodos/funciones-constructoras/valida_solucion.go": {
+   "hash": "41709a35ba40512d",
+   "salida": "pan <nil>\ntrue precio inválido"
+  },
+  "structs-y-metodos/metodos/area.go": {
+   "hash": "337180bf41062494",
+   "salida": "25"
+  },
+  "structs-y-metodos/metodos/llamada.go": {
+   "hash": "4eef6322842d8836",
+   "salida": "12"
+  },
+  "structs-y-metodos/metodos/metodo.go": {
+   "hash": "6d2f3f7cbdf7b1f8",
+   "salida": "Rex: ¡guau!"
+  },
+  "structs-y-metodos/metodos/propio.go": {
+   "hash": "1e3ab3a570a90e2c",
+   "salida": "212\n6"
+  },
+  "structs-y-metodos/metodos/saludo_inicio.go": {
+   "hash": "e9f15b24ba1e32a7",
+   "salida": "main.go:10:29: Persona{…}.Saludar undefined (type Persona has no field or method Saludar)\nmain.go:11:30: Persona{…}.Saludar undefined (type Persona has no field or method Saludar)",
+   "falla": true
+  },
+  "structs-y-metodos/metodos/saludo_solucion.go": {
+   "hash": "01f0f83d07fe5919",
+   "salida": "Hola, soy Ana\nHola, soy Beto"
+  },
+  "structs-y-metodos/opciones-funcionales/con_struct.go": {
+   "hash": "8a778409d63c0f6d",
+   "salida": "Web en 8080"
+  },
+  "structs-y-metodos/opciones-funcionales/orden.go": {
+   "hash": "dffe69f5eb63add0",
+   "salida": "1 8"
+  },
+  "structs-y-metodos/opciones-funcionales/servidor.go": {
+   "hash": "71af2cc2980566bb",
+   "salida": "{8080 true}\n{9000 true}\n{9000 false}"
+  },
+  "structs-y-metodos/opciones-funcionales/tiempo_inicio.go": {
+   "hash": "8a3e2db503ea4a1d",
+   "salida": "main.go:27:38: undefined: ConEspera",
+   "falla": true
+  },
+  "structs-y-metodos/opciones-funcionales/tiempo_solucion.go": {
+   "hash": "767087c1aba1d604",
+   "salida": "9000 5"
+  },
+  "structs-y-metodos/receptor-por-valor-o-por-puntero/copia.go": {
+   "hash": "95d2ac38ae8906b7",
+   "salida": "false"
+  },
+  "structs-y-metodos/receptor-por-valor-o-por-puntero/cuenta_inicio.go": {
+   "hash": "cbbb1e7f3dd30c54",
+   "salida": "100"
+  },
+  "structs-y-metodos/receptor-por-valor-o-por-puntero/cuenta_solucion.go": {
+   "hash": "8c88c2771352a084",
+   "salida": "120"
+  },
+  "structs-y-metodos/receptor-por-valor-o-por-puntero/en_mapa.falla.go": {
+   "hash": "958155b4539ad5ae",
+   "salida": "main.go:11:17: cannot call pointer method Depositar on Cuenta",
+   "falla": true
+  },
+  "structs-y-metodos/receptor-por-valor-o-por-puntero/los_dos.go": {
+   "hash": "fdc32c18d0d356e2",
+   "salida": "Saldo: 150"
+  },
+  "structs-y-metodos/receptor-por-valor-o-por-puntero/puntero.go": {
+   "hash": "501ca37037fd8c55",
+   "salida": "2"
+  },
+  "structs-y-metodos/reto/biblioteca_inicio.go": {
+   "hash": "bd7b3b802e05113f",
+   "salida": "sin hacer\nsin hacer\nsin hacer\nfalse false"
+  },
+  "structs-y-metodos/reto/biblioteca_solucion.go": {
+   "hash": "0d668949221fc805",
+   "salida": "<nil>\nya prestado\nno existe\ntrue false"
+  },
+  "structs-y-metodos/reto/mixto.go": {
+   "hash": "a7e40e56900994c9",
+   "salida": "2"
+  },
+  "structs-y-metodos/reto/privado.falla.go": {
+   "hash": "9f62087c030ae7f2",
+   "salida": "main.go:12:16: p.Z undefined (type Punto has no field or method Z)",
+   "falla": true
+  },
+  "structs-y-metodos/reto/sube.go": {
+   "hash": "7740fcea123f3a25",
+   "salida": "{{90} Rayo}"
+  },
+  "structs-y-metodos/structs-anonimos-y-comparacion/casos_inicio.go": {
+   "hash": "da6d9d74e12cd913",
+   "salida": "5 true\n0 true"
+  },
+  "structs-y-metodos/structs-anonimos-y-comparacion/casos_solucion.go": {
+   "hash": "fb2a315285a74dc6",
+   "salida": "5 true\n0 true\n-4 true"
+  },
+  "structs-y-metodos/structs-anonimos-y-comparacion/comparar.go": {
+   "hash": "d1e695d0b870b187",
+   "salida": "true\nfalse\nfalse"
+  },
+  "structs-y-metodos/structs-anonimos-y-comparacion/iguales.go": {
+   "hash": "1df58a7f2b820fdc",
+   "salida": "true false"
+  },
+  "structs-y-metodos/structs-anonimos-y-comparacion/lista.falla.go": {
+   "hash": "9cd9023161a2df59",
+   "salida": "main.go:13:14: invalid operation: a == b (struct containing []string cannot be compared)",
+   "falla": true
+  },
+  "structs-y-metodos/structs-anonimos-y-comparacion/tabla.go": {
+   "hash": "9eb150d3c7387e7d",
+   "salida": "sol true\n true\nluna true"
+  },
+  "texto/cadenas/cambia.falla.go": {
+   "hash": "242aee6c6ce984d5",
+   "salida": "main.go:8:2: cannot assign to palabra[0] (neither addressable nor a map index expression)",
+   "falla": true
+  },
+  "texto/cadenas/comillas.go": {
+   "hash": "34fbd52bf81a65ad",
+   "salida": "línea uno\nlínea dos\tcon tabulador\nC:\\datos\\n no salta"
+  },
+  "texto/cadenas/junta.go": {
+   "hash": "16fcadf4337084ef",
+   "salida": "soles sol"
+  },
+  "texto/cadenas/largo.go": {
+   "hash": "e927c7f10b7a6eb5",
+   "salida": "3 4"
+  },
+  "texto/cadenas/partes.go": {
+   "hash": "af7d450fc1618a78",
+   "salida": "4 104 ol\ntrue true"
+  },
+  "texto/cadenas/pato_inicio.go": {
+   "hash": "cbb74250edda9465",
+   "salida": "gato"
+  },
+  "texto/cadenas/pato_solucion.go": {
+   "hash": "e04f9c34fd25a22a",
+   "salida": "pato"
+  },
+  "texto/convertir-con-strconv/bases.go": {
+   "hash": "054ab59a017a2ff1",
+   "salida": "255 1010"
+  },
+  "texto/convertir-con-strconv/errores.go": {
+   "hash": "ab7a24f7143da46f",
+   "salida": "bien: 42\nmal: strconv.Atoi: parsing \"12.5\": invalid syntax\nmal: strconv.Atoi: parsing \"99999999999999999999\": value out of range"
+  },
+  "texto/convertir-con-strconv/suelto.falla.go": {
+   "hash": "8a38513f96afc90e",
+   "salida": "main.go:12:14: invalid operation: \"Edad: \" + edad (mismatched types untyped string and int)",
+   "falla": true
+  },
+  "texto/convertir-con-strconv/suma.go": {
+   "hash": "5ef98406ca40faa0",
+   "salida": "43 <nil>"
+  },
+  "texto/convertir-con-strconv/sumar_inicio.go": {
+   "hash": "5c98dbd8662f9f9c",
+   "salida": "5 datos, total 0"
+  },
+  "texto/convertir-con-strconv/sumar_solucion.go": {
+   "hash": "f7194a835dbbf0eb",
+   "salida": "5 datos, total 42"
+  },
+  "texto/dar-formato-con-fmt/depurar.go": {
+   "hash": "7cdc2c4166baf86e",
+   "salida": "{3 4}\n{X:3 Y:4}\nmain.Punto{X:3, Y:4}\nmain.Punto"
+  },
+  "texto/dar-formato-con-fmt/error.go": {
+   "hash": "c7584cde7ca1da9a",
+   "salida": "%!d(string=hola)"
+  },
+  "texto/dar-formato-con-fmt/precio.go": {
+   "hash": "5076b2b57f285e28",
+   "salida": "pan: 2.8\n007"
+  },
+  "texto/dar-formato-con-fmt/tabla_inicio.go": {
+   "hash": "f0fa5a5cfe2be544",
+   "salida": "pan 1.5\ncafé 12\nqueso 103.25"
+  },
+  "texto/dar-formato-con-fmt/tabla_solucion.go": {
+   "hash": "89bb8c2816356e46",
+   "salida": "pan        1.50\ncafé      12.00\nqueso    103.25"
+  },
+  "texto/dar-formato-con-fmt/ticket.go": {
+   "hash": "9f5e342b7d8603eb",
+   "salida": "pan       |    1.50|\nmermelada |   23.46|"
+  },
+  "texto/el-paquete-strings/correo_inicio.go": {
+   "hash": "cce9e11a51811950",
+   "salida": "[  Ana@Correo.COM ]"
+  },
+  "texto/el-paquete-strings/correo_solucion.go": {
+   "hash": "143fe347f99d3eb9",
+   "salida": "[ana@correo.com]"
+  },
+  "texto/el-paquete-strings/cortar.go": {
+   "hash": "bcbe9f67c82e3534",
+   "salida": "puerto 8080 true\nfalse"
+  },
+  "texto/el-paquete-strings/igual.go": {
+   "hash": "1e1b30bf06ab918e",
+   "salida": "hola"
+  },
+  "texto/el-paquete-strings/limpia.go": {
+   "hash": "c12c5474759898cb",
+   "salida": "pan / café / té"
+  },
+  "texto/el-paquete-strings/separa.go": {
+   "hash": "fb9ed7419e7d7cab",
+   "salida": "3 verde"
+  },
+  "texto/el-paquete-strings/varias.go": {
+   "hash": "79e2ac7ed6da1da0",
+   "salida": "true\n2\nEsto es simple. Esto es rápido.\n[uno dos]"
+  },
+  "texto/expresiones-regulares/fechas.go": {
+   "hash": "d8b99afb9aae6682",
+   "salida": "2026-12-20\n[2026-12-20 2027-01-05]"
+  },
+  "texto/expresiones-regulares/ocultar_inicio.go": {
+   "hash": "a94e2cc8433406d0",
+   "salida": "Mesa 12, llave 4070"
+  },
+  "texto/expresiones-regulares/ocultar_solucion.go": {
+   "hash": "0d0f4817d36ed4b9",
+   "salida": "Mesa #, llave #"
+  },
+  "texto/expresiones-regulares/partes.go": {
+   "hash": "4c3e78c5a930f2ba",
+   "salida": "ana@correo.com\nana correo"
+  },
+  "texto/expresiones-regulares/todas.go": {
+   "hash": "29706a644a61242a",
+   "salida": "[3 12 1]"
+  },
+  "texto/expresiones-regulares/valida.go": {
+   "hash": "ebf2358f87a171be",
+   "salida": "true false"
+  },
+  "texto/recorrer-un-texto/clases.go": {
+   "hash": "9c4b9339040011d5",
+   "salida": "2 mayúsculas, 2 cifras"
+  },
+  "texto/recorrer-un-texto/letras.go": {
+   "hash": "a03af69e1fcedcee",
+   "salida": "0 a\n1 ñ\n3 o"
+  },
+  "texto/recorrer-un-texto/los_dos.go": {
+   "hash": "9008183d81dab588",
+   "salida": "s í \n115 195 173"
+  },
+  "texto/recorrer-un-texto/reves_inicio.go": {
+   "hash": "7f5db99fce6216b1",
+   "salida": "año ratón"
+  },
+  "texto/recorrer-un-texto/reves_solucion.go": {
+   "hash": "9ccd9f0bc55faab5",
+   "salida": "oña nótar"
+  },
+  "texto/recorrer-un-texto/saltos.go": {
+   "hash": "78caf3758229d63a",
+   "salida": "0 1 3"
+  },
+  "texto/recorrer-un-texto/vocales.go": {
+   "hash": "99307fbcc2b26c0b",
+   "salida": "4"
+  },
+  "texto/reto/iniciales.go": {
+   "hash": "fd30d4e8c876fba1",
+   "salida": "RDLP"
+  },
+  "texto/reto/mezcla.go": {
+   "hash": "9ef99258c2f1f0e5",
+   "salida": "\"tema \" \"oscuro\" true"
+  },
+  "texto/reto/registro_inicio.go": {
+   "hash": "067723c2c6f78690",
+   "salida": "pan;12\n Café ;5\nmal\nté;x\nqueso;103\ntotal 0"
+  },
+  "texto/reto/registro_solucion.go": {
+   "hash": "058177ef89ad0fcf",
+   "salida": "pan       12\ncafé       5\nqueso    103\ntotal 120"
+  },
+  "texto/reto/tipo.falla.go": {
+   "hash": "ba47e5673a7d1a8c",
+   "salida": "main.go:9:14: invalid operation: texto + letra (mismatched types string and rune)",
+   "falla": true
+  },
+  "texto/runas-y-utf-8/contar.go": {
+   "hash": "1683e65986cb7b4e",
+   "salida": "7 bytes, 6 letras\nmanana"
+  },
+  "texto/runas-y-utf-8/cuantas.go": {
+   "hash": "9ebf53b9694d7183",
+   "salida": "7 6"
+  },
+  "texto/runas-y-utf-8/letras.go": {
+   "hash": "70a633aa2b36baa7",
+   "salida": "241 ñ\nñ U+00F1"
+  },
+  "texto/runas-y-utf-8/partida.go": {
+   "hash": "759860fe420338d5",
+   "salida": "false true\nfalse"
+  },
+  "texto/runas-y-utf-8/primera_inicio.go": {
+   "hash": "3bedd3146feac955",
+   "salida": "a � �"
+  },
+  "texto/runas-y-utf-8/primera_solucion.go": {
+   "hash": "9c38424814b16c40",
+   "salida": "a ñ é"
+  },
+  "texto/unir-textos/arma.go": {
+   "hash": "4e5f8cdda9891a7f",
+   "salida": "0-1-2- 6"
+  },
+  "texto/unir-textos/builder.go": {
+   "hash": "cfb919f79cb892bb",
+   "salida": "3... 2... 1... ¡ya!"
+  },
+  "texto/unir-textos/menu_inicio.go": {
+   "hash": "c607c084f65baa54",
+   "salida": "3 platos"
+  },
+  "texto/unir-textos/menu_solucion.go": {
+   "hash": "65b877ec95303aee",
+   "salida": "1. Sopa\n2. Arroz\n3. Fruta\n3 platos"
+  },
+  "tiempo-y-registros/duraciones/entre.go": {
+   "hash": "db91f40839b94792",
+   "salida": "25h30m0s\n2026-12-07 09:00:00"
+  },
+  "tiempo-y-registros/duraciones/suma.go": {
+   "hash": "dbcf76d41f718769",
+   "salida": "1h30m0s 1.5"
+  },
+  "tiempo-y-registros/duraciones/texto.go": {
+   "hash": "338d9257e98a2cb8",
+   "salida": "true <nil>\ntime: missing unit in duration \"30\""
+  },
+  "tiempo-y-registros/duraciones/tipos.falla.go": {
+   "hash": "82a2a2806e14e508",
+   "salida": "main.go:11:12: invalid operation: segundos * time.Second (mismatched types int and time.Duration)",
+   "falla": true
+  },
+  "tiempo-y-registros/duraciones/unidades.go": {
+   "hash": "59a22ac94bfc25f5",
+   "salida": "2h15m0s\n135\n1.5s"
+  },
+  "tiempo-y-registros/fechas-y-el-formato-2006-01-02/dias_inicio.go": {
+   "hash": "0d22360e2dbe02e0",
+   "salida": "0 <nil>\ntrue"
+  },
+  "tiempo-y-registros/fechas-y-el-formato-2006-01-02/dias_solucion.go": {
+   "hash": "24233a85bb94563d",
+   "salida": "10 <nil>\ntrue"
+  },
+  "tiempo-y-registros/fechas-y-el-formato-2006-01-02/formato.go": {
+   "hash": "012bae4172d28ce3",
+   "salida": "09/03/2026 08:05"
+  },
+  "tiempo-y-registros/fechas-y-el-formato-2006-01-02/lee.go": {
+   "hash": "0cd336c1a13a0b3e",
+   "salida": "2026-12-05 <nil>\nparsing time \"2026-02-30\": day out of range"
+  },
+  "tiempo-y-registros/fechas-y-el-formato-2006-01-02/mes.go": {
+   "hash": "7dcfade20062905e",
+   "salida": "2026-05-12\nSaturday"
+  },
+  "tiempo-y-registros/fechas-y-el-formato-2006-01-02/moldes.go": {
+   "hash": "6c0e2d67bb1ec070",
+   "salida": "2026-12-05\n05/12/26 6:30 PM\n2026-12-05T18:30:00Z"
+  },
+  "tiempo-y-registros/fechas-y-el-formato-2006-01-02/suma.go": {
+   "hash": "addc142e76c16b24",
+   "salida": "2026-02-07\n2026-03-03\ntrue"
+  },
+  "tiempo-y-registros/niveles-grupos-y-json/filtra.go": {
+   "hash": "65067c8ea6f61738",
+   "salida": "level=DEBUG msg=\"ahora sí\""
+  },
+  "tiempo-y-registros/niveles-grupos-y-json/grupo.go": {
+   "hash": "2eba5ee925c7f4f5",
+   "salida": "{\"level\":\"INFO\",\"msg\":\"petición\",\"http\":{\"ruta\":\"/pedidos\",\"estado\":201},\"ms\":12}"
+  },
+  "tiempo-y-registros/niveles-grupos-y-json/json_inicio.go": {
+   "hash": "6ad07d94553cd33a",
+   "salida": "level=INFO msg=\"stock bajo\""
+  },
+  "tiempo-y-registros/niveles-grupos-y-json/json_solucion.go": {
+   "hash": "397df800946b4a1b",
+   "salida": "{\"level\":\"WARN\",\"msg\":\"stock bajo\",\"producto\":\"pan\",\"quedan\":3}"
+  },
+  "tiempo-y-registros/niveles-grupos-y-json/nivel.go": {
+   "hash": "6a6d70579f6cbab7",
+   "salida": "false true"
+  },
+  "tiempo-y-registros/niveles-grupos-y-json/secreto.go": {
+   "hash": "56f61c920ef7d389",
+   "salida": "level=INFO msg=entrada usuario=ana clave=***"
+  },
+  "tiempo-y-registros/registros-con-slog/campos.go": {
+   "hash": "9e2fad4f48ef8ba0",
+   "salida": "level=INFO msg=pago monto=30"
+  },
+  "tiempo-y-registros/registros-con-slog/fijos.go": {
+   "hash": "af9c1a775996fecb",
+   "salida": "level=INFO msg=validado pedido=81\nlevel=INFO msg=cobrado pedido=81 monto=30"
+  },
+  "tiempo-y-registros/registros-con-slog/pedido.go": {
+   "hash": "3e016e2e60742c97",
+   "salida": "level=INFO msg=\"pedido recibido\" pedido=81 cliente=ana\nlevel=ERROR msg=\"no se guardó\" pedido=81 error=\"disco lleno\""
+  },
+  "tiempo-y-registros/reto/resta.go": {
+   "hash": "4d22aef7fe4ef116",
+   "salida": "01/01 00:15 1"
+  },
+  "tiempo-y-registros/reto/turno_inicio.go": {
+   "hash": "f3ecd27dc297a8b4",
+   "salida": "0s <nil>\n0s <nil>\nfalse"
+  },
+  "tiempo-y-registros/reto/turno_solucion.go": {
+   "hash": "2e9ff89acb45be41",
+   "salida": "2h30m0s <nil>\n0s termina antes de empezar\ntrue"
+  },
+  "tiempo-y-registros/temporizadores-y-tickers/cancela.go": {
+   "hash": "c25d847acc322851",
+   "salida": "¿cancelada a tiempo? true"
+  },
+  "tiempo-y-registros/temporizadores-y-tickers/periodico.go": {
+   "hash": "7e4128f4432902ad",
+   "salida": "¿revisó al menos 4 veces? true"
+  },
+  "tiempo-y-registros/temporizadores-y-tickers/tictac.go": {
+   "hash": "21a9de1d56310860",
+   "salida": "tic 0\ntic 1\ntic 2"
+  },
+  "tiempo-y-registros/temporizadores-y-tickers/veces.go": {
+   "hash": "da186278ee75c154",
+   "salida": "3"
+  },
+  "tiempo-y-registros/zonas-horarias/cambio.go": {
+   "hash": "6b483e631f64ebc3",
+   "salida": "09:00\n08:00"
+  },
+  "tiempo-y-registros/zonas-horarias/ciudades.go": {
+   "hash": "55cae0c2cd247ac1",
+   "salida": "09:00 -05:00 America/Lima\n16:00 +02:00 Europe/Madrid\n23:00 +09:00 Asia/Tokyo"
+  },
+  "tiempo-y-registros/zonas-horarias/igual.go": {
+   "hash": "21836525615e76cb",
+   "salida": "true false"
+  },
+  "tiempo-y-registros/zonas-horarias/reunion_inicio.go": {
+   "hash": "0d613a478ee4ccb9",
+   "salida": "14:00 <nil>\n14:00 <nil>\n14:00 <nil>"
+  },
+  "tiempo-y-registros/zonas-horarias/reunion_solucion.go": {
+   "hash": "583f8a8417ffaacb",
+   "salida": "09:00 <nil>\n16:00 <nil>\n23:00 <nil>"
+  },
+  "variables-y-tipos/ambito-y-variables-que-se-tapan/cambia.go": {
+   "hash": "9e8ed5efc044704e",
+   "salida": "2"
+  },
+  "variables-y-tipos/ambito-y-variables-que-se-tapan/dos_x.go": {
+   "hash": "7d9caa351ecc3e60",
+   "salida": "dentro: 51\nfuera: 1"
+  },
+  "variables-y-tipos/ambito-y-variables-que-se-tapan/err.go": {
+   "hash": "f521c69d9efdedd9",
+   "salida": "dentro: 42 <nil>\nfuera: 0"
+  },
+  "variables-y-tipos/ambito-y-variables-que-se-tapan/fuera.falla.go": {
+   "hash": "e11c3d9ca102f868",
+   "salida": "main.go:10:14: undefined: mensaje",
+   "falla": true
+  },
+  "variables-y-tipos/ambito-y-variables-que-se-tapan/niveles.go": {
+   "hash": "08882f594015383f",
+   "salida": "La Esquina pan 120"
+  },
+  "variables-y-tipos/ambito-y-variables-que-se-tapan/tapa.go": {
+   "hash": "4c8d2082c63065ef",
+   "salida": "1"
+  },
+  "variables-y-tipos/ambito-y-variables-que-se-tapan/total_inicio.go": {
+   "hash": "5c6a6519298a7c69",
+   "salida": "Con descuento: 80\nA pagar: 100"
+  },
+  "variables-y-tipos/ambito-y-variables-que-se-tapan/total_solucion.go": {
+   "hash": "60a3dd025bc0c392",
+   "salida": "Con descuento: 80\nA pagar: 80"
+  },
+  "variables-y-tipos/booleanos-y-operadores/combina.go": {
+   "hash": "b3f33aeffe8ff751",
+   "salida": "false"
+  },
+  "variables-y-tipos/booleanos-y-operadores/compara.go": {
+   "hash": "539050419fd70a49",
+   "salida": "true false true\ntrue\nfalse"
+  },
+  "variables-y-tipos/booleanos-y-operadores/numero.falla.go": {
+   "hash": "8aaf8777d5576746",
+   "salida": "main.go:9:14: invalid operation: activo && total (mismatched types bool and int)",
+   "falla": true
+  },
+  "variables-y-tipos/booleanos-y-operadores/protege.go": {
+   "hash": "8990b4edb507cffa",
+   "salida": "false"
+  },
+  "variables-y-tipos/constantes-y-constantes-sin-tipo/cambia.falla.go": {
+   "hash": "65c639e6ec8bdbac",
+   "salida": "main.go:9:2: cannot assign to maximo (neither addressable nor a map index expression)",
+   "falla": true
+  },
+  "variables-y-tipos/constantes-y-constantes-sin-tipo/dos.go": {
+   "hash": "01411aa7951d989c",
+   "salida": "10\n3"
+  },
+  "variables-y-tipos/constantes-y-constantes-sin-tipo/enorme.falla.go": {
+   "hash": "43ac574517954f7d",
+   "salida": "main.go:8:14: cannot use enorme (untyped int constant 1267650600228229401496703205376) as int value in argument to fmt.Println (overflows)",
+   "falla": true
+  },
+  "variables-y-tipos/constantes-y-constantes-sin-tipo/tienda.go": {
+   "hash": "51b30198e30bc5b6",
+   "salida": "La Esquina 18 50"
+  },
+  "variables-y-tipos/convertir-entre-tipos/corta.go": {
+   "hash": "cf2be0a5231d6615",
+   "salida": "9"
+  },
+  "variables-y-tipos/convertir-entre-tipos/letra.go": {
+   "hash": "d4b064cd9527ab4b",
+   "salida": "A\n65"
+  },
+  "variables-y-tipos/convertir-entre-tipos/mezcla.falla.go": {
+   "hash": "6b40dd9cf82cd10b",
+   "salida": "main.go:9:14: invalid operation: cantidad * precio (mismatched types int and float64)",
+   "falla": true
+  },
+  "variables-y-tipos/convertir-entre-tipos/promedio_inicio.go": {
+   "hash": "6040b256974c73aa",
+   "salida": "6"
+  },
+  "variables-y-tipos/convertir-entre-tipos/promedio_solucion.go": {
+   "hash": "945573bb9b59f63f",
+   "salida": "6.25"
+  },
+  "variables-y-tipos/convertir-entre-tipos/suma.go": {
+   "hash": "c790501bc1f9c135",
+   "salida": "7.5"
+  },
+  "variables-y-tipos/convertir-entre-tipos/textos.go": {
+   "hash": "4a6cba35e7883d0e",
+   "salida": "Edad: 31\n31 años"
+  },
+  "variables-y-tipos/decimales-y-dinero/carrito_inicio.go": {
+   "hash": "c9ad0d944cfedc95",
+   "salida": "main.go:6:2: declared and not used: cafe\nmain.go:6:8: declared and not used: pan\nmain.go:6:13: declared and not used: jugo",
+   "falla": true
+  },
+  "variables-y-tipos/decimales-y-dinero/carrito_solucion.go": {
+   "hash": "969b83b036f40ca6",
+   "salida": "7.45"
+  },
+  "variables-y-tipos/decimales-y-dinero/cerca.go": {
+   "hash": "d5a6faa8039041d0",
+   "salida": "true"
+  },
+  "variables-y-tipos/decimales-y-dinero/dinero.go": {
+   "hash": "87bb1e35acf96db6",
+   "salida": "Total: 59.97"
+  },
+  "variables-y-tipos/decimales-y-dinero/medias.go": {
+   "hash": "d592fdbd08f524a1",
+   "salida": "3.5"
+  },
+  "variables-y-tipos/decimales-y-dinero/tres.go": {
+   "hash": "e40841f9ffc7426e",
+   "salida": "0.30000000000000004\nfalse"
+  },
+  "variables-y-tipos/enteros/desborda.go": {
+   "hash": "60f19d09880366ab",
+   "salida": "-128"
+  },
+  "variables-y-tipos/enteros/division.go": {
+   "hash": "32ff9f54ff40d0e7",
+   "salida": "3\n1\n-3"
+  },
+  "variables-y-tipos/enteros/grande.falla.go": {
+   "hash": "3c28dee4496f06a4",
+   "salida": "main.go:7:15: cannot use 200 (untyped int constant) as int8 value in variable declaration (overflows)",
+   "falla": true
+  },
+  "variables-y-tipos/enteros/limites.go": {
+   "hash": "8da147c3bd0093ea",
+   "salida": "int8:  -128 127\nuint8: 0 255\nint32: -2147483648 2147483647\n8200000000"
+  },
+  "variables-y-tipos/enteros/vuelta.go": {
+   "hash": "6d8f4d7b7cf1ac48",
+   "salida": "0"
+  },
+  "variables-y-tipos/iota-y-las-enumeraciones-de-go/con_texto.go": {
+   "hash": "009e512750f6faf2",
+   "salida": "El pedido está enviado"
+  },
+  "variables-y-tipos/iota-y-las-enumeraciones-de-go/cuenta.go": {
+   "hash": "1abdfd85555af809",
+   "salida": "2"
+  },
+  "variables-y-tipos/iota-y-las-enumeraciones-de-go/estados.go": {
+   "hash": "b70eb71ccf810592",
+   "salida": "1\nfalse"
+  },
+  "variables-y-tipos/iota-y-las-enumeraciones-de-go/potencias.go": {
+   "hash": "40a97d82ca01fe69",
+   "salida": "1024 1048576 1073741824"
+  },
+  "variables-y-tipos/iota-y-las-enumeraciones-de-go/salta.go": {
+   "hash": "b80b302cdc14fc2d",
+   "salida": "1 3"
+  },
+  "variables-y-tipos/iota-y-las-enumeraciones-de-go/talla_inicio.go": {
+   "hash": "c6d261f571ccd1cd",
+   "salida": "main.go:12:14: undefined: Chica\nmain.go:12:21: undefined: Mediana\nmain.go:12:30: undefined: Grande",
+   "falla": true
+  },
+  "variables-y-tipos/iota-y-las-enumeraciones-de-go/talla_solucion.go": {
+   "hash": "af8c091f42ced614",
+   "salida": "0 1 2"
+  },
+  "variables-y-tipos/reto/dia.go": {
+   "hash": "ebcc56ddc9da1758",
+   "salida": "true 3"
+  },
+  "variables-y-tipos/reto/mezcla.go": {
+   "hash": "b9af953208693361",
+   "salida": "36"
+  },
+  "variables-y-tipos/reto/recibo_inicio.go": {
+   "hash": "79dc7cf08c5ff5d9",
+   "salida": "main.go:8:2: declared and not used: precio\nmain.go:8:10: declared and not used: cantidad",
+   "falla": true
+  },
+  "variables-y-tipos/reto/recibo_solucion.go": {
+   "hash": "121a835498364d41",
+   "salida": "Subtotal: 37.50\nImpuesto: 6.75\nTotal: 44.25"
+  },
+  "variables-y-tipos/reto/tipos.falla.go": {
+   "hash": "17df6133b11333bc",
+   "salida": "main.go:9:19: cannot use total (variable of type float64) as int value in variable declaration",
+   "falla": true
+  },
+  "variables-y-tipos/tipos-propios-y-alias/carrera.go": {
+   "hash": "72f8bc718feb82b5",
+   "salida": "8 metros por segundo"
+  },
+  "variables-y-tipos/tipos-propios-y-alias/convierte.go": {
+   "hash": "b68e513841cbc361",
+   "salida": "22.5"
+  },
+  "variables-y-tipos/tipos-propios-y-alias/duracion.go": {
+   "hash": "84fda1360848581d",
+   "salida": "1m30s\n90000000000"
+  },
+  "variables-y-tipos/tipos-propios-y-alias/mezcla.falla.go": {
+   "hash": "faeab3f6409a6071",
+   "salida": "main.go:12:14: invalid operation: largo + tiempo (mismatched types Metros and Segundos)",
+   "falla": true
+  },
+  "variables-y-tipos/valor-cero/ceros.go": {
+   "hash": "a83ac3949526cc4f",
+   "salida": "edad: 0\nprecio: 0\nabierto: false\nnombre: \"\""
+  },
+  "variables-y-tipos/valor-cero/lab_inicio.falla.go": {
+   "hash": "62facf915031a740",
+   "salida": "main.go:8:24: undefined: saldo\nmain.go:9:25: undefined: activa",
+   "falla": true
+  },
+  "variables-y-tipos/valor-cero/lab_solucion.go": {
+   "hash": "be1c20700851894c",
+   "salida": "Saldo: 0\nActiva: false"
+  },
+  "variables-y-tipos/valor-cero/predice.go": {
+   "hash": "327b417c36f3aae1",
+   "salida": "5 false"
+  },
+  "variables-y-tipos/valor-cero/sin_tipo.falla.go": {
+   "hash": "407e3438da578ebc",
+   "salida": "main.go:7:11: syntax error: unexpected newline, expected type",
+   "falla": true
+  },
+  "variables-y-tipos/valor-cero/temperatura.go": {
+   "hash": "babd57e058071f4b",
+   "salida": "0 false\n0 true"
+  },
+  "variables-y-tipos/valor-cero/visitas.go": {
+   "hash": "d641b8c858325ba5",
+   "salida": "3\nHola, Lucía"
+  },
+  "variables-y-tipos/var-y-declaracion-corta/cajas.go": {
+   "hash": "88bb8f010deb2b92",
+   "salida": "Lima Perú 11"
+  },
+  "variables-y-tipos/var-y-declaracion-corta/cambia.go": {
+   "hash": "85d6c8d516b11d6c",
+   "salida": "7"
+  },
+  "variables-y-tipos/var-y-declaracion-corta/ficha_inicio.go": {
+   "hash": "b5413fd5adb3ebcb",
+   "salida": "main.go:8:14: undefined: nombre\nmain.go:8:31: undefined: edad",
+   "falla": true
+  },
+  "variables-y-tipos/var-y-declaracion-corta/ficha_solucion.go": {
+   "hash": "861faf3c2f38ee0d",
+   "salida": "Lucía tiene 28 años"
+  },
+  "variables-y-tipos/var-y-declaracion-corta/fuera.falla.go": {
+   "hash": "39840e1dc4c78493",
+   "salida": "main.go:5:1: syntax error: non-declaration statement outside function body",
+   "falla": true
+  },
+  "variables-y-tipos/var-y-declaracion-corta/repite.falla.go": {
+   "hash": "d546fa723dcaf4d1",
+   "salida": "main.go:7:9: no new variables on left side of :=",
+   "falla": true
+  },
+  "variables-y-tipos/var-y-declaracion-corta/varias.go": {
+   "hash": "e99208ea051f5a4b",
+   "salida": "20 30\nazul 2"
+  },
+  "websockets/clientes-lentos-y-conexiones-muertas/fuera_inicio.go": {
+   "hash": "c43d3c40bfda9d91",
+   "salida": "uno 0 2\ndos 0 2\ntres 0 2\n0"
+  },
+  "websockets/clientes-lentos-y-conexiones-muertas/fuera_solucion.go": {
+   "hash": "17b2e46927150e3e",
+   "salida": "uno 0 2\ndos 1 1\ntres 0 1\n3"
+  },
+  "websockets/clientes-lentos-y-conexiones-muertas/lleno.go": {
+   "hash": "2436a3930b80d44a",
+   "salida": "entra 0\nentra 1\nlleno 2\nlleno 3"
+  },
+  "websockets/como-nace-un-websocket/acepta_inicio.go": {
+   "hash": "cf53e0c3651db8f7",
+   "salida": "dGhlIHNhbXBsZSBub25jZQ=="
+  },
+  "websockets/como-nace-un-websocket/acepta_solucion.go": {
+   "hash": "8a4bd8aefc1ab56f",
+   "salida": "s3pPLMBiTxaQ9kYGzzhZRbK+xOo="
+  },
+  "websockets/con-libreria/contexto.go": {
+   "hash": "0cd700ee9e9d7cba",
+   "salida": "true"
+  },
+  "websockets/con-libreria/eco.go": {
+   "hash": "3d9649e5577b2c7c",
+   "salida": "eco: hola <nil>\n<nil>"
+  },
+  "websockets/construyelo-tu/servidor.go": {
+   "hash": "ddab11164ddeea17",
+   "salida": "101 Switching Protocols\neco: Hello"
+  },
+  "websockets/construyelo-tu/trama_inicio.go": {
+   "hash": "ae1950c705b30739",
+   "salida": "�MQX <nil>"
+  },
+  "websockets/construyelo-tu/trama_solucion.go": {
+   "hash": "5b6169c997eed43c",
+   "salida": "Hello <nil>"
+  },
+  "websockets/preguntar-cada-rato-eventos-del-servidor-o-websockets/eventos.go": {
+   "hash": "d0c098ef1231de4f",
+   "salida": "llegó 250\nllegó 260"
+  },
+  "websockets/probarlo-y-cerrar-con-orden/chat.prueba.go": {
+   "hash": "ce7b7c0a0ea3e479",
+   "salida": "=== RUN   TestSaludar\n--- PASS: TestSaludar (0.00s)\nPASS"
+  },
+  "websockets/probarlo-y-cerrar-con-orden/cierra_inicio.go": {
+   "hash": "cff1f63c16b8c770",
+   "salida": "0 2"
+  },
+  "websockets/probarlo-y-cerrar-con-orden/cierra_solucion.go": {
+   "hash": "5bb0d31c01ba584b",
+   "salida": "2 0"
+  },
+  "websockets/repartir-mensajes/hub.go": {
+   "hash": "316917caf806098d",
+   "salida": "Ana tiene 2 y Beto 1"
+  },
+  "websockets/repartir-mensajes/salas_inicio.go": {
+   "hash": "1854432ef9dd3eb7",
+   "salida": "0 0 0"
+  },
+  "websockets/repartir-mensajes/salas_solucion.go": {
+   "hash": "3ff2254d4e3ca283",
+   "salida": "1 1 0\n¿alguien usa synctest?"
+  },
+  "websockets/reto/candado.go": {
+   "hash": "3620310a8de4dbbe",
+   "salida": "listo"
+  },
+  "websockets/reto/chat_inicio.go": {
+   "hash": "d67bba57c7e62c23",
+   "salida": "[]\n[]\n[]\n0 0\n[]\n[]"
+  },
+  "websockets/reto/chat_solucion.go": {
+   "hash": "d970822f91960e3f",
+   "salida": "[]\n[beto]\n[]\n3 1\n[{2 dos} {3 tres}]\n[]"
+  },
+  "websockets/sesion-permisos-y-limites/permiso.go": {
+   "hash": "a5cc65e74ad1a332",
+   "salida": "<nil>\nsolo quien creó la sala\nno conozco \"formatear\""
+  },
+  "websockets/sesion-permisos-y-limites/ritmo_inicio.go": {
+   "hash": "d1afc8ffac489a55",
+   "salida": "true true true true \ntrue true"
+  },
+  "websockets/sesion-permisos-y-limites/ritmo_solucion.go": {
+   "hash": "f344e73ae88f5d32",
+   "salida": "true true true false \ntrue false"
+  },
+  "websockets/una-goroutine-que-lee-y-otra-que-escribe/pareja.go": {
+   "hash": "cc95d1dcd9b0c2ae",
+   "salida": "eco: hola"
+  },
+  "websockets/una-goroutine-que-lee-y-otra-que-escribe/pareja_inicio.go": {
+   "hash": "43b59b95642dfc51",
+   "salida": "nadie escribe\nnadie escribe"
+  },
+  "websockets/una-goroutine-que-lee-y-otra-que-escribe/pareja_solucion.go": {
+   "hash": "203d8d2a74ac425e",
+   "salida": "→ hola\n→ ¿qué tal?\nadiós"
+  },
+  "websockets/varias-copias-del-servidor/bus_inicio.go": {
+   "hash": "55a3344147ce667a",
+   "salida": "[] []"
+  },
+  "websockets/varias-copias-del-servidor/bus_solucion.go": {
+   "hash": "f50fdf8b079039f0",
+   "salida": "[hola] [hola]"
+  }
+ }
+}

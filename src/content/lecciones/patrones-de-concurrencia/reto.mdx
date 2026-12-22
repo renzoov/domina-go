@@ -1,0 +1,17 @@
+---
+minutos: 15
+pregunta: "Un comprobador de enlaces: muchas páginas, pocos trabajadores, un plazo y ninguna fuga. ¿Lo montas?"
+resumen: "Reto de la sección: trabajadores, context, resultados en orden y cero goroutines perdidas."
+autoevaluacion:
+  - {"repasa":"context","opciones":["A él y a todos sus hijos","A su padre","A todo el programa"],"enunciado":"Cancelas un contexto. ¿A quién afecta?","correcta":0,"bien":"La señal solo baja."}
+  - {"repasa":"grupo-de-trabajadores","opciones":["Quien envía","Cada trabajador","Nadie"],"enunciado":"¿Quién cierra el canal de trabajos?","correcta":0,"bien":"Nadie más sabe que se acabó."}
+  - {"repasa":"errgroup","opciones":["El primer error","Todos","El número de fallos"],"enunciado":"¿Qué devuelve `g.Wait()`?","correcta":0,"bien":"Y espera a todas."}
+  - {"repasa":"goroutines-que-nunca-terminan","opciones":["Cómo termina","Cuánto ocupa","En qué núcleo irá"],"enunciado":"¿Qué hay que preguntarse antes de escribir `go`?","correcta":0,"bien":"Si no hay respuesta, hay fuga."}
+ejercicios:
+  - {"tipo":"predice","id":"plazo","ejemplo":"patrones-de-concurrencia/reto/plazo","bien":"El hijo cae con el plazo del padre, no con el suyo.","mal":"¿Puede el hijo vivir más que su padre?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"espera","id":"quien","ejemplo":"patrones-de-concurrencia/reto/quien","enunciado":"Si `main` siguiera viva después de `cancelar()`, ¿cómo queda cada una?","quienes":[{"n":"la que mira ctx","e":"termina"},{"n":"la que envía en c","e":"espera"}],"bien":"A la segunda nadie le avisó, y nadie recibe.","mal":"¿Quién escucha la cancelación?"}
+  - {"tipo":"laboratorio","id":"enlaces","enunciado":"Completa `revisar`: `n` trabajadores comprueban cada dirección con `probar`. Devuelve los estados en orden. Si `ctx` se cancela, deja de repartir y devuelve `ctx.Err()`.","inicio":"patrones-de-concurrencia/reto/enlaces_inicio","solucion":"patrones-de-concurrencia/reto/enlaces_solucion","exige":[{"patron":"ctx\\.(Done|Err)\\(\\)","mensaje":"Mira `ctx` mientras repartes."},{"patron":"wg\\.Go\\(|go func","mensaje":"Lanza `n` trabajadores."},{"patron":"close\\(","mensaje":"Cierra el canal para que los trabajadores terminen."}],"bien":"Orden, tope y salida limpia: ya puedes escribir concurrencia de verdad.","mal":"Reparte índices con un `select` que mire `ctx.Done()`; al final, `close` y `wg.Wait()`."}
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["Índices","Uno por dirección"],["n trabajadores","for range"],["estados[i]","Cada uno en su hueco"],["ctx","Para salir antes"]]} />

@@ -1,0 +1,6 @@
+---
+// Código lado a lado: {n: nombre, c: código, t: comentario}. El de Go se colorea; los demás también, con sus palabras comunes.
+import { enLinea, resaltar } from '../../lib/resaltar';
+interface Props { lados: { n: string; c: string; t?: string }[] }
+---
+<div class="cr">{Astro.props.lados.map((x, i) => <figure style={`--c:var(--a${(i % 3) + 1})`}><figcaption>{x.n}</figcaption><pre class="cod" tabindex="0"><code set:html={resaltar(x.c.trim()).map((l) => `<span class="l">${l || ' '}</span>`).join('')} /></pre>{x.t && <p set:html={enLinea(x.t)} />}</figure>)}</div>

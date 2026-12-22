@@ -1,0 +1,80 @@
+---
+minutos: 7
+pregunta: "Una goroutine calcula algo y otra lo necesita. ¿Cómo se lo entrega?"
+resumen: "Un canal pasa datos entre goroutines y las hace esperarse: quien envía espera a quien recibe, y al revés."
+ejercicios:
+  - {"tipo":"predice","id":"suma","ejemplo":"goroutines-y-canales/canales/suma","bien":"Llegan en cualquier orden, pero 6 + 8 y 8 + 6 dan lo mismo.","mal":"Cada goroutine envía un doble. `main` recibe los dos y los suma.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"espera","id":"quien","enunciado":"`main` ya imprimió «hola» y llegó a su última línea. ¿Cómo queda cada goroutine?","ejemplo":"goroutines-y-canales/canales/quien.falla","quienes":[{"n":"main","e":"espera"},{"n":"ana","e":"termina"},{"n":"beto","e":"espera"}],"bien":"`main` y `beto` quieren recibir de `avisos` y nadie envía. Es un **bloqueo mutuo**.","mal":"Mira cada canal: ¿quién envía por él y quién recibe?"}
+  - {"tipo":"detective","id":"orden","enunciado":"El programa se queda bloqueado. Toca la línea donde se detiene.","ejemplo":"goroutines-y-canales/canales/orden.falla","bien":"`main` espera ahí a un receptor que todavía no existe. La goroutine debe nacer antes.","mal":"Las líneas van en orden. ¿Cuál necesita a otra goroutine que aún no nació?","linea":7}
+  - {"tipo":"laboratorio","id":"total","enunciado":"Haz que `sumar` envíe la suma por el canal y que `main` la reciba y la imprima.","inicio":"goroutines-y-canales/canales/total_inicio","solucion":"goroutines-y-canales/canales/total_solucion","exige":[{"patron":"salida\\s*<-\\s*\\S","mensaje":"Envía por el canal: `salida <- valor`."},{"patron":"<-\\s*salida\\b","mensaje":"Recibe del canal: `<-salida`."}],"bien":"Una envía, la otra recibe. `main` espera sola el resultado.","mal":"`salida <- a + b` para enviar y `total := <-salida` para recibir."}
+---
+## Míralo
+
+Una cocina prepara la pizza. `main` la espera.
+
+<Carriles archivo="goroutines-y-canales/canales/pizza" nombres={["main","cocina"]} pasos={[
+  [[14,0],"`main` crea un canal de textos: un tubo vacío.",["corre","no"]],
+  [[15,9],"`go` lanza `cocina`. Ahora corren **las dos**.",["corre","corre"]],
+  [[16,9],"`main` quiere recibir, pero el tubo está vacío. **Espera**.",["espera","corre"]],
+  [[16,10],"`cocina` envía. El dato pasa y `main` despierta.",["corre","corre"],[1,0,"pizza"]],
+  [[17,0],"`main` sigue con su plato. `cocina` ya terminó.",["corre","fin"]],
+]} />
+
+## La idea
+
+Un canal es un **tubo con tipo** entre goroutines. La flecha `<-` dice hacia dónde va el dato.
+
+<Tarjetas datos={[["Crear","make(chan T)","Solo pasan valores de tipo `T`"],["Enviar","c <- v","`v` entra en el canal"],["Recibir","v := <-c","Un valor sale del canal"]]} />
+
+Un canal así no guarda nada: el dato pasa **de mano en mano**. Por eso hacen falta las dos a la vez.
+
+## Quien envía también espera
+
+Ahora la prisa la tiene la otra goroutine:
+
+<Carriles archivo="goroutines-y-canales/canales/carta" nombres={["main","cartero"]} pasos={[
+  [[13,0],"`main` crea el canal.",["corre","no"]],
+  [[14,9],"Nace `cartero` y quiere enviar enseguida.",["corre","corre"]],
+  [[15,9],"`main` está ocupada con otra cosa. `cartero` **espera** en la puerta.",["corre","espera"]],
+  [[16,9],"`main` recibe por fin. La carta pasa y las dos siguen.",["corre","corre"],[1,0,"carta"]],
+]} />
+
+Así un canal hace dos trabajos: **pasa el dato** y **pone de acuerdo** a las dos.
+
+## Varios datos
+
+Por el mismo canal pasan uno tras otro, en el orden en que se envían:
+
+<Ejemplo archivo="goroutines-y-canales/canales/varios" />
+
+## Di quién envía
+
+En una función puedes limitar el canal. Si te equivocas, no compila:
+
+<Compara lados={[{n:"Solo envía",c:"func contar(salida chan<- int)",t:"La flecha entra en `chan`."},{n:"Solo recibe",c:"func mostrar(entrada <-chan int)",t:"La flecha sale de `chan`."}]} />
+
+<Ojo>
+Si nadie va a recibir, quien envía espera para siempre. Cuando **todas** las goroutines esperan, Go detiene el programa:
+
+<Ejemplo archivo="goroutines-y-canales/canales/bloqueo.falla" />
+
+`main` no puede enviar y recibir a la vez: necesita **otra goroutine** al otro lado.
+</Ojo>
+
+<OtroLenguaje>
+**JavaScript y C#:** se parece a `await`, pero el dato llega por un tubo que puedes usar muchas veces. Aquí ninguna función necesita la palabra `async`.
+</OtroLenguaje>
+
+<PorDentro>
+El canal guarda una lista con las goroutines que esperan. Si al enviar ya hay una esperando, Go copia el valor **directamente** en su variable y la despierta.
+</PorDentro>
+
+En Go se dice: *no te comuniques compartiendo memoria; comparte memoria comunicándote*.
+
+<Fuentes de={[["«Share Memory By Communicating»","https://go.dev/blog/codelab-share"],["Especificación: canales","https://go.dev/ref/spec#Channel_types"]]} />
+
+## En resumen
+
+- `c <- v` **envía**; `v := <-c` **recibe**.
+- Las dos se esperan: el dato pasa cuando ambas están listas.
+- Si todas esperan, hay **bloqueo mutuo** y el programa se detiene.

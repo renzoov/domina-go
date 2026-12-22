@@ -1,0 +1,42 @@
+---
+minutos: 6
+pregunta: "Una división da un cociente y un resto. ¿Cómo devuelves los dos?"
+resumen: "Una función de Go puede devolver varios valores. Es la base de cómo se tratan los errores."
+ejercicios:
+  - {"tipo":"predice","id":"cambia","ejemplo":"funciones/devolver-varios-valores/cambia","bien":"Se reciben en el orden en que se devuelven.","mal":"`x` recibe lo primero que se devuelve.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"detective","id":"uno","enunciado":"Toca la línea que no compila.","ejemplo":"funciones/devolver-varios-valores/uno.falla","bien":"Devuelve dos valores y solo hay sitio para uno.","mal":"¿Cuántas variables hacen falta para recibirlos?","linea":12}
+  - {"tipo":"laboratorio","id":"minmax","enunciado":"Completa la función para que devuelva primero el menor y después el mayor.","inicio":"funciones/devolver-varios-valores/minmax_inicio","solucion":"funciones/devolver-varios-valores/minmax_solucion","bien":"`Println` también acepta los dos valores de golpe.","mal":"Si `a` es mayor, devuélvelos al revés."}
+---
+## Míralo
+
+<Traza archivo="funciones/devolver-varios-valores/reparto" pasos={[
+  [10, "Dos variables esperan dos resultados."],
+  [5, "Entran 17 y 5.", {"dulces":"17","ninos":"5"}],
+  [6, "Se calculan los dos y salen juntos, en orden."],
+  [11, "El primero cayó en la primera variable.", {"cadaUno":"3","sobran":"2"}, "Cada uno: 3"],
+  [12, "Y el segundo, en la segunda.", undefined, "Sobran: 2"],
+]} />
+
+## La idea
+
+Los tipos de los resultados van **entre paréntesis**. Quien llama los recibe separados por comas, y con `_` descarta lo que no quiera.
+
+<Ejemplo archivo="funciones/devolver-varios-valores/descarta" />
+
+## El uso más común: resultado y error
+
+Por costumbre, el error va **el último**. Si es `nil`, todo salió bien.
+
+<Ejemplo archivo="funciones/devolver-varios-valores/con_error" />
+
+<Tarjetas datos={[["Resultado y error","n, err","Puede fallar"],["Valor y existe","v, ok","Puede no estar"],["Dos datos","x, y","Van siempre juntos"]]} />
+
+<Ojo>
+Con más de tres resultados cuesta recordar el orden. Es señal de que hace falta un *struct*, que verás en la sección 9.
+</Ojo>
+
+## En resumen
+
+- `func f() (int, error)` devuelve **dos valores**.
+- Se reciben en orden: `n, err := f()`.
+- El error va siempre **al final**.

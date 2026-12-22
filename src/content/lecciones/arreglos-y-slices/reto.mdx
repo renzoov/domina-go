@@ -1,0 +1,18 @@
+---
+minutos: 14
+pregunta: "Ventanas, mudanzas y arreglos compartidos. ¿Gestionas una lista de espera sin sorpresas?"
+resumen: "Reto de la sección: cortar, añadir, copiar y ordenar slices en una lista de espera."
+autoevaluacion:
+  - {"repasa":"slices","opciones":["`[30 40]`","`[20 30 40]`","`[30 40 50]`"],"enunciado":"¿Qué contiene `s[2:4]` si `s` es `[10 20 30 40 50]`?","correcta":0,"bien":"Posiciones 2 y 3."}
+  - {"repasa":"append-y-la-mudanza","opciones":["Cuando no queda capacidad","Siempre","Nunca"],"enunciado":"¿Cuándo crea `append` un arreglo nuevo?","correcta":0,"bien":"Si cabe, usa el sitio que hay."}
+  - {"repasa":"dos-slices-un-mismo-arreglo","opciones":["`a[0]` también es 9","No cambia","Pierde un elemento"],"enunciado":"`b := a[:2]` y luego `b[0] = 9`. ¿Qué pasa con `a`?","correcta":0,"bien":"Comparten el arreglo."}
+  - {"repasa":"slice-nil-y-slice-vacio","opciones":["Sí, sin prepararlo","No, el programa se detiene","Solo si se usa `make` antes"],"enunciado":"¿Se puede hacer `append` a un *slice* `nil`?","correcta":0,"bien":"Es su valor cero, y es útil."}
+ejercicios:
+  - {"tipo":"predice","id":"trozos","ejemplo":"arreglos-y-slices/reto/trozos","bien":"`c[0]` es `b[1]`, que es `a[2]`.","mal":"Los tres miran el mismo arreglo. Cuenta las casillas.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"predice","id":"reserva","ejemplo":"arreglos-y-slices/reto/reserva","bien":"El primero ya tenía dos ceros.","mal":"`make([]int, 2)` crea elementos; `make([]int, 0, 2)` solo reserva.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"detective","id":"guarda","enunciado":"Toca la línea que no compila.","ejemplo":"arreglos-y-slices/reto/guarda.falla","bien":"`Sort` cambia la lista; `append` devuelve otra.","mal":"Una de estas funciones devuelve algo que hay que guardar.","linea":11}
+  - {"tipo":"laboratorio","id":"espera","enunciado":"Completa `atender`: devuelve los `n` primeros **como copia independiente** y el resto de la cola. Si hay menos de `n`, atiende a todos.","inicio":"arreglos-y-slices/reto/espera_inicio","solucion":"arreglos-y-slices/reto/espera_solucion","exige":[{"patron":"slices\\.Clone|copy\\(|append\\(\\[\\]string","mensaje":"Los atendidos deben ser una copia: usa `slices.Clone`."}],"bien":"Cortar para repartir y clonar para no compartir.","mal":"`min(n, len(cola))` evita cortar más de lo que hay. Después corta con `[:n]` y `[n:]`."}
+---
+## Lo que vas a usar
+
+<Tarjetas datos={[["Cortar","[:n] y [n:]","Primeros y resto"],["No pasarse","min","El menor de dos números"],["No compartir","Clone","Una copia propia"]]} />

@@ -1,0 +1,32 @@
+---
+minutos: 4
+pregunta: "Cuatro herramientas para una consulta. ¿Con cuál empiezas?"
+resumen: "Si sabes SQL, sqlc. Si haces muchas pantallas de crear y editar, GORM. Y puedes mezclar."
+ejercicios:
+  - {"tipo":"opciones","id":"informe","opciones":["SQL a mano o `sqlc`","Un ORM, encadenando llamadas","Traer todo y sumar en Go"],"enunciado":"Un informe con cinco tablas y sumas por mes. ¿Con qué?","correcta":0,"bien":"El SQL está hecho para eso.","mal":"¿En qué lenguaje se expresa mejor?"}
+  - {"tipo":"opciones","id":"equipo","opciones":["GORM o Ent","pgx","Archivos de texto"],"enunciado":"El equipo no domina SQL y hay treinta formularios. ¿Con qué?","correcta":0,"bien":"Y que alguien vigile las consultas.","mal":"¿Dónde ahorra más un ORM?"}
+  - {"tipo":"opciones","id":"capa","opciones":["Un paquete de datos con funciones tuyas, y nadie más la importa","Usando las cuatro","Sin evitarlo"],"enunciado":"¿Cómo evitas que la elección contamine todo el programa?","correcta":0,"bien":"`Productos(ctx)` no dice cómo lo hace. Así puedes cambiar.","mal":"¿Quién necesita saber que usas GORM?"}
+---
+## Míralo
+
+<Camino variable="tu caso" valores={["sé SQL y quiero control","solo PostgreSQL, al máximo","muchos formularios","relaciones complejas y tipos estrictos","un programa pequeño"]} ramas={[["SQL con tipos","`sqlc`",[0]],["Directo","`pgx`",[1]],["Crear y editar","GORM",[2]],["Esquema en Go","Ent",[3]],["Nada que instalar","`database/sql`",[4]]]} />
+
+## La misma consulta
+
+<Compara lados={[{n:"pgx",c:"db.Query(ctx, `SELECT …\nWHERE precio <= $1\nORDER BY precio`, 300)",t:"Ves el SQL. Los errores, al ejecutar."},{n:"sqlc",c:"q.BaratosHasta(ctx, 300)",t:"Ves el SQL. Los errores, al generar."},{n:"GORM",c:"Where(\"precio <= ?\", 300).\nOrder(\"precio\").Find(ctx)",t:"SQL a medias. Los errores, al ejecutar."},{n:"Ent",c:"Where(libro.PrecioLTE(300)).\nOrder(libro.ByPrecio()).All(ctx)",t:"No ves el SQL. Los errores, al compilar."}]} />
+
+## Se pueden mezclar
+
+Un proyecto real suele usar un ORM para crear y editar, y SQL para los listados pesados. Todos comparten el mismo `*sql.DB`.
+
+<Ejemplo archivo="orm-y-alternativas/cual-elegir/repo" />
+
+<Ojo>
+Elige por el código que vas a **leer** dentro de un año, no por el que vas a escribir hoy.
+</Ojo>
+
+## En resumen
+
+- Sabes SQL: `sqlc` o `pgx`.
+- Muchos formularios: GORM o Ent.
+- Enciérralo en **un** paquete.

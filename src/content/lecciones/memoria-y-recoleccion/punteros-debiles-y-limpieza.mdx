@@ -1,0 +1,37 @@
+---
+minutos: 6
+pregunta: "Quieres recordar algo sin impedir que se limpie. ¿Se puede?"
+resumen: "Sí, con `weak.Pointer`: apunta, pero no cuenta. Y `runtime.AddCleanup` te avisa cuando algo se ha limpiado."
+ejercicios:
+  - {"tipo":"opciones","id":"valor","opciones":["`nil`","El objeto antiguo","Un pánico"],"enunciado":"El objeto ya se limpió. ¿Qué devuelve `p.Value()`?","correcta":0,"bien":"Por eso hay que comprobarlo siempre.","mal":"¿Qué valor dice «aquí no hay nada»?"}
+  - {"tipo":"detective","id":"dos","enunciado":"A veces, este código se cae con un puntero nil. Toca la línea peligrosa.","ejemplo":"memoria-y-recoleccion/punteros-debiles-y-limpieza/dos","bien":"Puede limpiarse entre las dos llamadas. Guarda el resultado: `if f := p.Value(); f != nil`.","mal":"Se pregunta dos veces. ¿Y si cambia la respuesta?","linea":13}
+  - {"tipo":"opciones","id":"cierre","opciones":["No: puede tardar o no llegar a ejecutarse. Usa `defer f.Close()`","Sí, es lo mejor","Sí, si el archivo es pequeño"],"enunciado":"¿Sirve `AddCleanup` para cerrar un archivo importante?","correcta":0,"bien":"Vale como red de seguridad, no como plan.","mal":"¿Cuándo pasa el recolector? ¿Y si el programa acaba antes?"}
+  - {"tipo":"laboratorio","id":"cache","enunciado":"Completa `Leer`: si el puntero débil aún apunta a algo, devuélvelo; si no, carga otra vez y guárdalo.","inicio":"memoria-y-recoleccion/punteros-debiles-y-limpieza/cache_inicio","solucion":"memoria-y-recoleccion/punteros-debiles-y-limpieza/cache_solucion","bien":"Mientras alguien use la foto, se comparte. Cuando nadie la use, se limpia sola.","mal":"`if f := c.m[n].Value(); f != nil { return f }`. El valor cero también devuelve nil."}
+---
+## Míralo
+
+<Memoria titulo="Apuntar sin sujetar" pasos={[{t:"`f` apunta de verdad; la caché, solo débilmente.",f:[{n:"f",c:["●"]},{n:"caché",c:["débil"]},{n:"heap",c:["Foto"],on:[0]}],l:[["0.0","2.0"]]},{t:"`f` deja de usarse. La caché **no cuenta**.",f:[{n:"f",c:["nil"],on:[0]},{n:"caché",c:["débil"]},{n:"heap",c:["Foto"]}]},{t:"Pasa el recolector: se la lleva y avisa a tu función.",f:[{n:"f",c:["nil"]},{n:"caché",c:["→ nil"],on:[0]},{n:"heap",c:[""]}]}]} />
+
+## La idea
+
+Un puntero normal es una cuerda: sujeta. Uno débil es una dirección escrita en un papel: si la casa ya no está, lo sabrás al ir.
+
+<Ejemplo archivo="memoria-y-recoleccion/punteros-debiles-y-limpieza/debil" />
+
+`AddCleanup` recibe el objeto, tu función y un dato para ella. Ese dato **no puede** ser el propio objeto: lo sujetaría para siempre.
+
+## Repetidos, una sola vez
+
+El paquete `unique` usa esta idea: guarda un único ejemplar de cada valor y compara muy rápido.
+
+<Ejemplo archivo="memoria-y-recoleccion/punteros-debiles-y-limpieza/unico" />
+
+<Ojo>
+`runtime.SetFinalizer` es la forma antigua, con más trampas: si dos objetos se apuntan entre sí, puede no limpiarlos nunca. En código nuevo, `AddCleanup`.
+</Ojo>
+
+## En resumen
+
+- `weak.Pointer` apunta **sin sujetar**.
+- Guarda `Value()` en una variable y comprueba `nil`.
+- `AddCleanup` es una red de seguridad: cierra tú con `defer`.

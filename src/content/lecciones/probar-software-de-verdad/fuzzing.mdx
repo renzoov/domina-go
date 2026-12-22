@@ -1,0 +1,36 @@
+---
+minutos: 5
+pregunta: "Has probado diez textos. ¿Y los millones que no se te han ocurrido?"
+resumen: "go test -fuzz inventa entradas sin parar y busca una que rompa tu función. Tú dices qué debe cumplirse siempre."
+ejercicios:
+  - {"tipo":"opciones","id":"comprueba","opciones":["Una propiedad que siempre se cumple","Nada","Un resultado al azar"],"enunciado":"No sabes el resultado de cada entrada inventada. ¿Qué compruebas entonces?","correcta":0,"bien":"Por ejemplo: invertir dos veces deja el texto igual.","mal":"¿Qué es cierto para **cualquier** entrada?"}
+  - {"tipo":"opciones","id":"guarda","opciones":["Se guarda en `testdata/fuzz` y se repite siempre","Se pierde","Se envía al equipo de Go"],"enunciado":"El fuzzing encuentra un fallo. ¿Qué pasa con esa entrada?","correcta":0,"bien":"Súbela a git: ya es un caso más.","mal":"¿Cómo evitas que ese fallo vuelva?"}
+  - {"tipo":"laboratorio","id":"propiedad","enunciado":"`Invertir` falla con algunas letras. Arréglala para que cumpla: el resultado es texto válido e invertir dos veces devuelve el original.","inicio":"probar-software-de-verdad/fuzzing/propiedad_inicio","solucion":"probar-software-de-verdad/fuzzing/propiedad_solucion","exige":[{"patron":"\\[\\]rune","mensaje":"Trabaja con runas, no con bytes."}],"bien":"Dos propiedades sencillas atrapan un fallo que «hola» no enseña.","mal":"Las letras de varios bytes se rompen: usa `[]rune(s)`."}
+---
+## Míralo
+
+<Flujo etapas={[["Semillas","«hola»"],["Cambia algo","«hol», «hola\\x00»…"],["¿Camino nuevo?","Se guarda y sigue"],["¿Se rompe?","Lo reduce y lo enseña"]]} />
+
+## La idea
+
+<Archivo nombre={"invertir_test.go"} texto={"func FuzzInvertir(f *testing.F) {\n\tf.Add(\"hola\") // semillas para empezar\n\tf.Fuzz(func(t *testing.T, s string) {\n\t\tif utf8.ValidString(s) && !utf8.ValidString(Invertir(s)) {\n\t\t\tt.Errorf(\"Invertir(%q) no es texto válido\", s)\n\t\t}\n\t})\n}"} />
+
+<Archivo texto={"$ go test -fuzz=FuzzInvertir -fuzztime=10s\nfuzz: elapsed: 0s, now fuzzing with 4 workers\n--- FAIL: FuzzInvertir (0.28s)\n    inv_test.go:11: Invertir(\"Ա\") no es texto válido\n\n    Failing input written to testdata/fuzz/FuzzInvertir/d5b6b60965e92e55\n    To re-run:\n    go test -run=FuzzInvertir/d5b6b60965e92e55"} />
+
+En menos de un segundo encontró una letra **armenia**. ¿La habrías probado tú?
+
+Con `go test` normal, solo se repiten las semillas y los fallos guardados. Es rápido y siempre igual.
+
+## Propiedades que sirven casi siempre
+
+<Tarjetas datos={[["No revienta","ningún panic","La mínima, y ya vale mucho"],["Ida y vuelta","leer(escribir(x)) == x","Formatos y conversiones"],["Dos formas","rápida(x) == simple(x)","Al mejorar algo"]]} />
+
+<Ojo>
+Brilla con lo que lee datos **ajenos**: textos, archivos, mensajes. Para una suma, una tabla de casos es mejor.
+</Ojo>
+
+## En resumen
+
+- `FuzzAlgo`, semillas con `f.Add` y una propiedad.
+- `-fuzz` busca; `go test` repite lo encontrado.
+- Sube `testdata/fuzz` a git.

@@ -1,0 +1,38 @@
+---
+minutos: 6
+pregunta: "Guardar, buscar, editar y borrar sin escribir SQL. ¿Qué sale por detrás?"
+resumen: "GORM es el ORM más usado en Go. Un struct es una tabla, y las consultas se encadenan."
+ejercicios:
+  - {"tipo":"opciones","id":"notfound","opciones":["Devuelve `gorm.ErrRecordNotFound`","Devuelve el valor cero y `nil`","`panic`"],"enunciado":"`First` no encuentra nada. ¿Qué pasa?","correcta":0,"bien":"`Find`, en cambio, da una lista vacía sin error.","mal":"Se parece a `sql.ErrNoRows`."}
+  - {"tipo":"opciones","id":"ceros","opciones":["GORM ignora los campos en su valor cero","Porque 0 no es válido","Falta un `Commit`"],"enunciado":"`Updates(ctx, Producto{Precio: 0})` no cambia el precio. ¿Por qué?","correcta":0,"bien":"Usa `Update(ctx, \"precio\", 0)` para poner un cero.","mal":"¿Cómo distingue «ponlo a cero» de «no lo toques»?"}
+  - {"tipo":"detective","id":"donde","enunciado":"Este código sube el precio de **todos** los productos. Toca la línea a la que le falta algo.","ejemplo":"orm-y-alternativas/gorm/donde","bien":"Falta decir cuál: `Where(\"id = ?\", id)`. Sin ningún `Where`, GORM se niega y da error.","mal":"¿A qué filas afecta esa condición?","linea":23}
+---
+## Míralo
+
+<Compara lados={[{n:"Tu código",c:"gorm.G[Producto](db).\n\tWhere(\"precio <= ?\", 300).\n\tOrder(\"precio\").\n\tFind(ctx)",t:"Se lee como una frase."},{n:"Lo que se envía",c:"SELECT * FROM `productos`\nWHERE precio <= 300\nORDER BY precio",t:"Igual al que escribirías tú."}]} />
+
+## La idea
+
+<Ejemplo archivo="orm-y-alternativas/gorm/basico" />
+
+`gorm.G[Producto]` es la forma moderna, con tipos. En código anterior verás `db.Where(…).Find(&lista).Error`, sin contexto y con el error en un campo que es fácil olvidar.
+
+## Mira siempre el SQL
+
+<Ejemplo archivo="orm-y-alternativas/gorm/sql" />
+
+<Ojo>
+Si incluyes `gorm.Model`, tu tabla tendrá `DeletedAt` y borrar será solo **marcar**. Los datos siguen ahí: tenlo en cuenta si alguien pide que borres los suyos.
+</Ojo>
+
+<Ojo>
+`AutoMigrate` es cómodo al empezar. En producción, migraciones numeradas: no borra columnas ni sabe deshacer.
+</Ojo>
+
+<Fuentes de={[["GORM","https://gorm.io/es_ES/docs/"]]} />
+
+## En resumen
+
+- Un struct, una tabla.
+- `gorm.G[T](db)`: con tipos y contexto.
+- Mira el SQL que sale con `ToSQL` o el registro.

@@ -1,0 +1,33 @@
+---
+minutos: 6
+pregunta: "¿Y si la respuesta son diez mil filas, o un precio que cambia cada segundo?"
+resumen: "Además de pregunta y respuesta, gRPC tiene flujos: del servidor, del cliente o de los dos a la vez."
+ejercicios:
+  - {"tipo":"opciones","id":"subir","opciones":["Flujo del cliente","Flujo del servidor","Una pregunta y una respuesta"],"enunciado":"Subes un archivo de 2 GB a trozos y al final te dicen el tamaño. ¿Qué forma es?","correcta":0,"bien":"Muchos mensajes de ida y uno de vuelta.","mal":"¿Quién envía muchos mensajes?"}
+  - {"tipo":"opciones","id":"fin","opciones":["Que terminó bien","Que falló","Que se cortó la red"],"enunciado":"Lees un flujo con `Recv` y llega `io.EOF`. ¿Qué significa?","correcta":0,"bien":"Cualquier otro error sí es un problema.","mal":"Es el mismo aviso que al leer un archivo."}
+  - {"tipo":"opciones","id":"lista","opciones":["No: una respuesta con `repeated`","Sí, siempre","Uno por producto"],"enunciado":"Una lista de 20 productos. ¿Usas un flujo?","correcta":0,"bien":"Los flujos complican los reintentos y el reparto de carga.","mal":"¿Cabe cómodamente en un mensaje?"}
+  - {"tipo":"laboratorio","id":"flujo","enunciado":"Con `iter`, imita un flujo del servidor: `Vigilar` entrega precios hasta que se acaben o se cancele el contexto.","inicio":"grpc/cuatro-formas-de-llamar/flujo_inicio","solucion":"grpc/cuatro-formas-de-llamar/flujo_solucion","exige":[{"patron":"ctx\\.(Err|Done)\\(\\)","mensaje":"Antes de cada precio, mira si el contexto se canceló."}],"bien":"En gRPC es igual: quien lee cancela, y quien envía se entera.","mal":"Antes de cada precio, `if err := ctx.Err(); err != nil { yield(0, err); return }`."}
+---
+## Míralo
+
+<Charla entre={["Cliente","Servidor"]} pasos={[{t:"**Una y una**: lo normal.",m:"0>1 Buscar(7)"},{t:"Una respuesta.",m:"1>0 té"},{t:"**Flujo del servidor**: preguntas una vez…",m:"0>1 Vigilar(7)"},{t:"…y va contestando.",m:"1>0 250, 260, 255…"},{t:"**Flujo del cliente**: envías muchos…",m:"0>1 Subir(té), Subir(pan)…"},{t:"…y al final, un resumen.",m:"1>0 2 guardados"},{t:"**Los dos a la vez**: como un WebSocket, con tipos.",m:"0>1 Charlar(…)"}]} />
+
+## En el contrato
+
+La palabra `stream` dice quién envía muchos:
+
+<Archivo nombre={"inventario.proto"} texto={"service Inventario {\n  rpc Buscar(BuscarRequest) returns (BuscarResponse);\n  rpc Vigilar(VigilarRequest) returns (stream VigilarResponse);\n  rpc Subir(stream SubirRequest) returns (SubirResponse);\n  rpc Charlar(stream CharlarRequest) returns (stream CharlarResponse);\n}"} />
+
+## En Go
+
+<Ejemplo archivo="grpc/cuatro-formas-de-llamar/flujos" />
+
+<Ojo>
+Al dejar un flujo a medias, cancela su `ctx`. Si no, la goroutine que lo atiende se queda esperando en los dos lados.
+</Ojo>
+
+## En resumen
+
+- `stream` en la pregunta, en la respuesta o en ambas.
+- `Recv` hasta `io.EOF`.
+- Sin necesidad clara, una pregunta y una respuesta.

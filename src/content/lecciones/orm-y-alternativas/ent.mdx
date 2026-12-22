@@ -1,0 +1,36 @@
+---
+minutos: 5
+pregunta: "¿Y si las tablas se describen en Go y todo lo demás se genera?"
+resumen: "En Ent escribes el esquema en Go y genera un cliente con tipos: los campos mal escritos no compilan."
+ejercicios:
+  - {"tipo":"opciones","id":"genera","opciones":["Genera código a partir del esquema: los errores salen al compilar","No usa base de datos","Es más antiguo"],"enunciado":"¿Qué diferencia a Ent de GORM?","correcta":0,"bien":"En GORM, `\"precoi <= ?\"` es un texto; en Ent, `producto.PrecoiLTE` no existe.","mal":"¿Cuándo te enteras de que un campo está mal escrito?"}
+  - {"tipo":"opciones","id":"edge","opciones":["Una relación entre dos tipos","Un error en el límite","Un índice"],"enunciado":"¿Qué es un *edge* en Ent?","correcta":0,"bien":"Ent piensa en un grafo: cosas y líneas entre ellas.","mal":"`edge.To(\"libros\", Libro.Type)`."}
+  - {"tipo":"ordena","id":"ciclo","enunciado":"Añades un campo `paginas` a los libros. Ordena.","lineas":["Añadirlo en `schema/libro.go`","`go generate ./...`","Crear la migración","Usar `SetPaginas` en tu código"],"titulo":"Ordena los hechos","bien":"El campo no existe en Go hasta que se genera.","mal":"Todo sale del esquema."}
+---
+## Míralo
+
+<Arbol titulo="Todo sale del esquema" pasos={[{t:"Escribes un tipo con sus campos y relaciones.",n:"schema/libro.go*; cliente<schema/libro.go; tablas<schema/libro.go"},{t:"`go generate` escribe un cliente con tipos…",n:"schema/libro.go; cliente<schema/libro.go*; tablas<schema/libro.go; SetTitulo<cliente*; PrecioLTE<cliente*"},{t:"…y sabe crear las tablas.",n:"schema/libro.go; cliente<schema/libro.go; tablas<schema/libro.go*; SetTitulo<cliente; PrecioLTE<cliente; libros<tablas*"}]} />
+
+## El esquema
+
+<Archivo nombre={"ent/schema/libro.go"} texto={"type Libro struct{ ent.Schema }\n\nfunc (Libro) Fields() []ent.Field {\n\treturn []ent.Field{\n\t\tfield.String(\"titulo\"),\n\t\tfield.Int(\"precio\").Positive(), // y lo comprueba al guardar\n\t}\n}\n\nfunc (Libro) Edges() []ent.Edge {\n\treturn []ent.Edge{edge.From(\"autor\", Autor.Type).Ref(\"libros\").Unique()}\n}"} />
+
+<Archivo texto={"$ go run entgo.io/ent/cmd/ent generate ./ent/schema"} />
+
+## Usarlo
+
+<Ejemplo archivo="orm-y-alternativas/ent/usa" />
+
+`SaveX` hace `panic` si falla: solo para ejemplos y pruebas. En tu programa, `Save` y su error.
+
+<Ojo>
+El código generado se sube a git, y son miles de líneas. Avísalo en las revisiones para que nadie las lea una a una.
+</Ojo>
+
+<Fuentes de={[["Ent","https://entgo.io/docs/getting-started"]]} />
+
+## En resumen
+
+- El esquema en Go; el resto, generado.
+- Los errores salen al **compilar**.
+- `With…` evita el N+1.

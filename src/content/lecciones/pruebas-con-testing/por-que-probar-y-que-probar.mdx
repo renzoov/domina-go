@@ -1,0 +1,38 @@
+---
+minutos: 5
+pregunta: "Cambias una línea y se rompe algo tres pantallas más allá. ¿Quién te avisa?"
+resumen: "Una prueba es código que comprueba tu código. Se prueba lo que decide y lo que se puede romper, no lo evidente."
+ejercicios:
+  - {"tipo":"opciones","id":"cual","opciones":["La que calcula el total con descuentos","La que comprueba que un campo guarda lo que le pones","La que prueba la librería estándar"],"enunciado":"Tienes tiempo para una sola prueba. ¿Cuál?","correcta":0,"bien":"Hay decisiones, y un fallo cuesta dinero.","mal":"¿Dónde puede haber un error tuyo que duela?"}
+  - {"tipo":"opciones","id":"fallo","opciones":["Escribir una prueba que lo repita","Arreglarlo deprisa","Anotarlo"],"enunciado":"Alguien encuentra un fallo. ¿Qué haces primero?","correcta":0,"bien":"La ves fallar, lo arreglas, la ves pasar. Y no vuelve nunca.","mal":"¿Cómo sabrás que está arreglado de verdad?"}
+  - {"tipo":"opciones","id":"interno","opciones":["No","Sí","Solo algunas"],"enunciado":"Cambias **cómo** se calcula algo, y el resultado es el mismo. ¿Deben fallar tus pruebas?","correcta":0,"bien":"Si fallan, estaban mirando por dentro.","mal":"Una buena prueba mira lo que entra y lo que sale."}
+---
+## Míralo
+
+<Flujo etapas={[["Cambias algo","Una línea"],["go test ./...","Un par de segundos"],["¿Verde?","Sigue tranquila"],["¿Rojo?","Sabes qué y dónde"]]} />
+
+## La idea
+
+Sin pruebas, cada cambio da miedo. Con ellas, preguntas «¿sigue funcionando todo?» y te contestan en segundos.
+
+<Tarjetas datos={[["Cambiar sin miedo","mejorar el código","Lo que más vale"],["Que no vuelva","cada fallo, una prueba","Nunca dos veces"],["Explicar","un ejemplo que funciona","Documentación que no miente"]]} />
+
+## Qué probar
+
+<Compara lados={[{n:"Sí",c:"cálculos y reglas\nlos bordes: 0, vacío, el último\nerrores que sabes provocar\ncada fallo que ocurrió",t:"Donde hay decisiones."},{n:"No hace falta",c:"campos que se guardan\nla librería estándar\ncódigo sin ningún if",t:"No puede fallar de forma interesante."}]} />
+
+## Los bordes son lo mejor
+
+<Ejemplo archivo="pruebas-con-testing/por-que-probar-y-que-probar/bordes" />
+
+La mayoría de los fallos viven en un `>` que debía ser `>=`.
+
+<Ojo>
+Una prueba que nunca has visto fallar no demuestra nada. Rompe el código un momento y mira que se ponga roja.
+</Ojo>
+
+## En resumen
+
+- Prueba **decisiones** y bordes.
+- Cada fallo encontrado deja una prueba.
+- Mira lo que sale, no cómo se hace.

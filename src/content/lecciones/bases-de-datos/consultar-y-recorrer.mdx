@@ -1,0 +1,34 @@
+---
+minutos: 6
+pregunta: "Una consulta devuelve mil filas. ¿Cómo las conviertes en una lista de Go?"
+resumen: "QueryContext da un cursor. Se avanza con Next, se copia con Scan y al final se revisa Err."
+ejercicios:
+  - {"tipo":"ordena","id":"recorre","enunciado":"Ordena el recorrido de una consulta.","lineas":["`rows, err := db.QueryContext(…)`","`defer rows.Close()`","`for rows.Next()`","`rows.Scan(&p.ID, &p.Nombre)`","`return lista, rows.Err()`"],"titulo":"Ordena los hechos","bien":"Sin mirar `Err`, un corte a mitad parecería una lista completa.","mal":"Se parece mucho a `bufio.Scanner`."}
+  - {"tipo":"opciones","id":"norows","opciones":["`sql.ErrNoRows`","`nil`, con todo a cero","`io.EOF`"],"enunciado":"Buscas por `id` y no hay ninguna fila. ¿Qué devuelve `Scan`?","correcta":0,"bien":"Se comprueba con `errors.Is` y se traduce a «no existe».","mal":"Es un error con nombre propio."}
+  - {"tipo":"detective","id":"orden","enunciado":"El nombre sale en el precio y Scan falla. Toca la línea.","ejemplo":"bases-de-datos/consultar-y-recorrer/orden","bien":"`Scan` va por **posición**, no por nombre: el mismo orden que el `SELECT`.","mal":"Compara el orden de las columnas con el de las variables.","linea":16}
+---
+## Míralo
+
+<Memoria titulo="Un cursor que baja" pasos={[{t:"La consulta está lista, pero aún no has leído nada.",f:[{n:"filas",c:["pan 250","té 500","sal 90"]},{n:"p",c:[""]}]},{t:"`Next` baja a la primera y `Scan` la **copia** en tu variable.",f:[{n:"filas",c:["pan 250","té 500","sal 90"],on:[0]},{n:"p",c:["pan 250"],on:[0]}],l:[["0.0","1.0"]]},{t:"Otra vuelta.",f:[{n:"filas",c:["pan 250","té 500","sal 90"],on:[1]},{n:"p",c:["té 500"],on:[0]}],l:[["0.1","1.0"]]},{t:"Cuando no hay más, `Next` da `false`. Mira `rows.Err()`.",f:[{n:"filas",c:["pan 250","té 500","sal 90"]},{n:"p",c:["sal 90"]}]}]} />
+
+## Varias filas
+
+<Ejemplo archivo="bases-de-datos/consultar-y-recorrer/lista" />
+
+## Una sola
+
+<Ejemplo archivo="bases-de-datos/consultar-y-recorrer/una" />
+
+<Ojo>
+No escribas `SELECT *`. El día que alguien añada una columna, `Scan` fallará en todas partes.
+</Ojo>
+
+<Ojo>
+Nunca leas una tabla entera sin límite. Pide páginas: `WHERE id > ? ORDER BY id LIMIT 50`.
+</Ojo>
+
+## En resumen
+
+- `Query`, `defer Close`, `Next`, `Scan`, `Err`.
+- `Scan` va por **posición**.
+- `sql.ErrNoRows` se traduce a tu propio error.

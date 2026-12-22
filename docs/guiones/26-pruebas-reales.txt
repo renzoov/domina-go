@@ -1,0 +1,1554 @@
+@@@ tipos-de-prueba | 4
+P: Tus pruebas están en verde y la web no arranca. ¿Qué te faltaba?
+R: Muchas pruebas pequeñas y rápidas, algunas que juntan piezas reales y muy pocas de punta a punta.
+E opciones muchas
+? ¿De qué tipo conviene tener más?
+* Unitarias
+- De punta a punta
+- Las mismas de cada
++ Rápidas, y dicen exactamente qué falló.
+! ¿Cuáles puedes ejecutar en cada cambio?
+E opciones base
+? Quieres saber si tu consulta SQL es correcta. ¿Qué prueba?
+* De integración, con una base de datos real
+- Unitaria, con un doble
+- Ninguna: se ve a simple vista
++ Un doble diría que sí a cualquier SQL.
+! ¿Quién sabe si ese SQL funciona?
+E opciones corta
+? ¿Cómo dejas fuera las pruebas lentas mientras programas?
+* `go test -short`, y en ellas `if testing.Short() { t.Skip() }`
+- Borrándolas
+- Comentándolas
++ Antes de subir el cambio, se ejecutan todas.
+! Go trae una opción para esto.
+---
+## Míralo
+
+<Arbol titulo="Pocas arriba, muchas abajo" pasos={[{t:"**De punta a punta**: el programa entero, como lo usa una persona. Pocas: son lentas.",n:"de punta a punta*; integración<de punta a punta; integración 2<de punta a punta; unitaria<integración; unitaria 2<integración; unitaria 3<integración 2; unitaria 4<integración 2"},{t:"**Integración**: tu código con una pieza real, como la base de datos.",n:"de punta a punta; integración<de punta a punta*; integración 2<de punta a punta*; unitaria<integración; unitaria 2<integración; unitaria 3<integración 2; unitaria 4<integración 2"},{t:"**Unitarias**: una función sola. Muchas, y en milisegundos.",n:"de punta a punta; integración<de punta a punta; integración 2<de punta a punta; unitaria<integración*; unitaria 2<integración*; unitaria 3<integración 2*; unitaria 4<integración 2*"}]} />
+
+## La idea
+
+<Tarjetas datos={[["Unitaria","microsegundos","Una regla: el descuento"],["Integración","milisegundos","Tu SQL contra PostgreSQL"],["De punta a punta","segundos","Comprar algo entero"]]} />
+
+Cuanto más arriba, más confianza da y más cuesta: tarda, se rompe por cosas ajenas y no dice dónde está el fallo.
+
+## Separar las lentas
+
+~~~ go corta
+func TestInforme(t *testing.T) {
+	if testing.Short() {
+		t.Skip("lenta: usa una base de datos real")
+	}
+	t.Log("aquí iría la prueba lenta")
+}
+~~~
+
+~~~ consola
+$ go test -short ./...    # mientras programas
+$ go test ./...           # antes de subir
+~~~
+
+## Dentro o fuera del paquete
+
+<Compara lados={[{n:"package tienda",c:"tienda_test.go",t:"Ve también lo privado. Para reglas internas."},{n:"package tienda_test",c:"tienda_test.go",t:"Solo lo público, como quien usa tu paquete. Empieza por esta."}]} />
+
+<Ojo>
+Una prueba que a veces falla sin motivo es peor que ninguna: enseña a ignorar el rojo. Arréglala hoy o quítala.
+</Ojo>
+
+## En resumen
+
+- Muchas unitarias, algunas de integración, **pocas** enteras.
+- `-short` deja fuera las lentas.
+- Prueba desde fuera del paquete siempre que puedas.
+@@@ dobles-con-interfaces-pequenas | 6
+P: Tu función envía un correo. ¿Cada prueba le escribe a alguien?
+R: Si pides una interfaz pequeña, en la prueba pones un doble que apunta lo que le pidieron.
+E opciones quien
+? ¿Dónde se declara la interfaz `Correo`?
+* En el paquete que la **usa**
+- En el que envía correos
+- En uno llamado `interfaces`
++ Con solo los métodos que necesita.
+! ¿Quién sabe qué métodos hacen falta?
+E predice doble
+~~~
+type Reloj interface{ Ahora() time.Time }
+
+type fijo time.Time
+
+func (f fijo) Ahora() time.Time { return time.Time(f) }
+
+func Saludo(r Reloj) string {
+	if r.Ahora().Hour() < 12 {
+		return "buenos días"
+	}
+	return "buenas tardes"
+}
+
+func main() {
+	fmt.Println(Saludo(fijo(time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC))))
+}
+~~~
++ Con un reloj de mentira, pruebas las 12 en punto cuando quieras.
+! `Hour() < 12`: ¿son las 12 menos que 12?
+E opciones muchos
+? Tu prueba tiene 40 líneas preparando dobles y 2 comprobando. ¿Qué te dice?
+* Que esa función depende de demasiadas cosas
+- Que está muy bien probada
+- Que falta una librería
++ Separa las decisiones de los efectos.
+! ¿Es un problema de la prueba o del código?
+E laboratorio espia
+? Escribe el doble `espia`: apunta a quién se envió y devuelve el error que tenga guardado.
+~~~
+type Correo interface {
+	Enviar(a, texto string) error
+}
+
+func Avisar(c Correo, clientes []string) int {
+	fallos := 0
+	for _, x := range clientes {
+		if err := c.Enviar(x, "tu pedido salió"); err != nil {
+			fallos++
+		}
+	}
+	return fallos
+}
+
+type espia struct {
+	enviados []string
+	err      error
+}
+
+func (e *espia) Enviar(a, texto string) error {
+	return nil
+}
+
+func main() {
+	e := &espia{}
+	fmt.Println(Avisar(e, []string{"ana", "beto"}), e.enviados)
+	roto := &espia{err: errors.New("sin red")}
+	fmt.Println(Avisar(roto, []string{"ana"}), len(roto.enviados))
+}
+~~~
+~~~
+type Correo interface {
+	Enviar(a, texto string) error
+}
+
+func Avisar(c Correo, clientes []string) int {
+	fallos := 0
+	for _, x := range clientes {
+		if err := c.Enviar(x, "tu pedido salió"); err != nil {
+			fallos++
+		}
+	}
+	return fallos
+}
+
+type espia struct {
+	enviados []string
+	err      error
+}
+
+func (e *espia) Enviar(a, texto string) error {
+	if e.err != nil {
+		return e.err
+	}
+	e.enviados = append(e.enviados, a)
+	return nil
+}
+
+func main() {
+	e := &espia{}
+	fmt.Println(Avisar(e, []string{"ana", "beto"}), e.enviados)
+	roto := &espia{err: errors.New("sin red")}
+	fmt.Println(Avisar(roto, []string{"ana"}), len(roto.enviados))
+}
+~~~
++ Sin red, y puedes provocar fallos que en la vida real cuestan de ver.
+! Si `e.err` no es `nil`, devuélvelo; si no, `append` en `enviados`.
+---
+## Míralo
+
+<Arbol titulo="Cada pieza real se cambia por un doble" pasos={[{t:"En producción, tu función usa piezas de verdad.",n:"Comprar*; base de datos<Comprar*; correo<Comprar*; reloj<Comprar*"},{t:"En la prueba, cada una se cambia por un **doble**.",n:"Comprar*; un mapa<Comprar*; un espía<Comprar*; hora fija<Comprar*"},{t:"`Comprar` no nota la diferencia: pide interfaces.",n:"Comprar|igual*; un mapa<Comprar; un espía<Comprar; hora fija<Comprar"}]} />
+
+## La idea
+
+~~~ go pedido
+// Lo que necesito, y nada más. Lo cumple el correo real y también mi doble.
+type Correo interface {
+	Enviar(a, texto string) error
+}
+
+func Confirmar(c Correo, cliente string, total int) error {
+	if total <= 0 {
+		return errors.New("total no válido")
+	}
+	return c.Enviar(cliente, fmt.Sprintf("Gracias. Total: %d", total))
+}
+
+type correoFalso struct{ textos []string }
+
+func (c *correoFalso) Enviar(_, texto string) error {
+	c.textos = append(c.textos, texto)
+	return nil
+}
+
+func TestConfirmar(t *testing.T) {
+	c := &correoFalso{}
+	if err := Confirmar(c, "ana", 30); err != nil {
+		t.Fatal(err)
+	}
+	if len(c.textos) != 1 || c.textos[0] != "Gracias. Total: 30" {
+		t.Errorf("enviados = %q", c.textos)
+	}
+	if err := Confirmar(c, "ana", 0); err == nil || len(c.textos) != 1 {
+		t.Error("con total 0 no debía enviar nada")
+	}
+}
+~~~
+
+## Clases de dobles
+
+<Tarjetas datos={[["Fijo","stub","Contesta siempre lo mismo"],["Espía","spy","Apunta lo que le piden"],["Falso","fake","Funciona de verdad, en memoria"],["Simulado","mock","Falla si no lo llaman como dijiste"]]} />
+
+En Go se escriben a mano: son cinco líneas. Los *mocks* generados atan la prueba a **cómo** lo haces, y se rompen con cada mejora.
+
+<Ojo>
+No hagas dobles de todo. Si la pieza real es rápida y no sale de tu programa, úsala.
+</Ojo>
+
+## En resumen
+
+- Interfaz pequeña, declarada por quien la **usa**.
+- Un struct de cinco líneas hace de doble.
+- Doble para lo lento, lo ajeno y lo que no controlas.
+@@@ probar-servicios-con-httptest | 5
+P: ¿Hay que arrancar el servidor y abrir el navegador para probar una ruta?
+R: httptest da una petición y una respuesta de mentira para tu ruta, o un servidor de verdad en un puerto libre para tu cliente.
+E opciones cual
+? Quieres probar **tu cliente** de una API ajena. ¿Qué usas?
+* `httptest.NewServer`, haciendo de esa API
+- `httptest.NewRecorder`
+- La API real
++ Así también puedes hacer que falle.
+! ¿Qué necesita un cliente: una respuesta o una dirección?
+E opciones entera
+? ¿Por qué llamar a `rutas().ServeHTTP` y no directamente a `verLibro`?
+* Así se prueban también la ruta, el método y el middleware
+- Es más rápido
+- Es obligatorio
++ Un error en `"GET /libros/{id}"` también cuenta.
+! ¿Qué se te escaparía llamando solo a la función?
+E laboratorio ruta
+? Escribe las pruebas de `/doble/{n}`: con `21` debe dar 200 y `42`; con `x`, 400. Arregla la ruta si hace falta.
+~~~
+func rutas() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /doble/{n}", func(w http.ResponseWriter, r *http.Request) {
+		n, err := strconv.Atoi(r.PathValue("n"))
+		if err != nil {
+			http.Error(w, "no es un número", http.StatusNotFound)
+			return
+		}
+		fmt.Fprint(w, n*2)
+	})
+	return mux
+}
+
+func pedir(ruta string) *httptest.ResponseRecorder {
+	w := httptest.NewRecorder()
+	rutas().ServeHTTP(w, httptest.NewRequest("GET", ruta, nil))
+	return w
+}
+
+func TestDoble(t *testing.T) {
+	if w := pedir("/doble/21"); w.Code != 200 {
+		t.Errorf("código %d, quería 200", w.Code)
+	}
+}
+~~~
+~~~
+func rutas() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /doble/{n}", func(w http.ResponseWriter, r *http.Request) {
+		n, err := strconv.Atoi(r.PathValue("n"))
+		if err != nil {
+			http.Error(w, "no es un número", http.StatusBadRequest)
+			return
+		}
+		fmt.Fprint(w, n*2)
+	})
+	return mux
+}
+
+func pedir(ruta string) *httptest.ResponseRecorder {
+	w := httptest.NewRecorder()
+	rutas().ServeHTTP(w, httptest.NewRequest("GET", ruta, nil))
+	return w
+}
+
+func TestDoble(t *testing.T) {
+	if w := pedir("/doble/21"); w.Code != 200 || w.Body.String() != "42" {
+		t.Errorf("código %d y cuerpo %q, quería 200 y 42", w.Code, w.Body)
+	}
+	if w := pedir("/doble/x"); w.Code != 400 {
+		t.Errorf("código %d, quería 400", w.Code)
+	}
+}
+~~~
+= "/doble/x" => Prueba también `/doble/x`.
+= Body => Comprueba el cuerpo, no solo el código.
++ La prueba destapó un 404 donde iba un 400.
+! `w.Body.String() != "42"`, y otra petición a `/doble/x`.
+---
+## Míralo
+
+<Compara lados={[{n:"Probar tu ruta",c:"w := httptest.NewRecorder()\nr := httptest.NewRequest(…)\nh.ServeHTTP(w, r)",t:"Sin red. `w` apunta la respuesta."},{n:"Probar tu cliente",c:"s := httptest.NewServer(falsa)\ndefer s.Close()\nPedir(s.URL)",t:"Un servidor de verdad en tu equipo."}]} />
+
+## Tu ruta
+
+~~~ go ruta
+func rutas() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /saludo/{nombre}", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]string{"texto": "Hola, " + r.PathValue("nombre")})
+	})
+	return mux
+}
+
+func TestSaludo(t *testing.T) {
+	w := httptest.NewRecorder()
+	rutas().ServeHTTP(w, httptest.NewRequest("GET", "/saludo/Ana", nil))
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("código = %d", w.Code)
+	}
+	var got struct{ Texto string }
+	if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.Texto != "Hola, Ana" {
+		t.Errorf("texto = %q", got.Texto)
+	}
+}
+~~~
+
+## Tu cliente, cuando la otra API falla
+
+~~~ go cliente
+func Precio(direccion string) (string, error) {
+	resp, err := http.Get(direccion)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("contestó %d", resp.StatusCode)
+	}
+	b, err := io.ReadAll(resp.Body)
+	return string(b), err
+}
+
+func TestPrecioCaida(t *testing.T) {
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusServiceUnavailable)
+	}))
+	defer s.Close()
+	if _, err := Precio(s.URL); err == nil {
+		t.Error("quería un error con el servicio caído")
+	}
+}
+~~~
+
+<Ojo>
+Tu cliente tiene que recibir la **dirección** desde fuera. Si está escrita dentro, no podrás cambiarla en la prueba.
+</Ojo>
+
+## En resumen
+
+- `NewRecorder` para tus rutas; `NewServer` para tus clientes.
+- Prueba el enrutador entero, no la función suelta.
+- Prueba también cuando el otro lado **falla**.
+@@@ probar-contra-una-base-de-datos-real | 5
+P: Tu doble de la base de datos dice que todo va bien. ¿Y la base de datos?
+R: El SQL se prueba contra una base real y vacía. Testcontainers la pone en marcha para la prueba y la borra al acabar.
+E opciones sqlite
+? En producción usas PostgreSQL. ¿Pruebas con SQLite porque es más cómodo?
+* Mejor con PostgreSQL: el SQL no es igual
+- Sí, son lo mismo
+- Sí, si hay poca tabla
++ Tipos, bloqueos y errores cambian.
+! ¿Qué estarías probando de verdad?
+E opciones aisla
+? ¿Cómo evitas que una prueba vea los datos de otra?
+* Cada una en una transacción que se deshace, o con su propia base
+- Ejecutándolas en orden
+- Con nombres raros
++ Y así pueden ir en paralelo.
+! ¿Qué deja la base como estaba?
+E ordena arranca
+? Ordena una prueba con contenedor.
+1. Arrancar el contenedor vacío
+2. Aplicar las migraciones
+3. Ejecutar la prueba
+4. Borrar el contenedor
++ De paso, pruebas tus migraciones cada vez.
+! ¿Qué necesita la base antes de la primera consulta?
+---
+## Míralo
+
+<Flujo etapas={[["Prueba","Pide una base"],["Docker","Arranca PostgreSQL"],["Migraciones","Crea las tablas"],["Tu SQL","De verdad"],["Al acabar","Todo borrado"]]} />
+
+## La forma simple
+
+Con SQLite no hace falta nada: un archivo en `t.TempDir()`.
+
+~~~ go sqlite
+import (
+	"database/sql"
+	"path/filepath"
+	"testing"
+
+	_ "modernc.org/sqlite"
+)
+
+func Crear(db *sql.DB, correo string) error {
+	_, err := db.Exec(`INSERT INTO clientes (correo) VALUES (?)`, correo)
+	return err
+}
+
+func abrir(t *testing.T) *sql.DB {
+	t.Helper()
+	db, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "p.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Close() })
+	if _, err := db.Exec(`CREATE TABLE clientes (correo TEXT UNIQUE)`); err != nil {
+		t.Fatal(err)
+	}
+	return db
+}
+
+func TestCrearDuplicado(t *testing.T) {
+	db := abrir(t)
+	if err := Crear(db, "ana@ejemplo.com"); err != nil {
+		t.Fatal(err)
+	}
+	if err := Crear(db, "ana@ejemplo.com"); err == nil {
+		t.Error("la base debía rechazar el correo repetido")
+	}
+}
+~~~
+
+Ningún doble habría probado ese `UNIQUE`.
+
+## Con PostgreSQL: Testcontainers
+
+~~~ archivo tienda_test.go
+func abrirPostgres(t *testing.T) string {
+	t.Helper()
+	pg, err := postgres.Run(t.Context(), "postgres:17",
+		postgres.WithDatabase("prueba"),
+		postgres.BasicWaitStrategies(), // espera a que esté lista
+	)
+	testcontainers.CleanupContainer(t, pg) // la borra al acabar
+	if err != nil {
+		t.Fatal(err)
+	}
+	return pg.MustConnectionString(t.Context(), "sslmode=disable")
+}
+~~~
+
+Solo necesita Docker en marcha. Funciona igual en tu equipo y en la integración continua.
+
+## Una transacción por prueba
+
+Arrancar tarda un par de segundos. Usa **un** contenedor para todo el paquete, y que cada prueba deshaga lo suyo:
+
+~~~ archivo ayuda_test.go
+tx, err := db.Begin()
+if err != nil {
+	t.Fatal(err)
+}
+t.Cleanup(func() { tx.Rollback() }) // como si no hubiera pasado nada
+~~~
+
+<Ojo>
+Nunca, nunca apuntes las pruebas a la base de producción. Que la dirección salga siempre del contenedor.
+</Ojo>
+
+<Fuentes de={[["Testcontainers para Go","https://golang.testcontainers.org/"]]} />
+
+## En resumen
+
+- El SQL se prueba con la **misma** base que en producción.
+- Testcontainers la crea y la borra.
+- Cada prueba, aislada: transacción y `Rollback`.
+@@@ tiempo-y-concurrencia | 5
+P: Tu función reintenta durante una hora. ¿La prueba tarda una hora?
+R: testing/synctest encierra la prueba en una burbuja con un reloj propio que salta cuando todas esperan.
+E opciones avanza
+? ¿Cuándo avanza el reloj dentro de la burbuja?
+* Cuando todas sus goroutines están esperando
+- Cada segundo real
+- Cuando lo pides tú
++ Si nadie puede hacer nada, salta al próximo despertar.
+! ¿Para qué esperar si nadie está trabajando?
+E opciones wait
+? ¿Para qué sirve `synctest.Wait()`?
+* Espera a que las demás goroutines se queden quietas
+- Duerme un segundo
+- Termina la prueba
++ Adiós a los `time.Sleep` «por si acaso».
+! ¿Cómo sabes que las otras ya hicieron su parte?
+E opciones red
+? ¿Se puede usar la red dentro de la burbuja?
+* Mejor no: esperar a la red no cuenta como estar quieta
+- Sí, sin problema
+- Solo HTTPS
++ Usa `net.Pipe` o un doble en memoria.
+! ¿Quién puede despertar a una goroutine que espera a la red?
+E laboratorio cache
+? La caché debe olvidar a los 10 minutos. Termina la prueba: a los 9 sigue, y a los 11 ya no. La función tiene un fallo.
+~~~
+type Cache struct {
+	valor string
+	fin   time.Time
+}
+
+func (c *Cache) Poner(v string) {
+	c.valor, c.fin = v, time.Now().Add(10*time.Second)
+}
+
+func (c *Cache) Leer() (string, bool) {
+	if time.Now().After(c.fin) {
+		return "", false
+	}
+	return c.valor, true
+}
+
+func TestCache(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		var c Cache
+		c.Poner("hola")
+		if _, ok := c.Leer(); !ok {
+			t.Error("recién puesta, debía estar")
+		}
+	})
+}
+~~~
+~~~
+type Cache struct {
+	valor string
+	fin   time.Time
+}
+
+func (c *Cache) Poner(v string) {
+	c.valor, c.fin = v, time.Now().Add(10*time.Minute)
+}
+
+func (c *Cache) Leer() (string, bool) {
+	if time.Now().After(c.fin) {
+		return "", false
+	}
+	return c.valor, true
+}
+
+func TestCache(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		var c Cache
+		c.Poner("hola")
+		time.Sleep(9 * time.Minute)
+		if _, ok := c.Leer(); !ok {
+			t.Error("a los 9 minutos debía estar")
+		}
+		time.Sleep(2 * time.Minute)
+		if _, ok := c.Leer(); ok {
+			t.Error("a los 11 minutos no debía estar")
+		}
+	})
+}
+~~~
+= Sleep\(\s*9\s*\*\s*time\.Minute => Espera 9 minutos con `time.Sleep(9 * time.Minute)`.
+= Sleep\(\s*2\s*\*\s*time\.Minute => Y luego 2 más.
++ Once minutos en un instante. Y eran 10 **segundos** donde debían ser minutos.
+! `time.Sleep(9 * time.Minute)` dentro de la burbuja no tarda nada.
+---
+## Míralo
+
+<Memoria titulo="Un reloj que salta" pasos={[{t:"Dentro de la burbuja es el 1 de enero de 2000, a medianoche.",f:[{n:"reloj falso",c:["00:00"]},{n:"tu reloj",c:["10:15:00"]}]},{t:"Tu código duerme una hora. Nadie más tiene nada que hacer…",f:[{n:"reloj falso",c:["00:00"],on:[0]},{n:"tu reloj",c:["10:15:00"]}]},{t:"…así que el reloj **salta**. Para ti no ha pasado nada.",f:[{n:"reloj falso",c:["01:00"],on:[0]},{n:"tu reloj",c:["10:15:00"],on:[0]}]}]} />
+
+## La idea
+
+~~~ go reintenta
+func Reintentar(veces int, espera time.Duration, f func() error) error {
+	var err error
+	for range veces {
+		if err = f(); err == nil {
+			return nil
+		}
+		time.Sleep(espera)
+	}
+	return err
+}
+
+func TestReintentar(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		inicio, llamadas := time.Now(), 0
+		err := Reintentar(5, 10*time.Minute, func() error {
+			llamadas++
+			if llamadas < 4 {
+				return errors.New("todavía no")
+			}
+			return nil
+		})
+		if err != nil || llamadas != 4 {
+			t.Errorf("err = %v, llamadas = %d", err, llamadas)
+		}
+		if d := time.Since(inicio); d != 30*time.Minute { // exacto
+			t.Errorf("tardó %v, quería 30m", d)
+		}
+	})
+}
+~~~
+
+Media hora justa, en un instante. Y **exacta**: sin «más o menos 30 minutos».
+
+## Goroutines, sin adivinar
+
+~~~ go avisa
+func TestCancelar(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancelar := context.WithCancel(t.Context())
+		avisada := false
+		context.AfterFunc(ctx, func() { avisada = true })
+
+		synctest.Wait() // todas quietas
+		if avisada {
+			t.Error("avisó antes de tiempo")
+		}
+		cancelar()
+		synctest.Wait()
+		if !avisada {
+			t.Error("no avisó")
+		}
+	})
+}
+~~~
+
+Si al acabar queda una goroutine bloqueada, la prueba **falla**: también caza fugas.
+
+<Ojo>
+Todo lo que participe tiene que nacer dentro: canales, relojes y goroutines. Un canal creado fuera no cuenta.
+</Ojo>
+
+## En resumen
+
+- `synctest.Test`: burbuja con reloj propio.
+- El tiempo salta cuando todas esperan.
+- `synctest.Wait` en vez de dormir y cruzar los dedos.
+@@@ tdd | 5
+P: ¿Escribir la prueba **antes** que el código? ¿Y qué prueba, si no hay nada?
+R: Rojo, verde, refactorizar: una prueba que falla, el código justo para pasarla y luego limpiar.
+E ordena ciclo
+? Ordena una vuelta de TDD.
+1. Escribir una prueba pequeña
+2. Verla fallar
+3. Escribir lo mínimo para que pase
+4. Limpiar, con todo en verde
++ Y otra vez, con el siguiente paso.
+! Si no la ves fallar, no sabes si comprueba algo.
+E opciones minimo
+? La primera prueba pide que `Sumar("")` dé 0. ¿Qué escribes?
+* `return 0`
+- La función entera, con todos los casos
+- Nada todavía
++ La siguiente prueba te obligará a escribir algo mejor.
+! Lo **mínimo** para ponerla en verde.
+E opciones cuando
+? ¿Cuándo **no** aporta mucho TDD?
+* Cuando estás explorando y no sabes qué quieres
+- Con reglas claras
+- Arreglando un fallo
++ Prueba ideas, tíralo y empieza de nuevo con pruebas.
+! ¿Puedes escribir lo que esperas, si no lo sabes?
+E laboratorio vuelta
+? Rojo: la prueba nueva falla. Ponla en verde: `Sumar` acepta números separados por comas, y un texto vacío da 0.
+~~~
+func Sumar(s string) int {
+	n, _ := strconv.Atoi(s)
+	return n
+}
+
+func TestSumar(t *testing.T) {
+	for entra, want := range map[string]int{"": 0, "7": 7, "1,2": 3, "1,2,30": 33} {
+		if got := Sumar(entra); got != want {
+			t.Errorf("Sumar(%q) = %d, quería %d", entra, got, want)
+		}
+	}
+}
+~~~
+~~~
+func Sumar(s string) int {
+	total := 0
+	for p := range strings.SplitSeq(s, ",") {
+		n, _ := strconv.Atoi(p)
+		total += n
+	}
+	return total
+}
+
+func TestSumar(t *testing.T) {
+	for entra, want := range map[string]int{"": 0, "7": 7, "1,2": 3, "1,2,30": 33} {
+		if got := Sumar(entra); got != want {
+			t.Errorf("Sumar(%q) = %d, quería %d", entra, got, want)
+		}
+	}
+}
+~~~
+= "1,2,30": 33 => No toques la prueba: arregla la función.
++ Los casos viejos siguen en verde: eso es lo que da tranquilidad.
+! Parte por comas con `strings.SplitSeq` o `strings.Split` y suma.
+---
+## Míralo
+
+<Flujo etapas={[["Rojo","Una prueba que falla"],["Verde","Lo justo para pasar"],["Limpiar","Sin cambiar qué hace"],["Otra vez","El siguiente paso"]]} />
+
+## Una vuelta completa
+
+Queremos números romanos. **Rojo**: la prueba más simple.
+
+~~~ go rojo falla
+func Romano(n int) string { return "" }
+
+func TestRomano(t *testing.T) {
+	if got := Romano(1); got != "I" {
+		t.Errorf("Romano(1) = %q, quería %q", got, "I")
+	}
+}
+~~~
+
+**Verde**: `return "I"`. Sí, así de simple. Añades el 2, luego el 4, luego el 9… y cada caso pide un poco más, hasta que aparece la forma general:
+
+~~~ go verde
+var tabla = []struct {
+	valor int
+	letra string
+}{{10, "X"}, {9, "IX"}, {5, "V"}, {4, "IV"}, {1, "I"}}
+
+func Romano(n int) string {
+	var b strings.Builder
+	for _, t := range tabla {
+		for n >= t.valor {
+			b.WriteString(t.letra)
+			n -= t.valor
+		}
+	}
+	return b.String()
+}
+
+func TestRomano(t *testing.T) {
+	for n, want := range map[int]string{1: "I", 2: "II", 4: "IV", 9: "IX", 14: "XIV", 38: "XXXVIII"} {
+		if got := Romano(n); got != want {
+			t.Errorf("Romano(%d) = %q, quería %q", n, got, want)
+		}
+	}
+}
+~~~
+
+**Limpiar** es cambiar la forma sin cambiar el resultado. Con las pruebas en verde, no da miedo.
+
+## Qué te da
+
+<Tarjetas datos={[["Piensas el uso","antes que el código","La función sale más cómoda"],["Paso corto","minutos","Siempre sabes qué rompió algo"],["Para arreglar","un fallo","La prueba lo repite primero"]]} />
+
+<Ojo>
+No te saltes la tercera parte. Rojo y verde sin limpiar deja código que funciona y nadie entiende.
+</Ojo>
+
+## En resumen
+
+- **Rojo**, **verde** y limpiar.
+- Lo mínimo en cada paso.
+- Muy bueno con reglas claras y para arreglar fallos.
+@@@ fuzzing | 5
+P: Has probado diez textos. ¿Y los millones que no se te han ocurrido?
+R: go test -fuzz inventa entradas sin parar y busca una que rompa tu función. Tú dices qué debe cumplirse siempre.
+E opciones comprueba
+? No sabes el resultado de cada entrada inventada. ¿Qué compruebas entonces?
+* Una propiedad que siempre se cumple
+- Nada
+- Un resultado al azar
++ Por ejemplo: invertir dos veces deja el texto igual.
+! ¿Qué es cierto para **cualquier** entrada?
+E opciones guarda
+? El fuzzing encuentra un fallo. ¿Qué pasa con esa entrada?
+* Se guarda en `testdata/fuzz` y se repite siempre
+- Se pierde
+- Se envía al equipo de Go
++ Súbela a git: ya es un caso más.
+! ¿Cómo evitas que ese fallo vuelva?
+E laboratorio propiedad
+? `Invertir` falla con algunas letras. Arréglala para que cumpla: el resultado es texto válido e invertir dos veces devuelve el original.
+~~~
+func Invertir(s string) string {
+	b := []byte(s)
+	slices.Reverse(b)
+	return string(b)
+}
+
+func cumple(s string) bool {
+	i := Invertir(s)
+	return utf8.ValidString(i) && Invertir(i) == s
+}
+
+func main() {
+	for _, s := range []string{"hola", "año", "日本"} {
+		fmt.Println(s, cumple(s))
+	}
+}
+~~~
+~~~
+func Invertir(s string) string {
+	b := []rune(s)
+	slices.Reverse(b)
+	return string(b)
+}
+
+func cumple(s string) bool {
+	i := Invertir(s)
+	return utf8.ValidString(i) && Invertir(i) == s
+}
+
+func main() {
+	for _, s := range []string{"hola", "año", "日本"} {
+		fmt.Println(s, cumple(s))
+	}
+}
+~~~
+= \[\]rune => Trabaja con runas, no con bytes.
++ Dos propiedades sencillas atrapan un fallo que «hola» no enseña.
+! Las letras de varios bytes se rompen: usa `[]rune(s)`.
+---
+## Míralo
+
+<Flujo etapas={[["Semillas","«hola»"],["Cambia algo","«hol», «hola\\x00»…"],["¿Camino nuevo?","Se guarda y sigue"],["¿Se rompe?","Lo reduce y lo enseña"]]} />
+
+## La idea
+
+~~~ archivo invertir_test.go
+func FuzzInvertir(f *testing.F) {
+	f.Add("hola") // semillas para empezar
+	f.Fuzz(func(t *testing.T, s string) {
+		if utf8.ValidString(s) && !utf8.ValidString(Invertir(s)) {
+			t.Errorf("Invertir(%q) no es texto válido", s)
+		}
+	})
+}
+~~~
+
+~~~ consola
+$ go test -fuzz=FuzzInvertir -fuzztime=10s
+fuzz: elapsed: 0s, now fuzzing with 4 workers
+--- FAIL: FuzzInvertir (0.28s)
+    inv_test.go:11: Invertir("Ա") no es texto válido
+
+    Failing input written to testdata/fuzz/FuzzInvertir/d5b6b60965e92e55
+    To re-run:
+    go test -run=FuzzInvertir/d5b6b60965e92e55
+~~~
+
+En menos de un segundo encontró una letra **armenia**. ¿La habrías probado tú?
+
+Con `go test` normal, solo se repiten las semillas y los fallos guardados. Es rápido y siempre igual.
+
+## Propiedades que sirven casi siempre
+
+<Tarjetas datos={[["No revienta","ningún panic","La mínima, y ya vale mucho"],["Ida y vuelta","leer(escribir(x)) == x","Formatos y conversiones"],["Dos formas","rápida(x) == simple(x)","Al mejorar algo"]]} />
+
+<Ojo>
+Brilla con lo que lee datos **ajenos**: textos, archivos, mensajes. Para una suma, una tabla de casos es mejor.
+</Ojo>
+
+## En resumen
+
+- `FuzzAlgo`, semillas con `f.Add` y una propiedad.
+- `-fuzz` busca; `go test` repite lo encontrado.
+- Sube `testdata/fuzz` a git.
+@@@ archivos-de-referencia | 4
+P: Tu función genera una página de 200 líneas. ¿Escribes las 200 en la prueba?
+R: Guardas la salida buena en un archivo y la prueba compara con él. Una opción lo actualiza.
+E opciones actualiza
+? Cambias la plantilla a propósito y la prueba falla. ¿Qué haces?
+* `go test -actualizar`, y revisas la diferencia en git
+- Borrar la prueba
+- Copiar a mano las 200 líneas
++ La diferencia en git es la revisión.
+! ¿Quién decide si el cambio está bien?
+E opciones fecha
+? La salida lleva la fecha de hoy. ¿Qué ocurre mañana?
+* La prueba falla
+- Nada
+- Se actualiza sola
++ Pasa la hora como argumento y usa una fija.
+! ¿Es siempre igual la salida?
+E opciones mirar
+? ¿Cuál es el riesgo de esta técnica?
+* Actualizar sin mirar y dar por bueno un fallo
+- Que ocupa mucho
+- Que es lenta
++ El archivo se revisa como el código.
+! ¿Qué pasa si aceptas el archivo sin leerlo?
+---
+## Míralo
+
+<Flujo etapas={[["Tu función","Genera el texto"],["testdata/factura.golden","Lo que salió bien"],["¿Iguales?","Verde"],["¿Distintos?","Rojo, o actualizar"]]} />
+
+## La idea
+
+En inglés se llaman *golden files*:
+
+~~~ archivo factura_test.go
+var actualizar = flag.Bool("actualizar", false, "reescribe los archivos de referencia")
+
+func TestFactura(t *testing.T) {
+	got := Factura(pedidoDePrueba)
+	ruta := filepath.Join("testdata", "factura.golden")
+	if *actualizar {
+		if err := os.WriteFile(ruta, []byte(got), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want, err := os.ReadFile(ruta)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(string(want), got); diff != "" {
+		t.Errorf("factura distinta (-quería +salió):\n%s", diff)
+	}
+}
+~~~
+
+~~~ consola
+$ go test -actualizar    # la primera vez, y al cambiar a propósito
+$ git diff testdata      # ¿es lo que querías?
+$ go test                # a partir de ahora, compara
+~~~
+
+## Que salga siempre igual
+
+~~~ go estable
+func Resumen(ventas map[string]int, hoy time.Time) string {
+	var b strings.Builder
+	fmt.Fprintln(&b, "Ventas del", hoy.Format(time.DateOnly)) // la hora, desde fuera
+	for _, p := range slices.Sorted(maps.Keys(ventas)) { // un mapa no tiene orden
+		fmt.Fprintf(&b, "%-6s%4d\n", p, ventas[p])
+	}
+	return b.String()
+}
+
+func main() {
+	fijo := time.Date(2026, 1, 2, 0, 0, 0, 0, time.UTC)
+	fmt.Print(Resumen(map[string]int{"té": 3, "pan": 12}, fijo))
+}
+~~~
+
+<Ojo>
+En Windows, git puede cambiar los saltos de línea y tu prueba fallará. Añade `*.golden -text` a `.gitattributes`.
+</Ojo>
+
+## En resumen
+
+- La salida buena, en `testdata`.
+- `-actualizar` la reescribe; git te enseña el cambio.
+- Nada de fechas de hoy ni mapas sin ordenar.
+@@@ probar-programas-de-terminal | 4
+P: Tu programa lee del teclado y escribe en pantalla. ¿Cómo lo prueba una máquina?
+R: Si la lógica recibe argumentos, un lector y dos escritores, la prueba le da textos y mira lo que salió.
+E opciones main
+? ¿Por qué no se prueba `main` directamente?
+* No recibe ni devuelve nada, y `os.Exit` cortaría la prueba
+- Porque es privada
+- Porque Go lo prohíbe
++ Déjala en tres líneas y prueba la función que llama.
+! ¿Cómo le pasarías argumentos?
+E opciones errores
+? ¿Por qué comprobar por separado `salida` y `errores`?
+* Quien encadene tu programa solo lee la salida
+- Por costumbre
+- Porque son iguales
++ Un aviso en la salida rompe el siguiente programa.
+! ¿Qué va a cada sitio?
+E laboratorio contar
+? Escribe la prueba de `ejecutar`: con `-l` cuenta líneas. Con la entrada `a\nb\n` debe devolver 0 y escribir `2`.
+~~~
+func ejecutar(args []string, entrada io.Reader, salida, errores io.Writer) int {
+	if len(args) != 1 || args[0] != "-l" {
+		fmt.Fprintln(errores, "uso: contar -l")
+		return 2
+	}
+	n := 0
+	for s := bufio.NewScanner(entrada); s.Scan(); {
+		n++
+	}
+	fmt.Fprintln(salida, n)
+	return 0
+}
+
+func TestEjecutar(t *testing.T) {
+	var salida, errores bytes.Buffer
+	_, _ = salida, errores
+}
+~~~
+~~~
+func ejecutar(args []string, entrada io.Reader, salida, errores io.Writer) int {
+	if len(args) != 1 || args[0] != "-l" {
+		fmt.Fprintln(errores, "uso: contar -l")
+		return 2
+	}
+	n := 0
+	for s := bufio.NewScanner(entrada); s.Scan(); {
+		n++
+	}
+	fmt.Fprintln(salida, n)
+	return 0
+}
+
+func TestEjecutar(t *testing.T) {
+	var salida, errores bytes.Buffer
+	codigo := ejecutar([]string{"-l"}, strings.NewReader("a\nb\n"), &salida, &errores)
+	if codigo != 0 || salida.String() != "2\n" || errores.Len() != 0 {
+		t.Errorf("código %d, salida %q, errores %q", codigo, salida.String(), errores.String())
+	}
+}
+~~~
+= ejecutar\(\s*\[\]string\{\s*"-l"\s*\} => Llama a `ejecutar` con `[]string{"-l"}`.
+= salida\.String\(\)|salida\.Bytes\(\) => Comprueba lo que se escribió en `salida`.
++ Código, salida y errores: los tres.
+! `ejecutar([]string{"-l"}, strings.NewReader("a\nb\n"), &salida, &errores)`.
+---
+## Míralo
+
+<Compara lados={[{n:"En la terminal",c:"ejecutar(\n\tos.Args[1:],\n\tos.Stdin,\n\tos.Stdout,\n\tos.Stderr)",t:"Teclado y pantalla."},{n:"En la prueba",c:"ejecutar(\n\t[]string{\"-n\", \"2\"},\n\tstrings.NewReader(\"a\\nb\\n\"),\n\t&salida,\n\t&errores)",t:"Textos que tú controlas."}]} />
+
+## La idea
+
+Es la forma de la sección 17, ahora con premio:
+
+~~~ go saluda
+func ejecutar(args []string, salida, errores io.Writer) int {
+	fs := flag.NewFlagSet("saludar", flag.ContinueOnError)
+	fs.SetOutput(errores)
+	grito := fs.Bool("grito", false, "en mayúsculas")
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	if fs.NArg() == 0 {
+		fmt.Fprintln(errores, "error: falta el nombre")
+		return 1
+	}
+	texto := "Hola, " + fs.Arg(0)
+	if *grito {
+		texto = strings.ToUpper(texto)
+	}
+	fmt.Fprintln(salida, texto)
+	return 0
+}
+
+func TestEjecutar(t *testing.T) {
+	casos := []struct {
+		nombre          string
+		args            []string
+		codigo          int
+		salida, errores string
+	}{
+		{"normal", []string{"Ana"}, 0, "Hola, Ana\n", ""},
+		{"a gritos", []string{"-grito", "Ana"}, 0, "HOLA, ANA\n", ""},
+		{"sin nombre", nil, 1, "", "error: falta el nombre\n"},
+	}
+	for _, c := range casos {
+		t.Run(c.nombre, func(t *testing.T) {
+			var salida, errores bytes.Buffer
+			codigo := ejecutar(c.args, &salida, &errores)
+			if codigo != c.codigo || salida.String() != c.salida || errores.String() != c.errores {
+				t.Errorf("= %d, %q, %q", codigo, salida.String(), errores.String())
+			}
+		})
+	}
+}
+~~~
+
+## El programa compilado
+
+Para unas pocas pruebas de punta a punta, compila y ejecuta de verdad:
+
+~~~ archivo programa_test.go
+bin := filepath.Join(t.TempDir(), "saludar.exe")
+if b, err := exec.Command("go", "build", "-o", bin, ".").CombinedOutput(); err != nil {
+	t.Fatalf("no compila: %s", b)
+}
+got, err := exec.Command(bin, "Ana").Output()
+~~~
+
+<Tarjetas datos={[["Cobra","SetArgs, SetOut","Lo mismo, ya hecho"],["Bubble Tea","Update y View","Envía teclas y mira el texto"],["Guiones enteros","testscript","Varias órdenes seguidas"]]} />
+
+<Ojo>
+No compares la ayuda completa letra por letra: cambia con cada opción. Busca con `strings.Contains` lo que importa.
+</Ojo>
+
+## En resumen
+
+- Argumentos, entrada, salida y errores, **desde fuera**.
+- `bytes.Buffer` hace de pantalla.
+- Comprueba también el código.
+@@@ codigo-dificil-de-probar | 5
+P: Esta función lee la hora, consulta la base de datos y envía un correo. ¿Por dónde la coges?
+R: Si cuesta probarlo, el diseño avisa. Separa la decisión, que es pura, de los efectos que la rodean.
+E opciones senal
+? ¿Qué hace difícil de probar a una función?
+* Que ella misma consiga lo que necesita: hora, archivos, red
+- Que tenga muchos `if`
+- Que sea corta
++ Lo que se pide por argumento se puede cambiar.
+! ¿Puedes cambiarle la hora desde fuera?
+E ordena separa
+? Ordena cómo rescatar una función enredada.
+1. Una prueba de lo que hace ahora, aunque sea lenta
+2. Sacar la decisión a una función pura
+3. Probar bien la función pura
+4. Dejar los efectos en una capa fina
++ Primero una red de seguridad; después, los cambios.
+! No cambies nada sin algo que te avise.
+E laboratorio pura
+? Saca la decisión: `toca` dice si hay que avisar. Avisa si vence en 3 días o menos y no se avisó ya.
+~~~
+type Factura struct {
+	Vence   time.Time
+	Avisada bool
+}
+
+func toca(f Factura, hoy time.Time) bool {
+	return false
+}
+
+func main() {
+	hoy := time.Date(2026, 5, 10, 0, 0, 0, 0, time.UTC)
+	en := func(dias int) time.Time { return hoy.AddDate(0, 0, dias) }
+	fmt.Println(toca(Factura{en(3), false}, hoy), toca(Factura{en(4), false}, hoy))
+	fmt.Println(toca(Factura{en(1), true}, hoy))
+}
+~~~
+~~~
+type Factura struct {
+	Vence   time.Time
+	Avisada bool
+}
+
+func toca(f Factura, hoy time.Time) bool {
+	return !f.Avisada && !f.Vence.After(hoy.AddDate(0, 0, 3))
+}
+
+func main() {
+	hoy := time.Date(2026, 5, 10, 0, 0, 0, 0, time.UTC)
+	en := func(dias int) time.Time { return hoy.AddDate(0, 0, dias) }
+	fmt.Println(toca(Factura{en(3), false}, hoy), toca(Factura{en(4), false}, hoy))
+	fmt.Println(toca(Factura{en(1), true}, hoy))
+}
+~~~
++ Sin base de datos, sin correo y sin esperar tres días.
+! `!f.Avisada` y que `Vence` no sea posterior a `hoy.AddDate(0, 0, 3)`.
+---
+## Míralo
+
+<Compara lados={[{n:"Todo junto",c:"func Avisar() {\n\tfs := leerFacturas()\n\tfor _, f := range fs {\n\t\tif f.Vence.Sub(time.Now()) < … {\n\t\t\tenviar(f)\n\t\t}\n\t}\n}",t:"Para probar el `if` hacen falta base de datos, correo y reloj."},{n:"Separado",c:"func toca(f Factura, hoy time.Time) bool\n\nfunc Avisar() {\n\t// leer, filtrar con toca, enviar\n}",t:"La decisión se prueba con una tabla."}]} />
+
+## La idea
+
+**Núcleo puro, orilla fina.** Lo que decide no toca nada; lo que toca no decide.
+
+<Flujo etapas={[["Leer","Efecto"],["Decidir","Puro: aquí van las pruebas"],["Guardar o enviar","Efecto"]]} />
+
+~~~ go nucleo
+type Cliente struct {
+	Nombre  string
+	Compras int
+}
+
+// Pura: mismos datos, mismo resultado.
+func premiados(cs []Cliente, minimo int) []string {
+	var r []string
+	for _, c := range cs {
+		if c.Compras >= minimo {
+			r = append(r, c.Nombre)
+		}
+	}
+	return r
+}
+
+// La orilla: lee, llama y escribe. Casi nada que probar.
+func Premiar(leer func() ([]Cliente, error), enviar func(string) error) error {
+	cs, err := leer()
+	if err != nil {
+		return err
+	}
+	for _, n := range premiados(cs, 10) {
+		if err := enviar(n); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func main() {
+	leer := func() ([]Cliente, error) { return []Cliente{{"ana", 12}, {"beto", 3}}, nil }
+	enviar := func(n string) error { fmt.Println("premio para", n); return nil }
+	fmt.Println(Premiar(leer, enviar))
+}
+~~~
+
+## Qué cambiar en cada caso
+
+<Tarjetas datos={[["time.Now()","recibe la hora","`hoy time.Time`"],["Variable global","un campo","Del struct que la usa"],["os.Open(nombre)","io.Reader","O un `fs.FS`"],["rand.IntN","recibe el generador","Con semilla fija"]]} />
+
+<Ojo>
+No hagas público algo privado **solo** para probarlo. Pruébalo a través de quien lo usa, o ponlo en su propio paquete.
+</Ojo>
+
+## En resumen
+
+- Cuesta probarlo: es una pista sobre el diseño.
+- Decisiones **puras** en el centro; efectos en la orilla.
+- Hora, azar y archivos, por argumento.
+@@@ pruebas-de-mutacion | 4
+P: ¿Quién prueba tus pruebas?
+R: Una herramienta cambia tu código a propósito. Si ninguna prueba se queja, ahí hay un hueco.
+E opciones vive
+? Un mutante «sobrevive». ¿Qué significa?
+* El código cambió y ninguna prueba falló
+- Tu código es muy bueno
+- La herramienta falló
++ Falta un caso que note esa diferencia.
+! ¿Se dio cuenta alguien del cambio?
+E opciones borde
+? Sobrevive el cambio de `n >= 11` a `n > 11`. ¿Qué caso falta?
+* El 11
+- El 15
+- El 0
++ Es el único número que los distingue.
+! ¿Para qué valor dan resultados distintos?
+E laboratorio mata
+? Ningún caso distingue `>=` de `>`, ni `<` de `<=`. Añade los que matan a esos mutantes. `Nota` está bien: no la toques.
+~~~
+func Nota(n int) string {
+	switch {
+	case n < 0 || n > 20:
+		return "no válida"
+	case n >= 11:
+		return "aprobado"
+	}
+	return "suspenso"
+}
+
+func TestNota(t *testing.T) {
+	for n, want := range map[int]string{
+		15: "aprobado",
+		5:  "suspenso",
+	} {
+		if got := Nota(n); got != want {
+			t.Errorf("Nota(%d) = %q, quería %q", n, got, want)
+		}
+	}
+}
+~~~
+~~~
+func Nota(n int) string {
+	switch {
+	case n < 0 || n > 20:
+		return "no válida"
+	case n >= 11:
+		return "aprobado"
+	}
+	return "suspenso"
+}
+
+func TestNota(t *testing.T) {
+	for n, want := range map[int]string{
+		15: "aprobado",
+		5:  "suspenso",
+		11: "aprobado",
+		0:  "suspenso",
+		20: "aprobado",
+		-1: "no válida",
+		21: "no válida",
+	} {
+		if got := Nota(n); got != want {
+			t.Errorf("Nota(%d) = %q, quería %q", n, got, want)
+		}
+	}
+}
+~~~
+= 11:\s*"aprobado" => Falta el 11, justo en el límite.
+= \b0:\s*"suspenso" => Falta el 0: es válido.
+= 20:\s*"aprobado" => Falta el 20: es válido.
+= (-1|21):\s*"no válida" => Falta un número fuera de rango.
++ Con los bordes, ya no sobrevive ninguno.
+! Los valores justos en cada frontera: 0, 11 y 20, y uno de fuera.
+---
+## Míralo
+
+<Compara lados={[{n:"Tu código",c:"if n >= 11 {\n\treturn \"aprobado\"\n}",t:"Todo en verde."},{n:"Un mutante",c:"if n > 11 {\n\treturn \"aprobado\"\n}",t:"¿Sigue en verde? Entonces nadie prueba el 11."}]} />
+
+## La idea
+
+Una herramienta hace cientos de cambios pequeños, uno cada vez, y ejecuta tus pruebas:
+
+~~~ consola
+$ go run github.com/go-gremlins/gremlins/cmd/gremlins@latest unleash .
+       LIVED CONDITIONALS_BOUNDARY at nota.go:5:9
+      KILLED CONDITIONALS_NEGATION at nota.go:5:9
+       LIVED CONDITIONALS_BOUNDARY at nota.go:5:18
+       LIVED CONDITIONALS_BOUNDARY at nota.go:7:9
+      KILLED CONDITIONALS_NEGATION at nota.go:7:9
+
+Killed: 3, Lived: 4, Not covered: 0
+Test efficacy: 42.86% (3/7)
+Mutator coverage: 100.00% (7/7)
+~~~
+
+Fíjate: cobertura del **100 %** y más de la mitad de los fallos pasarían sin que nadie se entere.
+
+<Tarjetas datos={[["Bordes",">= por >","Falta el valor exacto"],["Al revés","== por !=","Nadie comprueba el resultado"],["Cuentas","+ por -","Se probó con un cero"]]} />
+
+## Cuándo usarlas
+
+Son lentas: ejecutan todo cientos de veces. Úsalas en lo delicado, como dinero o permisos, y de vez en cuando.
+
+<Ojo>
+Algunos mutantes no cambian nada: son equivalentes y sobreviven siempre. No busques el 100 %.
+</Ojo>
+
+<Fuentes de={[["Gremlins","https://gremlins.dev/"]]} />
+
+## En resumen
+
+- Rompen tu código para ver si **alguien se entera**.
+- Mutante vivo: falta un caso, casi siempre un borde.
+- Para lo importante, no para todo.
+@@@ integracion-continua | 5
+P: «En mi equipo funciona». ¿Y en uno limpio, con todas las pruebas, antes de unirlo?
+R: Cada cambio que subes se compila y se prueba solo, en una máquina nueva. Si falla, no entra.
+E opciones que
+? ¿Qué conviene comprobar en cada cambio?
+* Formato, `go vet`, pruebas con `-race` y vulnerabilidades
+- Solo que compile
+- Solo el formato
++ Y en pocos minutos: si tarda, la gente lo esquiva.
+! ¿Qué has aprendido a ejecutar a mano?
+E ordena sube
+? Ordena el camino de un cambio.
+1. Subes una rama
+2. La máquina descarga el código
+3. Se ejecutan las comprobaciones
+4. Alguien lo revisa, ya en verde
+5. Se une a la rama principal
++ Quien revisa mira ideas, no comas.
+! Las máquinas, antes que las personas.
+E opciones version
+? ¿De dónde saca la versión de Go?
+* De tu `go.mod`
+- La última siempre
+- Se pregunta
++ La misma que usas tú: `go-version-file: go.mod`.
+! ¿Dónde está escrita ya?
+---
+## Míralo
+
+<Charla entre={["Tú","GitHub","Máquina limpia"]} pasos={[{t:"Subes un cambio.",m:"0>1 git push"},{t:"GitHub arranca una máquina nueva.",m:"1>2 descarga y prueba"},{t:"Una prueba falla en Linux. En tu Windows pasaba.",m:"2>1 rojo!"},{t:"Te enteras en dos minutos, antes que nadie.",m:"1>0 falta un caso"},{t:"Lo arreglas y vuelves a subir.",m:"0>1 git push"}]} />
+
+## La idea
+
+Con GitHub Actions es un archivo en tu proyecto:
+
+~~~ archivo .github/workflows/pruebas.yml
+name: Pruebas
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Formato
+        run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go test -race -shuffle=on ./...
+      - run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+~~~
+
+`gofmt -l` no falla aunque encuentre archivos: por eso se mira si su lista está vacía.
+
+## Varios sistemas a la vez
+
+~~~ archivo .github/workflows/pruebas.yml
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+~~~
+
+<Tarjetas datos={[["Rápido","menos de 5 minutos","Guarda lo compilado entre veces"],["Obligatorio","rama protegida","Sin verde no se une"],["Igual en casa","un solo comando","`make comprobar`, por ejemplo"]]} />
+
+<Ojo>
+Las claves van en los secretos del repositorio, nunca en el archivo. Y da solo permiso de lectura: `permissions: contents: read`.
+</Ojo>
+
+## En resumen
+
+- Cada cambio, probado en una máquina **limpia**.
+- Formato, `vet`, pruebas con `-race` y `govulncheck`.
+- Sin verde, no entra.
+@@@ reto | 16
+P: Una suscripción que caduca, cobra y avisa. ¿La pruebas sin esperar un mes ni cobrar a nadie?
+R: Reto de la sección: dobles, tiempo falso, decisiones puras y bordes.
+A dobles-con-interfaces-pequenas
+? ¿Quién declara la interfaz?
+* Quien la usa
+- Quien la cumple
+- Nadie
++ Con los métodos justos.
+A tiempo-y-concurrencia
+? ¿Qué hace el reloj en una burbuja de `synctest`?
+* Salta cuando todas esperan
+- Va más rápido
+- Se para
++ Un mes en un instante.
+A fuzzing
+? ¿Qué se comprueba con entradas inventadas?
+* Una propiedad que siempre se cumple
+- Un resultado exacto
+- Nada
++ Por ejemplo, ida y vuelta.
+A codigo-dificil-de-probar
+? ¿Dónde pones las decisiones?
+* En funciones puras
+- Junto al envío del correo
+- En `main`
++ Se prueban con una tabla.
+E opciones puntos
+? Una prueba usa `time.Sleep(100 * time.Millisecond)` «para dar tiempo». ¿Qué riesgo tiene?
+* En un equipo lento, falla sin motivo
+- Ninguno
+- Que no compile
++ `synctest.Wait` no adivina: espera justo lo necesario.
+! ¿Y si ese día el servidor va más lento?
+E opciones base
+? ¿Qué **no** puede descubrir un doble de tu base de datos?
+* Que tu SQL está mal escrito
+- Que tu función ignora un error
+- Que calculas mal el total
++ Para eso, integración con la base real.
+! ¿Quién ejecuta el SQL?
+E laboratorio renovar
+? Completa `Vigilar`: cada día mira si han pasado 30 días desde `inicio`. Entonces cobra **una** vez y termina. Si el cobro falla, lo intenta al día siguiente, hasta 3 veces; después devuelve el error.
+~~~
+type Banco interface{ Cobrar() error }
+
+func Vigilar(b Banco, inicio time.Time) error {
+	return nil
+}
+
+type falso struct{ fallos, llamadas int }
+
+func (f *falso) Cobrar() error {
+	f.llamadas++
+	if f.llamadas <= f.fallos {
+		return errors.New("tarjeta rechazada")
+	}
+	return nil
+}
+
+func TestVigilar(t *testing.T) {
+	casos := []struct {
+		fallos, llamadas, dias int
+		falla                  bool
+	}{{0, 1, 30, false}, {2, 3, 32, false}, {9, 3, 32, true}}
+	for _, c := range casos {
+		synctest.Test(t, func(t *testing.T) {
+			b, inicio := &falso{fallos: c.fallos}, time.Now()
+			err := Vigilar(b, inicio)
+			dias := int(time.Since(inicio).Hours() / 24)
+			if (err != nil) != c.falla || b.llamadas != c.llamadas || dias != c.dias {
+				t.Errorf("fallos=%d: err=%v llamadas=%d días=%d; quería %d llamadas y %d días", c.fallos, err, b.llamadas, dias, c.llamadas, c.dias)
+			}
+		})
+	}
+}
+~~~
+~~~
+type Banco interface{ Cobrar() error }
+
+func Vigilar(b Banco, inicio time.Time) error {
+	const dia = 24 * time.Hour
+	time.Sleep(time.Until(inicio.Add(30 * dia)))
+	var err error
+	for i := range 3 {
+		if i > 0 {
+			time.Sleep(dia)
+		}
+		if err = b.Cobrar(); err == nil {
+			return nil
+		}
+	}
+	return fmt.Errorf("tras 3 intentos: %w", err)
+}
+
+type falso struct{ fallos, llamadas int }
+
+func (f *falso) Cobrar() error {
+	f.llamadas++
+	if f.llamadas <= f.fallos {
+		return errors.New("tarjeta rechazada")
+	}
+	return nil
+}
+
+func TestVigilar(t *testing.T) {
+	casos := []struct {
+		fallos, llamadas, dias int
+		falla                  bool
+	}{{0, 1, 30, false}, {2, 3, 32, false}, {9, 3, 32, true}}
+	for _, c := range casos {
+		synctest.Test(t, func(t *testing.T) {
+			b, inicio := &falso{fallos: c.fallos}, time.Now()
+			err := Vigilar(b, inicio)
+			dias := int(time.Since(inicio).Hours() / 24)
+			if (err != nil) != c.falla || b.llamadas != c.llamadas || dias != c.dias {
+				t.Errorf("fallos=%d: err=%v llamadas=%d días=%d; quería %d llamadas y %d días", c.fallos, err, b.llamadas, dias, c.llamadas, c.dias)
+			}
+		})
+	}
+}
+~~~
+= Cobrar\(\) => Llama a `b.Cobrar()`.
+= Sleep\(|NewTimer|time\.After|NewTicker => Espera los días con `time.Sleep` o un `Ticker`.
++ Noventa y cuatro días de suscripción probados en un parpadeo, sin cobrar a nadie.
+! Duerme hasta el día 30. Luego, hasta tres intentos con `24 * time.Hour` entre ellos.
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["Banco","Una interfaz de un método"],["falso","Falla las veces que digas"],["synctest","30 días en un instante"],["Tabla","Bien, a la tercera y nunca"]]} />

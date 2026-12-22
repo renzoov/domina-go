@@ -1,0 +1,32 @@
+---
+minutos: 6
+pregunta: "Tu API recibe un pedido en JSON y contesta en JSON. ¿Qué puede salir mal?"
+resumen: "Decoder lee el cuerpo y Encoder escribe la respuesta. Antes, un límite de tamaño y la cabecera correcta."
+ejercicios:
+  - {"tipo":"predice","id":"crea","ejemplo":"servicios-web/recibir-y-responder-json/crea","bien":"201: creado. 400: lo enviaste mal.","mal":"El segundo JSON está cortado.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"limite","opciones":["Para que nadie te mande 10 GB en una petición","Para ir más rápido","Para leer el JSON"],"enunciado":"¿Para qué sirve `http.MaxBytesReader`?","correcta":0,"bien":"Si se pasa, la lectura da error.","mal":"¿Quién decide el tamaño de lo que te envían?"}
+  - {"tipo":"laboratorio","id":"sumar","enunciado":"Completa `sumar`: recibe `{\"a\":2,\"b\":3}` y contesta `{\"suma\":5}`. Si el JSON no vale, 400.","inicio":"servicios-web/recibir-y-responder-json/sumar_inicio","solucion":"servicios-web/recibir-y-responder-json/sumar_solucion","exige":[{"patron":"Decode\\(&p\\)","mensaje":"Lee el cuerpo con `json.NewDecoder(r.Body).Decode(&p)`."}],"bien":"Un camino bueno y uno malo, cada uno con su código.","mal":"Si falla: `http.Error(w, \"JSON no válido\", http.StatusBadRequest)` y `return`."}
+---
+## Míralo
+
+<Charla entre={["Aplicación","Tu API"]} pasos={[{t:"Llega un JSON en el cuerpo de la petición.",m:"0>1 POST /notas {\"texto\":\"pan\"}"},{t:"Lo conviertes en un struct y lo guardas.",m:"1: Decode, guardar"},{t:"Contestas con código **201** y lo creado.",m:"1>0 201 {\"id\":1,\"texto\":\"pan\"}"},{t:"Si llega roto…",m:"0>1 POST /notas {\"texto\":!"},{t:"…la culpa es de quien envía: **400**.",m:"1>0 400 JSON no válido!"}]} />
+
+## La idea
+
+<Ejemplo archivo="servicios-web/recibir-y-responder-json/notas" />
+
+Con `responder` una sola vez, todas tus rutas contestan igual.
+
+## Los códigos que más usarás
+
+<Tarjetas datos={[["200","OK","Aquí lo tienes"],["201","Created","Creado"],["400","Bad Request","Lo enviaste mal"],["404","Not Found","No existe"],["500","Internal Server Error","Fallo mío"]]} />
+
+<Ojo>
+No uses el mismo struct para la base de datos y para la API. Un día añades `Clave` al primero y sale publicado.
+</Ojo>
+
+## En resumen
+
+- `Decoder` sobre `r.Body`, con **límite** de tamaño.
+- Cabecera, código y `Encoder`, en ese orden.
+- 4xx: culpa de quien pide. 5xx: tuya.

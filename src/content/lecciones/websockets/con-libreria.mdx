@@ -1,0 +1,42 @@
+---
+minutos: 5
+pregunta: "Ya sabes cómo funciona por dentro. ¿Qué te ahorra una librería?"
+resumen: "coder/websocket pone el saludo, las tramas y los pings. Tú lees y escribes mensajes con un context."
+ejercicios:
+  - {"tipo":"opciones","id":"control","opciones":["Al leer se atienden también los pings y el cierre","Para vaciar la memoria","No hace falta"],"enunciado":"¿Por qué hay que **leer** siempre, aunque no esperes mensajes?","correcta":0,"bien":"Si solo escribes, `CloseRead` lo hace por ti.","mal":"¿Cómo te enteras de que el otro cerró?"}
+  - {"tipo":"opciones","id":"cierre","opciones":["Para no dejar la conexión abierta salgas por donde salgas","Para cerrarla ya","Para despedirse con educación"],"enunciado":"¿Para qué se pone `defer c.CloseNow()` nada más abrir?","correcta":0,"bien":"Si ya se cerró bien con `Close`, no hace nada.","mal":"Es un `defer`: ¿cuándo se ejecuta?"}
+  - {"tipo":"detective","id":"contexto","enunciado":"Si el cliente se queda callado, esta función espera para siempre. Toca la línea.","ejemplo":"websockets/con-libreria/contexto","bien":"Hay que usar el `ctx` que llega, con su plazo.","mal":"¿Qué contexto debería usar?","linea":11}
+---
+## Míralo
+
+<Compara lados={[{n:"A mano",c:"conn, buf, err := …Hijack()\nfmt.Fprintf(buf, \"HTTP/1.1 101 …\")\ncab := make([]byte, 6)\n…",t:"60 líneas, y faltan cosas."},{n:"coder/websocket",c:"c, err := websocket.Accept(w, r, nil)\ndefer c.CloseNow()\n_, texto, err := c.Read(ctx)",t:"Todo el estándar, y con `context`."}]} />
+
+## La idea
+
+<Ejemplo archivo="websockets/con-libreria/eco" />
+
+## Mensajes en JSON
+
+<Archivo nombre={"chat.go"} texto={"type Mensaje struct {\n\tDe    string `json:\"de\"`\n\tTexto string `json:\"texto\"`\n}\n\nvar m Mensaje\nerr := wsjson.Read(ctx, c, &m)  // github.com/coder/websocket/wsjson\nerr = wsjson.Write(ctx, c, m)"} />
+
+## Y en el navegador
+
+<Archivo nombre={"chat.js"} texto={"const s = new WebSocket(\"wss://ejemplo.com/chat\");\ns.onmessage = (e) => mostrar(JSON.parse(e.data));\ns.onclose = () => setTimeout(conectar, 1000); // vuelve a intentarlo\ns.send(JSON.stringify({ texto: \"hola\" }));"} />
+
+A diferencia de `EventSource`, un WebSocket **no** reconecta solo.
+
+<OtroLenguaje>
+En Node se usa `ws` y en Python `websockets`, con funciones que se llaman al llegar algo. En Go es un bucle normal que lee: cada conexión tiene su goroutine.
+</OtroLenguaje>
+
+<Ojo>
+Verás mucho código con `gorilla/websocket`. También funciona; coder/websocket usa `context` y permite escribir desde varias goroutines.
+</Ojo>
+
+<Fuentes de={[["coder/websocket","https://pkg.go.dev/github.com/coder/websocket"]]} />
+
+## En resumen
+
+- `Accept`, `defer CloseNow` y un bucle de `Read`.
+- Siempre con `ctx` y plazo.
+- `wsjson` para mensajes con forma.

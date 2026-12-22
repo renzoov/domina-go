@@ -1,0 +1,48 @@
+---
+minutos: 6
+pregunta: "Sumas 0.1 tres veces. ¿Por qué no da 0.3?"
+resumen: "float64 guarda aproximaciones. Sirve para medidas, pero el dinero se guarda en centavos con un entero."
+ejercicios:
+  - {"tipo":"opciones","id":"dinero","opciones":["`1999`, en centavos, con un `int`","`19.99` en un `float64`","`\"19.99\"` en un `string`"],"enunciado":"¿Cómo guardas un precio de 19.99?","correcta":0,"bien":"Los enteros se suman sin error.","mal":"Mira qué columna se mantiene exacta en la animación."}
+  - {"tipo":"predice","id":"medias","ejemplo":"variables-y-tipos/decimales-y-dinero/medias","bien":"`7.0` es decimal, así que la división también.","mal":"No es una división entre enteros: hay un punto.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"laboratorio","id":"carrito","enunciado":"Suma los tres precios en centavos y muestra el total con dos decimales. Solo falta calcular `total`.","inicio":"variables-y-tipos/decimales-y-dinero/carrito_inicio","solucion":"variables-y-tipos/decimales-y-dinero/carrito_solucion","bien":"Enteros por dentro y decimales solo al mostrar.","mal":"Suma las tres variables en `total`."}
+---
+## Míralo
+
+Suma lo mismo de dos maneras y compara.
+
+<Juega modo="decimal" />
+
+## La idea
+
+Un `float64` usa 64 bits para guardar números con decimales. Muchos, como 0.1, **no caben exactos** en binario y se guardan aproximados.
+
+<Ejemplo archivo="variables-y-tipos/decimales-y-dinero/tres" />
+
+## Para qué sirve cada uno
+
+<Tarjetas datos={[["Medidas","float64","Peso, distancia, temperatura"],["Dinero","int","En centavos, sin error"],["Ahorrar memoria","float32","Menos exacto. Úsalo poco"]]} />
+
+## Dinero, bien hecho
+
+<Ejemplo archivo="variables-y-tipos/decimales-y-dinero/dinero" />
+
+`%02d` escribe el número con dos cifras y rellena con ceros.
+
+<Ojo>
+No compares decimales con `==`. Pregunta si están **lo bastante cerca**:
+
+<Ejemplo archivo="variables-y-tipos/decimales-y-dinero/cerca" />
+</Ojo>
+
+<OtroLenguaje>
+**JavaScript:** todos sus números normales son como `float64`, y por eso `0.1 + 0.2` falla igual.
+
+**C#:** tiene `decimal`; Go no trae uno en su biblioteca. Para dinero se usan centavos.
+</OtroLenguaje>
+
+## En resumen
+
+- `float64` guarda **aproximaciones**.
+- El dinero, en **centavos** y con enteros.
+- Compara decimales por cercanía, no con `==`.

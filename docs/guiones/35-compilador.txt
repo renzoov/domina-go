@@ -1,0 +1,1203 @@
+@@@ del-codigo-al-ejecutable | 7
+P: Escribes `go build` y sale un ejecutable. ¿Qué ha pasado en medio?
+R: Go lee tu texto, comprueba los tipos, simplifica, pasa a un formato intermedio que optimiza unas 60 veces y escribe instrucciones de máquina.
+E ordena fases
+? Ordena el camino de tu código.
+1. Leer el texto y hacer un árbol
+2. Comprobar los tipos
+3. Optimizar en un formato intermedio
+4. Escribir instrucciones de máquina
+5. Enlazar todos los paquetes en un ejecutable
++ Cada paquete se compila por separado, y se guarda para no repetirlo.
+! Antes de comprobar tipos hay que entender el texto.
+E opciones tamano
+? ¿Por qué ocupa 2,5 MB un programa que solo dice «hola»?
+* Lleva dentro el recolector, el planificador y los paquetes que usa
+- Lleva el compilador
+- Guarda tu código fuente
++ Por eso funciona sin instalar nada más.
+! ¿Qué tiene que tener para funcionar solo?
+E opciones rapido
+? ¿Por qué compila Go tan deprisa?
+* Los paquetes no pueden importarse en círculo y cada uno se compila una vez
+- No comprueba nada
+- Compila en internet
++ Y lo que no has tocado sale de la caché.
+! ¿Qué se puede hacer a la vez si no hay círculos?
+E laboratorio arbol
+? El compilador ve tu código como un árbol, y tú también puedes. Devuelve los nombres de las funciones **exportadas** de un código.
+~~~
+func Exportadas(codigo string) ([]string, error) {
+	f, err := parser.ParseFile(token.NewFileSet(), "x.go", codigo, 0)
+	if err != nil {
+		return nil, err
+	}
+	var r []string
+	_ = f
+	return r, nil
+}
+
+func main() {
+	fmt.Println(Exportadas("package x\nfunc Abrir() {}\nfunc cerrar() {}\nvar X = 1\nfunc Leer() {}"))
+	_, err := Exportadas("package x\nfunc {")
+	fmt.Println(err != nil)
+}
+~~~
+~~~
+func Exportadas(codigo string) ([]string, error) {
+	f, err := parser.ParseFile(token.NewFileSet(), "x.go", codigo, 0)
+	if err != nil {
+		return nil, err
+	}
+	var r []string
+	for _, d := range f.Decls {
+		if fn, ok := d.(*ast.FuncDecl); ok && fn.Name.IsExported() {
+			r = append(r, fn.Name.Name)
+		}
+	}
+	return r, nil
+}
+
+func main() {
+	fmt.Println(Exportadas("package x\nfunc Abrir() {}\nfunc cerrar() {}\nvar X = 1\nfunc Leer() {}"))
+	_, err := Exportadas("package x\nfunc {")
+	fmt.Println(err != nil)
+}
+~~~
++ Así funcionan `gofmt`, `go vet` y tu editor.
+! Recorre `f.Decls`; mira si es `*ast.FuncDecl` y si `fn.Name.IsExported()`.
+---
+## Míralo
+
+<Memoria titulo="return a + b*2" pasos={[{t:"Tu **texto**, partido en piezas.",f:[{n:"piezas",c:["return","a","+","b","*","2"],on:[0,1,2,3,4,5]}]},{t:"Los **tipos**: todo es `int`. Si no encajara, se pararía aquí.",f:[{n:"piezas",c:["return","a","+","b","*","2"]},{n:"tipos",c:["int","int","int"],on:[0,1,2]}]},{t:"**Formato intermedio**: cada valor se calcula una sola vez y tiene nombre.",f:[{n:"SSA",c:["v1 = b","v2 = v1 × 2","v3 = a + v2"],on:[0,1,2]}]},{t:"**Optimiza**: multiplicar por 2 es sumar dos veces. Todo cabe en una instrucción.",f:[{n:"SSA",c:["v3 = a + b + b"],on:[0]}]},{t:"**Instrucciones** para tu procesador.",f:[{n:"amd64",c:["LEAQ (AX)(BX*2), AX","RET"],on:[0,1]}]}]} />
+
+## El árbol
+
+<Arbol titulo="Lo que entiende el compilador" pasos={[{t:"`return a + b*2`, como árbol. Se calcula de **abajo arriba**.",n:"return; suma|+<return; a<suma; producto|×<suma; b<producto; 2<producto"},{t:"Primero la multiplicación: está más abajo.",n:"return; suma|+<return; a<suma; producto|×<suma*; b<producto*; 2<producto*"},{t:"Después la suma, con ese resultado. No hacen falta reglas de prioridad: ya están en la forma.",n:"return; suma|+<return*; a<suma*; producto|×<suma+; b<producto+; 2<producto+"}]} />
+
+Puedes ver ese árbol desde Go:
+
+~~~ go ver
+func main() {
+	expr, err := parser.ParseExpr("a + b*2")
+	if err != nil {
+		panic(err)
+	}
+	hondo := 0
+	ast.Inspect(expr, func(n ast.Node) bool {
+		if n == nil {
+			hondo--
+			return true
+		}
+		sangria := strings.Repeat("  ", hondo)
+		switch n := n.(type) {
+		case *ast.BinaryExpr:
+			fmt.Println(sangria+"operación", n.Op)
+		case *ast.Ident:
+			fmt.Println(sangria+"nombre", n.Name)
+		case *ast.BasicLit:
+			fmt.Println(sangria+"número", n.Value)
+		}
+		hondo++
+		return true
+	})
+}
+~~~
+
+## Verlo pasar
+
+~~~ consola
+$ go build -x .                  # cada orden que ejecuta
+$ GOSSAFUNC=Suma go build .      # ssa.html: cada optimización, paso a paso
+$ go build -ldflags="-s -w" .    # sin datos para depurar
+~~~
+
+Un «hola» ocupa 2,5 MB, y 1,7 MB con `-s -w`. Dentro hay 64 paquetes que tú no escribiste.
+
+<Ojo>
+`-s -w` no hace que vaya más rápido: solo quita información para depurar. Los `panic` siguen diciendo la línea.
+</Ojo>
+
+## En resumen
+
+- Texto, árbol, tipos, SSA, instrucciones y **enlazado**.
+- Cada paquete se compila una vez y se guarda.
+- `GOSSAFUNC` te enseña todo el proceso.
+@@@ codigo-en-linea-y-otras-optimizaciones | 6
+P: ¿Cuesta algo partir tu código en funciones pequeñas?
+R: Casi nunca. Go copia las funciones pequeñas donde se llaman, y la llamada desaparece.
+E opciones linea
+? ¿Cuándo pone Go una función «en línea»?
+* Cuando es pequeña: un coste de 80 como mucho
+- Siempre
+- Cuando le pones `inline`
++ `return n * 2` cuesta 4.
+! ¿Hay alguna palabra en Go para pedirlo?
+E opciones limites
+? En `for i := range ns { t += ns[i] }`, ¿comprueba Go que `i` esté dentro?
+* No: ya sabe que lo está, y quita esa comprobación
+- Sí, en cada vuelta
+- Nunca comprueba nada
++ `range` da índices que siempre valen.
+! ¿Puede `i` salirse, viniendo de `range ns`?
+E opciones bench
+? Quieres medir una llamada a una función pequeña **sin** que se ponga en línea. ¿Qué escribes encima?
+* `//go:noinline`
+- `//go:slow`
+- `// noinline`
++ Sin espacio tras `//`: es una orden para el compilador.
+! Empieza por `//go:`, sin espacio.
+E laboratorio cuatro
+? `Primeros` comprueba los límites cuatro veces. Haz **una** comprobación al principio, para que el compilador sepa que las demás sobran.
+~~~
+func Primeros(ns []int) int {
+	return ns[0] + ns[1] + ns[2] + ns[3]
+}
+
+func main() {
+	fmt.Println(Primeros([]int{1, 2, 3, 4, 5}))
+}
+~~~
+~~~
+func Primeros(ns []int) int {
+	_ = ns[3] // si este vale, valen los anteriores
+	return ns[0] + ns[1] + ns[2] + ns[3]
+}
+
+func main() {
+	fmt.Println(Primeros([]int{1, 2, 3, 4, 5}))
+}
+~~~
+= _ = ns\[3\]|ns = ns\[:4 => Comprueba el último primero: `_ = ns[3]`.
++ Lo verás en `encoding/binary`. Solo vale la pena en código que corre millones de veces.
+! Una línea al principio: `_ = ns[3]`.
+---
+## Míralo
+
+<Compara lados={[{n:"Tú escribes",c:"func Doble(n int) int {\n\treturn n * 2\n}\n\ntotal := Doble(precio)",t:"Claro y con nombre."},{n:"El compilador deja",c:"total := precio * 2\n\n// sin llamada\n// y luego lo optimiza\n// junto con el resto",t:"Rápido."}]} />
+
+## La idea
+
+Pregunta qué ha decidido:
+
+~~~ consola
+$ go build -gcflags=-m=2 . 2>&1 | grep inline
+./main.go:3:6: can inline Doble with cost 4 as: func(int) int { return n * 2 }
+./main.go:5:6: cannot inline Larga: function too complex: cost 93 exceeds budget 80
+~~~
+
+Lo mejor viene después: con el código ya copiado, puede ver más y quitar más.
+
+## Lo que quita solo
+
+<Tarjetas datos={[["Cuentas con constantes","60 * 60 * 24 → 86400","Al compilar"],["Código imposible","if false { … }","No llega al ejecutable"],["Comprobar límites","si puede demostrarlo","Con range, siempre"],["Cálculos repetidos","se hacen una vez","Y se guardan"]]} />
+
+## Los límites
+
+Go comprueba que cada índice esté dentro. Es lo que te da un `panic` claro en vez de datos corruptos. Para ver las que **no** ha podido quitar:
+
+~~~ consola
+$ go build -gcflags=-d=ssa/check_bce .
+./main.go:22:39: Found IsInBounds
+./main.go:22:47: Found IsInBounds
+~~~
+
+Son las de `ns[0] + ns[1]`: no sabe cuántos hay. En el bucle con `range` no sale ninguna.
+
+<PorDentro>
+Estas opciones empiezan por `-d` porque son para quien trabaja en el compilador. Pueden cambiar en cualquier versión.
+</PorDentro>
+
+<Ojo>
+No juntes tus funciones en una grande «para que vaya rápido». Consigues justo lo contrario: pasa de 80 y ya no se pone en línea.
+</Ojo>
+
+## En resumen
+
+- Las funciones pequeñas **desaparecen** al compilar.
+- `-gcflags=-m=2` te dice cuáles y por qué no.
+- Con `range` no pagas la comprobación de límites.
+@@@ leer-el-ensamblador-que-genera-go | 6
+P: ¿Para qué leer ensamblador si nunca lo vas a escribir?
+R: Para salir de dudas: ves si la llamada desapareció, si comprueba límites o si reserva memoria. Basta con reconocer cinco cosas.
+E opciones sumar
+? ¿Qué hace `ADDQ BX, AX`?
+* Suma BX a AX y lo deja en AX
+- Suma AX a BX y lo deja en BX
+- Compara los dos
++ En la notación de Go, el destino va **al final**.
+! ¿Dónde se guarda el resultado: en el primero o en el último?
+E opciones cmp
+? En `Lee(ns []int, i int)` ves `CMPQ DI, BX` y un salto justo después. ¿Qué es?
+* La comprobación de que `i` está dentro del slice
+- Un bucle
+- Una suma
++ BX lleva la longitud y DI, el índice. Si no cabe, salta al `panic`.
+! ¿Qué se compara antes de leer `ns[i]`?
+E opciones call
+? Ves `CALL runtime.newobject`. ¿Qué te dice?
+* Que ahí se reserva memoria en el heap
+- Que crea una goroutine
+- Que hay un error
++ `runtime.growslice` es un `append` que crece, y `runtime.gopanic`, un `panic`.
+! «Objeto nuevo»… ¿dónde?
+E laboratorio procesador
+? Construye un procesador de juguete con `MOVQ`, `ADDQ`, `IMULQ` y `RET`. Un valor es un registro o un número con `$`. El resultado queda en `AX`.
+~~~
+func Ejecutar(programa string, regs map[string]int) int {
+	valor := func(s string) int {
+		if n, ok := strings.CutPrefix(s, "$"); ok {
+			v, _ := strconv.Atoi(n)
+			return v
+		}
+		return regs[s]
+	}
+	for linea := range strings.Lines(programa) {
+		p := strings.Fields(strings.ReplaceAll(linea, ",", " "))
+		_ = valor
+		_ = p
+	}
+	return regs["AX"]
+}
+
+func main() {
+	fmt.Println(Ejecutar("ADDQ BX, AX\nRET", map[string]int{"AX": 2, "BX": 3}))
+	fmt.Println(Ejecutar("MOVQ $10, CX\nIMULQ CX, AX\nADDQ $1, AX\nRET\nMOVQ $0, AX", map[string]int{"AX": 4}))
+}
+~~~
+~~~
+func Ejecutar(programa string, regs map[string]int) int {
+	valor := func(s string) int {
+		if n, ok := strings.CutPrefix(s, "$"); ok {
+			v, _ := strconv.Atoi(n)
+			return v
+		}
+		return regs[s]
+	}
+	for linea := range strings.Lines(programa) {
+		p := strings.Fields(strings.ReplaceAll(linea, ",", " "))
+		switch p[0] {
+		case "MOVQ":
+			regs[p[2]] = valor(p[1])
+		case "ADDQ":
+			regs[p[2]] += valor(p[1])
+		case "IMULQ":
+			regs[p[2]] *= valor(p[1])
+		case "RET":
+			return regs["AX"]
+		}
+	}
+	return regs["AX"]
+}
+
+func main() {
+	fmt.Println(Ejecutar("ADDQ BX, AX\nRET", map[string]int{"AX": 2, "BX": 3}))
+	fmt.Println(Ejecutar("MOVQ $10, CX\nIMULQ CX, AX\nADDQ $1, AX\nRET\nMOVQ $0, AX", map[string]int{"AX": 4}))
+}
+~~~
++ Un procesador de verdad hace esto, miles de millones de veces por segundo.
+! Un `switch p[0]`: el origen es `valor(p[1])` y el destino, `regs[p[2]]`. `RET` termina.
+---
+## Míralo
+
+<Memoria titulo="Suma(2, 3)" pasos={[{t:"Los dos primeros números llegan en los registros **AX** y **BX**.",f:[{n:"AX",c:[2],on:[0]},{n:"BX",c:[3],on:[0]},{n:"código",c:["ADDQ BX, AX","RET"]}]},{t:"`ADDQ BX, AX`: AX = AX + BX.",f:[{n:"AX",c:[5],on:[0]},{n:"BX",c:[3]},{n:"código",c:["ADDQ BX, AX","RET"],on:[0]}]},{t:"`RET`: vuelve. El resultado va en AX.",f:[{n:"AX",c:[5],on:[0]},{n:"BX",c:[3]},{n:"código",c:["ADDQ BX, AX","RET"],on:[1]}]}]} />
+
+## La idea
+
+~~~ archivo main.go
+func Suma(a, b int) int { return a + b }
+
+func Lee(ns []int, i int) int { return ns[i] }
+~~~
+
+~~~ consola
+$ go build -o app . && go tool objdump -s 'main.Suma|main.Lee' app
+main.Suma:
+  ADDQ BX, AX          AX = AX + BX
+  RET                  vuelve
+main.Lee:
+  CMPQ DI, BX          ¿i está dentro?
+  JCC  …               si no, al panic
+  MOVQ (AX)(DI*8), AX  lee ns[i]: 8 bytes cada uno
+  RET
+~~~
+
+He añadido las explicaciones y quitado las direcciones. `Suma` son **cuatro bytes** en total. Si Go la pone en línea, no la encontrarás: prueba con `//go:noinline`.
+
+## Las cinco cosas que buscar
+
+<Tarjetas datos={[["CALL","una llamada","¿Esperabas que estuviera en línea?"],["CMPQ + salto","una decisión","O una comprobación de límites"],["runtime.newobject","reserva memoria","Al heap"],["runtime.growslice","append crece","¿Falta capacidad?"],["MOVQ (…)","toca la memoria","Más lento que un registro"]]} />
+
+En la web **godbolt.org** escribes Go a un lado y ves el ensamblador al otro, con colores.
+
+<PorDentro>
+Es un ensamblador propio de Go, parecido en todos los procesadores. En un Mac con chip Apple, `Suma` es `ADD R1, R0, R0`.
+</PorDentro>
+
+<Ojo>
+Menos instrucciones no siempre es más rápido. Para decidir, un benchmark. El ensamblador solo explica el porqué.
+</Ojo>
+
+## En resumen
+
+- `go tool objdump -s Nombre programa`.
+- El destino va **al final**.
+- Busca `CALL`, `CMPQ` y `runtime.newobject`.
+@@@ reflexion | 6
+P: ¿Cómo convierte `encoding/json` un struct que no ha visto nunca?
+R: Con `reflect`: mira en marcha qué campos tiene, de qué tipo son y qué etiquetas llevan.
+E opciones coste
+? ¿Qué se paga por usar reflexión?
+* Es más lenta, y los errores salen al ejecutar y no al compilar
+- Nada
+- El programa ocupa el doble
++ Leer un campo: 1,7 ns directo y 81 ns buscándolo por su nombre.
+! ¿Puede el compilador revisar un nombre que está en un texto?
+E opciones alternativa
+? Quieres una función `Max` para `int`, `float64` y `string`. ¿Qué usas?
+* Genéricos
+- `reflect`
+- Tres funciones
++ Si los tipos se saben al compilar, genéricos: rápidos y comprobados.
+! ¿Se saben los tipos al compilar?
+E predice tipo
+~~~
+type Euros float64
+
+func main() {
+	v := reflect.ValueOf(Euros(9.5))
+	fmt.Println(v.Type(), v.Kind(), v.Float())
+}
+~~~
++ `Type` es tu nombre; `Kind`, de qué está hecho por debajo.
+! Uno dice cómo se llama; el otro, qué es en el fondo.
+E laboratorio validar
+? Escribe `Validar`: devuelve los nombres de los campos de texto con la etiqueta `obligatorio:"si"` que están vacíos.
+~~~
+type Cliente struct {
+	Nombre string `obligatorio:"si"`
+	Correo string `obligatorio:"si"`
+	Nota   string
+	Edad   int
+}
+
+func Validar(x any) []string {
+	return nil
+}
+
+func main() {
+	fmt.Println(Validar(Cliente{Nombre: "Ana"}))
+	fmt.Println(Validar(struct {
+		Calle string `obligatorio:"si"`
+	}{}))
+}
+~~~
+~~~
+type Cliente struct {
+	Nombre string `obligatorio:"si"`
+	Correo string `obligatorio:"si"`
+	Nota   string
+	Edad   int
+}
+
+func Validar(x any) []string {
+	var faltan []string
+	for campo, valor := range reflect.ValueOf(x).Fields() {
+		if campo.Tag.Get("obligatorio") == "si" && valor.Kind() == reflect.String && valor.Len() == 0 {
+			faltan = append(faltan, campo.Name)
+		}
+	}
+	return faltan
+}
+
+func main() {
+	fmt.Println(Validar(Cliente{Nombre: "Ana"}))
+	fmt.Println(Validar(struct {
+		Calle string `obligatorio:"si"`
+	}{}))
+}
+~~~
++ Vale para cualquier struct, hasta para uno que aún no existe. Así trabajan las librerías de validación.
+! `for campo, valor := range reflect.ValueOf(x).Fields()`; mira `campo.Tag.Get`, `valor.Kind()` y `valor.Len()`.
+---
+## Míralo
+
+<Memoria titulo="Lo que ve reflect" pasos={[{t:"Una función recibe `any`. No sabe qué hay dentro.",f:[{n:"x",c:["?"]}]},{t:"`reflect.TypeOf`: es un `Cliente`, de clase struct.",f:[{n:"x",c:["Cliente"],on:[0]},{n:"clase",c:["struct"],on:[0]}]},{t:"Recorre sus campos, con nombre, tipo y etiqueta.",f:[{n:"campos",c:["Nombre","Edad"],on:[0,1]},{n:"tipos",c:["string","int"]},{n:"etiquetas",c:["json:nombre",""]}]},{t:"Y lee cada valor. Con eso ya puedes escribir el JSON.",f:[{n:"campos",c:["Nombre","Edad"]},{n:"valores",c:["Ana","30"],on:[0,1]}]}]} />
+
+## La idea
+
+~~~ go mirar
+type Cliente struct {
+	Nombre string `json:"nombre"`
+	Edad   int    `json:"edad"`
+}
+
+func main() {
+	v := reflect.ValueOf(Cliente{"Ana", 30})
+	for campo, valor := range v.Fields() { // desde Go 1.26
+		fmt.Println(campo.Name, campo.Type, valor, campo.Tag.Get("json"))
+	}
+}
+~~~
+
+## Cambiar un valor
+
+Para escribir hace falta el **puntero**. Con una copia, Go no te deja:
+
+~~~ go cambiar
+type Cliente struct{ Nombre string }
+
+func main() {
+	c := Cliente{"Ana"}
+	fmt.Println(reflect.ValueOf(c).Field(0).CanSet())
+
+	campo := reflect.ValueOf(&c).Elem().FieldByName("Nombre")
+	campo.SetString("Leo")
+	fmt.Println(campo.CanSet(), c.Nombre)
+}
+~~~
+
+<Tarjetas datos={[["TypeOf(x)","el tipo","Campos y métodos"],["ValueOf(x)","el valor","Para leer"],["ValueOf(&x).Elem()","el original","Para escribir"],["Kind()","de qué está hecho","struct, slice, int…"]]} />
+
+<Ojo>
+`v.SetString` sobre un número, o `v.Field(9)` si hay dos, es un `panic`. Comprueba `Kind` y `CanSet` antes.
+</Ojo>
+
+## En resumen
+
+- `reflect` mira tipos **en marcha**.
+- Para escribir, pasa un puntero y usa `Elem()`.
+- Antes de usarlo: ¿basta una interfaz, o genéricos?
+@@@ unsafe | 6
+P: ¿Se puede saltar Go sus propias reglas?
+R: Sí, con el paquete `unsafe`. Lees la memoria como quieras, y si te equivocas nadie te avisa.
+E opciones garantia
+? ¿Qué pierdes al importar `unsafe`?
+* La seguridad de tipos, y la promesa de que seguirá funcionando en otra versión
+- La velocidad
+- El recolector
++ Está fuera de la promesa de compatibilidad de Go 1.
+! ¿Qué te promete Go normalmente?
+E opciones numero
+? ¿Por qué no se puede guardar una dirección en un `uintptr` para usarla después?
+* El recolector no sabe que es una dirección: puede limpiar o mover lo que hay ahí
+- No cabe
+- Va más lento
++ Convierte y usa en la **misma** expresión.
+! Para Go, un `uintptr` es solo un número.
+E detective texto
+? Un texto en Go no cambia nunca, pero este sí. Toca la línea culpable.
+~~~
+func main() {
+	b := []byte("hola")
+	s := unsafe.String(&b[0], len(b))
+	fmt.Println(s)
+	b[0] = 'c' //!
+	fmt.Println(s)
+}
+~~~
++ `s` y `b` comparten memoria. Si `s` fuera la clave de un mapa, no volverías a encontrarla.
+! ¿Qué línea toca la memoria que ya es de un texto?
+E laboratorio ver
+? Mira por dentro un slice **sin** copiar nada: devuelve sus bytes con `unsafe.Slice`. Un `uint32` son 4 bytes.
+~~~
+func Bytes(ns []uint32) []byte {
+	return nil
+}
+
+func main() {
+	ns := []uint32{1, 258}
+	b := Bytes(ns)
+	fmt.Println(b)
+	b[0] = 9
+	fmt.Println(ns[0], Bytes(nil) == nil)
+}
+~~~
+~~~
+func Bytes(ns []uint32) []byte {
+	if len(ns) == 0 {
+		return nil
+	}
+	return unsafe.Slice((*byte)(unsafe.Pointer(&ns[0])), len(ns)*4)
+}
+
+func main() {
+	ns := []uint32{1, 258}
+	b := Bytes(ns)
+	fmt.Println(b)
+	b[0] = 9
+	fmt.Println(ns[0], Bytes(nil) == nil)
+}
+~~~
+= unsafe\.Slice => Usa `unsafe.Slice`, sin copiar.
++ 258 es `2, 1, 0, 0`: el byte pequeño va primero. En un procesador *big endian* saldría al revés.
+! `unsafe.Slice((*byte)(unsafe.Pointer(&ns[0])), len(ns)*4)`. Con cero elementos, `&ns[0]` fallaría.
+---
+## Míralo
+
+<Memoria titulo="Los mismos bytes, dos lecturas" pasos={[{t:"Un `float64` en memoria son 8 bytes.",f:[{n:"float64",c:["1.5"],on:[0]},{n:"bytes",c:["0","0","0","0","0","0","248","63"]}]},{t:"Un `unsafe.Pointer` apunta ahí, sin decir de qué tipo.",f:[{n:"puntero",c:["●"],on:[0]},{n:"bytes",c:["0","0","0","0","0","0","248","63"]}],l:[["0.0","1.0"]]},{t:"Lo lees como `uint64`. **Nadie comprueba** que tenga sentido.",f:[{n:"bytes",c:["0","0","0","0","0","0","248","63"]},{n:"uint64",c:["4609434218613702656"],on:[0]}]}]} />
+
+## La idea
+
+~~~ go bits
+func main() {
+	f := 1.5
+	n := *(*uint64)(unsafe.Pointer(&f))
+	fmt.Println(n)
+	fmt.Println(n == math.Float64bits(f)) // lo mismo, sin peligro
+}
+~~~
+
+La segunda línea es la lección: casi siempre hay una función segura que hace lo mismo.
+
+## Lo que sí puedes usar tranquilo
+
+<Tarjetas datos={[["unsafe.Sizeof(x)","cuánto ocupa","Sin peligro"],["unsafe.Offsetof(s.C)","dónde empieza","Sin peligro"],["unsafe.String, Slice","ver sin copiar","Con cuidado"],["unsafe.Pointer","cualquier cosa","Solo con las 6 reglas"]]} />
+
+## Si no hay más remedio
+
+~~~ consola
+$ go vet ./...                          # detecta algunos malos usos
+$ go test -gcflags=all=-d=checkptr ./...   # comprueba punteros al ejecutar
+~~~
+
+<Ojo>
+«Para no copiar un texto» casi nunca es un buen motivo. Mide la copia: muchas veces el compilador ya la ha quitado.
+</Ojo>
+
+<Fuentes de={[["Las reglas de unsafe.Pointer","https://pkg.go.dev/unsafe#Pointer"]]} />
+
+## En resumen
+
+- `unsafe` apaga las comprobaciones **y las promesas**.
+- Nunca guardes una dirección como número.
+- Escóndelo en una función pequeña y con pruebas.
+@@@ llamar-a-c-con-cgo | 6
+P: Hay una librería estupenda, pero está en C. ¿Puedes usarla desde Go?
+R: Sí, con cgo: escribes el C en un comentario y lo llamas con `C.funcion`. A cambio, pierdes parte de lo bueno de Go.
+E opciones pierdes
+? ¿Qué pierdes al usar cgo?
+* Compilar para otro sistema con solo dos variables
+- El recolector
+- Las goroutines
++ Ahora hace falta un compilador de C para cada destino.
+! ¿Qué necesitas instalado para compilar C?
+E opciones memoria
+? `c := C.CString("hola")`. ¿Quién libera esa memoria?
+* Tú, con `C.free`
+- El recolector de Go
+- Nadie, no hace falta
++ La pidió C con `malloc`: Go ni la ve.
+! ¿De qué lado se pidió?
+E opciones coste
+? Una llamada a una función C vacía cuesta unos 50 ns; una de Go, 2 ns. ¿Qué haces?
+* Pocas llamadas con mucho trabajo cada una
+- Muchas llamadas pequeñas
+- Nada, da igual
++ Lo caro es cruzar la frontera, no lo que hay al otro lado.
+! Si el peaje es fijo, ¿cómo viajas?
+E laboratorio cadena
+? Un texto de C termina en un byte 0 y no guarda su longitud. Escribe las dos conversiones.
+~~~
+func AC(s string) []byte {
+	return []byte(s)
+}
+
+func DeC(b []byte) string {
+	return string(b)
+}
+
+func main() {
+	fmt.Println(AC("Go"))
+	fmt.Printf("%q\n", DeC([]byte{'h', 'o', 'l', 'a', 0, 'x', 'y'}))
+	fmt.Printf("%q\n", DeC(AC("ida y vuelta")))
+}
+~~~
+~~~
+func AC(s string) []byte {
+	return append([]byte(s), 0)
+}
+
+func DeC(b []byte) string {
+	if i := bytes.IndexByte(b, 0); i >= 0 {
+		b = b[:i]
+	}
+	return string(b)
+}
+
+func main() {
+	fmt.Println(AC("Go"))
+	fmt.Printf("%q\n", DeC([]byte{'h', 'o', 'l', 'a', 0, 'x', 'y'}))
+	fmt.Printf("%q\n", DeC(AC("ida y vuelta")))
+}
+~~~
++ Es lo que hacen `C.CString` y `C.GoString`. ¿Y si el texto lleva un 0 en medio? Se corta: un fallo clásico.
+! Añade un 0 al final. Al leer, busca el primer 0 con `bytes.IndexByte` y corta ahí.
+---
+## Míralo
+
+<Charla entre={["Go","cgo","C"]} pasos={[{t:"Llamas a `C.sumar(2, 3)`.",m:"0>1 sumar(2, 3)"},{t:"cgo guarda el estado y cambia a una pila grande, como la que C espera.",m:"1: cambia de pila"},{t:"Ahora sí, C.",m:"1>2 sumar(2, 3)"},{t:"C no conoce goroutines: el hilo entero se queda esperando.",m:"2: calcula"},{t:"Y de vuelta, deshaciendo el camino.",m:"2>0 5"}]} />
+
+## La idea
+
+~~~ archivo main.go
+package main
+
+/*
+#include <stdlib.h>
+#include <string.h>
+
+static int sumar(int a, int b) { return a + b; }
+*/
+import "C"
+
+import (
+	"fmt"
+	"unsafe"
+)
+
+func main() {
+	fmt.Println(C.sumar(2, 3))
+
+	c := C.CString("hola") // memoria de C: Go no la limpia
+	defer C.free(unsafe.Pointer(c))
+	fmt.Println(C.strlen(c))
+}
+~~~
+
+~~~ consola
+$ go run .
+5
+4
+~~~
+
+El comentario tiene que ir **pegado** a `import "C"`, sin una línea en blanco en medio.
+
+## Lo que cuesta
+
+~~~ consola
+BenchmarkGo-2   644321586    1.862 ns/op
+BenchmarkC-2     24067436    52.11 ns/op
+~~~
+
+<Tarjetas datos={[["Necesitas","un compilador de C","gcc o clang"],["Compilar para otros","ya no es gratis","Uno por destino"],["La imagen Docker","ya no puede estar vacía","Hacen falta librerías"],["Un fallo en C","tumba todo","recover no lo atrapa"]]} />
+
+## Antes de usarlo
+
+<Camino variable="lo que necesitas" valores={["existe en Go","es un programa","solo está en C"]} ramas={[["Usa la versión en Go","SQLite, por ejemplo, tiene una",[0]],["Ejecútalo","os/exec y su salida",[1]],["cgo","En un paquete pequeño y aparte",[2]]]} />
+
+<Ojo>
+`CGO_ENABLED=0 go build` asegura que no se cuela C sin querer. Algunos paquetes, como `net`, lo usan si está disponible.
+</Ojo>
+
+## En resumen
+
+- `import "C"`, con el código C en el comentario de encima.
+- La memoria de C la liberas **tú**.
+- Cruzar cuesta: pocas veces y con mucho trabajo.
+@@@ instrucciones-vectoriales | 6
+P: Tu procesador puede sumar 4, 8 o 16 números de golpe. ¿Lo hace Go?
+R: Solo si se lo pides. Go 1.27 trae el paquete `simd`, todavía en pruebas: escribes una vez y vale para cualquier procesador.
+E opciones simd
+? ¿Qué significa SIMD?
+* Una instrucción, muchos datos a la vez
+- Muchos procesadores
+- Un tipo de memoria
++ Sigue siendo un solo núcleo, pero trabaja con un puñado cada vez.
+! *Single Instruction, Multiple Data*.
+E opciones cola
+? Sumas de 8 en 8 y tienes 19 números. ¿Qué haces con los 3 últimos?
+* Un bucle normal para el resto
+- Ignorarlos
+- Leer 8 igualmente
++ Es el fallo más típico: olvidarse de la cola.
+! Dos grupos de 8 son 16. ¿Y los que faltan?
+E opciones cuando
+? ¿Dónde se nota más?
+* Imágenes, sonido, búsquedas: la misma cuenta sobre muchos números
+- Un servidor que consulta la base de datos
+- Leer un archivo de configuración
++ Y muchas veces ya lo usa por ti la biblioteca estándar.
+! ¿Dónde se repite la misma cuenta millones de veces?
+E laboratorio carriles
+? Imita un registro de 4 huecos: suma de 4 en 4 en un `[4]float32` y, al final, junta los cuatro y la cola.
+~~~
+func Sumar(ns []float32) float32 {
+	var r [4]float32 // el «registro»
+	i := 0
+	total := r[0] + r[1] + r[2] + r[3]
+	for _, x := range ns[i:] {
+		total += x
+	}
+	return total
+}
+
+func main() {
+	fmt.Println(Sumar([]float32{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}), Sumar([]float32{1}), Sumar(nil))
+}
+~~~
+~~~
+func Sumar(ns []float32) float32 {
+	var r [4]float32 // el «registro»
+	i := 0
+	for ; i+4 <= len(ns); i += 4 {
+		for c := range r {
+			r[c] += ns[i+c]
+		}
+	}
+	total := r[0] + r[1] + r[2] + r[3]
+	for _, x := range ns[i:] {
+		total += x
+	}
+	return total
+}
+
+func main() {
+	fmt.Println(Sumar([]float32{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}), Sumar([]float32{1}), Sumar(nil))
+}
+~~~
+= i \+= 4|i\+4 <= => Avanza de 4 en 4.
++ Con `simd`, el bucle de dentro es **una** instrucción.
+! `for ; i+4 <= len(ns); i += 4` y dentro `r[c] += ns[i+c]` para cada hueco.
+---
+## Míralo
+
+<Memoria titulo="Ocho números, dos sumas" pasos={[{t:"Uno a uno harían falta 8 sumas.",f:[{n:"números",c:[1,2,3,4,5,6,7,8]}]},{t:"Carga cuatro en un registro ancho.",f:[{n:"números",c:[1,2,3,4,5,6,7,8],on:[0,1,2,3]},{n:"total",c:[1,2,3,4],on:[0,1,2,3]}]},{t:"Una **sola** instrucción suma los cuatro siguientes.",f:[{n:"números",c:[1,2,3,4,5,6,7,8],on:[4,5,6,7]},{n:"total",c:[6,8,10,12],on:[0,1,2,3]}]},{t:"Al final junta los cuatro huecos: 36.",f:[{n:"total",c:[6,8,10,12]},{n:"suma",c:[36],on:[0]}]}]} />
+
+## La idea
+
+~~~ archivo sumar.go
+import "simd"
+
+func Sumar(ns []float32) float32 {
+	var total simd.Float32s // empieza en ceros
+	n := total.Len()        // 4, 8 o 16: depende del procesador
+	i := 0
+	for ; i+n <= len(ns); i += n {
+		total = total.Add(simd.LoadFloat32s(ns[i:]))
+	}
+	partes := make([]float32, n)
+	total.Store(partes)
+
+	var r float32
+	for _, x := range partes {
+		r += x
+	}
+	for _, x := range ns[i:] { // la cola
+		r += x
+	}
+	return r
+}
+~~~
+
+No pones el tamaño: lo preguntas con `Len()`. El mismo código vale para tu portátil, un móvil o un servidor.
+
+~~~ consola
+$ GOEXPERIMENT=simd go test -bench .
+BenchmarkSimple-4    153795    7644 ns/op
+BenchmarkSimd-4      569697    1913 ns/op
+~~~
+
+En ese equipo caben 4: **cuatro veces** más rápido, justo.
+
+<Tarjetas datos={[["simd","para todos","Sin decir el tamaño"],["simd/archsimd","para uno concreto","Todas sus instrucciones"],["Sin hardware","lo imita","Funciona, pero sin ganar"]]} />
+
+<Ojo>
+Está **en pruebas**: hay que activarlo con `GOEXPERIMENT=simd` y puede cambiar. No lo pongas en una librería que usen otros. Por eso aquí tampoco se puede ejecutar.
+</Ojo>
+
+<PorDentro>
+Sumar decimales en otro orden puede cambiar la última cifra. Por eso el compilador no lo hace por su cuenta.
+</PorDentro>
+
+<Fuentes de={[["Notas de Go 1.27","https://go.dev/doc/go1.27"]]} />
+
+## En resumen
+
+- La misma cuenta sobre **varios números** a la vez.
+- `Load`, operar, `Store`, y no olvides la cola.
+- Experimental: para aprender y medir, aún no para publicar.
+@@@ criptografia-poscuantica | 7
+P: Un ordenador cuántico grande rompería las claves de hoy. ¿Está Go preparado?
+R: Sí. Desde Go 1.24 tus conexiones HTTPS ya se protegen, y Go 1.27 añade firmas que resisten.
+E opciones ahora
+? Aún no existen esos ordenadores. ¿Por qué darse prisa?
+* Alguien puede guardar hoy lo cifrado y leerlo dentro de años
+- No hay ninguna prisa
+- Porque es más rápido
++ Si un dato debe ser secreto diez años, ya cuenta.
+! ¿Qué puede hacer quien graba tus conexiones ahora?
+E opciones tls
+? Tu servidor HTTPS usa Go 1.24 o posterior. ¿Qué tienes que hacer para tener intercambio de claves poscuántico?
+* Nada: si el navegador también sabe, se usa
+- Comprar otro certificado
+- Cambiar todas las contraseñas
++ Combina el método clásico y el nuevo: habría que romper los dos.
+! Está en `crypto/tls`, activado.
+E opciones pares
+? ¿Para qué es cada uno?
+* ML-KEM: acordar una clave. ML-DSA: firmar
+- ML-KEM: firmar. ML-DSA: cifrar discos
+- Son dos nombres de lo mismo
++ KEM es de *clave*; DSA, de *firma*.
+! La S de DSA es *signature*.
+E laboratorio firmar
+? Completa `Comprobar`: devuelve `true` solo si la firma corresponde a ese mensaje y a esa clave.
+~~~
+func Comprobar(clave *mldsa.PublicKey, mensaje string, firma []byte) bool {
+	return true
+}
+
+func main() {
+	k, err := mldsa.GenerateKey(mldsa.MLDSA65())
+	if err != nil {
+		panic(err)
+	}
+	firma, err := k.Sign(rand.Reader, []byte("pagar 10"), crypto.Hash(0))
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(Comprobar(k.PublicKey(), "pagar 10", firma))
+	fmt.Println(Comprobar(k.PublicKey(), "pagar 1000", firma))
+	fmt.Println(Comprobar(k.PublicKey(), "pagar 10", firma[1:]))
+}
+~~~
+~~~
+func Comprobar(clave *mldsa.PublicKey, mensaje string, firma []byte) bool {
+	return mldsa.Verify(clave, []byte(mensaje), firma, nil) == nil
+}
+
+func main() {
+	k, err := mldsa.GenerateKey(mldsa.MLDSA65())
+	if err != nil {
+		panic(err)
+	}
+	firma, err := k.Sign(rand.Reader, []byte("pagar 10"), crypto.Hash(0))
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(Comprobar(k.PublicKey(), "pagar 10", firma))
+	fmt.Println(Comprobar(k.PublicKey(), "pagar 1000", firma))
+	fmt.Println(Comprobar(k.PublicKey(), "pagar 10", firma[1:]))
+}
+~~~
++ `Verify` devuelve un error, no un `bool`: así es más difícil olvidarse de mirarlo.
+! `mldsa.Verify(clave, []byte(mensaje), firma, nil) == nil`.
+---
+## Míralo
+
+<Charla entre={["Ana","Leo"]} pasos={[{t:"Ana crea un par y envía la clave **pública**: un candado abierto.",m:"0>1 candado"},{t:"Leo inventa un secreto y lo mete en una caja con ese candado.",m:"1: crea el secreto"},{t:"Envía la caja. Quien escuche no puede abrirla, ni con un ordenador cuántico.",m:"1>0 caja cerrada"},{t:"Ana la abre con su clave privada. Los dos tienen el mismo secreto.",m:"0: abre la caja"}]} />
+
+## Acordar una clave: ML-KEM
+
+~~~ go acordar
+func main() {
+	ana, err := mlkem.GenerateKey768()
+	if err != nil {
+		panic(err)
+	}
+	candado := ana.EncapsulationKey() // público
+
+	secretoLeo, caja := candado.Encapsulate() // Leo
+	secretoAna, err := ana.Decapsulate(caja)  // Ana
+
+	fmt.Println(bytes.Equal(secretoLeo, secretoAna), err)
+	fmt.Println(len(candado.Bytes()), "bytes de candado,", len(caja), "de caja")
+}
+~~~
+
+El método clásico, X25519, usa 32 bytes. El precio de lo nuevo es el **tamaño**, no la velocidad.
+
+## Firmar: ML-DSA, en Go 1.27
+
+~~~ go firma
+func main() {
+	k, err := mldsa.GenerateKey(mldsa.MLDSA65())
+	if err != nil {
+		panic(err)
+	}
+	mensaje := []byte("factura 7")
+	firma, err := k.Sign(rand.Reader, mensaje, crypto.Hash(0))
+
+	fmt.Println(len(firma), "bytes de firma", err)
+	fmt.Println(mldsa.Verify(k.PublicKey(), mensaje, firma, nil))
+	fmt.Println(mldsa.Verify(k.PublicKey(), []byte("factura 8"), firma, nil))
+}
+~~~
+
+<Tarjetas datos={[["Ed25519","firma de 64 bytes","La de siempre"],["ML-DSA-65","firma de 3309 bytes","Resiste a uno cuántico"],["AES-256, SHA-256","siguen valiendo","No hay que cambiarlos"]]} />
+
+<Ojo>
+No montes tu propio protocolo con estas piezas. Si lo que quieres es una conexión segura, usa HTTPS: `crypto/tls` ya lo combina bien.
+</Ojo>
+
+<Fuentes de={[["crypto/mlkem","https://pkg.go.dev/crypto/mlkem"],["crypto/mldsa","https://pkg.go.dev/crypto/mldsa"],["Notas de Go 1.27","https://go.dev/doc/go1.27"]]} />
+
+## En resumen
+
+- HTTPS con Go 1.24 o posterior **ya está protegido**.
+- ML-KEM acuerda claves y ML-DSA firma.
+- Ocupan mucho más; tenlo en cuenta al guardarlas.
+@@@ como-seguir-las-novedades | 6
+P: Go cambia dos veces al año. ¿Cómo te mantienes al día sin agobiarte?
+R: Lee las notas de cada versión, en febrero y agosto, y pasa `go fix`. Las propuestas se discuten en abierto, por si quieres opinar.
+E opciones soporte
+? Sale Go 1.28. ¿Qué versiones siguen recibiendo arreglos de seguridad?
+* 1.28 y 1.27
+- Todas
+- Solo la 1.28
++ Las dos últimas. Tienes unos seis meses para cambiar.
+! Se mantienen dos a la vez.
+E opciones rompe
+? ¿Puede una versión nueva de Go 1 romper tu programa?
+* Está prometido que no, salvo por seguridad o por un fallo; y para lo dudoso hay `GODEBUG`
+- Sí, cada vez
+- Solo en agosto
++ La línea `go` de tu `go.mod` decide qué comportamiento tienes.
+! Recuerda la promesa de Go 1.
+E ordena propuesta
+? Ordena la vida de una idea nueva para Go.
+1. Alguien abre una propuesta en GitHub
+2. Se discute en público
+3. Un comité la acepta o la rechaza
+4. Se programa y se revisa
+5. Sale en la versión siguiente
++ Puede tardar semanas o, como los genéricos, más de diez años.
+! Nada se programa antes de hablarlo.
+E laboratorio apoyo
+? Escribe `ConApoyo`: ¿sigue recibiendo arreglos `mia`, si la última es `ultima`? Ojo: 1.9 es más antigua que 1.10.
+~~~
+func ConApoyo(mia, ultima string) bool {
+	return mia >= ultima
+}
+
+func main() {
+	fmt.Println(ConApoyo("1.27", "1.28"), ConApoyo("1.26", "1.28"))
+	fmt.Println(ConApoyo("1.9", "1.10"), ConApoyo("1.9", "1.27"))
+}
+~~~
+~~~
+func menor(v string) int {
+	_, m, _ := strings.Cut(v, ".")
+	n, _ := strconv.Atoi(m)
+	return n
+}
+
+func ConApoyo(mia, ultima string) bool {
+	return menor(mia) >= menor(ultima)-1
+}
+
+func main() {
+	fmt.Println(ConApoyo("1.27", "1.28"), ConApoyo("1.26", "1.28"))
+	fmt.Println(ConApoyo("1.9", "1.10"), ConApoyo("1.9", "1.27"))
+}
+~~~
++ En un programa real, usa el paquete `go/version`.
+! Compara números, no textos: `strings.Cut(v, ".")` y `strconv.Atoi`.
+---
+## Míralo
+
+<Linea hitos={[["Feb","Sale una versión","1.26, por ejemplo. Seis meses de trabajo."],["Cada mes","Arreglos","1.26.1, 1.26.2… Instálalos siempre: muchos son de seguridad."],["Ago","Sale la siguiente","1.27. La 1.25 deja de recibir arreglos."],["Feb","Y otra vez","Sin sorpresas: siempre al mismo ritmo."]]} />
+
+## La idea: media hora cada seis meses
+
+<Flujo etapas={[["Lee","go.dev/doc/go1.27"],["Prueba","GOTOOLCHAIN=go1.27.3 go test ./..."],["Cambia","go get go@1.27.3"],["Moderniza","go fix ./..."]]} />
+
+~~~ consola
+$ go get go@1.27.3       # actualiza la línea go de go.mod
+$ go fix -diff ./...     # qué cambiaría
+$ go fix ./...           # cámbialo
+$ go test ./...
+~~~
+
+`go fix` pone tu código al día: `any` por `interface{}`, `for i := range 10`, `min` y `max`, `slices.Contains`… Es la forma más rápida de **aprender** lo nuevo: mira qué te cambia.
+
+## Dónde mirar
+
+<Tarjetas datos={[["Notas de versión","go.dev/doc/devel/release","Lo imprescindible"],["El blog","go.dev/blog","El porqué, bien contado"],["Propuestas","github.com/golang/go/issues","Con la etiqueta Proposal"],["Seguridad","govulncheck ./...","Lo que te afecta a ti"]]} />
+
+## Probar el futuro
+
+~~~ consola
+$ go install golang.org/dl/gotip@latest
+$ gotip download
+$ gotip test ./...
+~~~
+
+`gotip` es Go tal como está hoy en desarrollo. Si algo tuyo se rompe ahí, avisa: todavía están a tiempo de arreglarlo.
+
+<Ojo>
+No adoptes todo lo nuevo el primer día. Lo marcado como **experimental** puede desaparecer, y no entra en la promesa de Go 1.
+</Ojo>
+
+<Fuentes de={[["Historial de versiones","https://go.dev/doc/devel/release"],["Cómo se decide","https://go.dev/s/proposal"]]} />
+
+## En resumen
+
+- Dos versiones al año; reciben arreglos las **dos últimas**.
+- Notas de versión, `go get go@…` y `go fix`.
+- Las decisiones se toman en público, y puedes participar.
+@@@ reto | 15
+P: ¿Puedes escribir un compilador?
+R: Reto final de la ruta: de `a + b*2` a instrucciones, y a ejecutarlas.
+A codigo-en-linea-y-otras-optimizaciones
+? ¿Qué es poner una función en línea?
+* Copiar su cuerpo donde se la llama
+- Ejecutarla en otra goroutine
+- Escribirla en una línea
++ Y la llamada desaparece.
+A leer-el-ensamblador-que-genera-go
+? En `ADDQ BX, AX`, ¿dónde queda el resultado?
+* En AX
+- En BX
+- En la pila
++ El destino, al final.
+A reflexion
+? ¿Qué hace falta para cambiar un campo con `reflect`?
+* Pasar un puntero y usar `Elem()`
+- Nada especial
+- Usar `unsafe`
++ Si no, solo tienes una copia.
+A llamar-a-c-con-cgo
+? ¿Quién libera lo que devuelve `C.CString`?
+* Tú
+- El recolector
+- C, al terminar
++ Con `C.free`.
+E predice plegar
+~~~
+func main() {
+	const dia = 24 * 60 * 60
+	f, _ := parser.ParseExpr("(1 + 2) * x")
+	b := f.(*ast.BinaryExpr)
+	fmt.Println(dia, b.Op, reflect.TypeOf(b.X).Elem().Name())
+}
+~~~
++ `dia` ya está calculado en el ejecutable. Y los paréntesis son un nodo más del árbol.
+! ¿Cuál es la operación de fuera? ¿Y qué hay a su izquierda?
+E opciones elegir
+? Quieres que un programa lea cualquier struct y escriba CSV. ¿Con qué empiezas?
+* Con `reflect`
+- Con `unsafe`
+- Con cgo
++ Los campos no se saben hasta que el programa corre.
+! ¿Cuál mira tipos en marcha, con comprobaciones?
+E laboratorio compilador
+? Completa `compilar`. Para un número, `PUSH n`; para un nombre, `LOAD x`; para `a + b` y `a * b`, primero los dos lados y después `ADD` o `MUL`. Y optimiza: si los dos lados son números, calcula ya el resultado.
+~~~
+func compilar(e ast.Expr) []string {
+	switch e := e.(type) {
+	case *ast.BasicLit:
+		return []string{"PUSH " + e.Value}
+	}
+	return nil
+}
+
+func Compilar(texto string) []string {
+	e, err := parser.ParseExpr(texto)
+	if err != nil {
+		return []string{"error"}
+	}
+	return compilar(e)
+}
+
+func Ejecutar(codigo []string, vars map[string]int) int {
+	pila := []int{}
+	saca := func() int { v := pila[len(pila)-1]; pila = pila[:len(pila)-1]; return v }
+	for _, c := range codigo {
+		op, arg, _ := strings.Cut(c, " ")
+		switch op {
+		case "PUSH":
+			n, _ := strconv.Atoi(arg)
+			pila = append(pila, n)
+		case "LOAD":
+			pila = append(pila, vars[arg])
+		case "ADD":
+			pila = append(pila, saca()+saca())
+		case "MUL":
+			pila = append(pila, saca()*saca())
+		}
+	}
+	if len(pila) == 0 {
+		return 0
+	}
+	return saca()
+}
+
+func main() {
+	vars := map[string]int{"a": 5, "b": 3}
+	for _, t := range []string{"a + b*2", "(a + b) * 2", "a + 60*60", "2*3 + 4"} {
+		c := Compilar(t)
+		fmt.Println(strings.Join(c, ", "), "=", Ejecutar(c, vars))
+	}
+}
+~~~
+~~~
+func compilar(e ast.Expr) []string {
+	switch e := e.(type) {
+	case *ast.BasicLit:
+		return []string{"PUSH " + e.Value}
+	case *ast.Ident:
+		return []string{"LOAD " + e.Name}
+	case *ast.ParenExpr:
+		return compilar(e.X)
+	case *ast.BinaryExpr:
+		op := "ADD"
+		if e.Op == token.MUL {
+			op = "MUL"
+		}
+		codigo := append(compilar(e.X), compilar(e.Y)...)
+		codigo = append(codigo, op)
+		if len(codigo) == 3 && strings.HasPrefix(codigo[0], "PUSH") && strings.HasPrefix(codigo[1], "PUSH") {
+			return []string{"PUSH " + strconv.Itoa(Ejecutar(codigo, nil))}
+		}
+		return codigo
+	}
+	return nil
+}
+
+func Compilar(texto string) []string {
+	e, err := parser.ParseExpr(texto)
+	if err != nil {
+		return []string{"error"}
+	}
+	return compilar(e)
+}
+
+func Ejecutar(codigo []string, vars map[string]int) int {
+	pila := []int{}
+	saca := func() int { v := pila[len(pila)-1]; pila = pila[:len(pila)-1]; return v }
+	for _, c := range codigo {
+		op, arg, _ := strings.Cut(c, " ")
+		switch op {
+		case "PUSH":
+			n, _ := strconv.Atoi(arg)
+			pila = append(pila, n)
+		case "LOAD":
+			pila = append(pila, vars[arg])
+		case "ADD":
+			pila = append(pila, saca()+saca())
+		case "MUL":
+			pila = append(pila, saca()*saca())
+		}
+	}
+	if len(pila) == 0 {
+		return 0
+	}
+	return saca()
+}
+
+func main() {
+	vars := map[string]int{"a": 5, "b": 3}
+	for _, t := range []string{"a + b*2", "(a + b) * 2", "a + 60*60", "2*3 + 4"} {
+		c := Compilar(t)
+		fmt.Println(strings.Join(c, ", "), "=", Ejecutar(c, vars))
+	}
+}
+~~~
++ Texto, árbol, optimización e instrucciones. Has recorrido el camino entero: ya sabes qué hay debajo de cada `go build`.
+! `*ast.Ident`, `*ast.ParenExpr` y `*ast.BinaryExpr`. En el último, los dos lados y `op`; si quedan dos `PUSH` y la operación, ejecútalo ya.
+---
+## Lo que vas a usar
+
+<Memoria titulo="a + b*2, con a = 5 y b = 3" pasos={[{t:"`LOAD a`",f:[{n:"pila",c:[5],on:[0]}]},{t:"`LOAD b`, `PUSH 2`",f:[{n:"pila",c:[5,3,2],on:[1,2]}]},{t:"`MUL` saca dos y mete el resultado.",f:[{n:"pila",c:[5,6],on:[1]}]},{t:"`ADD`: 11.",f:[{n:"pila",c:[11],on:[0]}]}]} />

@@ -1,0 +1,44 @@
+---
+minutos: 5
+pregunta: "En otros lenguajes un error salta por los aires. En Go te lo dan en la mano. ¿Qué cambia?"
+resumen: "Un error es un valor normal que cumple la interfaz error. Se devuelve, se guarda y se compara como cualquier otro."
+ejercicios:
+  - {"tipo":"predice","id":"guarda","ejemplo":"errores/los-errores-son-valores/guarda","bien":"Un error no detiene nada: es un valor que puedes mirar.","mal":"¿Se detiene el programa por tener un error?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"interfaz","opciones":["Un método `Error() string`","Heredar de `Exception`","Llamarse `Error`"],"enunciado":"¿Qué hace falta para que un tipo sea un `error`?","correcta":0,"bien":"Es una interfaz de un solo método.","mal":"Recuerda cómo se cumple una interfaz."}
+  - {"tipo":"laboratorio","id":"cuenta","enunciado":"Cuenta cuántos textos **no** son números.","inicio":"errores/los-errores-son-valores/cuenta_inicio","solucion":"errores/los-errores-son-valores/cuenta_solucion","exige":[{"patron":"strconv","mensaje":"Usa `strconv.Atoi` y mira su error."}],"bien":"Un error también sirve para contar.","mal":"No necesitas el número: descártalo con `_`."}
+---
+## Míralo
+
+<Compara lados={[{n:"Excepción, en otros lenguajes",c:"n = parse(texto)\nusar(n)",t:"Si falla, el control **salta** a otra parte. Esta línea no lo avisa."},{n:"Error, en Go",c:"n, err := parse(texto)\nif err != nil { … }\nusar(n)",t:"Se ve **dónde** puede fallar y qué se hace."}]} />
+
+## La idea
+
+`error` es una interfaz muy pequeña, y ya viene con el lenguaje:
+
+<Tarjetas datos={[["El tipo","error","Una interfaz"],["Su único método","Error()","Devuelve el mensaje"],["Todo bien","nil","No hay error"]]} />
+
+<Traza archivo="errores/los-errores-son-valores/abrir" pasos={[
+  [9, "Salió bien: hay número y `err` es `nil`.", {"n":"42","err":"nil"}],
+  [10, "Se imprimen los dos.", undefined, "42 <nil>"],
+  [11, "Salió mal: el número queda en 0 y `err` trae un valor.", {"n":"0","err":"invalid syntax"}],
+  [12, "Al imprimirlo se ve su mensaje.", undefined, "0 strconv.Atoi: parsing \"hola\": invalid syntax"],
+  [13, "Nada saltó. **Tú** decides qué hacer.", undefined, "el programa sigue"],
+]} />
+
+## Se puede programar con ellos
+
+Como son valores, se guardan en variables, en listas y en structs:
+
+<Ejemplo archivo="errores/los-errores-son-valores/lista" />
+
+<Ojo>
+Si `err` no es `nil`, no uses el otro valor, salvo que la documentación diga que sirve.
+</Ojo>
+
+<Fuentes de={[["«Errors are values»","https://go.dev/blog/errors-are-values"],["FAQ de Go: ¿por qué no hay excepciones?","https://go.dev/doc/faq#exceptions"]]} />
+
+## En resumen
+
+- Un error es **un valor**, no un salto.
+- Cumple la interfaz `error`: `Error() string`.
+- `nil` significa que **todo fue bien**.

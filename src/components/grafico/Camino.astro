@@ -1,0 +1,20 @@
+---
+// El camino que toma el programa: se elige un valor y se encienden las condiciones que Go revisa.
+// Rama: [condición, qué hace, posiciones de «valores» que entran por ella].
+import { enLinea } from '../../lib/resaltar';
+interface Props { variable: string; valores: string[]; ramas: [string, string, number[]][] }
+const { variable, valores, ramas } = Astro.props;
+valores.forEach((v, i) => { if (!ramas.some((r) => r[2].includes(i))) throw new Error(`«${v}» no entra por ninguna rama`); });
+---
+<div class="panel cm" data-camino={JSON.stringify(ramas.map((r) => r[2]))}>
+  <header><span class="cm-v"><code>{variable}</code></span><div class="chips" role="group" aria-label={`Valor de ${variable}`}>{valores.map((v, i) => <button type="button" aria-pressed={i === 0 ? 'true' : 'false'}>{v}</button>)}</div></header>
+  <ol>{ramas.map(([c, h]) => <li><code>{c}</code><svg viewBox="0 0 60 20" aria-hidden="true"><path d="M0 10h20l6-7 8 14 6-7h20" /></svg><span set:html={enLinea(h)} /></li>)}</ol>
+</div>
+<script>
+  import { quieto } from '../../lib/tormenta.js';
+  document.querySelectorAll<HTMLElement>('[data-camino]').forEach((c) => {
+    const r = JSON.parse(c.dataset.camino!) as number[][], b = [...c.querySelectorAll<HTMLButtonElement>('button')], l = [...c.querySelectorAll('li')]; let t: number[] = [];
+    const ve = (i: number) => { t.forEach(clearTimeout); t = []; b.forEach((x, k) => x.setAttribute('aria-pressed', String(k === i))); l.forEach((x) => { x.className = ''; }); const fin = r.findIndex((x) => x.includes(i)); l.forEach((x, k) => { if (k <= fin) t.push(window.setTimeout(() => { x.className = k === fin ? 'si' : 'nop'; }, quieto ? 0 : 160 + k * 420)); }); };
+    b.forEach((x, i) => { x.onclick = () => ve(i); }); ve(0);
+  });
+</script>

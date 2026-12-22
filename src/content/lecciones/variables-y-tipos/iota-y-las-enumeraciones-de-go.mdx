@@ -1,0 +1,42 @@
+---
+minutos: 6
+pregunta: "Un pedido está pendiente, enviado o entregado. ¿Cómo lo representas sin textos sueltos?"
+resumen: "Go no tiene enum. Se define un tipo propio y constantes numeradas con iota, que sube de uno en uno."
+ejercicios:
+  - {"tipo":"predice","id":"cuenta","ejemplo":"variables-y-tipos/iota-y-las-enumeraciones-de-go/cuenta","bien":"`iota` empieza en 0.","mal":"Lunes es 0. Cuenta desde ahí.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"predice","id":"salta","ejemplo":"variables-y-tipos/iota-y-las-enumeraciones-de-go/salta","bien":"`_` se queda con el 0 y lo descarta.","mal":"El 0 se lo lleva `_`.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"laboratorio","id":"talla","enunciado":"Crea las constantes `Chica`, `Mediana` y `Grande` de tipo `Talla`, con `iota`, para que valgan 0, 1 y 2.","inicio":"variables-y-tipos/iota-y-las-enumeraciones-de-go/talla_inicio","solucion":"variables-y-tipos/iota-y-las-enumeraciones-de-go/talla_solucion","exige":[{"patron":"iota","mensaje":"Usa `iota` en la primera constante."}],"bien":"Solo la primera lleva `iota`; las demás la repiten.","mal":"La primera línea es `Chica Talla = iota`."}
+---
+## Míralo
+
+`iota` sube uno en cada línea del bloque.
+
+<Memoria titulo="const ( … )" pasos={[{t:"En la primera línea, `iota` vale 0.",f:[{n:"línea",c:["Pendiente"]},{n:"iota",c:[0],on:[0]}],l:[["0.0","1.0"]]},{t:"La segunda línea repite la fórmula sin escribirla. `iota` ya vale 1.",f:[{n:"línea",c:["Pendiente","Enviado"]},{n:"iota",c:[0,1],on:[1]}],l:[["0.1","1.1"]]},{t:"Y la tercera, 2.",f:[{n:"línea",c:["Pendiente","Enviado","Entregado"]},{n:"iota",c:[0,1,2],on:[2]}],l:[["0.2","1.2"]]}]} />
+
+## La idea
+
+Go no tiene `enum`. Se junta un **tipo propio** con un grupo de constantes:
+
+<Ejemplo archivo="variables-y-tipos/iota-y-las-enumeraciones-de-go/estados" />
+
+## Que se lea bien
+
+Al imprimir sale un número. Con un método `String`, `fmt` usará tu texto. Los métodos llegan en la sección 9; por ahora, mira el efecto:
+
+<Ejemplo archivo="variables-y-tipos/iota-y-las-enumeraciones-de-go/con_texto" />
+
+## Potencias de dos
+
+`iota` también sirve en fórmulas. `1 << n` es 2 multiplicado por sí mismo `n` veces:
+
+<Ejemplo archivo="variables-y-tipos/iota-y-las-enumeraciones-de-go/potencias" />
+
+<Ojo>
+Go no impide un valor fuera de la lista: `Estado(99)` compila. Y si insertas una constante en medio, **cambian los números** de las siguientes. No guardes esos números en un archivo sin fijarlos.
+</Ojo>
+
+## En resumen
+
+- Un tipo propio más `const` hace de enumeración.
+- `iota` empieza en **0** y sube uno por línea.
+- Un método `String` le da un texto legible.

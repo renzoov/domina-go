@@ -1,0 +1,25 @@
+---
+// Programa que se ejecuta línea a línea, con sus variables y su salida. Cada paso: [línea, texto, variables, lo que imprime].
+import { ejemplo } from '../../lib/ejemplos';
+import { enLinea, resaltar } from '../../lib/resaltar';
+import Mandos from './Mandos.astro';
+interface Props { archivo: string; pasos: [number, string, Record<string, string>?, string?][] }
+const { archivo, pasos } = Astro.props, { codigo, salida, falla } = ejemplo(archivo);
+const dicho = pasos.map((p) => p[3]).filter((x) => x !== undefined);
+if (dicho.length && !falla && dicho.join('\n') !== salida) throw new Error(`La traza de «${archivo}» imprime «${dicho.join('\n')}» y Go imprime «${salida}»`);
+let vars: Record<string, string> = {}; const visto: string[] = [];
+const cuadros = pasos.map(([, , v, s]) => { const antes = vars; vars = v ?? vars; if (s !== undefined) visto.push(s); return { v: Object.entries(vars).map(([n, x]) => ({ n, x, nueva: antes[n] !== x })), s: visto.join('\n'), dice: s !== undefined }; });
+---
+<div class="panel tz" data-pasos={JSON.stringify(pasos.map((p) => enLinea(p[1])))} data-lineas={JSON.stringify(pasos.map((p) => p[0]))}>
+  <div class="tz-g">
+    <pre class="cod" tabindex="0" aria-label="Código de Go"><code set:html={resaltar(codigo).map((l, i) => `<span class="l${i + 1 === pasos[0][0] ? ' on' : ''}">${l || ' '}</span>`).join('')} /></pre>
+    <div class="tz-e">{cuadros.map((c, k) => <div data-cuadro hidden={k > 0}>
+      <b class="tz-t">Variables</b>
+      {c.v.length ? <ul>{c.v.map((x) => <li class:list={{ nueva: x.nueva }}><span>{x.n}</span><b>{x.x}</b></li>)}</ul> : <p class="tz-n">Ninguna todavía</p>}
+      {dicho.length > 0 && <><b class="tz-t">Pantalla</b><pre class:list={{ dice: c.dice }}>{c.s || ' '}</pre></>}
+    </div>)}</div>
+  </div>
+  <p class="fr" aria-live="polite" set:html={enLinea(pasos[0][1])} />
+  <Mandos n={pasos.length} />
+</div>
+<script>import '../../scripts/pasos';</script>

@@ -1,0 +1,826 @@
+@@@ que-resuelve-un-orm-y-que-esconde | 5
+P: ¿Escribir SQL, o que una librería lo escriba por ti?
+R: Un ORM convierte structs en filas y ahorra código repetido. A cambio, esconde el SQL que de verdad se ejecuta.
+E opciones ahorra
+? ¿Qué te ahorra un ORM?
+* Los `INSERT`, `UPDATE` y `Scan` de siempre
+- Saber SQL
+- Diseñar las tablas
++ Cuando algo va lento, el SQL vuelve a aparecer.
+! Piensa en el código que se repite en cada tabla.
+E opciones esconde
+? Una página tarda 4 segundos y usas un ORM. ¿Qué miras primero?
+* El SQL que envía, y cuántas consultas hace
+- El procesador
+- La versión de Go
++ Muchas veces son cien consultas pequeñas.
+! ¿Qué no ves en tu código?
+E opciones medio
+? Quieres escribir tú el SQL, pero no los `Scan`. ¿Hay algo en medio?
+* Sí: `sqlc` genera ese código
+- No, hay que elegir
+- Solo en Java
++ Lo verás en dos lecciones.
+! Entre «todo a mano» y «todo escondido» hay sitio.
+---
+## Míralo
+
+<Memoria titulo="Lo mismo, en dos mundos" pasos={[{t:"En Go tienes un struct.",f:[{n:"Producto",c:["ID 1","Nombre té","Precio 500"],on:[0,1,2]}]},{t:"En la base de datos, una fila.",f:[{n:"Producto",c:["ID 1","Nombre té","Precio 500"]},{n:"productos",c:["1","té","500"],on:[0,1,2]}]},{t:"Alguien tiene que llevar cada campo a su columna, y de vuelta. Ese es el trabajo de un ORM.",f:[{n:"Producto",c:["ID 1","Nombre té","Precio 500"],on:[0,1,2]},{n:"productos",c:["1","té","500"],on:[0,1,2]}],l:[["0.0","1.0"],["0.1","1.1"],["0.2","1.2"]]}]} />
+
+## La idea
+
+ORM son las siglas de *Object-Relational Mapping*: pasar de objetos a tablas. En Go hay cuatro caminos, de más a menos SQL a mano:
+
+<Tarjetas datos={[["pgx","SQL tuyo","Directo a PostgreSQL"],["sqlc","SQL tuyo","Go generado"],["GORM","casi sin SQL","El ORM más usado"],["Ent","sin SQL","El esquema, en Go"]]} />
+
+## Lo que ganas y lo que pagas
+
+<Compara lados={[{n:"Ganas",c:"menos código repetido\ncambiar de base es más fácil\nrelaciones en una línea",t:"Sobre todo al crear, editar y borrar."},{n:"Pagas",c:"SQL que no ves\nconsultas de más\notra librería que aprender",t:"Sobre todo en listados e informes."}]} />
+
+En las próximas lecciones harás **la misma consulta** con cada uno: los productos baratos, ordenados por precio.
+
+~~~ archivo consulta.sql
+SELECT id, nombre, precio FROM productos
+WHERE precio <= 300 ORDER BY precio;
+~~~
+
+<Ojo>
+Un ORM no te libra de aprender SQL. Te libra de **escribirlo** cien veces.
+</Ojo>
+
+## En resumen
+
+- Un ORM lleva structs a filas, y al revés.
+- Ahorra repetición y esconde el SQL.
+- Hay término medio: `sqlc`.
+@@@ pgx | 5
+P: Usas PostgreSQL y solo PostgreSQL. ¿Para qué pasar por una capa que sirve para todas?
+R: pgx habla con PostgreSQL directamente: listas, JSON, copias masivas y filas a structs en una línea.
+E opciones cuando
+? ¿Cuándo conviene pgx directo en lugar de `database/sql`?
+* Cuando usas PostgreSQL y quieres lo que solo él tiene
+- Cuando usas SQLite
+- Siempre
++ Con `database/sql`, pgx también sirve de controlador.
+! ¿Para qué base de datos está hecho?
+E opciones param
+? ¿Cómo se escriben los parámetros en PostgreSQL?
+* `$1`, `$2`…
+- `?`
+- `%s`
++ Puedes repetir `$1` y usar el mismo dato dos veces.
+! Van numerados.
+E opciones copy
+? Tienes que insertar 100 000 filas. ¿Qué usas?
+* `CopyFrom`
+- Un `INSERT` por fila
+- Un `INSERT` gigante
++ Usa el protocolo `COPY` de PostgreSQL: es muchísimo más rápido.
+! ¿Cuántos viajes de ida y vuelta quieres hacer?
+---
+## Míralo
+
+<Compara lados={[{n:"database/sql",c:"for rows.Next() {\n\tvar p Producto\n\terr := rows.Scan(\n\t\t&p.ID, &p.Nombre, &p.Precio)\n\t…\n}\nreturn lista, rows.Err()",t:"Para cualquier base."},{n:"pgx",c:"pgx.CollectRows(rows,\n\tpgx.RowToStructByName[Producto])",t:"Recorre, copia, cierra y revisa el error."}]} />
+
+## La idea
+
+~~~ go productos compila
+type Producto struct {
+	ID     int
+	Nombre string
+	Precio int
+	Temas  []string // una lista de PostgreSQL, tal cual
+}
+
+func main() {
+	ctx := context.Background()
+	db, err := pgxpool.New(ctx, os.Getenv("DATABASE_URL"))
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	defer db.Close()
+
+	var id int
+	err = db.QueryRow(ctx,
+		`INSERT INTO productos (nombre, precio, temas) VALUES ($1, $2, $3) RETURNING id`,
+		"té", 250, []string{"bebida", "hoja"}).Scan(&id)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+
+	filas, _ := db.Query(ctx,
+		`SELECT id, nombre, precio, temas FROM productos WHERE precio <= $1 ORDER BY precio`, 300)
+	lista, err := pgx.CollectRows(filas, pgx.RowToStructByName[Producto])
+	fmt.Println(id, lista, err)
+}
+~~~
+
+Con la tabla creada y PostgreSQL en marcha:
+
+~~~ consola
+$ docker run -d -e POSTGRES_PASSWORD=x -p 5432:5432 postgres:17
+$ export DATABASE_URL="postgres://postgres:x@localhost:5432/postgres"
+$ go run .
+1 [{1 té 250 [bebida hoja]}] <nil>
+~~~
+
+El error de `Query` se puede ignorar **aquí**: `CollectRows` lo devuelve.
+
+<Tarjetas datos={[["Filas a structs","RowToStructByName","Por nombre, no por posición"],["Muchas filas","CopyFrom","Miles de golpe"],["Varias consultas","Batch","En un solo viaje"],["Avisos","LISTEN / NOTIFY","La base te avisa a ti"]]} />
+
+<Ojo>
+`pgx.Conn` es **una** conexión y no se comparte. En un servidor usa siempre `pgxpool`.
+</Ojo>
+
+<Fuentes de={[["pgx","https://github.com/jackc/pgx"]]} />
+
+## En resumen
+
+- Para PostgreSQL y solo para él.
+- `CollectRows` ahorra el bucle entero.
+- `pgxpool` en servidores.
+@@@ sqlc | 6
+P: ¿Y si el compilador te avisara de que una columna no existe?
+R: Escribes SQL en un archivo y sqlc genera las funciones de Go, con sus tipos. Si la consulta no encaja, ni se genera.
+E ordena pasos
+? Ordena el trabajo con `sqlc`.
+1. Escribir las tablas en `esquema.sql`
+2. Escribir la consulta con su `-- name:`
+3. Ejecutar `sqlc generate`
+4. Llamar a la función generada
++ Al cambiar una consulta, vuelves a generar.
+! Necesita conocer las tablas antes que las consultas.
+E opciones many
+? ¿Qué significa `:many` en `-- name: BaratosHasta :many`?
+* Que devuelve una lista
+- Que se ejecuta muchas veces
+- Que admite muchos parámetros
++ `:one` da una fila; `:exec`, ninguna.
+! Mira qué devuelve la función.
+E opciones edita
+? Hay un fallo en el archivo generado. ¿Lo editas?
+* No: se corrige el SQL y se genera otra vez
+- Sí, es más rápido
+- Sí, pero con un comentario
++ La próxima vez se borrarían tus cambios.
+! La primera línea dice `DO NOT EDIT`.
+---
+## Míralo
+
+<Flujo etapas={[["esquema.sql","Tus tablas"],["consultas.sql","Tus consultas"],["sqlc generate","Las revisa y escribe Go"],["datos.BaratosHasta(…)","Una función con tipos"]]} />
+
+## La idea
+
+Tú escribes esto:
+
+~~~ archivo consultas.sql
+-- name: BaratosHasta :many
+SELECT id, nombre, precio FROM productos
+WHERE precio <= ? ORDER BY precio;
+
+-- name: CrearProducto :one
+INSERT INTO productos (nombre, precio) VALUES (?, ?)
+RETURNING id, nombre, precio;
+~~~
+
+`sqlc` escribe esto por ti, con su bucle, sus `Scan` y sus errores:
+
+~~~ archivo datos/consultas.sql.go
+// Code generated by sqlc. DO NOT EDIT.
+
+func (q *Queries) BaratosHasta(ctx context.Context, precio int64) ([]Producto, error)
+func (q *Queries) CrearProducto(ctx context.Context, arg CrearProductoParams) (Producto, error)
+~~~
+
+Y así se usa:
+
+~~~ go usa
+import (
+	"context"
+	"database/sql"
+	"fmt"
+
+	_ "modernc.org/sqlite"
+
+	"ejemplos/datos" // el paquete generado
+)
+
+func main() {
+	db, _ := sql.Open("sqlite", ":memory:")
+	defer db.Close()
+	db.SetMaxOpenConns(1)
+	db.Exec(`CREATE TABLE productos (id INTEGER PRIMARY KEY, nombre TEXT NOT NULL, precio INTEGER NOT NULL)`)
+
+	ctx := context.Background()
+	q := datos.New(db)
+	for _, p := range []datos.CrearProductoParams{{Nombre: "té", Precio: 250}, {Nombre: "miel", Precio: 900}, {Nombre: "sal", Precio: 90}} {
+		if _, err := q.CrearProducto(ctx, p); err != nil {
+			fmt.Println(err)
+			return
+		}
+	}
+	lista, err := q.BaratosHasta(ctx, 300)
+	fmt.Println(lista, err)
+}
+~~~
+
+## La configuración
+
+~~~ archivo sqlc.yaml
+version: "2"
+sql:
+  - engine: sqlite        # o postgresql, o mysql
+    schema: esquema.sql
+    queries: consultas.sql
+    gen:
+      go:
+        package: datos
+        out: datos
+~~~
+
+Si escribes mal una columna, `sqlc generate` se niega y te dice la línea. El error aparece **antes** de compilar.
+
+<Tarjetas datos={[["Transacciones","q.WithTx(tx)","Las mismas funciones, dentro"],["Con PostgreSQL","sql_package: pgx/v5","Genera para pgx"],["En cada cambio","sqlc diff","Falla si olvidaste generar"]]} />
+
+<Ojo>
+Las consultas que cambian de forma, con filtros opcionales, son su punto flojo. Para esas, escribe el SQL a mano.
+</Ojo>
+
+<Fuentes de={[["sqlc","https://docs.sqlc.dev/"]]} />
+
+## En resumen
+
+- Tú el SQL; `sqlc`, el Go.
+- Tipos comprobados y nada escondido.
+- Lo generado no se edita.
+@@@ gorm | 6
+P: Guardar, buscar, editar y borrar sin escribir SQL. ¿Qué sale por detrás?
+R: GORM es el ORM más usado en Go. Un struct es una tabla, y las consultas se encadenan.
+E opciones notfound
+? `First` no encuentra nada. ¿Qué pasa?
+* Devuelve `gorm.ErrRecordNotFound`
+- Devuelve el valor cero y `nil`
+- `panic`
++ `Find`, en cambio, da una lista vacía sin error.
+! Se parece a `sql.ErrNoRows`.
+E opciones ceros
+? `Updates(ctx, Producto{Precio: 0})` no cambia el precio. ¿Por qué?
+* GORM ignora los campos en su valor cero
+- Porque 0 no es válido
+- Falta un `Commit`
++ Usa `Update(ctx, "precio", 0)` para poner un cero.
+! ¿Cómo distingue «ponlo a cero» de «no lo toques»?
+E detective donde
+? Este código sube el precio de **todos** los productos. Toca la línea a la que le falta algo.
+~~~
+import (
+	"context"
+	"fmt"
+
+	"github.com/glebarez/sqlite"
+	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
+)
+
+type Producto struct {
+	ID     uint
+	Nombre string
+	Precio int
+}
+
+func main() {
+	db, _ := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{Logger: logger.Discard})
+	db.AutoMigrate(&Producto{})
+	ctx := context.Background()
+	gorm.G[Producto](db).CreateInBatches(ctx, &[]Producto{{Nombre: "té"}, {Nombre: "sal"}}, 10)
+	n, _ := gorm.G[Producto](db).Where("1 = 1").Update(ctx, "precio", 500) //!
+	fmt.Println(n)
+}
+~~~
++ Falta decir cuál: `Where("id = ?", id)`. Sin ningún `Where`, GORM se niega y da error.
+! ¿A qué filas afecta esa condición?
+---
+## Míralo
+
+<Compara lados={[{n:"Tu código",c:"gorm.G[Producto](db).\n\tWhere(\"precio <= ?\", 300).\n\tOrder(\"precio\").\n\tFind(ctx)",t:"Se lee como una frase."},{n:"Lo que se envía",c:"SELECT * FROM `productos`\nWHERE precio <= 300\nORDER BY precio",t:"Igual al que escribirías tú."}]} />
+
+## La idea
+
+~~~ go basico
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	"github.com/glebarez/sqlite"
+	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
+)
+
+type Producto struct {
+	ID     uint
+	Nombre string `gorm:"not null"`
+	Precio int
+}
+
+func main() {
+	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{Logger: logger.Discard})
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	db.AutoMigrate(&Producto{}) // crea la tabla «productos»
+	ctx := context.Background()
+	productos := gorm.G[Producto](db)
+
+	p := Producto{Nombre: "té", Precio: 250}
+	fmt.Println(productos.Create(ctx, &p), "id", p.ID) // crear
+
+	baratos, err := productos.Where("precio <= ?", 300).Order("precio").Find(ctx) // buscar
+	fmt.Println(baratos, err)
+
+	n, err := productos.Where("id = ?", p.ID).Update(ctx, "precio", 280) // editar
+	fmt.Println(n, err)
+
+	n, err = productos.Where("id = ?", p.ID).Delete(ctx) // borrar
+	fmt.Println(n, err)
+
+	_, err = productos.Where("id = ?", p.ID).First(ctx)
+	fmt.Println(errors.Is(err, gorm.ErrRecordNotFound))
+}
+~~~
+
+`gorm.G[Producto]` es la forma moderna, con tipos. En código anterior verás `db.Where(…).Find(&lista).Error`, sin contexto y con el error en un campo que es fácil olvidar.
+
+## Mira siempre el SQL
+
+~~~ go sql
+import (
+	"fmt"
+
+	"github.com/glebarez/sqlite"
+	"gorm.io/gorm"
+)
+
+type Producto struct {
+	ID     uint
+	Nombre string
+	Precio int
+}
+
+func main() {
+	db, _ := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
+	fmt.Println(db.ToSQL(func(tx *gorm.DB) *gorm.DB {
+		return tx.Where("precio <= ?", 300).Order("precio").Find(&[]Producto{})
+	}))
+}
+~~~
+
+<Ojo>
+Si incluyes `gorm.Model`, tu tabla tendrá `DeletedAt` y borrar será solo **marcar**. Los datos siguen ahí: tenlo en cuenta si alguien pide que borres los suyos.
+</Ojo>
+
+<Ojo>
+`AutoMigrate` es cómodo al empezar. En producción, migraciones numeradas: no borra columnas ni sabe deshacer.
+</Ojo>
+
+<Fuentes de={[["GORM","https://gorm.io/es_ES/docs/"]]} />
+
+## En resumen
+
+- Un struct, una tabla.
+- `gorm.G[T](db)`: con tipos y contexto.
+- Mira el SQL que sale con `ToSQL` o el registro.
+@@@ gorm-relaciones-y-el-problema-n-1 | 6
+P: Una lista de 100 autores con sus libros hace 101 consultas. ¿De dónde salen?
+R: Una para los autores y una más por cada uno. Preload trae todos los libros en una sola.
+E opciones cuantas
+? 50 pedidos, y dentro del bucle consultas el cliente de cada uno. ¿Cuántas consultas?
+* 51
+- 2
+- 50
++ La lista, más una por fila: N+1.
+! Una para la lista, y luego…
+E opciones preload
+? ¿Cuántas consultas hace `Preload("Libros")` con 100 autores?
+* 2
+- 1
+- 101
++ Los autores, y después `WHERE autor_id IN (…)`.
+! Pide todos los libros de esos autores de una vez.
+E laboratorio agrupar
+? Es lo que hace `Preload` por dentro. Completa `unir`: reparte los libros entre sus autores **sin** un bucle dentro de otro.
+~~~
+type Libro struct {
+	Autor  int
+	Titulo string
+}
+
+func unir(autores []int, libros []Libro) map[int][]string {
+	r := map[int][]string{}
+	return r
+}
+
+func main() {
+	libros := []Libro{{1, "Rayuela"}, {2, "Ficciones"}, {1, "Bestiario"}}
+	fmt.Println(unir([]int{1, 2, 3}, libros))
+}
+~~~
+~~~
+type Libro struct {
+	Autor  int
+	Titulo string
+}
+
+func unir(autores []int, libros []Libro) map[int][]string {
+	r := make(map[int][]string, len(autores))
+	for _, a := range autores {
+		r[a] = []string{}
+	}
+	for _, l := range libros {
+		r[l.Autor] = append(r[l.Autor], l.Titulo)
+	}
+	return r
+}
+
+func main() {
+	libros := []Libro{{1, "Rayuela"}, {2, "Ficciones"}, {1, "Bestiario"}}
+	fmt.Println(unir([]int{1, 2, 3}, libros))
+}
+~~~
++ Dos pasadas cortas, haya diez autores o diez mil.
+! Primero una lista vacía por autor; luego `append` según `l.Autor`.
+---
+## Míralo
+
+<Charla entre={["Tu programa","Base de datos"]} pasos={[{t:"Pides los autores.",m:"0>1 SELECT * FROM autores"},{t:"Y en el bucle, los libros del primero…",m:"0>1 … WHERE autor_id = 1!"},{t:"…los del segundo…",m:"0>1 … WHERE autor_id = 2!"},{t:"…y así cien veces. Cada viaje cuesta un milisegundo o más.",m:"0>1 … WHERE autor_id = 100!"},{t:"Con `Preload`, **un** viaje los trae todos.",m:"0>1 … WHERE autor_id IN (1, 2, … 100)"}]} />
+
+## La idea
+
+`Libros []Libro` en un autor y `AutorID` en el libro: con esos nombres, GORM entiende la relación.
+
+~~~ go nmasuno
+import (
+	"fmt"
+
+	"github.com/glebarez/sqlite"
+	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
+)
+
+type Autor struct {
+	ID     uint
+	Nombre string
+	Libros []Libro
+}
+
+type Libro struct {
+	ID      uint
+	Titulo  string
+	AutorID uint
+}
+
+func main() {
+	db, _ := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{Logger: logger.Discard})
+	db.AutoMigrate(&Autor{}, &Libro{})
+	for _, n := range []string{"Julio", "Jorge", "Clarice"} {
+		db.Create(&Autor{Nombre: n, Libros: []Libro{{Titulo: "uno"}, {Titulo: "dos"}}})
+	}
+	consultas := 0
+	db.Callback().Query().Before("gorm:query").Register("contar", func(*gorm.DB) { consultas++ })
+
+	var autores []Autor
+	db.Find(&autores)
+	for i := range autores { // N+1
+		db.Where("autor_id = ?", autores[i].ID).Find(&autores[i].Libros)
+	}
+	fmt.Println("en el bucle:", consultas)
+
+	consultas = 0
+	db.Preload("Libros").Find(&autores)
+	fmt.Println("con Preload:", consultas, "libros del primero:", len(autores[0].Libros))
+}
+~~~
+
+<Compara lados={[{n:"Preload",c:"db.Preload(\"Libros\")",t:"Otra consulta con `IN`. Para listas de cosas."},{n:"Joins",c:"db.Joins(\"Autor\")",t:"Un `JOIN`. Para una sola: el autor de cada libro."}]} />
+
+<Ojo>
+Con 3 filas de prueba no se nota. Cuenta las consultas en tus pruebas, o mira el registro con datos de verdad.
+</Ojo>
+
+<Ojo>
+No es culpa de GORM. Con SQL a mano se cae igual: basta con una consulta dentro de un `for`.
+</Ojo>
+
+## En resumen
+
+- Consulta dentro de un bucle: **N+1**.
+- `Preload` lo deja en 2.
+- Cuenta las consultas, no solo el tiempo.
+@@@ ent | 5
+P: ¿Y si las tablas se describen en Go y todo lo demás se genera?
+R: En Ent escribes el esquema en Go y genera un cliente con tipos: los campos mal escritos no compilan.
+E opciones genera
+? ¿Qué diferencia a Ent de GORM?
+* Genera código a partir del esquema: los errores salen al compilar
+- No usa base de datos
+- Es más antiguo
++ En GORM, `"precoi <= ?"` es un texto; en Ent, `producto.PrecoiLTE` no existe.
+! ¿Cuándo te enteras de que un campo está mal escrito?
+E opciones edge
+? ¿Qué es un *edge* en Ent?
+* Una relación entre dos tipos
+- Un error en el límite
+- Un índice
++ Ent piensa en un grafo: cosas y líneas entre ellas.
+! `edge.To("libros", Libro.Type)`.
+E ordena ciclo
+? Añades un campo `paginas` a los libros. Ordena.
+1. Añadirlo en `schema/libro.go`
+2. `go generate ./...`
+3. Crear la migración
+4. Usar `SetPaginas` en tu código
++ El campo no existe en Go hasta que se genera.
+! Todo sale del esquema.
+---
+## Míralo
+
+<Arbol titulo="Todo sale del esquema" pasos={[{t:"Escribes un tipo con sus campos y relaciones.",n:"schema/libro.go*; cliente<schema/libro.go; tablas<schema/libro.go"},{t:"`go generate` escribe un cliente con tipos…",n:"schema/libro.go; cliente<schema/libro.go*; tablas<schema/libro.go; SetTitulo<cliente*; PrecioLTE<cliente*"},{t:"…y sabe crear las tablas.",n:"schema/libro.go; cliente<schema/libro.go; tablas<schema/libro.go*; SetTitulo<cliente; PrecioLTE<cliente; libros<tablas*"}]} />
+
+## El esquema
+
+~~~ archivo ent/schema/libro.go
+type Libro struct{ ent.Schema }
+
+func (Libro) Fields() []ent.Field {
+	return []ent.Field{
+		field.String("titulo"),
+		field.Int("precio").Positive(), // y lo comprueba al guardar
+	}
+}
+
+func (Libro) Edges() []ent.Edge {
+	return []ent.Edge{edge.From("autor", Autor.Type).Ref("libros").Unique()}
+}
+~~~
+
+~~~ consola
+$ go run entgo.io/ent/cmd/ent generate ./ent/schema
+~~~
+
+## Usarlo
+
+~~~ go usa
+import (
+	"context"
+	"database/sql"
+	"fmt"
+
+	"entgo.io/ent/dialect"
+	entsql "entgo.io/ent/dialect/sql"
+	_ "modernc.org/sqlite"
+
+	"ejemplos/tienda" // el cliente generado
+	"ejemplos/tienda/libro"
+)
+
+func main() {
+	db, _ := sql.Open("sqlite", "file:x?mode=memory&_pragma=foreign_keys(1)")
+	db.SetMaxOpenConns(1)
+	c := tienda.NewClient(tienda.Driver(entsql.OpenDB(dialect.SQLite, db)))
+	defer c.Close()
+	ctx := context.Background()
+	if err := c.Schema.Create(ctx); err != nil {
+		fmt.Println(err)
+		return
+	}
+
+	julio := c.Autor.Create().SetNombre("Julio").SaveX(ctx)
+	c.Libro.Create().SetTitulo("Rayuela").SetPrecio(280).SetAutor(julio).SaveX(ctx)
+	c.Libro.Create().SetTitulo("Bestiario").SetPrecio(900).SetAutor(julio).SaveX(ctx)
+
+	baratos, err := c.Libro.Query().
+		Where(libro.PrecioLTE(300)).
+		Order(libro.ByPrecio()).
+		WithAutor(). // como Preload
+		All(ctx)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	for _, l := range baratos {
+		fmt.Println(l.Titulo, l.Precio, l.Edges.Autor.Nombre)
+	}
+	_, err = c.Libro.Create().SetTitulo("Gratis").SetPrecio(-1).Save(ctx)
+	fmt.Println(err != nil)
+}
+~~~
+
+`SaveX` hace `panic` si falla: solo para ejemplos y pruebas. En tu programa, `Save` y su error.
+
+<Ojo>
+El código generado se sube a git, y son miles de líneas. Avísalo en las revisiones para que nadie las lea una a una.
+</Ojo>
+
+<Fuentes de={[["Ent","https://entgo.io/docs/getting-started"]]} />
+
+## En resumen
+
+- El esquema en Go; el resto, generado.
+- Los errores salen al **compilar**.
+- `With…` evita el N+1.
+@@@ cual-elegir | 4
+P: Cuatro herramientas para una consulta. ¿Con cuál empiezas?
+R: Si sabes SQL, sqlc. Si haces muchas pantallas de crear y editar, GORM. Y puedes mezclar.
+E opciones informe
+? Un informe con cinco tablas y sumas por mes. ¿Con qué?
+* SQL a mano o `sqlc`
+- Un ORM, encadenando llamadas
+- Traer todo y sumar en Go
++ El SQL está hecho para eso.
+! ¿En qué lenguaje se expresa mejor?
+E opciones equipo
+? El equipo no domina SQL y hay treinta formularios. ¿Con qué?
+* GORM o Ent
+- pgx
+- Archivos de texto
++ Y que alguien vigile las consultas.
+! ¿Dónde ahorra más un ORM?
+E opciones capa
+? ¿Cómo evitas que la elección contamine todo el programa?
+* Un paquete de datos con funciones tuyas, y nadie más la importa
+- Usando las cuatro
+- Sin evitarlo
++ `Productos(ctx)` no dice cómo lo hace. Así puedes cambiar.
+! ¿Quién necesita saber que usas GORM?
+---
+## Míralo
+
+<Camino variable="tu caso" valores={["sé SQL y quiero control","solo PostgreSQL, al máximo","muchos formularios","relaciones complejas y tipos estrictos","un programa pequeño"]} ramas={[["SQL con tipos","`sqlc`",[0]],["Directo","`pgx`",[1]],["Crear y editar","GORM",[2]],["Esquema en Go","Ent",[3]],["Nada que instalar","`database/sql`",[4]]]} />
+
+## La misma consulta
+
+<Compara lados={[{n:"pgx",c:"db.Query(ctx, `SELECT …\nWHERE precio <= $1\nORDER BY precio`, 300)",t:"Ves el SQL. Los errores, al ejecutar."},{n:"sqlc",c:"q.BaratosHasta(ctx, 300)",t:"Ves el SQL. Los errores, al generar."},{n:"GORM",c:"Where(\"precio <= ?\", 300).\nOrder(\"precio\").Find(ctx)",t:"SQL a medias. Los errores, al ejecutar."},{n:"Ent",c:"Where(libro.PrecioLTE(300)).\nOrder(libro.ByPrecio()).All(ctx)",t:"No ves el SQL. Los errores, al compilar."}]} />
+
+## Se pueden mezclar
+
+Un proyecto real suele usar un ORM para crear y editar, y SQL para los listados pesados. Todos comparten el mismo `*sql.DB`.
+
+~~~ go repo
+// El resto del programa solo conoce esta interfaz.
+type Productos interface {
+	BaratosHasta(ctx context.Context, precio int) ([]string, error)
+}
+
+// Una versión en memoria, para las pruebas. La real usaría sqlc, pgx o GORM.
+type EnMemoria map[string]int
+
+func (m EnMemoria) BaratosHasta(_ context.Context, precio int) ([]string, error) {
+	var r []string
+	for _, n := range slices.Sorted(maps.Keys(m)) {
+		if m[n] <= precio {
+			r = append(r, n)
+		}
+	}
+	return r, nil
+}
+
+func main() {
+	var p Productos = EnMemoria{"té": 250, "miel": 900, "sal": 90}
+	fmt.Println(p.BaratosHasta(context.Background(), 300))
+}
+~~~
+
+<Ojo>
+Elige por el código que vas a **leer** dentro de un año, no por el que vas a escribir hoy.
+</Ojo>
+
+## En resumen
+
+- Sabes SQL: `sqlc` o `pgx`.
+- Muchos formularios: GORM o Ent.
+- Enciérralo en **un** paquete.
+@@@ reto | 14
+P: ¿Escribes un mini ORM? Un generador de consultas seguro cabe en cincuenta líneas.
+R: Reto de la sección: encadenar condiciones, generar SQL con parámetros y evitar el N+1.
+A que-resuelve-un-orm-y-que-esconde
+? ¿Qué esconde un ORM?
+* El SQL que se ejecuta
+- Los datos
+- La contraseña
++ Míralo siempre que algo vaya lento.
+A sqlc
+? ¿Qué se edita para cambiar una función generada?
+* El archivo `.sql`
+- El `.go` generado
+- Ninguno
++ Y se vuelve a generar.
+A gorm-relaciones-y-el-problema-n-1
+? ¿Qué provoca el problema N+1?
+* Una consulta dentro de un bucle
+- Muchas columnas
+- Una tabla grande
++ Se arregla pidiendo todo de una vez.
+A cual-elegir
+? ¿Dónde vive el código que usa GORM o `sqlc`?
+* En un solo paquete
+- En cada ruta
+- En `main`
++ Así puedes cambiar de idea.
+E predice etiqueta
+~~~
+type Producto struct {
+	Nombre string `db:"nombre_producto"`
+	Precio int
+}
+
+func main() {
+	for f := range reflect.TypeFor[Producto]().Fields() {
+		fmt.Print(cmp.Or(f.Tag.Get("db"), strings.ToLower(f.Name)), " ")
+	}
+}
+~~~
++ Así descubre un ORM el nombre de cada columna.
+! Si no hay etiqueta, se usa el nombre en minúsculas.
+E opciones escapa
+? Tu generador recibe un nombre de columna de la URL. ¿Qué haces?
+* Comprobarlo con una lista de columnas conocidas
+- Pasarlo como `?`
+- Ponerlo entre comillas
++ Las columnas no pueden ser parámetros.
+! ¿Admite `?` un nombre de columna?
+E laboratorio consulta
+? Completa `Consulta`: `Donde` y `Orden` se encadenan, y `SQL` devuelve el texto con `?` y sus datos.
+~~~
+type Consulta struct {
+	tabla  string
+	partes []string
+	datos  []any
+	orden  string
+}
+
+func De(tabla string) *Consulta { return &Consulta{tabla: tabla} }
+
+func (c *Consulta) Donde(condicion string, dato any) *Consulta {
+	return c
+}
+
+func (c *Consulta) Orden(columna string) *Consulta {
+	return c
+}
+
+func (c *Consulta) SQL() (string, []any) {
+	return "SELECT * FROM " + c.tabla, c.datos
+}
+
+func main() {
+	fmt.Println(De("productos").SQL())
+	fmt.Println(De("productos").Donde("precio <= ?", 300).Donde("nombre <> ?", "sal").Orden("precio").SQL())
+}
+~~~
+~~~
+type Consulta struct {
+	tabla  string
+	partes []string
+	datos  []any
+	orden  string
+}
+
+func De(tabla string) *Consulta { return &Consulta{tabla: tabla} }
+
+func (c *Consulta) Donde(condicion string, dato any) *Consulta {
+	c.partes = append(c.partes, condicion)
+	c.datos = append(c.datos, dato)
+	return c
+}
+
+func (c *Consulta) Orden(columna string) *Consulta {
+	c.orden = columna
+	return c
+}
+
+func (c *Consulta) SQL() (string, []any) {
+	s := "SELECT * FROM " + c.tabla
+	if len(c.partes) > 0 {
+		s += " WHERE " + strings.Join(c.partes, " AND ")
+	}
+	if c.orden != "" {
+		s += " ORDER BY " + c.orden
+	}
+	return s, c.datos
+}
+
+func main() {
+	fmt.Println(De("productos").SQL())
+	fmt.Println(De("productos").Donde("precio <= ?", 300).Donde("nombre <> ?", "sal").Orden("precio").SQL())
+}
+~~~
+= strings\.Join\( => Une las condiciones con `strings.Join(c.partes, " AND ")`.
++ Los datos nunca se pegan al texto: viajan aparte.
+! `Donde` guarda la condición y el dato, y devuelve `c` para seguir encadenando.
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["De","La tabla"],["Donde","Condición y dato, aparte"],["Orden","La columna"],["SQL","Texto con ? y lista de datos"]]} />

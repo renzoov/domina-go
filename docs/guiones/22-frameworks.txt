@@ -1,0 +1,785 @@
+@@@ que-resuelve-un-framework-y-que-ya-trae-go | 5
+P: «¿Qué framework web uso en Go?» ¿Y si la respuesta fuera «ninguno»?
+R: net/http ya trae servidor, rutas, JSON y protección. Un framework ahorra líneas repetidas y pone su propio estilo.
+E opciones trae
+? ¿Qué trae `net/http` desde Go 1.22 que antes obligaba a usar una librería?
+* Rutas con método y comodines
+- JSON
+- HTTPS
++ `GET /libros/{id}` sin instalar nada.
+! Era la queja más repetida sobre el enrutador.
+E opciones ahorra
+? ¿Qué te ahorra de verdad un framework?
+* Leer, validar y responder en menos líneas
+- Aprender HTTP
+- Escribir pruebas
++ Lo demás hay que saberlo igual.
+! ¿Qué código se repite en cada ruta?
+E opciones atado
+? ¿Qué pierdes si tus funciones reciben `*gin.Context`?
+* Solo sirven dentro de Gin
+- Van más lentas
+- No se pueden probar
++ Con `http.Handler`, cambias de enrutador sin tocarlas.
+! ¿Quién más entiende ese tipo?
+---
+## Míralo
+
+<Compara lados={[{n:"Ya viene con Go",c:"servidor y cliente HTTP\nrutas con método y {id}\nJSON y plantillas\nHTTPS y HTTP/2\nprotección entre orígenes",t:"Mantenido durante años, sin versiones que rompan."},{n:"Lo que añaden otros",c:"leer y validar de una vez\ngrupos de rutas\nmiddleware hecho\nrespuestas más cortas",t:"Menos líneas; una dependencia más."}]} />
+
+## La idea
+
+Hay dos familias, y la diferencia importa más que la velocidad:
+
+<Tarjetas datos={[["Compatibles","chi","Usan `http.Handler`: todo encaja con todo"],["Con su propio contexto","Gin, Echo","Más cómodos; tu código queda atado"],["Sobre otro motor","Fiber","Ni siquiera usa `net/http`"]]} />
+
+En las próximas lecciones escribirás **la misma API** varias veces: dos rutas, un JSON y un error. Compara.
+
+<Camino variable="buscas" valores={["lo mínimo","agrupar rutas","ahorrar líneas"]} ramas={[["Nada que instalar","`net/http`",[0]],["Rutas ordenadas, sin atarte","chi",[1]],["Todo hecho","Gin o Echo",[2]]]} />
+
+## ¿Y la velocidad?
+
+Las comparativas miden rutas que no hacen nada. En una API real, el tiempo se va en la base de datos: unos microsegundos de enrutador no se notan.
+
+<OtroLenguaje>
+**Django, Rails, Laravel o Spring:** traen también base de datos, usuarios y panel de administración. En Go no hay un equivalente que use todo el mundo: se combinan piezas pequeñas.
+</OtroLenguaje>
+
+## En resumen
+
+- Empieza con `net/http`.
+- Un framework ahorra líneas, no conocimientos.
+- Fíjate en si usa `http.Handler`.
+@@@ la-api-con-net-http | 5
+P: Una API de libros: ver uno y crear otro. ¿Cuántas líneas son sin instalar nada?
+R: Es la versión de referencia: rutas con método, JSON y errores, solo con la librería estándar.
+E predice codigo
+~~~
+func main() {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /libros/{id}", func(w http.ResponseWriter, r *http.Request) {
+		if _, err := strconv.Atoi(r.PathValue("id")); err != nil {
+			http.Error(w, "id no válido", http.StatusBadRequest)
+			return
+		}
+		http.Error(w, "no existe", http.StatusNotFound)
+	})
+	for _, ruta := range []string{"/libros/x", "/libros/3"} {
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, httptest.NewRequest("GET", ruta, nil))
+		fmt.Print(w.Code, " ")
+	}
+}
+~~~
++ Una cosa es pedir mal y otra pedir algo que no está.
+! `x` no es un número; 3 sí, pero no hay libro.
+E opciones prefijo
+? Quieres que todas las rutas empiecen por `/v1`. ¿Qué usas?
+* `http.StripPrefix("/v1", mux)` dentro de otro enrutador
+- Copiar `/v1` en cada ruta a mano
+- Otro programa
++ Un `Handler` dentro de otro.
+! Los enrutadores también se pueden meter unos en otros.
+E laboratorio leer
+? Escribe `leer`, la función que un framework te daría hecha: decodifica el cuerpo en cualquier tipo.
+~~~
+func leer[T any](r *http.Request) (T, error) {
+	var v T
+	return v, nil
+}
+
+type Libro struct {
+	Titulo string `json:"titulo"`
+}
+
+func main() {
+	r := httptest.NewRequest("POST", "/", strings.NewReader(`{"titulo":"Rayuela"}`))
+	l, err := leer[Libro](r)
+	fmt.Println(l.Titulo, err)
+	r = httptest.NewRequest("POST", "/", strings.NewReader(`{"precio":3}`))
+	_, err = leer[Libro](r)
+	fmt.Println(err)
+}
+~~~
+~~~
+func leer[T any](r *http.Request) (T, error) {
+	var v T
+	d := json.NewDecoder(r.Body)
+	d.DisallowUnknownFields()
+	if err := d.Decode(&v); err != nil {
+		return v, fmt.Errorf("leer cuerpo: %w", err)
+	}
+	return v, nil
+}
+
+type Libro struct {
+	Titulo string `json:"titulo"`
+}
+
+func main() {
+	r := httptest.NewRequest("POST", "/", strings.NewReader(`{"titulo":"Rayuela"}`))
+	l, err := leer[Libro](r)
+	fmt.Println(l.Titulo, err)
+	r = httptest.NewRequest("POST", "/", strings.NewReader(`{"precio":3}`))
+	_, err = leer[Libro](r)
+	fmt.Println(err)
+}
+~~~
+= DisallowUnknownFields => Rechaza campos desconocidos.
++ Seis líneas tuyas en lugar de una dependencia.
+! Un `Decoder` con `DisallowUnknownFields`, y el error como `"leer cuerpo: %w"`.
+---
+## Míralo
+
+<Charla entre={["Aplicación","ServeMux","Tu función"]} pasos={[{t:"Llega la petición.",m:"0>1 GET /libros/1"},{t:"El enrutador elige la función por **método y ruta**.",m:"1>2 id = 1"},{t:"Tu función busca el libro y contesta ella misma.",m:"2>0 200 {\"titulo\":\"Rayuela\"}"}]} />
+
+## La idea
+
+~~~ go libros
+type Libro struct {
+	ID     int    `json:"id"`
+	Titulo string `json:"titulo"`
+}
+
+var libros = map[int]Libro{1: {1, "Rayuela"}}
+
+func ver(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.Atoi(r.PathValue("id"))
+	if err != nil {
+		responder(w, http.StatusBadRequest, map[string]string{"error": "id no válido"})
+		return
+	}
+	l, ok := libros[id]
+	if !ok {
+		responder(w, http.StatusNotFound, map[string]string{"error": "no existe"})
+		return
+	}
+	responder(w, http.StatusOK, l)
+}
+
+func responder(w http.ResponseWriter, codigo int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(codigo)
+	json.NewEncoder(w).Encode(v)
+}
+
+func rutas() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /libros/{id}", ver)
+	return mux
+}
+
+func main() {
+	for _, ruta := range []string{"/libros/1", "/libros/9"} {
+		w := httptest.NewRecorder()
+		rutas().ServeHTTP(w, httptest.NewRequest("GET", ruta, nil))
+		fmt.Print(w.Code, " ", w.Body)
+	}
+}
+~~~
+
+Lo único que se repite es `responder`, y ya lo tienes. Esa función y `leer` son casi todo lo que muchos proyectos necesitan.
+
+<Tarjetas datos={[["Dependencias","0","Nada que actualizar"],["Tus funciones","estándar","Sirven en cualquier sitio"],["Lo que echarás de menos","grupos","Middleware por partes de la API"]]} />
+
+<Ojo>
+`HandleFunc` a secas, sin crear tu `mux`, usa uno **global** que cualquier librería puede tocar. Crea siempre el tuyo.
+</Ojo>
+
+## En resumen
+
+- `ServeMux`, `responder` y `leer`: ya es una API.
+- Cero dependencias.
+- Recuerda esta versión para comparar.
+@@@ la-misma-api-con-chi | 5
+P: Tu API crece a cuarenta rutas y la mitad necesita sesión. ¿Cómo lo ordenas?
+R: chi añade grupos de rutas y middleware por partes. Tus funciones siguen siendo de net/http.
+E opciones cambia
+? Pasas de `ServeMux` a chi. ¿Qué cambia en tus funciones?
+* Casi nada: solo cómo se registran
+- Hay que reescribirlas
+- El tipo de sus argumentos
++ Es su gran ventaja: siguen recibiendo `w` y `r`.
+! chi usa `http.Handler` de siempre.
+E opciones grupo
+? ¿Para qué sirve `r.Group` con un `r.Use` dentro?
+* Para que ese middleware afecte solo a esas rutas
+- Para que vayan más rápido
+- Para cambiar el puerto
++ Lo público fuera y lo privado dentro.
+! ¿A qué rutas quieres pedir sesión?
+E laboratorio cadena
+? chi encadena middleware con `Use`. Escribe esa pieza tú: `envolver` aplica las capas para que la **primera** quede por fuera.
+~~~
+type Capa func(http.Handler) http.Handler
+
+func envolver(h http.Handler, capas ...Capa) http.Handler {
+	return h
+}
+
+func pone(nombre string) Capa {
+	return func(sigue http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			fmt.Print(nombre, " ")
+			sigue.ServeHTTP(w, r)
+		})
+	}
+}
+
+func main() {
+	fin := http.HandlerFunc(func(http.ResponseWriter, *http.Request) { fmt.Println("ruta") })
+	h := envolver(fin, pone("registro"), pone("sesión"))
+	h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/", nil))
+}
+~~~
+~~~
+type Capa func(http.Handler) http.Handler
+
+func envolver(h http.Handler, capas ...Capa) http.Handler {
+	for _, c := range slices.Backward(capas) {
+		h = c(h)
+	}
+	return h
+}
+
+func pone(nombre string) Capa {
+	return func(sigue http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			fmt.Print(nombre, " ")
+			sigue.ServeHTTP(w, r)
+		})
+	}
+}
+
+func main() {
+	fin := http.HandlerFunc(func(http.ResponseWriter, *http.Request) { fmt.Println("ruta") })
+	h := envolver(fin, pone("registro"), pone("sesión"))
+	h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/", nil))
+}
+~~~
++ Se empieza por la última: la que se pone al final queda por fuera.
+! Recorre las capas al revés, con `slices.Backward`, y haz `h = c(h)`.
+---
+## Míralo
+
+<Arbol titulo="Rutas en grupos" pasos={[{t:"Todo cuelga de un enrutador, con su registro.",n:"chi + registro*; /libros<chi + registro; con sesión<chi + registro"},{t:"Una petición pública entra directa.",n:"chi + registro*; /libros<chi + registro*; con sesión<chi + registro; /pedidos<con sesión; /cuenta<con sesión"},{t:"Las privadas pasan **antes** por la sesión.",n:"chi + registro*; /libros<chi + registro; con sesión<chi + registro*; /pedidos<con sesión*; /cuenta<con sesión"}]} />
+
+## La idea
+
+~~~ go libros
+type Libro struct {
+	ID     string `json:"id"`
+	Titulo string `json:"titulo"`
+}
+
+var libros = map[string]Libro{"1": {"1", "Rayuela"}}
+
+func ver(w http.ResponseWriter, r *http.Request) {
+	l, ok := libros[chi.URLParam(r, "id")] // también vale r.PathValue("id")
+	if !ok {
+		http.Error(w, "no existe", http.StatusNotFound)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(l)
+}
+
+func conSesion(sigue http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if _, err := r.Cookie("sesion"); err != nil {
+			http.Error(w, "entra primero", http.StatusUnauthorized)
+			return
+		}
+		sigue.ServeHTTP(w, r)
+	})
+}
+
+func rutas() http.Handler {
+	r := chi.NewRouter()
+	r.Get("/libros/{id}", ver)
+	r.Group(func(r chi.Router) {
+		r.Use(conSesion) // solo para las de este grupo
+		r.Delete("/libros/{id}", func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusNoContent)
+		})
+	})
+	return r
+}
+
+func main() {
+	for _, metodo := range []string{"GET", "DELETE"} {
+		w := httptest.NewRecorder()
+		rutas().ServeHTTP(w, httptest.NewRequest(metodo, "/libros/1", nil))
+		fmt.Print(w.Code, " ", w.Body)
+	}
+}
+~~~
+
+`ver` y `conSesion` son funciones normales de `net/http`. Si un día quitas chi, solo cambia `rutas`.
+
+<Tarjetas datos={[["Registro","middleware.Logger","Hecho"],["Contra panic","middleware.Recoverer","Hecho"],["Un trozo aparte","r.Route","`/v1` con sus rutas dentro"]]} />
+
+<Ojo>
+`Use` va **antes** que las rutas de su grupo. Al revés, chi hace `panic` al arrancar.
+</Ojo>
+
+<Fuentes de={[["chi","https://github.com/go-chi/chi"]]} />
+
+## En resumen
+
+- Grupos y middleware por partes.
+- Tus funciones siguen siendo `http.HandlerFunc`.
+- Entrar y salir cuesta poco.
+@@@ la-misma-api-con-gin | 5
+P: Gin es el framework web de Go más usado. ¿Qué te da a cambio de atarte a él?
+R: Un gin.Context que lee, valida y contesta en una línea. Las reglas de validación van en las etiquetas.
+E opciones binding
+? ¿Qué hace `binding:"required,min=3"`?
+* `ShouldBindJSON` da error si falta o es demasiado corto
+- Pone un valor por defecto
+- Recorta el texto
++ La validación viaja con el tipo.
+! Se comprueba al leer el JSON.
+E opciones return
+? `c.JSON(404, …)` y debajo sigue el código. ¿Se detiene la función?
+* No: hace falta `return`
+- Sí, siempre
+- Solo si es un error
++ Igual que con `http.Error`.
+! Es una llamada normal de Go.
+E detective gorutina
+? Este código usa mal el contexto de Gin. Toca la línea peligrosa.
+~~~
+func main() {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	var wg sync.WaitGroup
+	r.GET("/", func(c *gin.Context) {
+		wg.Go(func() {
+			_ = c.Request.URL.Path //!
+		})
+		c.String(200, "ok")
+	})
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest("GET", "/", nil))
+	wg.Wait()
+	fmt.Println(w.Body)
+}
+~~~
++ Gin **recicla** el contexto al terminar. En otra goroutine, usa `c.Copy()`.
+! ¿Qué pasa con `c` cuando la petición ya acabó?
+---
+## Míralo
+
+<Compara lados={[{n:"net/http",c:"var l Libro\nd := json.NewDecoder(r.Body)\nif err := d.Decode(&l); err != nil {\n\t…\n}\nif l.Titulo == \"\" {\n\t…\n}",t:"Leer y validar, por separado."},{n:"Gin",c:"var l Libro\nif err := c.ShouldBindJSON(&l); err != nil {\n\tc.JSON(400, …)\n\treturn\n}",t:"Las dos cosas en una."}]} />
+
+## La idea
+
+~~~ go libros
+type Libro struct {
+	ID     string `json:"id"`
+	Titulo string `json:"titulo" binding:"required,min=3"`
+}
+
+func rutas() *gin.Engine {
+	libros := map[string]Libro{"1": {"1", "Rayuela"}}
+	r := gin.New()
+	r.GET("/libros/:id", func(c *gin.Context) {
+		l, ok := libros[c.Param("id")]
+		if !ok {
+			c.JSON(http.StatusNotFound, gin.H{"error": "no existe"})
+			return
+		}
+		c.JSON(http.StatusOK, l)
+	})
+	r.POST("/libros", func(c *gin.Context) {
+		var l Libro
+		if err := c.ShouldBindJSON(&l); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "título de 3 letras o más"})
+			return
+		}
+		c.JSON(http.StatusCreated, l)
+	})
+	return r
+}
+
+func main() {
+	gin.SetMode(gin.ReleaseMode)
+	r := rutas()
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest("GET", "/libros/1", nil))
+	fmt.Println(w.Code, w.Body)
+
+	w = httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest("POST", "/libros", strings.NewReader(`{"titulo":"X"}`)))
+	fmt.Println(w.Code, w.Body)
+}
+~~~
+
+Fíjate en las rutas: aquí el comodín es `:id`, no `{id}`.
+
+<Tarjetas datos={[["Leer","c.ShouldBindJSON","También formulario y URL"],["Contestar","c.JSON","Con su cabecera"],["Agrupar","r.Group(\"/v1\")","Con su middleware"],["Seguir","c.Next, c.Abort","En lugar de `sigue.ServeHTTP`"]]} />
+
+<Ojo>
+`gin.Default()` añade registro y recuperación de `panic`; `gin.New()` viene vacío. Elige a sabiendas.
+</Ojo>
+
+<Fuentes de={[["Gin","https://gin-gonic.com/es/docs/"]]} />
+
+## En resumen
+
+- `gin.Context` lee, valida y contesta.
+- Las reglas van en `binding`.
+- Tus funciones solo sirven dentro de Gin.
+@@@ echo-y-fiber | 5
+P: Echo y Fiber se parecen mucho por fuera. ¿Por qué uno encaja con todo y el otro no?
+R: Echo está hecho sobre net/http y sus funciones devuelven error. Fiber usa otro motor y no es compatible con lo estándar.
+E opciones error
+? ¿Qué ventaja tiene que las funciones de Echo **devuelvan** un error?
+* Un único sitio decide cómo contestar a cada uno
+- Van más rápido
+- No hacen falta códigos
++ Es la misma idea que el tipo `ruta` de la sección 21.
+! ¿Quién se ocupa de un `return err`?
+E opciones motor
+? Quieres usar en Fiber un middleware escrito para `net/http`. ¿Qué ocurre?
+* Hace falta un adaptador, y no todo funciona igual
+- Funciona sin más
+- Es imposible
++ Su motor es `fasthttp`, con otros tipos.
+! ¿Usan los dos `http.Handler`?
+E opciones guarda
+? En Fiber, guardas `c.Params("id")` en un mapa y luego cambia solo. ¿Por qué?
+* Reutiliza la memoria de la petición: hay que copiar el texto
+- Es un fallo de los mapas
+- Porque es un número
++ `strings.Clone` te da uno propio.
+! La documentación avisa: solo vale dentro de la función.
+---
+## Míralo
+
+<Arbol titulo="Sobre qué está hecho cada uno" pasos={[{t:"Casi todos se apoyan en `net/http`.",n:"red; net/http<red*; fasthttp<red; chi<net/http*; Gin<net/http*; Echo<net/http*; Fiber<fasthttp"},{t:"Fiber usa **otro** motor, con otros tipos.",n:"red; net/http<red; fasthttp<red*; chi<net/http; Gin<net/http; Echo<net/http; Fiber<fasthttp*"}]} />
+
+## Echo: `return err`
+
+~~~ go conecho
+type Libro struct {
+	ID     string `json:"id"`
+	Titulo string `json:"titulo"`
+}
+
+func main() {
+	libros := map[string]Libro{"1": {"1", "Rayuela"}}
+	e := echo.New()
+	e.GET("/libros/:id", func(c *echo.Context) error {
+		l, ok := libros[c.Param("id")]
+		if !ok {
+			return echo.NewHTTPError(http.StatusNotFound, "no existe")
+		}
+		return c.JSON(http.StatusOK, l)
+	})
+
+	for _, ruta := range []string{"/libros/1", "/libros/9"} {
+		w := httptest.NewRecorder()
+		e.ServeHTTP(w, httptest.NewRequest("GET", ruta, nil))
+		fmt.Println(w.Code, strings.TrimSpace(w.Body.String()))
+	}
+}
+~~~
+
+## Fiber: parecido a Express
+
+~~~ go confiber
+type Libro struct {
+	ID     string `json:"id"`
+	Titulo string `json:"titulo"`
+}
+
+func main() {
+	libros := map[string]Libro{"1": {"1", "Rayuela"}}
+	app := fiber.New()
+	app.Get("/libros/:id", func(c fiber.Ctx) error {
+		l, ok := libros[c.Params("id")]
+		if !ok {
+			return fiber.NewError(fiber.StatusNotFound, "no existe")
+		}
+		return c.JSON(l)
+	})
+
+	resp, err := app.Test(httptest.NewRequest("GET", "/libros/1", nil))
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	defer resp.Body.Close()
+	b, _ := io.ReadAll(resp.Body)
+	fmt.Println(resp.StatusCode, string(b))
+}
+~~~
+
+<Compara lados={[{n:"Echo",c:"net/http\n*echo.Context\nreturn err",t:"Cómodo y compatible con lo estándar."},{n:"Fiber",c:"fasthttp\nfiber.Ctx\nreturn err",t:"Rápido en pruebas sintéticas. Fuera de lo estándar."}]} />
+
+<Ojo>
+En Fiber, los textos que da el contexto dejan de valer al terminar la petición. Copia lo que vayas a guardar.
+</Ojo>
+
+<Fuentes de={[["Echo","https://echo.labstack.com/"],["Fiber","https://docs.gofiber.io/"]]} />
+
+## En resumen
+
+- Los dos devuelven `error`: un solo sitio para los fallos.
+- Echo se apoya en `net/http`; Fiber, no.
+- Con Fiber, copia lo que guardes.
+@@@ cual-elegir | 4
+P: Empiezas una API mañana. ¿Con cuál?
+R: Con net/http o chi en la mayoría de los casos. Gin o Echo, si el equipo ya los usa o quieres más hecho.
+E opciones primera
+? Primera API, equipo pequeño, veinte rutas. ¿Qué eliges?
+* `net/http`, y chi si necesitas grupos
+- Fiber, por la velocidad
+- Tres a la vez, para comparar
++ Cambiar de uno a otro después es fácil.
+! ¿Qué te deja más opciones abiertas?
+E opciones equipo
+? Entras en un proyecto con Gin que funciona bien. ¿Qué haces?
+* Seguir con Gin
+- Reescribirlo con chi
+- Mezclar los dos
++ Un cambio así cuesta mucho y no lo nota nadie.
+! ¿Qué ganan las personas que usan esa web?
+E opciones logica
+? ¿Dónde pones el cálculo del descuento?
+* En una función que no sabe nada de HTTP
+- Dentro de la ruta
+- En un middleware
++ Así da igual el framework, y se prueba en una línea.
+! ¿Debería cambiar si cambias de framework?
+---
+## Míralo
+
+<Camino variable="lo tuyo es" valores={["empezar sin instalar nada","muchas rutas y grupos","validación y todo hecho","un proyecto que ya usa Gin","una API para otros programas de Go"]} ramas={[["Lo que trae Go","`net/http`",[0,4]],["Compatible y ordenado","chi",[1]],["Más hecho","Gin o Echo",[2]],["Lo que ya hay","Quédate con ello",[3]]]} />
+
+## Los cinco, en una tabla
+
+<Compara lados={[{n:"net/http y chi",c:"func(w http.ResponseWriter,\n     r *http.Request)",t:"Nada te ata. Escribes algo más."},{n:"Gin",c:"func(c *gin.Context)",t:"El más usado: mucha gente lo conoce."},{n:"Echo",c:"func(c *echo.Context) error",t:"Ordenado, con errores que se devuelven."},{n:"Fiber",c:"func(c fiber.Ctx) error",t:"Fuera de `net/http`: solo si has medido que lo necesitas."}]} />
+
+## Lo que de verdad importa
+
+Que tu lógica **no conozca** el framework. La ruta solo traduce: de HTTP a tu función, y de vuelta.
+
+<Flujo etapas={[["Ruta","Lee la petición"],["Tu lógica","Sin HTTP dentro"],["Datos","Guardar y buscar"],["Ruta","Contesta"]]} />
+
+~~~ go separa
+// La lógica: no importa net/http ni ningún framework.
+func Descuento(total int, socio bool) (int, error) {
+	if total < 0 {
+		return 0, errors.New("total negativo")
+	}
+	if socio {
+		return total * 90 / 100, nil
+	}
+	return total, nil
+}
+
+// La ruta: solo traduce.
+func rutaDescuento(w http.ResponseWriter, r *http.Request) {
+	total, err := strconv.Atoi(r.FormValue("total"))
+	if err != nil {
+		http.Error(w, "total no válido", http.StatusBadRequest)
+		return
+	}
+	final, err := Descuento(total, r.FormValue("socio") == "si")
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusUnprocessableEntity)
+		return
+	}
+	fmt.Fprint(w, final)
+}
+
+func main() {
+	w := httptest.NewRecorder()
+	rutaDescuento(w, httptest.NewRequest("GET", "/descuento?total=200&socio=si", nil))
+	fmt.Println(w.Code, w.Body)
+}
+~~~
+
+<Ojo>
+Elige por el equipo y el mantenimiento, no por una gráfica de peticiones por segundo.
+</Ojo>
+
+## En resumen
+
+- Duda: `net/http` o chi.
+- Ya hay uno: **sigue** con él.
+- La lógica, siempre fuera de las rutas.
+@@@ reto | 14
+P: ¿Escribes tu propio mini framework? Son menos de sesenta líneas.
+R: Reto de la sección: grupos, middleware y funciones que devuelven error, solo con net/http.
+A que-resuelve-un-framework-y-que-ya-trae-go
+? ¿Qué mirarías primero en un framework?
+* Si usa `http.Handler`
+- Su logotipo
+- Cuántas peticiones por segundo dice
++ De eso depende lo atado que quedas.
+A la-misma-api-con-chi
+? ¿Qué tipo tienen las funciones en chi?
+* El mismo que en `net/http`
+- `*chi.Context`
+- Cualquiera
++ Por eso es fácil entrar y salir.
+A la-misma-api-con-gin
+? ¿Qué lleva la etiqueta `binding`?
+* Las reglas de validación
+- El nombre en JSON
+- La ruta
++ `required`, `min=3`…
+A echo-y-fiber
+? ¿Cuál no está hecho sobre `net/http`?
+* Fiber
+- Echo
+- Gin
++ Usa `fasthttp`.
+E predice prefijo
+~~~
+func main() {
+	dentro := http.NewServeMux()
+	dentro.HandleFunc("GET /libros", func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, r.URL.Path) })
+	fuera := http.NewServeMux()
+	fuera.Handle("/v1/", http.StripPrefix("/v1", dentro))
+	w := httptest.NewRecorder()
+	fuera.ServeHTTP(w, httptest.NewRequest("GET", "/v1/libros", nil))
+	fmt.Println(w.Code, w.Body)
+}
+~~~
++ El de dentro no sabe que vive bajo `/v1`.
+! `StripPrefix` quita el principio de la ruta.
+E opciones cuando
+? Tu mini framework tiene ya 600 líneas. ¿Qué te está diciendo?
+* Que quizá te conviene uno hecho y mantenido
+- Que vas por buen camino
+- Que Go es corto
++ Mantenerlo también cuesta.
+! ¿Quién arreglará sus fallos dentro de dos años?
+E laboratorio mini
+? Completa `App`: `Usar` añade una capa a todas las rutas siguientes, y un error devuelto se contesta con `{"error":…}` y su código (500 si no es un `Fallo`).
+~~~
+type Fallo struct {
+	Codigo int
+	Texto  string
+}
+
+func (f Fallo) Error() string { return f.Texto }
+
+type Ruta func(w http.ResponseWriter, r *http.Request) error
+type Capa func(http.Handler) http.Handler
+
+type App struct {
+	mux   *http.ServeMux
+	capas []Capa
+}
+
+func Nueva() *App { return &App{mux: http.NewServeMux()} }
+
+func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) { a.mux.ServeHTTP(w, r) }
+
+func (a *App) Usar(c Capa) {}
+
+func (a *App) Ruta(patron string, f Ruta) {
+	a.mux.HandleFunc(patron, func(w http.ResponseWriter, r *http.Request) {
+		f(w, r) // ¿y si devuelve un error?
+	})
+}
+
+func main() {
+	a := Nueva()
+	a.Ruta("GET /publica", func(w http.ResponseWriter, r *http.Request) error {
+		_, err := fmt.Fprint(w, "hola")
+		return err
+	})
+	a.Usar(func(sigue http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("X-Capa", "sí")
+			sigue.ServeHTTP(w, r)
+		})
+	})
+	a.Ruta("GET /falta", func(http.ResponseWriter, *http.Request) error { return Fallo{404, "no existe"} })
+	a.Ruta("GET /rota", func(http.ResponseWriter, *http.Request) error { return errors.New("clave de la base de datos") })
+
+	for _, ruta := range []string{"/publica", "/falta", "/rota"} {
+		w := httptest.NewRecorder()
+		a.ServeHTTP(w, httptest.NewRequest("GET", ruta, nil))
+		fmt.Printf("%d %q %s\n", w.Code, w.Header().Get("X-Capa"), strings.TrimSpace(w.Body.String()))
+	}
+}
+~~~
+~~~
+type Fallo struct {
+	Codigo int
+	Texto  string
+}
+
+func (f Fallo) Error() string { return f.Texto }
+
+type Ruta func(w http.ResponseWriter, r *http.Request) error
+type Capa func(http.Handler) http.Handler
+
+type App struct {
+	mux   *http.ServeMux
+	capas []Capa
+}
+
+func Nueva() *App { return &App{mux: http.NewServeMux()} }
+
+func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) { a.mux.ServeHTTP(w, r) }
+
+func (a *App) Usar(c Capa) { a.capas = append(a.capas, c) }
+
+func (a *App) Ruta(patron string, f Ruta) {
+	var h http.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		err := f(w, r)
+		if err == nil {
+			return
+		}
+		fallo, ok := errors.AsType[Fallo](err)
+		if !ok {
+			fallo = Fallo{http.StatusInternalServerError, "algo falló"}
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(fallo.Codigo)
+		json.NewEncoder(w).Encode(map[string]string{"error": fallo.Texto})
+	})
+	for _, c := range slices.Backward(a.capas) {
+		h = c(h)
+	}
+	a.mux.Handle(patron, h)
+}
+
+func main() {
+	a := Nueva()
+	a.Ruta("GET /publica", func(w http.ResponseWriter, r *http.Request) error {
+		_, err := fmt.Fprint(w, "hola")
+		return err
+	})
+	a.Usar(func(sigue http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("X-Capa", "sí")
+			sigue.ServeHTTP(w, r)
+		})
+	})
+	a.Ruta("GET /falta", func(http.ResponseWriter, *http.Request) error { return Fallo{404, "no existe"} })
+	a.Ruta("GET /rota", func(http.ResponseWriter, *http.Request) error { return errors.New("clave de la base de datos") })
+
+	for _, ruta := range []string{"/publica", "/falta", "/rota"} {
+		w := httptest.NewRecorder()
+		a.ServeHTTP(w, httptest.NewRequest("GET", ruta, nil))
+		fmt.Printf("%d %q %s\n", w.Code, w.Header().Get("X-Capa"), strings.TrimSpace(w.Body.String()))
+	}
+}
+~~~
+= errors\.As => Distingue tu `Fallo` con `errors.AsType` o `errors.As`.
++ La clave de la base de datos no salió. Ya sabes qué hay dentro de un framework.
+! Si no es un `Fallo`, contesta 500 y «algo falló». Las capas, de atrás hacia delante.
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["Usar","Guarda la capa"],["Ruta","Envuelve la función"],["¿error?","Fallo o 500"],["ServeMux","Hace el resto"]]} />

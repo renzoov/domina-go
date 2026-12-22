@@ -1,0 +1,30 @@
+---
+minutos: 5
+pregunta: "El JSON es correcto, pero la edad es -4 y el correo es «hola». ¿Lo guardas?"
+resumen: "Decodificar comprueba la forma; validar, el sentido. Se devuelven todos los problemas juntos, campo a campo."
+ejercicios:
+  - {"tipo":"opciones","id":"todos","opciones":["Los tres problemas a la vez","Solo el primero","«Datos incorrectos»"],"enunciado":"Hay tres campos mal. ¿Qué contestas?","correcta":0,"bien":"Así se arreglan de una vez.","mal":"Ponte en el lugar de quien rellena el formulario."}
+  - {"tipo":"opciones","id":"navegador","opciones":["Sí: cualquiera puede llamar a la API sin tu formulario","No, sería repetirlo","Solo los textos"],"enunciado":"El formulario ya valida en el navegador. ¿Validas otra vez en el servidor?","correcta":0,"bien":"El navegador ayuda; el servidor protege.","mal":"¿Solo tu página puede enviar peticiones?"}
+  - {"tipo":"laboratorio","id":"alta","enunciado":"Completa `Validar`: nombre obligatorio («falta») y edad entre 18 y 120 («fuera de rango»).","inicio":"servicios-web/validar-la-entrada/alta_inicio","solucion":"servicios-web/validar-la-entrada/alta_solucion","exige":[{"patron":"TrimSpace","mensaje":"Un nombre de solo espacios también falta: usa `strings.TrimSpace`."}],"bien":"Sin librerías y fácil de probar.","mal":"Dos `if` que guardan en `fallos[\"nombre\"]` y `fallos[\"edad\"]`."}
+---
+## Míralo
+
+<Camino variable="llega" valores={["{\"nombre\":","{\"nombre\":\"\",\"edad\":7}","{\"nombre\":\"Ana\",\"edad\":30}"]} ramas={[["No es JSON","**400**: ni siquiera se entiende",[0]],["Se entiende, pero no vale","**422**: con la lista de fallos",[1]],["Todo bien","**201**: se guarda",[2]]]} />
+
+## La idea
+
+Un método `Validar` junto al tipo. Devuelve qué falla en cada campo:
+
+<Ejemplo archivo="servicios-web/validar-la-entrada/registro" />
+
+<Tarjetas datos={[["Correo","mail.ParseAddress","Y luego, un mensaje de prueba"],["Dirección web","url.Parse","Mira también `Scheme`"],["Una de varias","slices.Contains","`[]string{\"S\",\"M\",\"L\"}`"],["Formato propio","regexp","Códigos, matrículas"]]} />
+
+<Ojo>
+No «arregles» los datos en silencio. Si la cantidad es -3, no la cambies por 3: pregunta.
+</Ojo>
+
+## En resumen
+
+- La **forma** la mira JSON; el **sentido**, tú.
+- Todos los fallos juntos, por campo.
+- Siempre en el servidor.

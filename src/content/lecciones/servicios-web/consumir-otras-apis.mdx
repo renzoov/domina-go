@@ -1,0 +1,33 @@
+---
+minutos: 6
+pregunta: "Tu tienda pregunta el precio del dólar a otra web, y esa web se cuelga. ¿Tu tienda también?"
+resumen: "Un http.Client propio con límite de tiempo, el contexto de la petición, y mirar el código antes de leer."
+ejercicios:
+  - {"tipo":"opciones","id":"cliente","opciones":["No tiene límite de tiempo","No funciona con HTTPS","Es más lento"],"enunciado":"¿Qué tiene de malo `http.Get(url)` en un servidor?","correcta":0,"bien":"Puede esperar para siempre, con tu petición detrás.","mal":"Usa el cliente por defecto. ¿Cuánto espera?"}
+  - {"tipo":"opciones","id":"cuatro","opciones":["`nil`: hubo respuesta","Un error","`io.EOF`"],"enunciado":"La otra API contesta 404. ¿Qué vale `err`?","correcta":0,"bien":"El código se mira aparte, en `resp.StatusCode`.","mal":"¿Falló la comunicación?"}
+  - {"tipo":"detective","id":"cuerpo","enunciado":"Este cliente acaba sin conexiones libres. Toca la línea tras la que falta algo.","ejemplo":"servicios-web/consumir-otras-apis/cuerpo","bien":"Falta `defer resp.Body.Close()` antes. Sin cerrar, la conexión no se reutiliza.","mal":"¿Qué hay que cerrar siempre, aunque no lo leas?","linea":14}
+  - {"tipo":"laboratorio","id":"dolar","enunciado":"Completa `pedir`: usa `ctx`, cierra el cuerpo y, si el código no es 200, devuelve `fmt.Errorf(\"código %d\", …)`.","inicio":"servicios-web/consumir-otras-apis/dolar_inicio","solucion":"servicios-web/consumir-otras-apis/dolar_solucion","exige":[{"patron":"StatusCode","mensaje":"Mira `resp.StatusCode` antes de leer."}],"bien":"Si no miraras el código, un 404 te daría precio **0**.","mal":"Compara con `http.StatusOK` y luego decodifica en `&d`."}
+---
+## Míralo
+
+<Flujo etapas={[["Preparar","NewRequestWithContext"],["Enviar","cliente.Do"],["¿err?","Ni siquiera contestó"],["¿Código?","Contestó, pero ¿bien?"],["Leer","Decode y Close"]]} />
+
+## La idea
+
+Un cliente para todo el programa, con límite. Reutiliza las conexiones y lo pueden usar muchas goroutines:
+
+<Ejemplo archivo="servicios-web/consumir-otras-apis/cambio" />
+
+## Reintentar, con cabeza
+
+<Camino variable="falló con" valores={["sin conexión","503","429","400","404"]} ramas={[["Pasajero","Reintenta: 1 s, 2 s, 4 s… con algo de azar",[0,1]],["Vas muy rápido","Espera lo que diga `Retry-After`",[2]],["Lo pediste mal","No reintentes: saldrá igual",[3,4]]]} />
+
+<Ojo>
+Reintenta solo lo que se pueda repetir sin daño. Un `POST /pagar` repetido puede cobrar dos veces.
+</Ojo>
+
+## En resumen
+
+- Un `http.Client` con `Timeout`, para todos.
+- `defer resp.Body.Close()` siempre.
+- `err` es «no contestó»; el **código** se mira aparte.

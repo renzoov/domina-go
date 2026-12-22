@@ -1,0 +1,40 @@
+---
+minutos: 4
+pregunta: "En C puedes sumarle 1 a una dirección. ¿Por qué Go lo prohíbe?"
+resumen: "Sin sumar direcciones, un puntero nunca sale de su dato. Go gana seguridad y un recolector más simple."
+ejercicios:
+  - {"tipo":"opciones","id":"motivo","opciones":["La seguridad: un puntero no puede ir a un lugar equivocado","Que las sumas son lentas","Que las direcciones son textos"],"enunciado":"¿Cuál es la razón principal para prohibirla?","correcta":0,"bien":"Tampoco hace falta para que el código sea rápido.","mal":"¿Qué puede pasar si llegas a memoria ajena?"}
+  - {"tipo":"detective","id":"suma","enunciado":"Toca la línea que no compila.","ejemplo":"punteros/por-que-no-hay-aritmetica-de-punteros/suma.falla","bien":"`*p++` sumaría al valor; `p++` movería la flecha.","mal":"¿Cuál intenta mover la flecha?","linea":9}
+  - {"tipo":"predice","id":"elemento","ejemplo":"punteros/por-que-no-hay-aritmetica-de-punteros/elemento","bien":"`*p++` suma uno al elemento, no a la dirección.","mal":"`p` apunta a la segunda casilla.","enunciado":"¿Qué imprime este programa?"}
+---
+## Míralo
+
+<Memoria titulo="Lo que C permite" pasos={[{t:"Un puntero a la primera casilla.",f:[{n:"p",c:["→"]},{n:"memoria",c:[10,20,30,"clave"],v:[0,3]}],l:[["0.0","1.0"]]},{t:"`p++` lo mueve a la siguiente.",f:[{n:"p",c:["→"]},{n:"memoria",c:[10,20,30,"clave"],v:[0,3]}],l:[["0.0","1.1"]]},{t:"Un paso de más y lee **un dato ajeno**. En C nadie avisa.",f:[{n:"p",c:["→"]},{n:"memoria",c:[10,20,30,"clave"],v:[0,3],on:[3]}],l:[["0.0","1.3"]]}]} />
+
+En Go, la segunda línea ya no compila.
+
+## La idea
+
+Sin sumar direcciones, un puntero **solo puede apuntar a algo que existe**. Una familia entera de fallos desaparece.
+
+<Tarjetas datos={[["Seguridad","sin salirse","No se llega a memoria ajena"],["Recolector","más simple","Sabe qué se está usando"],["Velocidad","la misma","Un índice va igual de rápido"]]} />
+
+## Qué se usa en su lugar
+
+Un *slice* y un índice, que Go **comprueba** en cada acceso:
+
+<Ejemplo archivo="punteros/por-que-no-hay-aritmetica-de-punteros/indice" />
+
+Si te sales, el programa se detiene con un mensaje claro en vez de leer basura.
+
+<PorDentro>
+Existe el paquete `unsafe`, que se salta estas reglas. Lo usan piezas internas y código que habla con C. Su nombre es un aviso, y no lo necesitarás en este curso.
+</PorDentro>
+
+<Fuentes de={[["FAQ de Go: ¿por qué no hay aritmética de punteros?","https://go.dev/doc/faq#no_pointer_arithmetic"]]} />
+
+## En resumen
+
+- `p++` sobre un puntero **no compila**.
+- Así un puntero nunca llega a memoria ajena.
+- Para avanzar, usa un *slice* y un índice.

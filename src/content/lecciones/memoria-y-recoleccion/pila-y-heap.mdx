@@ -1,0 +1,31 @@
+---
+minutos: 5
+pregunta: "¿Dónde vive una variable, y quién la limpia?"
+resumen: "En la pila si solo la usa su función: se va sola al terminar. En el heap si alguien más la necesita: la limpia el recolector."
+ejercicios:
+  - {"tipo":"opciones","id":"coste","opciones":["Reservar y limpiar es mover una marca","Está en el disco","Go no la usa casi nunca"],"enunciado":"¿Por qué es tan barata la pila?","correcta":0,"bien":"Al volver de la función, todo lo suyo deja de contar.","mal":"¿Qué hay que buscar o recordar para liberarla?"}
+  - {"tipo":"opciones","id":"quien","opciones":["El compilador","Tú, con `new`","El recolector"],"enunciado":"En Go, ¿quién decide si algo va a la pila o al heap?","correcta":0,"bien":"`new(T)` puede acabar en la pila, y una variable normal, en el heap.","mal":"No hay ninguna palabra en Go para elegirlo."}
+  - {"tipo":"predice","id":"vive","ejemplo":"memoria-y-recoleccion/pila-y-heap/vive","bien":"Cada `n` sigue viva porque alguien la apunta. En C esto sería un error grave; en Go es normal.","mal":"¿Comparten la misma `n`?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"laboratorio","id":"punteros","enunciado":"`Mayor` devuelve un puntero sin necesidad. Haz que devuelva el **valor** y un `bool` que diga si había alguno.","inicio":"memoria-y-recoleccion/pila-y-heap/punteros_inicio","solucion":"memoria-y-recoleccion/pila-y-heap/punteros_solucion","bien":"Una copia pequeña suele salir más barata que un puntero.","mal":"Firma `(Libro, bool)`. Sin libros, `Libro{}, false`."}
+---
+## Míralo
+
+<Memoria titulo="Dos funciones, dos destinos" pasos={[{t:"`main` llama a `suma`. Sus variables se apilan encima.",f:[{n:"main",c:["r"]},{n:"suma",c:["a=2","b=3"],on:[0,1]},{n:"heap",c:[""]}]},{t:"`suma` termina: su trozo desaparece. **Nadie tuvo que limpiar.**",f:[{n:"main",c:["r=5"],on:[0]},{n:"heap",c:[""]}]},{t:"`nuevo` devuelve un puntero a su variable. No puede ir en la pila.",f:[{n:"main",c:["p"]},{n:"nuevo",c:["&n"]},{n:"heap",c:["n=10"],on:[0]}],l:[["1.0","2.0"]]},{t:"`nuevo` termina, pero `n` sigue: `main` la apunta.",f:[{n:"main",c:["p"],on:[0]},{n:"heap",c:["n=10"]}],l:[["0.0","1.0"]]}]} />
+
+## La idea
+
+La **pila** es como una pila de platos: cada función pone el suyo encima y lo quita al salir. El **heap** es un almacén: caben cosas de cualquier tamaño y duración, pero alguien tiene que pasar a recoger.
+
+<Ejemplo archivo="memoria-y-recoleccion/pila-y-heap/destinos" />
+
+<Tarjetas datos={[["Pila","una por goroutine","Se limpia sola"],["Heap","uno para todo","Lo limpia el recolector"],["Tu parte","no elegir","Pero sí saber qué cuesta"]]} />
+
+<Ojo>
+Que algo vaya al heap no es un fallo. Solo importa en el código que se repite millones de veces.
+</Ojo>
+
+## En resumen
+
+- **Pila**: rápida, y se va con la función.
+- **Heap**: para lo que vive más que su función.
+- Lo decide el compilador, no tú.

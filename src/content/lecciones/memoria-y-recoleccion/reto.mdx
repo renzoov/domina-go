@@ -1,0 +1,17 @@
+---
+minutos: 14
+pregunta: "¿Puedes construir un recolector de basura?"
+resumen: "Reto de la sección: marcar, barrer y decidir cuándo toca."
+autoevaluacion:
+  - {"repasa":"analisis-de-escape","opciones":["`go build -gcflags=-m`","`go vet`","`go fmt`"],"enunciado":"¿Cómo ves qué variables van al heap?","correcta":0,"bien":"Dice qué escapa y qué no."}
+  - {"repasa":"gogc-y-gomemlimit","opciones":["Pone un tope blando de memoria","Prohíbe reservar más","Apaga el recolector"],"enunciado":"¿Qué hace `GOMEMLIMIT`?","correcta":0,"bien":"Si hace falta de verdad, lo pasa."}
+  - {"repasa":"mapas-por-dentro","opciones":["No","Sí","Solo si tiene textos"],"enunciado":"¿Un mapa encoge al borrar claves?","correcta":0,"bien":"Crea uno nuevo si te importa esa memoria."}
+  - {"repasa":"alinear-los-campos-de-un-struct","opciones":["De mayor a menor","Alfabético","Da igual"],"enunciado":"¿En qué orden van los campos para ocupar menos?","correcta":0,"bien":"Quedan menos huecos de relleno."}
+ejercicios:
+  - {"tipo":"predice","id":"slice","ejemplo":"memoria-y-recoleccion/reto/slice","bien":"`trozo` mantiene viva la memoria entera: un millón de bytes por tres. `copia`, no.","mal":"¿Qué capacidad tiene un trozo que empieza en 0?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"fuga","opciones":["Quién sigue apuntando a esos datos: un mapa global, goroutines paradas","Llamar a `runtime.GC()` cada segundo","Poner `GOGC=10`"],"enunciado":"La memoria sube sin parar y el recolector pasa cada vez más. ¿Qué miras primero?","correcta":0,"bien":"En Go, una fuga es algo que **todavía alcanzas**.","mal":"El recolector solo se lleva lo que nadie apunta."}
+  - {"tipo":"laboratorio","id":"recolector","enunciado":"Completa el recolector. `Nuevo` devuelve un número de objeto y, si ya hay `Objetivo` objetos o más, recolecta **antes** de crearlo. `Recolectar` borra lo que no se alcanza desde `Raices`, y pone el objetivo en el doble de lo vivo (mínimo 4).","inicio":"memoria-y-recoleccion/reto/recolector_inicio","solucion":"memoria-y-recoleccion/reto/recolector_solucion","bien":"Marcar, barrer y `GOGC=100`, en veinte líneas. El de verdad lo hace con el programa en marcha.","mal":"Marca con una lista de grises desde `Raices`, borra con `maps.DeleteFunc` y calcula `max(4, 2*len(h.apunta))`."}
+---
+## Lo que vas a usar
+
+<Arbol titulo="Marcar y barrer" pasos={[{t:"2 es raíz y apunta a 1. Nadie apunta a 3 ni a 4.",n:"raíces; 2<raíces; 1<2; 3; 4"},{t:"Marca lo que alcanza.",n:"raíces+; 2<raíces+; 1<2+; 3~; 4~"},{t:"Lo demás se va.",n:"raíces+; 2<raíces+; 1<2+; 3!; 4!"}]} />

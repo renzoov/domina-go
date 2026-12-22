@@ -1,0 +1,35 @@
+---
+minutos: 5
+pregunta: "Antes 12,3 y ahora 11,9. ¿Has mejorado o es casualidad?"
+resumen: "Con una medida no se sabe. Repite varias veces y deja que `benchstat` te diga si la diferencia es real."
+ejercicios:
+  - {"tipo":"opciones","id":"simbolo","opciones":["No puede afirmar que haya diferencia","Que ha empeorado un poco","Que falta un archivo"],"enunciado":"`benchstat` muestra `~` en vez de un porcentaje. ¿Qué dice?","correcta":0,"bien":"La variación entre medidas es más grande que el cambio.","mal":"No es ni mejor ni peor."}
+  - {"tipo":"opciones","id":"p","opciones":["La probabilidad de ver algo así por pura casualidad: cuanto menor, mejor","El porcentaje de mejora","El número de procesadores"],"enunciado":"`-74.04% (p=0.002 n=6)`. ¿Qué es la `p`?","correcta":0,"bien":"Por debajo de 0,05, `benchstat` lo da por bueno.","mal":"0,002 es muy poco. ¿Poco de qué?"}
+  - {"tipo":"opciones","id":"ruido","opciones":["Un portátil con poca batería y el navegador abierto","Repetirla diez veces","Cerrar otros programas"],"enunciado":"¿Qué estropea una medida?","correcta":0,"bien":"El equipo cambia de velocidad según el calor y la batería.","mal":"¿Qué hace que tu equipo vaya hoy distinto que ayer?"}
+  - {"tipo":"laboratorio","id":"mediana","enunciado":"`benchstat` usa la **mediana**, no la media: un dato raro no la mueve. Escríbela, sin cambiar el slice que recibes.","inicio":"rendimiento/comparar-con-benchstat/mediana_inicio","solucion":"rendimiento/comparar-con-benchstat/mediana_solucion","bien":"La media daba 28,4 por culpa de un solo 95.","mal":"Ordena una copia. El del medio; si son pares, la media de los dos centrales."}
+---
+## Míralo
+
+<Compara lados={[{n:"Una medida",c:"antes    11,5 ms\ndespués  11,9 ms\n\n¿peor?",t:"No puedes saberlo."},{n:"Seis de cada",c:"antes    11,5 12,0 12,0\n         12,7 14,8 13,2\ndespués   3,1  4,0  3,2\n          3,2  3,3  2,8",t:"Aquí no hay duda."}]} />
+
+## La idea
+
+<Archivo texto={"$ go install golang.org/x/perf/cmd/benchstat@latest\n$ go test -bench Todo -count=6 > antes.txt\n… cambias el código …\n$ go test -bench Todo -count=6 > despues.txt\n$ benchstat antes.txt despues.txt\n       │  antes.txt   │            despues.txt             │\n       │    sec/op    │   sec/op     vs base               │\nTodo-4   12.322m ± 20%   3.199m ± 24%  -74.04% (p=0.002 n=6)\n\n       │     B/op      │    B/op     vs base              │\nTodo-4   19917.8Ki ± 0%   499.2Ki ± 0%  -97.49% (p=0.002 n=6)"} />
+
+Es la salida real tras cambiar `s += …` por un `strings.Builder` en `Informe`.
+
+<Tarjetas datos={[["12.322m ± 20%","mediana y variación","20 % es mucho ruido"],["-74.04%","la diferencia","Menos es mejor"],["p=0.002","¿casualidad?","Casi seguro que no"],["n=6","medidas","Mejor si son 10"]]} />
+
+Fíjate: el tiempo varía un 20 %, y la memoria, un 0 %. Los `allocs/op` no dependen de lo ocupado que esté tu equipo.
+
+<Ojo>
+Con menos de seis medidas, `benchstat` avisa de que no puede darte un intervalo fiable. Y no repitas hasta que salga lo que quieres: eso también es hacer trampa.
+</Ojo>
+
+<Fuentes de={[["benchstat","https://pkg.go.dev/golang.org/x/perf/cmd/benchstat"]]} />
+
+## En resumen
+
+- `-count=6` o más, antes y después.
+- `~` significa **no se sabe**.
+- Mira también `B/op` y `allocs/op`: casi no tienen ruido.

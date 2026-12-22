@@ -1,0 +1,36 @@
+---
+minutos: 6
+pregunta: "Todas tus rutas deben registrar cuánto tardan. ¿Copias esas líneas en las cuarenta?"
+resumen: "Un middleware envuelve un Handler y añade algo antes y después. Se ponen unos dentro de otros, como capas."
+ejercicios:
+  - {"tipo":"predice","id":"capas","ejemplo":"servicios-web/middleware/capas","bien":"Entra por A y B, y sale al revés.","mal":"A está por fuera. Piensa en una cebolla.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"detective","id":"olvida","enunciado":"La página sale siempre en blanco. Toca la línea donde debería continuar la petición.","ejemplo":"servicios-web/middleware/olvida","bien":"Falta `sigue.ServeHTTP(w, r)`. Sin esa línea, la petición muere ahí.","mal":"¿Quién llama a la ruta de verdad?","linea":12}
+  - {"tipo":"laboratorio","id":"clave","enunciado":"Completa `conClave`: si la cabecera `X-Clave` no es la correcta, contesta 401 y no sigas.","inicio":"servicios-web/middleware/clave_inicio","solucion":"servicios-web/middleware/clave_solucion","exige":[{"patron":"StatusUnauthorized|401","mensaje":"Contesta `http.StatusUnauthorized`."}],"bien":"`subtle.ConstantTimeCompare` tarda igual acierte o no: así nadie adivina la clave midiendo el tiempo.","mal":"El mensaje es «sin permiso». Y no olvides el `return`."}
+---
+## Míralo
+
+<Arbol titulo="Una petición atraviesa las capas" pasos={[{t:"La petición llega a la capa de fuera.",n:"registrar*; recuperar<registrar; sesión<recuperar; GET /libros<sesión"},{t:"Cada capa hace lo suyo y llama a la siguiente.",n:"registrar; recuperar<registrar*; sesión<recuperar*; GET /libros<sesión"},{t:"Al final, tu función.",n:"registrar; recuperar<registrar; sesión<recuperar; GET /libros<sesión*"},{t:"Si una capa contesta ella misma, lo de dentro **no se ejecuta**.",n:"registrar; recuperar<registrar; sesión|401<recuperar!; GET /libros<sesión~"}]} />
+
+## La idea
+
+Recibe un `Handler` y devuelve otro que lo envuelve:
+
+<Ejemplo archivo="servicios-web/middleware/registro" />
+
+## Que un `panic` no asuste a nadie
+
+Go ya evita que una petición tumbe el servidor, pero corta la conexión sin contestar. Con una capa, contestas 500:
+
+<Ejemplo archivo="servicios-web/middleware/recupera" />
+
+<Tarjetas datos={[["Para todas","registrar(mux)","Registro, tiempos, `panic`"],["Para algunas","conSesion(ruta)","Solo lo privado"]]} />
+
+<Ojo>
+El orden importa: lo de **fuera** ve todo lo de dentro. Pon el registro por fuera, o no verás los 401.
+</Ojo>
+
+## En resumen
+
+- Recibe un `Handler`, devuelve un `Handler`.
+- Llama a `sigue.ServeHTTP`, o contesta y `return`.
+- La primera en entrar es la última en salir.

@@ -1,0 +1,35 @@
+---
+minutos: 5
+pregunta: "Cien peticiones a la vez y una base de datos que admite veinte conexiones. ¿Quién ordena la cola?"
+resumen: "sql.DB no es una conexión: es un grupo de ellas. Las presta, espera a que las devuelvas y las reutiliza."
+ejercicios:
+  - {"tipo":"opciones","id":"cuantas","opciones":["Una, al arrancar","Una por petición","Una por tabla"],"enunciado":"¿Cuántas veces llamas a `sql.Open` en tu programa?","correcta":0,"bien":"`*sql.DB` lo comparten todas las goroutines.","mal":"¿Es una conexión, o un grupo de ellas?"}
+  - {"tipo":"opciones","id":"defecto","opciones":["Todas las que quiera","1","10"],"enunciado":"Sin configurar nada, ¿cuántas conexiones puede abrir?","correcta":0,"bien":"Con mucho tráfico, puede agotar las de la base de datos.","mal":"El valor por defecto de `SetMaxOpenConns` es 0, que significa…"}
+  - {"tipo":"detective","id":"presta","enunciado":"Con una sola conexión, este programa se queda parado en la segunda consulta. Toca la línea que nunca devuelve la suya.","ejemplo":"bases-de-datos/el-grupo-de-conexiones/presta","bien":"Nadie llama a `rows.Close()`, así que la conexión sigue prestada.","mal":"¿Qué consulta no guarda ni cierra su resultado?","linea":16}
+  - {"tipo":"laboratorio","id":"grupo","enunciado":"Un grupo de conexiones es un canal con sitio. Completa `Prestar`: espera una libre, o falla si `ctx` termina.","inicio":"bases-de-datos/el-grupo-de-conexiones/grupo_inicio","solucion":"bases-de-datos/el-grupo-de-conexiones/grupo_solucion","exige":[{"patron":"ctx\\.Done\\(\\)","mensaje":"Compite con `ctx.Done()`."}],"bien":"Eso hace `sql.DB` cuando todas están ocupadas.","mal":"Un `select` con `<-g.libres` y `<-ctx.Done()`."}
+---
+## Míralo
+
+<Memoria titulo="Dos conexiones para tres peticiones" pasos={[{t:"Hay dos conexiones abiertas y libres.",f:[{n:"libres",c:["c1","c2"]},{n:"peticiones",c:["A","B","C"]}]},{t:"A y B se llevan una cada una.",f:[{n:"libres",c:["",""]},{n:"peticiones",c:["A: c1","B: c2","C"],on:[0,1]}]},{t:"C tiene que **esperar**.",f:[{n:"libres",c:["",""]},{n:"peticiones",c:["A: c1","B: c2","C: espera"],on:[2]}]},{t:"A termina y devuelve la suya. C la reutiliza.",f:[{n:"libres",c:["",""]},{n:"peticiones",c:["A: lista","B: c2","C: c1"],on:[2]}],l:[["1.0","1.2"]]}]} />
+
+## La idea
+
+Abrir una conexión cuesta varios milisegundos. `sql.DB` las guarda abiertas y las presta.
+
+<Ejemplo archivo="bases-de-datos/el-grupo-de-conexiones/ajustes" />
+
+<Tarjetas datos={[["Tope","SetMaxOpenConns","Menos que las que admite la base"],["En reserva","SetMaxIdleConns","Por defecto, solo 2"],["Vigilar","db.Stats().WaitCount","Si crece, falta alguna"]]} />
+
+## ¿Cuándo se devuelve?
+
+<Compara lados={[{n:"Sola",c:"db.ExecContext(…)\ndb.QueryRowContext(…).Scan(…)",t:"Al terminar la llamada."},{n:"La devuelves tú",c:"rows, err := db.QueryContext(…)\ndefer rows.Close()",t:"Al cerrar las filas, o al recorrerlas todas."}]} />
+
+<Ojo>
+Si tienes 4 copias de tu programa con 20 conexiones cada una, la base de datos ve **80**. Reparte el total.
+</Ojo>
+
+## En resumen
+
+- Un solo `sql.DB` para todo el programa.
+- Pon **siempre** un máximo.
+- Quien no cierra sus filas, retiene una conexión.

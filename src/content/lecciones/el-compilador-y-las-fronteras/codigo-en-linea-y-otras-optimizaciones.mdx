@@ -1,0 +1,47 @@
+---
+minutos: 6
+pregunta: "¿Cuesta algo partir tu código en funciones pequeñas?"
+resumen: "Casi nunca. Go copia las funciones pequeñas donde se llaman, y la llamada desaparece."
+ejercicios:
+  - {"tipo":"opciones","id":"linea","opciones":["Cuando es pequeña: un coste de 80 como mucho","Siempre","Cuando le pones `inline`"],"enunciado":"¿Cuándo pone Go una función «en línea»?","correcta":0,"bien":"`return n * 2` cuesta 4.","mal":"¿Hay alguna palabra en Go para pedirlo?"}
+  - {"tipo":"opciones","id":"limites","opciones":["No: ya sabe que lo está, y quita esa comprobación","Sí, en cada vuelta","Nunca comprueba nada"],"enunciado":"En `for i := range ns { t += ns[i] }`, ¿comprueba Go que `i` esté dentro?","correcta":0,"bien":"`range` da índices que siempre valen.","mal":"¿Puede `i` salirse, viniendo de `range ns`?"}
+  - {"tipo":"opciones","id":"bench","opciones":["`//go:noinline`","`//go:slow`","`// noinline`"],"enunciado":"Quieres medir una llamada a una función pequeña **sin** que se ponga en línea. ¿Qué escribes encima?","correcta":0,"bien":"Sin espacio tras `//`: es una orden para el compilador.","mal":"Empieza por `//go:`, sin espacio."}
+  - {"tipo":"laboratorio","id":"cuatro","enunciado":"`Primeros` comprueba los límites cuatro veces. Haz **una** comprobación al principio, para que el compilador sepa que las demás sobran.","inicio":"el-compilador-y-las-fronteras/codigo-en-linea-y-otras-optimizaciones/cuatro_inicio","solucion":"el-compilador-y-las-fronteras/codigo-en-linea-y-otras-optimizaciones/cuatro_solucion","exige":[{"patron":"_ = ns\\[3\\]|ns = ns\\[:4","mensaje":"Comprueba el último primero: `_ = ns[3]`."}],"bien":"Lo verás en `encoding/binary`. Solo vale la pena en código que corre millones de veces.","mal":"Una línea al principio: `_ = ns[3]`."}
+---
+## Míralo
+
+<Compara lados={[{n:"Tú escribes",c:"func Doble(n int) int {\n\treturn n * 2\n}\n\ntotal := Doble(precio)",t:"Claro y con nombre."},{n:"El compilador deja",c:"total := precio * 2\n\n// sin llamada\n// y luego lo optimiza\n// junto con el resto",t:"Rápido."}]} />
+
+## La idea
+
+Pregunta qué ha decidido:
+
+<Archivo texto={"$ go build -gcflags=-m=2 . 2>&1 | grep inline\n./main.go:3:6: can inline Doble with cost 4 as: func(int) int { return n * 2 }\n./main.go:5:6: cannot inline Larga: function too complex: cost 93 exceeds budget 80"} />
+
+Lo mejor viene después: con el código ya copiado, puede ver más y quitar más.
+
+## Lo que quita solo
+
+<Tarjetas datos={[["Cuentas con constantes","60 * 60 * 24 → 86400","Al compilar"],["Código imposible","if false { … }","No llega al ejecutable"],["Comprobar límites","si puede demostrarlo","Con range, siempre"],["Cálculos repetidos","se hacen una vez","Y se guardan"]]} />
+
+## Los límites
+
+Go comprueba que cada índice esté dentro. Es lo que te da un `panic` claro en vez de datos corruptos. Para ver las que **no** ha podido quitar:
+
+<Archivo texto={"$ go build -gcflags=-d=ssa/check_bce .\n./main.go:22:39: Found IsInBounds\n./main.go:22:47: Found IsInBounds"} />
+
+Son las de `ns[0] + ns[1]`: no sabe cuántos hay. En el bucle con `range` no sale ninguna.
+
+<PorDentro>
+Estas opciones empiezan por `-d` porque son para quien trabaja en el compilador. Pueden cambiar en cualquier versión.
+</PorDentro>
+
+<Ojo>
+No juntes tus funciones en una grande «para que vaya rápido». Consigues justo lo contrario: pasa de 80 y ya no se pone en línea.
+</Ojo>
+
+## En resumen
+
+- Las funciones pequeñas **desaparecen** al compilar.
+- `-gcflags=-m=2` te dice cuáles y por qué no.
+- Con `range` no pagas la comprobación de límites.

@@ -1,0 +1,37 @@
+---
+minutos: 7
+pregunta: "Escribes `go build` y sale un ejecutable. ¿Qué ha pasado en medio?"
+resumen: "Go lee tu texto, comprueba los tipos, simplifica, pasa a un formato intermedio que optimiza unas 60 veces y escribe instrucciones de máquina."
+ejercicios:
+  - {"tipo":"ordena","id":"fases","enunciado":"Ordena el camino de tu código.","lineas":["Leer el texto y hacer un árbol","Comprobar los tipos","Optimizar en un formato intermedio","Escribir instrucciones de máquina","Enlazar todos los paquetes en un ejecutable"],"titulo":"Ordena los hechos","bien":"Cada paquete se compila por separado, y se guarda para no repetirlo.","mal":"Antes de comprobar tipos hay que entender el texto."}
+  - {"tipo":"opciones","id":"tamano","opciones":["Lleva dentro el recolector, el planificador y los paquetes que usa","Lleva el compilador","Guarda tu código fuente"],"enunciado":"¿Por qué ocupa 2,5 MB un programa que solo dice «hola»?","correcta":0,"bien":"Por eso funciona sin instalar nada más.","mal":"¿Qué tiene que tener para funcionar solo?"}
+  - {"tipo":"opciones","id":"rapido","opciones":["Los paquetes no pueden importarse en círculo y cada uno se compila una vez","No comprueba nada","Compila en internet"],"enunciado":"¿Por qué compila Go tan deprisa?","correcta":0,"bien":"Y lo que no has tocado sale de la caché.","mal":"¿Qué se puede hacer a la vez si no hay círculos?"}
+  - {"tipo":"laboratorio","id":"arbol","enunciado":"El compilador ve tu código como un árbol, y tú también puedes. Devuelve los nombres de las funciones **exportadas** de un código.","inicio":"el-compilador-y-las-fronteras/del-codigo-al-ejecutable/arbol_inicio","solucion":"el-compilador-y-las-fronteras/del-codigo-al-ejecutable/arbol_solucion","bien":"Así funcionan `gofmt`, `go vet` y tu editor.","mal":"Recorre `f.Decls`; mira si es `*ast.FuncDecl` y si `fn.Name.IsExported()`."}
+---
+## Míralo
+
+<Memoria titulo="return a + b*2" pasos={[{t:"Tu **texto**, partido en piezas.",f:[{n:"piezas",c:["return","a","+","b","*","2"],on:[0,1,2,3,4,5]}]},{t:"Los **tipos**: todo es `int`. Si no encajara, se pararía aquí.",f:[{n:"piezas",c:["return","a","+","b","*","2"]},{n:"tipos",c:["int","int","int"],on:[0,1,2]}]},{t:"**Formato intermedio**: cada valor se calcula una sola vez y tiene nombre.",f:[{n:"SSA",c:["v1 = b","v2 = v1 × 2","v3 = a + v2"],on:[0,1,2]}]},{t:"**Optimiza**: multiplicar por 2 es sumar dos veces. Todo cabe en una instrucción.",f:[{n:"SSA",c:["v3 = a + b + b"],on:[0]}]},{t:"**Instrucciones** para tu procesador.",f:[{n:"amd64",c:["LEAQ (AX)(BX*2), AX","RET"],on:[0,1]}]}]} />
+
+## El árbol
+
+<Arbol titulo="Lo que entiende el compilador" pasos={[{t:"`return a + b*2`, como árbol. Se calcula de **abajo arriba**.",n:"return; suma|+<return; a<suma; producto|×<suma; b<producto; 2<producto"},{t:"Primero la multiplicación: está más abajo.",n:"return; suma|+<return; a<suma; producto|×<suma*; b<producto*; 2<producto*"},{t:"Después la suma, con ese resultado. No hacen falta reglas de prioridad: ya están en la forma.",n:"return; suma|+<return*; a<suma*; producto|×<suma+; b<producto+; 2<producto+"}]} />
+
+Puedes ver ese árbol desde Go:
+
+<Ejemplo archivo="el-compilador-y-las-fronteras/del-codigo-al-ejecutable/ver" />
+
+## Verlo pasar
+
+<Archivo texto={"$ go build -x .                  # cada orden que ejecuta\n$ GOSSAFUNC=Suma go build .      # ssa.html: cada optimización, paso a paso\n$ go build -ldflags=\"-s -w\" .    # sin datos para depurar"} />
+
+Un «hola» ocupa 2,5 MB, y 1,7 MB con `-s -w`. Dentro hay 64 paquetes que tú no escribiste.
+
+<Ojo>
+`-s -w` no hace que vaya más rápido: solo quita información para depurar. Los `panic` siguen diciendo la línea.
+</Ojo>
+
+## En resumen
+
+- Texto, árbol, tipos, SSA, instrucciones y **enlazado**.
+- Cada paquete se compila una vez y se guarda.
+- `GOSSAFUNC` te enseña todo el proceso.

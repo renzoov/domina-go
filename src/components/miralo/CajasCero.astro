@@ -1,0 +1,50 @@
+---
+// Una variable ocupa bytes con restos de antes; al declararla, una descarga los deja en cero.
+const tipos = [
+  { t: 'int', v: 'edad', n: 8, cero: '0' }, { t: 'float64', v: 'precio', n: 8, cero: '0' },
+  { t: 'bool', v: 'abierto', n: 1, cero: 'false' }, { t: 'string', v: 'nombre', n: 16, cero: '""' },
+];
+---
+<div class="panel cz" data-cajas={JSON.stringify(tipos)}>
+  <header><div class="cz-t" role="group" aria-label="Tipo de la variable">{tipos.map((t, i) => <button type="button" data-t={i} aria-pressed={i === 0 ? 'true' : 'false'}>{t.t}</button>)}</div></header>
+  <div class="cz-e"><canvas aria-hidden="true"></canvas><p class="cz-c"></p><div class="cz-b" aria-hidden="true"></div><p class="cz-v"><span>Al leerla da</span><b></b></p></div>
+  <footer><p aria-live="polite"></p><button type="button" class="bt" data-lanza>Declarar</button></footer>
+</div>
+<style>
+  .cz-t{display:flex;flex-wrap:wrap;gap:8px}.cz-t button{min-height:42px;padding:6px 16px;border:1px solid var(--borde);border-radius:10px;background:none;font:600 .98rem var(--fm)}.cz-t [aria-pressed='true']{border-color:var(--a2);color:var(--a2);background:#ffe14d1c}
+  .cz-e{position:relative;display:grid;justify-items:center;align-content:center;gap:24px;min-height:330px;padding:26px 14px}.cz-e canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;cursor:default}
+  .cz-c{font:600 clamp(1.15rem,2.4vw,1.5rem) var(--fm);min-height:1.6em}.cz-c :global(i){font-style:normal;color:var(--a2)}.cz-c :global(b){color:#7fe3d0}
+  .cz-b{display:grid;grid-template-columns:repeat(var(--n),minmax(0,58px));gap:7px;justify-content:center;width:100%}.cz-b :global(span){display:grid;place-items:center;height:54px;border:2px solid var(--a3);border-radius:9px;background:#ff5fa826;font:700 1.05rem var(--fm);color:#ffc0dc;transition:background .25s,border-color .25s,color .25s}.cz-b :global(.cero){border-color:var(--a1);background:#7a8bff30;color:#fff}
+  .cz-v{display:grid;justify-items:center;opacity:0;transform:scale(.8);transition:.35s}.cz-v.si{opacity:1;transform:none}.cz-v span{color:var(--texto2)}.cz-v b{font:700 2.7rem/1.15 var(--fm);color:var(--a2)}
+  .cz-v .vacio{letter-spacing:-.22em;padding-right:.22em}
+  footer p{min-height:3.2em}
+  @media(max-width:520px){.cz-b{grid-template-columns:repeat(min(var(--n),4),minmax(0,58px))}}
+</style>
+<script>
+  import { arco, luz, vive, quieto, I, Y, B } from '../../lib/tormenta.js';
+  document.querySelectorAll<HTMLElement>('[data-cajas]').forEach((p) => {
+    const tipos = JSON.parse(p.dataset.cajas!) as { t: string; v: string; n: number; cero: string }[], q = <T extends HTMLElement>(s: string) => p.querySelector<T>(s)!;
+    const caja = q('.cz-b'), valor = q('.cz-v'), texto = q('footer p'), lanza = q<HTMLButtonElement>('[data-lanza]'), cv = q<HTMLCanvasElement>('canvas'), bts = [...p.querySelectorAll<HTMLButtonElement>('[data-t]')];
+    let k = 0, bytes: HTMLElement[] = [], relojes: number[] = [], golpe = { i: -1, t: -9 }, hecho = false;
+    const resto = () => (17 + Math.floor(Math.random() * 238)).toString(16).padStart(2, '0');
+    const sucia = (n: number) => {
+      k = n; relojes.forEach(clearTimeout); relojes = []; hecho = false; golpe = { i: -1, t: -9 }; const { v, t, n: b } = tipos[k];
+      bts.forEach((x, i) => x.setAttribute('aria-pressed', String(i === k))); q('.cz-c').innerHTML = `<i>var</i> ${v} <b>${t}</b>`;
+      caja.style.setProperty('--n', String(Math.min(b, 8))); bytes = Array.from({ length: b }, () => { const e = document.createElement('span'); e.textContent = resto(); return e; }); caja.replaceChildren(...bytes);
+      valor.classList.remove('si'); lanza.textContent = 'Declarar'; lanza.disabled = false; texto.textContent = `Este hueco de ${b} ${b === 1 ? 'byte' : 'bytes'} guarda restos de otra cosa.`;
+    };
+    const limpia = () => {
+      lanza.disabled = true; texto.textContent = 'Go borra los restos antes de darte la variable.'; const paso = quieto ? 0 : tipos[k].n > 8 ? 85 : 150;
+      bytes.forEach((e, i) => relojes.push(window.setTimeout(() => { e.textContent = '00'; e.classList.add('cero'); golpe = { i, t: performance.now() / 1000 }; }, 200 + i * paso)));
+      relojes.push(window.setTimeout(() => { hecho = true; q('.cz-v b').textContent = tipos[k].cero; q('.cz-v b').classList.toggle('vacio', tipos[k].t === 'string'); valor.classList.add('si'); lanza.disabled = false; lanza.textContent = 'Repetir'; texto.textContent = `Todo en cero. En un ${tipos[k].t}, eso se lee ${tipos[k].cero}${tipos[k].t === 'string' ? ': un texto vacío' : ''}.`; }, 420 + bytes.length * paso));
+    };
+    bts.forEach((b, i) => { b.onclick = () => { sucia(i); relojes.push(window.setTimeout(limpia, quieto ? 0 : 900)); }; });
+    lanza.onclick = () => { if (hecho) sucia(k); limpia(); };
+    vive(cv, (x: CanvasRenderingContext2D, w: number, _h: number, t: number) => {
+      const d = performance.now() / 1000 - golpe.t, e = bytes[golpe.i]; if (!e || d > 0.45) return;
+      const r = e.getBoundingClientRect(), o = cv.getBoundingClientRect(), X = r.left - o.left + r.width / 2, Z = r.top - o.top + 4, f = 1 - d / 0.45; x.globalCompositeOperation = 'lighter';
+      arco(x, w / 2, 0, X, Z, Y, f, 9, t, golpe.i * 13); arco(x, w / 2, 0, X, Z, I, f * 0.7, 14, t, golpe.i * 29); luz(x, X, Z + 20, 44, B, f * 0.8);
+    });
+    sucia(0); new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); if (!hecho && !relojes.length) relojes.push(window.setTimeout(limpia, 900)); } }, { threshold: 0.6 }).observe(caja);
+  });
+</script>

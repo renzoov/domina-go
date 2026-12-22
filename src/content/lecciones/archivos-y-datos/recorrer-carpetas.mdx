@@ -1,0 +1,36 @@
+---
+minutos: 5
+pregunta: "¿Cuánto ocupan todas las fotos de una carpeta, con sus subcarpetas?"
+resumen: "os.ReadDir lista una carpeta; filepath.WalkDir baja por todas las que tiene dentro."
+ejercicios:
+  - {"tipo":"opciones","id":"cual","opciones":["`os.ReadDir`","`filepath.WalkDir`","`os.ReadFile`"],"enunciado":"Solo quieres los archivos de **esta** carpeta, sin bajar. ¿Qué usas?","correcta":0,"bien":"`WalkDir` bajaría por todo el árbol.","mal":"¿Quieres entrar en las subcarpetas?"}
+  - {"tipo":"opciones","id":"salta","opciones":["Devolviendo `filepath.SkipDir` al llegar a ella","Con `break`","Borrándola"],"enunciado":"En `WalkDir`, ¿cómo evitas entrar en `node_modules`?","correcta":0,"bien":"Se salta esa carpeta y sigue con el resto.","mal":"La función le contesta a `WalkDir` con su error."}
+  - {"tipo":"laboratorio","id":"peso","enunciado":"Completa `pesoFotos`: suma el tamaño de los `.jpg` de todo el árbol.","inicio":"archivos-y-datos/recorrer-carpetas/peso_inicio","solucion":"archivos-y-datos/recorrer-carpetas/peso_solucion","exige":[{"patron":"\\.Info\\(\\)","mensaje":"El tamaño sale de `d.Info()`."}],"bien":"Con `os.DirFS(\"fotos\")` funcionaría sobre una carpeta real.","mal":"`strings.HasSuffix(ruta, \".jpg\")`, y luego `info.Size()`."}
+---
+## Míralo
+
+<Arbol titulo="WalkDir baja por todo" pasos={[{t:"Empieza por la carpeta que le das.",n:"fotos*; playa.jpg<fotos; viaje<fotos; monte.jpg<viaje; lago.jpg<viaje"},{t:"Visita cada cosa, en orden alfabético.",n:"fotos; playa.jpg<fotos*; viaje<fotos; monte.jpg<viaje; lago.jpg<viaje"},{t:"Al llegar a una carpeta, **entra**.",n:"fotos; playa.jpg<fotos; viaje<fotos*; monte.jpg<viaje*; lago.jpg<viaje*"},{t:"Si tu función devuelve `SkipDir`, no entra.",n:"fotos; playa.jpg<fotos; viaje|SkipDir<fotos!; monte.jpg<viaje~; lago.jpg<viaje~"}]} />
+
+## La idea
+
+<Ejemplo archivo="archivos-y-datos/recorrer-carpetas/lista" />
+
+## Bajar por todas
+
+<Ejemplo archivo="archivos-y-datos/recorrer-carpetas/baja" />
+
+## Por patrón
+
+`filepath.Glob("fotos/*.jpg")` devuelve los que encajan en una carpeta. No baja a las demás.
+
+<Tarjetas datos={[["Extensión","filepath.Ext","`.jpg`"],["Solo el nombre","filepath.Base","`playa.jpg`"],["La carpeta","filepath.Dir","`fotos`"]]} />
+
+<Ojo>
+El primer `if err != nil` no es de adorno: si una carpeta no se puede abrir, `d` puede ser `nil` y tu programa caería.
+</Ojo>
+
+## En resumen
+
+- `os.ReadDir`: una carpeta.
+- `filepath.WalkDir`: todas las de dentro.
+- `SkipDir` se salta una.

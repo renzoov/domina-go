@@ -1,0 +1,40 @@
+---
+minutos: 5
+pregunta: "Go mejora cada seis meses. ¿Quién pone al día tu código viejo?"
+resumen: "go fix reescribe código antiguo con las formas nuevas del lenguaje, sin cambiar lo que hace."
+ejercicios:
+  - {"tipo":"opciones","id":"seguro","opciones":["La forma de escribirlo, no lo que hace","El resultado, si es incorrecto","Las versiones de `go.mod`"],"enunciado":"¿Qué cambia `go fix` en tu programa?","correcta":0,"bien":"Es una mudanza a formas más nuevas.","mal":"Moderniza; no arregla fallos."}
+  - {"tipo":"opciones","id":"go","opciones":["No: eso llegó en 1.22","Sí, siempre","Solo en Windows"],"enunciado":"Tu `go.mod` dice `go 1.20`. ¿Cambiará un bucle por `range 10`?","correcta":0,"bien":"Respeta la versión de Go que declaras.","mal":"¿Desde qué versión existe `range` sobre un número?"}
+  - {"tipo":"laboratorio","id":"moderno","enunciado":"Haz tú de `go fix`: usa `slices.Contains` y `max`. El resultado debe ser el mismo.","inicio":"las-herramientas-de-go/go-fix/moderno_inicio","solucion":"las-herramientas-de-go/go-fix/moderno_solucion","exige":[{"patron":"slices\\.Contains\\(","mensaje":"Busca con `slices.Contains`."},{"patron":"\\bmax\\(","mensaje":"Elige el mayor con `max`."}],"bien":"Nueve líneas menos y se entiende mejor.","mal":"`slices.Contains(notas, 15)` y `max(notas[1], 10)`. Importa `slices`."}
+---
+## Míralo
+
+<Compara lados={[{n:"Antes",c:"var datos []interface{}\nfor i := 0; i < 3; i++ {\n\tdatos = append(datos, i)\n}\nsort.Slice(nums, func(i, j int) bool {\n\treturn nums[i] < nums[j]\n})",t:"Go de hace unos años."},{n:"Después de go fix",c:"var datos []any\nfor i := range 3 {\n\tdatos = append(datos, i)\n}\nslices.Sort(nums)",t:"Lo mismo, hoy."}]} />
+
+## La idea
+
+Desde Go 1.26, `go fix` trae un grupo de **modernizadores**. Cada uno conoce una forma vieja y la nueva.
+
+<Archivo texto={"$ go fix -diff ./...\n-\tsort.Slice(nums, func(i, j int) bool { return nums[i] < nums[j] })\n-\thay := false\n-\tfor _, n := range nums {\n-\t\tif n == 2 {\n-\t\t\thay = true\n-\t\t\tbreak\n-\t\t}\n-\t}\n+\tslices.Sort(nums)\n+\thay := slices.Contains(nums, 2)"} />
+
+Con `-diff` solo **muestra** los cambios. Sin él, los escribe.
+
+<Tarjetas datos={[["rangeint","for i := range 3","Bucles que cuentan"],["slicescontains","slices.Contains","Buscar a mano"],["minmax","max(a, b)","Un `if` para elegir"],["any","any","Antes `interface{}`"],["errorsastype","errors.AsType","Antes `errors.As`"],["newexpr","new(5)","Puntero con valor"]]} />
+
+## Cómo usarlo sin sustos
+
+<Flujo etapas={[["Guarda","Un `commit` limpio"],["go fix","`go fix ./...`"],["Prueba","`go test ./...`"],["Revisa","Un `commit` aparte"]]} />
+
+<Ojo>
+Hazlo en un cambio **separado**. Mezclar modernización y novedades hace imposible revisar ninguna de las dos.
+</Ojo>
+
+<PorDentro>
+Los autores de una librería también pueden ayudarte: si marcan una función vieja con `//go:fix inline`, `go fix` cambia tus llamadas por la nueva.
+</PorDentro>
+
+## En resumen
+
+- `go fix -diff` muestra; `go fix` escribe.
+- Cambia la **forma**, no el resultado.
+- Respeta la versión de tu `go.mod`.

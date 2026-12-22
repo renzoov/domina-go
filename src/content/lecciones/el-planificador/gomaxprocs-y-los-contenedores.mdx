@@ -1,0 +1,39 @@
+---
+minutos: 5
+pregunta: "Le das medio procesador a tu contenedor en una máquina de 64. ¿Cuántos cree Go que tiene?"
+resumen: "Desde Go 1.25, los que le has dado, con un mínimo de 2. Antes creía tener los 64 y el sistema lo frenaba."
+ejercicios:
+  - {"tipo":"opciones","id":"antes","opciones":["64 hilos gastaban el cupo enseguida y luego todo se paraba un rato","Iba más rápido","No arrancaba"],"enunciado":"Un contenedor con límite de 2 procesadores en una máquina de 64, con Go 1.24. ¿Qué ocurría?","correcta":0,"bien":"Se notaba como respuestas lentas sin explicación.","mal":"¿Cuántos trabajaban a la vez, y cuánto duraba el cupo?"}
+  - {"tipo":"opciones","id":"minimo","opciones":["2","1","0"],"enunciado":"Límite de 0,5 procesadores. ¿Qué `GOMAXPROCS` elige Go 1.27?","correcta":0,"bien":"Nunca baja de 2, si la máquina tiene al menos dos.","mal":"Go se guarda un mínimo."}
+  - {"tipo":"opciones","id":"tocar","opciones":["Casi nunca: además, apaga el ajuste automático","Siempre, al empezar `main`","En cada función"],"enunciado":"¿Cuándo conviene escribir `runtime.GOMAXPROCS(n)`?","correcta":0,"bien":"Si el límite cambia con el programa en marcha, Go se entera solo.","mal":"¿Qué pierdes al fijarlo a mano?"}
+  - {"tipo":"laboratorio","id":"calcula","enunciado":"Escribe la regla: el menor entre los núcleos y el límite redondeado hacia arriba; nunca menos de 2, salvo que haya menos núcleos. Límite 0 significa «sin límite».","inicio":"el-planificador/gomaxprocs-y-los-contenedores/calcula_inicio","solucion":"el-planificador/gomaxprocs-y-los-contenedores/calcula_solucion","bien":"Es la regla que explica la documentación de `runtime.GOMAXPROCS`.","mal":"`math.Ceil` para redondear, `max(2, …)` y después `min(nucleos, …)`."}
+---
+## Míralo
+
+<Compara lados={[{n:"Antes de Go 1.25",c:"máquina      64 núcleos\nlímite       2\nGOMAXPROCS   64\n\n█░░░░░░░░█░░░░░░░░",t:"Gasta el cupo de golpe y se queda parado hasta el siguiente."},{n:"Desde Go 1.25",c:"máquina      64 núcleos\nlímite       2\nGOMAXPROCS   2\n\n██████████████████",t:"Usa lo que tiene, sin parones."}]} />
+
+## La idea
+
+<Ejemplo archivo="el-planificador/gomaxprocs-y-los-contenedores/cuantos" />
+
+En una máquina de 4 núcleos, dentro de un contenedor con límite de 1,5:
+
+<Archivo texto={"$ docker run --cpus 1.5 mi-programa\nNumCPU: 4   GOMAXPROCS: 2"} />
+
+1,5 se redondea a 2. Y si alguien cambia el límite con el programa en marcha, Go vuelve a mirar como mucho una vez por segundo.
+
+## ¿Más es mejor?
+
+<Camino variable="tu programa" valores={["calcula sin parar","espera a la red","todavía no lo has medido"]} ramas={[["Los núcleos que tengas","Más hilos que núcleos no calculan más",[0]],["Da casi igual","Quien espera no ocupa sitio",[1]],["No lo toques","El valor por defecto está bien pensado",[2]]]} />
+
+<Ojo>
+La regla depende de la línea `go` de tu `go.mod`: con `go 1.24` o anterior, sigue el comportamiento antiguo. Si actualizas Go, actualiza también esa línea.
+</Ojo>
+
+<Fuentes de={[["Go y los límites de los contenedores","https://go.dev/blog/container-aware-gomaxprocs"]]} />
+
+## En resumen
+
+- `GOMAXPROCS` es cuántos **P** hay.
+- Desde Go 1.25 respeta el límite del contenedor.
+- Déjalo como está, salvo que lo hayas medido.

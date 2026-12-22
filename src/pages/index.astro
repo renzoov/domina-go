@@ -1,11 +1,52 @@
 ---
-import Welcome from '../components/Welcome.astro';
-import Layout from '../layouts/Layout.astro';
-
-// Welcome to Astro! Wondering what to do next? Check out the Astro documentation at https://docs.astro.build
-// Don't want to use any of this? Delete everything in this file, the `assets`, `components`, and `layouts` directories, and start fresh.
+import Base from '../layouts/Base.astro';
+import Ejemplo from '../components/leccion/Ejemplo.astro';
+import { lineas, todas, totales } from '../data/temario';
+import { versionGo } from '../lib/ejemplos';
+const autores = [
+  ['Robert Griesemer', 'Venía de trabajar en <b>V8</b>, el motor de JavaScript de Chrome.'],
+  ['Rob Pike', 'Creó <b>UTF-8</b>, la forma de escribir texto que usa casi toda la web, junto a Ken Thompson.'],
+  ['Ken Thompson', 'Creó <b>Unix</b> junto a Dennis Ritchie, mucho antes de llegar a Google.'],
+];
+const frases = ['Desde tu primer programa hasta los genéricos.', 'Goroutines, servicios web, datos y pruebas.', 'El planificador, la memoria y el compilador.'];
+const obras = [['Docker', 'Empaqueta programas en contenedores.'], ['Kubernetes', 'Reparte contenedores entre servidores.'], ['Terraform', 'Crea servidores a partir de archivos.']];
+const hay = todas.filter((t) => t.leccion.publicada), cero = hay[0]?.leccion.url, sabe = hay.find((t) => t.seccion.n >= 1)?.leccion.url;
+const letras = (n: string) => { let i = 0; return n.split(' ').map((p) => [...p].map((c) => ({ c, i: i++ }))); };
 ---
-
-<Layout>
-	<Welcome />
-</Layout>
+<Base titulo="domina.go: aprende Go desde cero" descripcion="Aprende Go desde cero y en español, con animaciones, ejercicios y el compilador de Go en tu navegador. Gratis y sin cuentas.">
+  <main id="contenido">
+    <section class="hero">
+      <div>
+        <h1>Siente la <em>corriente</em> de Go</h1>
+        <p class="ba">Aprende Go desde cero. Mira cómo la energía de un programa salta de una goroutine a otra.</p>
+        <div class="bts">{cero && <a class="bt" href={cero}>Empieza desde cero</a>}{sabe && sabe !== cero && <a class="bt d" href={sabe}>Ya sé programar</a>}</div>
+        <p class="no">{totales.secciones} secciones y {totales.lecciones} lecciones, al día con Go {versionGo.split('.').slice(0, 2).join('.')}. Ya hay {totales.publicadas} {totales.publicadas === 1 ? 'publicada' : 'publicadas'}. Gratis y sin cuentas.</p>
+      </div>
+      <div class="panel">
+        <header>Descargas entre goroutines<span id="cta"></span></header>
+        <canvas id="vivo" role="img" aria-label="Goroutines que se pasan datos con arcos eléctricos"></canvas>
+        <footer><p>Cada arco es un dato que pasa por un canal.</p><button type="button" class="bt" id="mas">Más carga</button><button type="button" class="bt d" id="pau">Pausar</button></footer>
+      </div>
+    </section>
+    <section class="au A" aria-label="Quiénes crearon Go">
+      <div class="tx"><h2>Quiénes lo crearon</h2><ul class="trio">{autores.map(([n, t]) => <li><h3><span class="nom barrido" aria-hidden="true">{letras(n).map((p, k) => <>{k > 0 && ' '}<span class="w">{p.map((l) => <i style={`--i:${l.i}`}>{l.c}</i>)}</span></>)}</span><span class="oculto">{n}</span></h3><p set:html={t} /></li>)}</ul></div>
+      <div><div class="an" role="img" aria-label="Go se publicó en 2009"><canvas id="anio"></canvas></div><p class="pub"><span>Se empezó a diseñar en Google en <b>2007</b></span><span>Se publicó el <b>10 de noviembre de 2009</b></span><span>Go 1.0 llegó en <b>2012</b></span></p></div>
+    </section>
+    <section class="bl"><div class="pr"><div><h2 class="tinta">Pruébalo aquí</h2><p>Dos goroutines y un canal. Cambia el saludo y ejecútalo: el compilador de Go corre en tu navegador.</p></div><Ejemplo archivo="portada/saludo" /></div></section>
+    <section class="bl"><h2 class="tinta">Tres rutas para dominar Go</h2><div class="lin">{lineas.map((l, k) => <button type="button" data-k={k}><b>{l.titulo}</b><span>{frases[k]}</span><em>{l.secciones.length} secciones, {l.secciones.reduce((a, s) => a + s.lecciones.filter((x) => !x.reto).length, 0)} lecciones</em></button>)}</div></section>
+    <section class="bl"><h2 class="tinta">Hecho con Go</h2><div class="obr">{obras.map(([n, t]) => <div><h3>{n}</h3><p>{t}</p></div>)}</div></section>
+  </main>
+</Base>
+<style is:global>.pr .ejemplo p{margin-bottom:0}</style>
+<script>
+  import { anio, descargas } from '../scripts/escenas.js';
+  import { vive } from '../lib/tormenta.js';
+  const id = <T extends HTMLElement>(n: string) => document.getElementById(n) as T;
+  const c = id<HTMLCanvasElement>('vivo'), E = descargas(false), cta = id('cta'), pau = id('pau');
+  let pausa = false, T = 0, antes = 0;
+  vive(c, (x: CanvasRenderingContext2D, w: number, h: number, t: number) => { const dt = pausa ? 0 : Math.min(0.05, Math.max(0, t - antes)); antes = t; T += dt; E.dibuja(x, w, h, T, dt); cta.textContent = `${E.n()} goroutines`; });
+  id('mas').onclick = () => E.lanza();
+  c.onclick = (e) => { const r = c.getBoundingClientRect(); E.lanza(e.clientX - r.left, e.clientY - r.top); };
+  pau.onclick = () => { pausa = !pausa; pau.textContent = pausa ? 'Seguir' : 'Pausar'; };
+  anio(id<HTMLCanvasElement>('anio'));
+</script>

@@ -1,0 +1,36 @@
+---
+minutos: 5
+pregunta: "«¿Qué framework web uso en Go?» ¿Y si la respuesta fuera «ninguno»?"
+resumen: "net/http ya trae servidor, rutas, JSON y protección. Un framework ahorra líneas repetidas y pone su propio estilo."
+ejercicios:
+  - {"tipo":"opciones","id":"trae","opciones":["Rutas con método y comodines","JSON","HTTPS"],"enunciado":"¿Qué trae `net/http` desde Go 1.22 que antes obligaba a usar una librería?","correcta":0,"bien":"`GET /libros/{id}` sin instalar nada.","mal":"Era la queja más repetida sobre el enrutador."}
+  - {"tipo":"opciones","id":"ahorra","opciones":["Leer, validar y responder en menos líneas","Aprender HTTP","Escribir pruebas"],"enunciado":"¿Qué te ahorra de verdad un framework?","correcta":0,"bien":"Lo demás hay que saberlo igual.","mal":"¿Qué código se repite en cada ruta?"}
+  - {"tipo":"opciones","id":"atado","opciones":["Solo sirven dentro de Gin","Van más lentas","No se pueden probar"],"enunciado":"¿Qué pierdes si tus funciones reciben `*gin.Context`?","correcta":0,"bien":"Con `http.Handler`, cambias de enrutador sin tocarlas.","mal":"¿Quién más entiende ese tipo?"}
+---
+## Míralo
+
+<Compara lados={[{n:"Ya viene con Go",c:"servidor y cliente HTTP\nrutas con método y {id}\nJSON y plantillas\nHTTPS y HTTP/2\nprotección entre orígenes",t:"Mantenido durante años, sin versiones que rompan."},{n:"Lo que añaden otros",c:"leer y validar de una vez\ngrupos de rutas\nmiddleware hecho\nrespuestas más cortas",t:"Menos líneas; una dependencia más."}]} />
+
+## La idea
+
+Hay dos familias, y la diferencia importa más que la velocidad:
+
+<Tarjetas datos={[["Compatibles","chi","Usan `http.Handler`: todo encaja con todo"],["Con su propio contexto","Gin, Echo","Más cómodos; tu código queda atado"],["Sobre otro motor","Fiber","Ni siquiera usa `net/http`"]]} />
+
+En las próximas lecciones escribirás **la misma API** varias veces: dos rutas, un JSON y un error. Compara.
+
+<Camino variable="buscas" valores={["lo mínimo","agrupar rutas","ahorrar líneas"]} ramas={[["Nada que instalar","`net/http`",[0]],["Rutas ordenadas, sin atarte","chi",[1]],["Todo hecho","Gin o Echo",[2]]]} />
+
+## ¿Y la velocidad?
+
+Las comparativas miden rutas que no hacen nada. En una API real, el tiempo se va en la base de datos: unos microsegundos de enrutador no se notan.
+
+<OtroLenguaje>
+**Django, Rails, Laravel o Spring:** traen también base de datos, usuarios y panel de administración. En Go no hay un equivalente que use todo el mundo: se combinan piezas pequeñas.
+</OtroLenguaje>
+
+## En resumen
+
+- Empieza con `net/http`.
+- Un framework ahorra líneas, no conocimientos.
+- Fíjate en si usa `http.Handler`.

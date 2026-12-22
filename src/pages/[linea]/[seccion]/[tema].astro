@@ -1,0 +1,51 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../../layouts/Base.astro';
+import Cierre from '../../../components/leccion/Cierre.astro';
+import Practica from '../../../components/leccion/Practica.astro';
+import Ejemplo from '../../../components/leccion/Ejemplo.astro';
+import Ojo from '../../../components/leccion/Ojo.astro';
+import OtroLenguaje from '../../../components/leccion/OtroLenguaje.astro';
+import PorDentro from '../../../components/leccion/PorDentro.astro';
+import Autoevaluacion from '../../../components/leccion/Autoevaluacion.astro';
+import CajasCero from '../../../components/miralo/CajasCero.astro';
+import DosCeros from '../../../components/miralo/DosCeros.astro';
+import Traza from '../../../components/grafico/Traza.astro';
+import Memoria from '../../../components/grafico/Memoria.astro';
+import Tarjetas from '../../../components/grafico/Tarjetas.astro';
+import Flujo from '../../../components/grafico/Flujo.astro';
+import Compara from '../../../components/grafico/Compara.astro';
+import Linea from '../../../components/grafico/Linea.astro';
+import Camino from '../../../components/grafico/Camino.astro';
+import Juega from '../../../components/grafico/Juega.astro';
+import Carriles from '../../../components/grafico/Carriles.astro';
+import Arbol from '../../../components/grafico/Arbol.astro';
+import Planificador from '../../../components/grafico/Planificador.astro';
+import Llamas from '../../../components/grafico/Llamas.astro';
+import Charla from '../../../components/grafico/Charla.astro';
+import Archivo from '../../../components/leccion/Archivo.astro';
+import Fuentes from '../../../components/grafico/Fuentes.astro';
+import { lineas, todas } from '../../../data/temario';
+import { enLinea } from '../../../lib/resaltar';
+export async function getStaticPaths() {
+  return (await getCollection('lecciones')).map((entrada) => {
+    const i = todas.findIndex((t) => t.leccion.id === entrada.id), t = todas[i];
+    return { params: { linea: lineas[t.linea].slug, seccion: t.seccion.slug, tema: t.leccion.slug }, props: { entrada, i } };
+  });
+}
+const { entrada, i } = Astro.props, { linea, seccion, leccion } = todas[i], d = entrada.data;
+const { Content } = await render(entrada);
+const [antes, ...resto] = leccion.titulo.split(': '), plano = leccion.titulo.replace(/`/g, '');
+---
+<Base titulo={`${plano} · domina.go`} descripcion={d.resumen} {linea} actual={entrada.id}>
+  <main id="contenido" class="leccion">
+    <header>
+      <p class="donde"><b>{leccion.reto ? 'Reto' : `${seccion.n}.${leccion.n}`}</b><span set:html={enLinea(seccion.titulo)} /><span>{d.minutos} minutos</span>{leccion.version && <b>Desde Go {leccion.version}</b>}</p>
+      <h1><Fragment set:html={enLinea(antes)} />{resto.length > 0 && <>: <em set:html={enLinea(resto.join(': '))} /></>}</h1>
+      <p class="pre" set:html={enLinea(d.pregunta)} />
+    </header>
+    <article class="prosa"><Content components={{ Ejemplo, Ojo, OtroLenguaje, PorDentro, CajasCero, DosCeros, Traza, Memoria, Tarjetas, Flujo, Compara, Linea, Camino, Juega, Carriles, Arbol, Planificador, Llamas, Charla, Archivo, Fuentes }} />{d.autoevaluacion && <><h2>Antes del reto</h2><p>Cuatro preguntas. Si fallas una, te digo qué lección repasar.</p><Autoevaluacion seccion={seccion.slug} preguntas={d.autoevaluacion} /></>}</article>
+    <Practica leccion={entrada.id} ejercicios={d.ejercicios} />
+    <Cierre {i} />
+  </main>
+</Base>

@@ -1,0 +1,37 @@
+---
+minutos: 7
+pregunta: "Un ordenador cuántico grande rompería las claves de hoy. ¿Está Go preparado?"
+resumen: "Sí. Desde Go 1.24 tus conexiones HTTPS ya se protegen, y Go 1.27 añade firmas que resisten."
+ejercicios:
+  - {"tipo":"opciones","id":"ahora","opciones":["Alguien puede guardar hoy lo cifrado y leerlo dentro de años","No hay ninguna prisa","Porque es más rápido"],"enunciado":"Aún no existen esos ordenadores. ¿Por qué darse prisa?","correcta":0,"bien":"Si un dato debe ser secreto diez años, ya cuenta.","mal":"¿Qué puede hacer quien graba tus conexiones ahora?"}
+  - {"tipo":"opciones","id":"tls","opciones":["Nada: si el navegador también sabe, se usa","Comprar otro certificado","Cambiar todas las contraseñas"],"enunciado":"Tu servidor HTTPS usa Go 1.24 o posterior. ¿Qué tienes que hacer para tener intercambio de claves poscuántico?","correcta":0,"bien":"Combina el método clásico y el nuevo: habría que romper los dos.","mal":"Está en `crypto/tls`, activado."}
+  - {"tipo":"opciones","id":"pares","opciones":["ML-KEM: acordar una clave. ML-DSA: firmar","ML-KEM: firmar. ML-DSA: cifrar discos","Son dos nombres de lo mismo"],"enunciado":"¿Para qué es cada uno?","correcta":0,"bien":"KEM es de *clave*; DSA, de *firma*.","mal":"La S de DSA es *signature*."}
+  - {"tipo":"laboratorio","id":"firmar","enunciado":"Completa `Comprobar`: devuelve `true` solo si la firma corresponde a ese mensaje y a esa clave.","inicio":"el-compilador-y-las-fronteras/criptografia-poscuantica/firmar_inicio","solucion":"el-compilador-y-las-fronteras/criptografia-poscuantica/firmar_solucion","bien":"`Verify` devuelve un error, no un `bool`: así es más difícil olvidarse de mirarlo.","mal":"`mldsa.Verify(clave, []byte(mensaje), firma, nil) == nil`."}
+---
+## Míralo
+
+<Charla entre={["Ana","Leo"]} pasos={[{t:"Ana crea un par y envía la clave **pública**: un candado abierto.",m:"0>1 candado"},{t:"Leo inventa un secreto y lo mete en una caja con ese candado.",m:"1: crea el secreto"},{t:"Envía la caja. Quien escuche no puede abrirla, ni con un ordenador cuántico.",m:"1>0 caja cerrada"},{t:"Ana la abre con su clave privada. Los dos tienen el mismo secreto.",m:"0: abre la caja"}]} />
+
+## Acordar una clave: ML-KEM
+
+<Ejemplo archivo="el-compilador-y-las-fronteras/criptografia-poscuantica/acordar" />
+
+El método clásico, X25519, usa 32 bytes. El precio de lo nuevo es el **tamaño**, no la velocidad.
+
+## Firmar: ML-DSA, en Go 1.27
+
+<Ejemplo archivo="el-compilador-y-las-fronteras/criptografia-poscuantica/firma" />
+
+<Tarjetas datos={[["Ed25519","firma de 64 bytes","La de siempre"],["ML-DSA-65","firma de 3309 bytes","Resiste a uno cuántico"],["AES-256, SHA-256","siguen valiendo","No hay que cambiarlos"]]} />
+
+<Ojo>
+No montes tu propio protocolo con estas piezas. Si lo que quieres es una conexión segura, usa HTTPS: `crypto/tls` ya lo combina bien.
+</Ojo>
+
+<Fuentes de={[["crypto/mlkem","https://pkg.go.dev/crypto/mlkem"],["crypto/mldsa","https://pkg.go.dev/crypto/mldsa"],["Notas de Go 1.27","https://go.dev/doc/go1.27"]]} />
+
+## En resumen
+
+- HTTPS con Go 1.24 o posterior **ya está protegido**.
+- ML-KEM acuerda claves y ML-DSA firma.
+- Ocupan mucho más; tenlo en cuenta al guardarlas.

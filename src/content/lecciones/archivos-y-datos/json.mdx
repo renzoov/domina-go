@@ -1,0 +1,41 @@
+---
+minutos: 6
+pregunta: "Tienes un `Producto` en Go. ¿Cómo se lo envías a una página web?"
+resumen: "json.Marshal convierte un struct en texto JSON. Las etiquetas dicen el nombre de cada campo y qué omitir."
+ejercicios:
+  - {"tipo":"predice","id":"etiqueta","ejemplo":"archivos-y-datos/json/etiqueta","bien":"El precio es cero y se omite; `nota` es privada y no se ve.","mal":"Hay un campo en cero con `omitzero` y otro en minúscula.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"lista","opciones":["`null`","`[]`","Se omite"],"enunciado":"Una lista `nil`, ¿cómo queda en JSON con `encoding/json`?","correcta":0,"bien":"Si el otro lado espera `[]`, crea la lista vacía.","mal":"No es lo mismo «ninguna lista» que «lista vacía»."}
+  - {"tipo":"detective","id":"comilla","enunciado":"El JSON sale con `Nombre` en vez de `nombre`. Toca la línea del fallo.","ejemplo":"archivos-y-datos/json/comilla","bien":"Sobra un espacio tras los dos puntos. `go vet` lo detecta.","mal":"Compara las tres etiquetas letra por letra.","linea":10}
+  - {"tipo":"laboratorio","id":"pedido","enunciado":"Haz que imprima `{\"cliente\":\"Ana\",\"articulos\":[\"pan\",\"té\"],\"urgente\":true}` y que la clave interna no salga.","inicio":"archivos-y-datos/json/pedido_inicio","solucion":"archivos-y-datos/json/pedido_solucion","bien":"`json:\"-\"` lo deja siempre fuera.","mal":"Una etiqueta por campo; para la clave, `json:\"-\"`."}
+---
+## Míralo
+
+<Compara lados={[{n:"Go",c:"type Libro struct {\n\tTitulo string   `json:\"titulo\"`\n\tPrecio float64  `json:\"precio\"`\n\tTemas  []string `json:\"temas\"`\n}",t:"Tipos y nombres con mayúscula."},{n:"JSON",c:"{\n  \"titulo\": \"Rayuela\",\n  \"precio\": 12.5,\n  \"temas\": [\"novela\"]\n}",t:"Texto que entiende cualquier lenguaje."}]} />
+
+## La idea
+
+`json.Marshal` recibe un valor y devuelve bytes. La **etiqueta** entre acentos graves dice el nombre en JSON.
+
+<Ejemplo archivo="archivos-y-datos/json/libro" />
+
+`MarshalIndent` lo deja legible. Para enviar por red, usa `Marshal`: ocupa menos.
+
+## Lo que puede decir una etiqueta
+
+<Tarjetas datos={[["Otro nombre","json:\"titulo\"","Lo habitual"],["Sin ceros","json:\"nota,omitzero\"","Lo quita si vale cero"],["Nunca","json:\"-\"","Contraseñas y datos internos"]]} />
+
+<Ejemplo archivo="archivos-y-datos/json/omite" />
+
+## Directo a su destino
+
+Para escribir en un archivo o una respuesta web, `json.NewEncoder(w).Encode(v)` lo manda sin pasar por una variable.
+
+<Ojo>
+Solo salen los campos con **mayúscula**. Si tu JSON sale `{}`, casi siempre es por eso.
+</Ojo>
+
+## En resumen
+
+- `json.Marshal` convierte; las etiquetas nombran.
+- `omitzero` quita lo que está en cero; `-`, siempre.
+- Solo se ve lo **público**.

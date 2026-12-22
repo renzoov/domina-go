@@ -1,0 +1,40 @@
+---
+minutos: 5
+pregunta: "Tu servidor gasta más memoria cada día y hay que reiniciarlo. ¿Qué se está acumulando?"
+resumen: "Una goroutine bloqueada para siempre es una fuga: nadie la recoge. Cada go necesita una forma de terminar."
+ejercicios:
+  - {"tipo":"espera","id":"fuga","ejemplo":"patrones-de-concurrencia/goroutines-que-nunca-terminan/fuga","enunciado":"Recibimos una sola respuesta y `buscar` ya volvió. ¿Cómo queda cada una, si `main` siguiera viva?","quienes":[{"n":"la primera en enviar","e":"termina"},{"n":"la otra","e":"espera"}],"bien":"La segunda espera a alguien que ya se fue. Es una fuga.","mal":"Hay dos envíos y una sola recepción."}
+  - {"tipo":"opciones","id":"recoge","opciones":["No","Sí, al rato","Solo si gasta mucha memoria"],"enunciado":"¿El recolector de basura elimina una goroutine bloqueada?","correcta":0,"bien":"Para él, sigue viva. Y todo lo que ella usa, también.","mal":"¿Quién decide cuándo acaba una goroutine?"}
+  - {"tipo":"laboratorio","id":"arregla","enunciado":"Quita la fuga de `primera` sin cambiar lo que devuelve. Una sola palabra puede bastar.","inicio":"patrones-de-concurrencia/goroutines-que-nunca-terminan/arregla_inicio","solucion":"patrones-de-concurrencia/goroutines-que-nunca-terminan/arregla_solucion","bien":"Con sitio para todas, cada una deja su respuesta y se va.","mal":"Dale capacidad al canal: una por goroutine."}
+---
+## Míralo
+
+<Carriles archivo="patrones-de-concurrencia/goroutines-que-nunca-terminan/fuga2" nombres={["main","lenta"]} pasos={[
+  [[10,0],"`pedir` lanza una búsqueda lenta.",["corre","no"]],
+  [[16,12],"Espera la respuesta, con un límite.",["espera","corre"]],
+  [[19,12],"Se cansa y se va.",["corre","corre"]],
+  [[26,13],"La lenta termina y quiere enviar…",["corre","espera"]],
+  [[27,13],"…pero **ya no hay nadie**. Se queda ahí para siempre.",["corre","espera"]],
+]} />
+
+La salida dice 1: la que quedó atrapada. En un servidor, una más por cada petición.
+
+## Las tres causas
+
+<Tarjetas datos={[["Enviar sin nadie","c <- x","El que recibía se fue"],["Recibir sin nadie","<-c","Nadie envía ni cierra"],["Bucle sin salida","for { … }","Nadie mira `ctx`"]]} />
+
+## La pregunta que lo evita
+
+Antes de escribir `go`, contesta: **¿cómo termina?**
+
+<Ejemplo archivo="patrones-de-concurrencia/goroutines-que-nunca-terminan/sana" />
+
+<Ojo>
+Una fuga no da error ni aparece en las pruebas. Solo se nota porque la memoria **nunca baja**.
+</Ojo>
+
+## En resumen
+
+- Bloqueada para siempre: es una **fuga**.
+- Cada `go` necesita un final claro.
+- Canal con sitio, o `ctx.Done()`.

@@ -1,0 +1,39 @@
+---
+minutos: 7
+pregunta: "La web te recuerda después de entrar. ¿Qué guarda en tu navegador?"
+resumen: "Una cookie con un número secreto al azar. En el servidor, ese número apunta a tu sesión. La clave se guarda siempre cifrada con un hash lento."
+ejercicios:
+  - {"tipo":"ordena","id":"entra","enunciado":"Ordena lo que ocurre al entrar.","lineas":["Llegan el correo y la clave","Se compara la clave con su hash","Se crea un número al azar y se guarda la sesión","Se envía la cookie","La siguiente petición trae la cookie"],"titulo":"Ordena los hechos","bien":"La clave viaja una vez; después, solo la cookie.","mal":"No hay sesión antes de comprobar la clave."}
+  - {"tipo":"opciones","id":"guarda","opciones":["Con un hash lento: bcrypt o argon2","Tal cual","Con SHA-256"],"enunciado":"¿Cómo se guarda una contraseña?","correcta":0,"bien":"SHA-256 es demasiado **rápido**: se prueban miles de millones por segundo.","mal":"Si roban la base de datos, ¿qué quieres que encuentren?"}
+  - {"tipo":"opciones","id":"httponly","opciones":["Que un script de la página la lea","Que caduque","Que se use en HTTPS"],"enunciado":"¿Qué evita `HttpOnly` en la cookie?","correcta":0,"bien":"Así, un script colado no puede robar la sesión.","mal":"¿Quién, además del navegador, podría leerla?"}
+  - {"tipo":"laboratorio","id":"sesiones","enunciado":"Completa `Quien`: devuelve la persona de la cookie `sesion`, o `false` si no hay cookie, no existe o caducó.","inicio":"servicios-web/sesiones-y-autenticacion/sesiones_inicio","solucion":"servicios-web/sesiones-y-autenticacion/sesiones_solucion","exige":[{"patron":"\\.Cookie\\(","mensaje":"Lee la cookie con `r.Cookie(\"sesion\")`."},{"patron":"Lock\\(\\)","mensaje":"Muchas peticiones a la vez: protege el mapa."}],"bien":"Pasar `ahora` como argumento hace fácil probar la caducidad.","mal":"`r.Cookie`, luego el mapa con el candado, y al final `ahora.After(ses.Fin)`."}
+---
+## Míralo
+
+<Charla entre={["Navegador","Servidor"]} pasos={[{t:"Entras con tu correo y tu clave.",m:"0>1 POST /entrar"},{t:"El servidor compara el hash y crea una sesión.",m:"1: sesión 9f3k… = Ana"},{t:"Manda el número en una **cookie**.",m:"1>0 Set-Cookie: sesion=9f3k…"},{t:"El navegador la devuelve sola en cada petición.",m:"0>1 GET /cuenta (sesion=9f3k…)"},{t:"El servidor busca el número y sabe quién eres.",m:"1>0 200 Hola, Ana"}]} />
+
+## La cookie
+
+<Ejemplo archivo="servicios-web/sesiones-y-autenticacion/cookie" />
+
+## La clave
+
+Nunca se guarda. Se guarda un **hash**: una huella de la que no se puede volver atrás.
+
+<Ejemplo archivo="servicios-web/sesiones-y-autenticacion/clave" />
+
+<Compara lados={[{n:"Sesión en el servidor",c:"cookie → número → tabla",t:"Se puede cerrar al momento. Empieza por aquí."},{n:"Token firmado (JWT)",c:"cookie → datos firmados",t:"No hay que consultar nada, pero no se puede anular antes de que caduque."}]} />
+
+<Ojo>
+Al fallar, contesta lo mismo si el correo no existe que si la clave está mal: «correo o clave incorrectos». Y limita los intentos.
+</Ojo>
+
+<Ojo>
+Crea un número **nuevo** al entrar y bórralo del servidor al salir. Borrar solo la cookie no cierra la sesión.
+</Ojo>
+
+## En resumen
+
+- La cookie lleva un número al azar; los datos, en el servidor.
+- `HttpOnly`, `Secure` y `SameSite`, siempre.
+- Claves con bcrypt o argon2, **nunca** tal cual.

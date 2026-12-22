@@ -1,0 +1,18 @@
+---
+minutos: 12
+pregunta: "Variables, tipos, conversiones y constantes. ¿Puedes hacer un recibo sin perder ni un centavo?"
+resumen: "Reto de la sección: un recibo con constantes, conversiones, valores cero y dinero en centavos."
+autoevaluacion:
+  - {"repasa":"var-y-declaracion-corta","opciones":["`edad = 31`","`edad := 31`","`var edad = 31`"],"enunciado":"¿Cuál **cambia** una variable que ya existe?","correcta":0,"bien":"Las otras dos intentan crear una nueva."}
+  - {"repasa":"enteros","opciones":["2","2.25","3"],"enunciado":"¿Cuánto es `9 / 4` en Go?","correcta":0,"bien":"Entre enteros se pierden los decimales."}
+  - {"repasa":"convertir-entre-tipos","opciones":["3","4","No compila si es una variable `float64`"],"enunciado":"¿Cuánto es `int(3.9)`?","correcta":0,"bien":"Con una variable `float64`, se corta sin redondear."}
+  - {"repasa":"ambito-y-variables-que-se-tapan","opciones":["Nada: es otra variable","Se pone en 0","Se borra"],"enunciado":"Dentro de un `if` escribes `total := 0`. ¿Qué le pasa al `total` de fuera?","correcta":0,"bien":"La de dentro la tapa hasta que se cierra el bloque."}
+ejercicios:
+  - {"tipo":"predice","id":"mezcla","ejemplo":"variables-y-tipos/reto/mezcla","bien":"`total` empieza en 0. Luego, 200 por 18 entre 100.","mal":"Primero multiplica y después divide.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"detective","id":"tipos","enunciado":"Toca la línea que no compila.","ejemplo":"variables-y-tipos/reto/tipos.falla","bien":"`total` es `float64`. Haría falta `int(total)`.","mal":"¿Dónde se guarda un decimal en un entero?","linea":9}
+  - {"tipo":"predice","id":"dia","ejemplo":"variables-y-tipos/reto/dia","bien":"Empieza en 1, así que Martes es 2 y luego 3.","mal":"Aquí Lunes vale 1.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"laboratorio","id":"recibo","enunciado":"Completa el recibo: calcula `subtotal`, `impuesto` (18 % del subtotal) y `total`, todo en centavos.","inicio":"variables-y-tipos/reto/recibo_inicio","solucion":"variables-y-tipos/reto/recibo_solucion","bien":"Todo con enteros: ni un centavo perdido.","mal":"El impuesto es el subtotal por 18 entre 100, en ese orden."}
+---
+## Lo que vas a usar
+
+<Tarjetas datos={[["Crear",":=","Y `=` para cambiar"],["Dinero","int","En centavos"],["Fijo","const","El porcentaje no cambia"]]} />

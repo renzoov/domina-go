@@ -1,0 +1,41 @@
+---
+minutos: 6
+pregunta: "Un móvil entra en un túnel. No cierra, no contesta. ¿Se para el chat entero?"
+resumen: "Nunca esperes a quien va lento: si su canal está lleno, fuera. Y con un ping sabes quién sigue vivo."
+ejercicios:
+  - {"tipo":"opciones","id":"lleno","opciones":["Lo desconecta y sigue con los demás","Espera a que lea","Hace el canal infinito"],"enunciado":"El canal de un cliente está lleno. ¿Qué hace el hub?","correcta":0,"bien":"Volverá a conectarse solo y pedirá lo que le falte.","mal":"¿Quién más está esperando mientras?"}
+  - {"tipo":"opciones","id":"ping","opciones":["Enviándole un ping con plazo","Esperando","Mirando la hora de entrada"],"enunciado":"¿Cómo sabes que una conexión callada sigue viva?","correcta":0,"bien":"Si no contesta a tiempo, se cierra.","mal":"¿Qué podrías preguntarle?"}
+  - {"tipo":"predice","id":"lleno","ejemplo":"websockets/clientes-lentos-y-conexiones-muertas/lleno","bien":"Con `default`, enviar nunca espera.","mal":"Caben dos. ¿Qué hace `default`?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"laboratorio","id":"fuera","enunciado":"Haz que `Repartir` nunca espere: si un canal está lleno, cierra ese canal y sácalo de la lista. Devuelve a cuántos echó.","inicio":"websockets/clientes-lentos-y-conexiones-muertas/fuera_inicio","solucion":"websockets/clientes-lentos-y-conexiones-muertas/fuera_solucion","exige":[{"patron":"default:","mensaje":"Usa un `select` con `default` para no esperar."},{"patron":"close\\(\\w+\\)","mensaje":"Cierra el canal del cliente que echas."}],"bien":"Al cerrarse su canal, su escritora termina y corta la conexión.","mal":"`select { case c <- texto: default: close(c); delete(…); fuera++ }`."}
+---
+## Míralo
+
+<Memoria titulo="El canal de cada cliente" pasos={[{t:"Todos leen a su ritmo. Hay sitio de sobra.",f:[{n:"Ana",c:["m3","","",""]},{n:"túnel",c:["m1","m2","m3",""],on:[2]}]},{t:"Quien está en el túnel no lee: su canal se llena.",f:[{n:"Ana",c:["m4","","",""]},{n:"túnel",c:["m1","m2","m3","m4"],on:[3]}]},{t:"Llega `m5` y no cabe. Si esperas, **Ana también espera**.",f:[{n:"Ana",c:["m5","","",""],on:[0]},{n:"túnel",c:["m1","m2","m3","m4"],on:[0,1,2,3]}]},{t:"Mejor: fuera. Ana ni se entera.",f:[{n:"Ana",c:["m5","","",""],on:[0]},{n:"túnel",c:["desconectado"]}]}]} />
+
+## Nunca esperar
+
+<Archivo nombre={"hub.go"} texto={"for c := range h.clientes {\n\tselect {\n\tcase c.salida <- m:\n\tdefault: // lleno: va demasiado lento\n\t\tdelete(h.clientes, c)\n\t\tclose(c.salida) // su escritora terminará y cerrará la conexión\n\t}\n}"} />
+
+## ¿Sigue ahí?
+
+Si el móvil se queda sin red, **nadie** te avisa: la conexión parece abierta durante minutos. Pregunta tú:
+
+<Archivo nombre={"cliente.go"} texto={"tic := time.NewTicker(30 * time.Second)\ndefer tic.Stop()\nfor {\n\tselect {\n\tcase m, ok := <-c.salida:\n\t\tif !ok {\n\t\t\treturn // el hub me echó\n\t\t}\n\t\t// … escribir m\n\tcase <-tic.C:\n\t\tplazo, cancelar := context.WithTimeout(ctx, 10*time.Second)\n\t\terr := c.conn.Ping(plazo) // espera al pong\n\t\tcancelar()\n\t\tif err != nil {\n\t\t\treturn\n\t\t}\n\tcase <-ctx.Done():\n\t\treturn\n\t}\n}"} />
+
+`Ping` necesita que la lectora esté leyendo: es ella quien recibe el *pong*.
+
+## Al volver
+
+<Flujo etapas={[["Se corta","Sin avisar"],["Reintenta","1 s, 2 s, 4 s… y algo de azar"],["«Tengo hasta el 81»","El último número que vio"],["El servidor","Envía del 82 en adelante"]]} />
+
+Numera los mensajes: sin número, lo que pasó durante el corte se pierde.
+
+<Ojo>
+Si caen mil conexiones a la vez y todas vuelven en el mismo segundo, tumban el servidor. Por eso el **azar** en la espera.
+</Ojo>
+
+## En resumen
+
+- Canal lleno: **desconectar**, no esperar.
+- `Ping` cada 30 segundos, con plazo.
+- Mensajes numerados para recuperar lo perdido.

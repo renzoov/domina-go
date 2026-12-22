@@ -1,0 +1,44 @@
+---
+minutos: 6
+pregunta: "Escribes la misma función para enteros, textos y decimales. ¿No basta con una?"
+resumen: "Un parámetro de tipo deja un hueco para el tipo. Go lo rellena al llamar y comprueba todo al compilar. Desde Go 1.18."
+ejercicios:
+  - {"tipo":"predice","id":"primero","ejemplo":"genericos-e-iteradores/funciones-genericas/primero","bien":"En cada llamada, `T` es un tipo real: se puede sumar.","mal":"La primera devuelve un `int` y la segunda, un `string`.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"detective","id":"opera","enunciado":"Toca la línea que no compila.","ejemplo":"genericos-e-iteradores/funciones-genericas/opera.falla","bien":"`any` no promete que se pueda sumar.","mal":"¿Se puede usar `+` con cualquier tipo?","linea":14}
+  - {"tipo":"laboratorio","id":"ultimo","enunciado":"Escribe `ultimo`, que devuelve el último elemento de cualquier lista.","inicio":"genericos-e-iteradores/funciones-genericas/ultimo_inicio","solucion":"genericos-e-iteradores/funciones-genericas/ultimo_solucion","exige":[{"patron":"\\[\\w+ any\\]","mensaje":"Usa un parámetro de tipo: `[T any]`."}],"bien":"Una función para todas las listas.","mal":"`func ultimo[T any](lista []T) T {`."}
+---
+## Míralo
+
+`T` es un hueco. Cada llamada lo rellena con un tipo.
+
+<Camino variable="llamas con" valores={["[]int{3, 5}","[]string{\"a\"}","[]bool{true}"]} ramas={[["T = int","`func primero(lista []int) int`",[0]],["T = string","`func primero(lista []string) string`",[1]],["T = bool","`func primero(lista []bool) bool`",[2]]]} />
+
+## La idea
+
+Entre corchetes, antes de los parámetros, va el **parámetro de tipo**: un nombre y lo que se le exige.
+
+<Flujo etapas={[["func primero","El nombre"],["[T any]","El hueco: cualquier tipo"],["(lista []T)","Recibe una lista de T"],["T","Devuelve un T"]]} />
+
+<Ejemplo archivo="genericos-e-iteradores/funciones-genericas/contiene" />
+
+## Mejor que `any` suelto
+
+<Compara lados={[{n:"Con any",c:"func primero(l []any) any",t:"Pierdes el tipo: hay que recuperarlo con una aserción."},{n:"Con genéricos",c:"func primero[T any](l []T) T",t:"Entra `int`, sale `int`. Se comprueba al compilar."}]} />
+
+## Dos huecos
+
+<Ejemplo archivo="genericos-e-iteradores/funciones-genericas/mapear" />
+
+<Ojo>
+Dentro de la función solo puedes hacer con `T` lo que su exigencia **promete**. Con `any`: guardarlo, copiarlo y poco más.
+</Ojo>
+
+<OtroLenguaje>
+Son los genéricos de Java, C# y TypeScript, con corchetes en vez de `<T>`.
+</OtroLenguaje>
+
+## En resumen
+
+- `[T any]` deja un **hueco** para el tipo.
+- Go lo rellena en cada llamada y lo **comprueba**.
+- Evita repetir la misma función para cada tipo.

@@ -1,0 +1,41 @@
+---
+minutos: 5
+pregunta: "Diez peticiones llegan a la vez y todas necesitan cargar la configuración. ¿Se carga diez veces?"
+resumen: "sync.OnceValue ejecuta algo una sola vez, aunque lo pidan muchas goroutines, y guarda el resultado."
+ejercicios:
+  - {"tipo":"predice","id":"veces","ejemplo":"memoria-compartida/sync-once-y-sus-variantes/veces","bien":"«cargando» sale una vez; la segunda llamada usa lo guardado.","mal":"¿Cuántas veces corre la función de dentro?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"falla","opciones":["Devuelve el mismo error, sin reintentar","Lo intenta otra vez","Hace `panic`"],"enunciado":"`cargar := sync.OnceValues(leerArchivo)` falla la primera vez. ¿Qué hace la segunda llamada?","correcta":0,"bien":"Se guarda lo que salió, sea bueno o malo.","mal":"«Una vez» quiere decir una, también si sale mal."}
+  - {"tipo":"laboratorio","id":"una","enunciado":"Haz que `Config` se cargue una sola vez, aunque la pidan 50 goroutines.","inicio":"memoria-compartida/sync-once-y-sus-variantes/una_inicio","solucion":"memoria-compartida/sync-once-y-sus-variantes/una_solucion","exige":[{"patron":"sync\\.OnceValue\\(","mensaje":"Envuelve `leer` con `sync.OnceValue`."}],"bien":"Una línea, y quien la usa no nota nada.","mal":"`var Config = sync.OnceValue(leer)`."}
+---
+## Míralo
+
+<Carriles archivo="memoria-compartida/sync-once-y-sus-variantes/unavez" nombres={["main","otra"]} pasos={[
+  [[9,0],"Preparar no carga nada todavía.",["corre","no"]],
+  [[15,14],"Las dos lo piden casi a la vez. Una llega primero.",["corre","corre"]],
+  [[10,14],"La primera **lo hace**. La otra espera.",["corre","espera"]],
+  [[16,14],"Terminó: las dos reciben el mismo valor.",["corre","corre"],[1,0,"listo"]],
+]} />
+
+## La idea
+
+<Ejemplo archivo="memoria-compartida/sync-once-y-sus-variantes/valor" />
+
+Se carga la **primera vez que hace falta**. Si nadie la pide, nunca.
+
+<Tarjetas datos={[["Un valor","sync.OnceValue","Lo más común"],["Valor y error","sync.OnceValues","Para leer un archivo"],["Solo hacerlo","sync.OnceFunc","Cerrar una conexión"]]} />
+
+## La forma de siempre
+
+En código anterior a 2023 verás `sync.Once`, con el resultado en una variable aparte:
+
+<Ejemplo archivo="memoria-compartida/sync-once-y-sus-variantes/clasica" />
+
+<Ojo>
+Si la carga puede fallar por algo pasajero, como la red, `Once` no sirve: guardaría el error para siempre.
+</Ojo>
+
+## En resumen
+
+- `OnceValue`: se hace una vez y se recuerda.
+- Las que llegan a la vez **esperan** a la primera.
+- Los errores también se recuerdan.

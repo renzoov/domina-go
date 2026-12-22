@@ -1,0 +1,42 @@
+---
+minutos: 6
+pregunta: "Durante más de diez años, este bucle engañó a casi todo el mundo. ¿Qué tenía de malo?"
+resumen: "Hasta Go 1.21, todas las vueltas compartían la misma variable. Desde Go 1.22, cada vuelta tiene la suya."
+ejercicios:
+  - {"tipo":"predice","id":"hoy","ejemplo":"control-de-flujo/la-variable-del-bucle/hoy","bien":"Cada función recuerda la `i` de su propia vuelta.","mal":"El curso usa Go 1.27: ¿comparten `i` o tiene cada una la suya?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"antes","opciones":["`3 3 3`","`0 1 2`","`0 0 0`"],"enunciado":"¿Qué imprimía ese mismo programa con Go 1.21?","correcta":0,"bien":"Las tres miraban la misma `i`, que había terminado en 3.","mal":"Si solo hay una caja, todas leen su último valor."}
+  - {"tipo":"opciones","id":"decide","opciones":["El antiguo, porque manda la versión de `go.mod`","El nuevo, porque manda el compilador","No compila"],"enunciado":"Un proyecto dice `go 1.20` en su `go.mod`. Lo compilas con Go 1.27. ¿Qué comportamiento tiene?","correcta":0,"bien":"Así un proyecto viejo no cambia de golpe.","mal":"Recuerda la promesa de compatibilidad."}
+---
+## Míralo
+
+Tres funciones guardadas en un bucle. ¿A qué `i` mira cada una?
+
+<Memoria titulo="Antes de Go 1.22: una sola caja" pasos={[{t:"Primera vuelta. La función A apunta a `i`.",f:[{n:"tareas",c:["A"]},{n:"i",c:[0]}],l:[["0.0","1.0"]]},{t:"Segunda vuelta. Es la **misma** `i`, ahora con 1.",f:[{n:"tareas",c:["A","B"]},{n:"i",c:[1]}],l:[["0.0","1.0"],["0.1","1.0"]]},{t:"El bucle termina con `i` en 3. Las tres leerán 3.",f:[{n:"tareas",c:["A","B","C"]},{n:"i",c:[3],on:[0]}],l:[["0.0","1.0"],["0.1","1.0"],["0.2","1.0"]]}]} />
+
+<Memoria titulo="Desde Go 1.22: una caja por vuelta" pasos={[{t:"Primera vuelta, con su propia `i`.",f:[{n:"tareas",c:["A"]},{n:"i",c:[0]}],l:[["0.0","1.0"]]},{t:"Segunda vuelta: nace **otra** `i`.",f:[{n:"tareas",c:["A","B"]},{n:"i",c:[0,1]}],l:[["0.0","1.0"],["0.1","1.1"]]},{t:"Cada función guarda la suya: 0, 1 y 2.",f:[{n:"tareas",c:["A","B","C"]},{n:"i",c:[0,1,2]}],l:[["0.0","1.0"],["0.1","1.1"],["0.2","1.2"]]}]} />
+
+## La idea
+
+El fallo aparecía al **guardar** algo que usa la variable para después: una función, un puntero o una goroutine.
+
+<Ejemplo archivo="control-de-flujo/la-variable-del-bucle/nombres" />
+
+Hoy sale lo que esperas. Antes salía tres veces «Hola, Caro».
+
+## Si lees código antiguo
+
+Verás una línea que parece no hacer nada. Era el arreglo de siempre:
+
+<Compara lados={[{n:"Código anterior a Go 1.22",c:"for _, nombre := range nombres {\n\tnombre := nombre // copia propia\n\tgo saludar(nombre)\n}",t:"Ya no hace falta. Puedes quitar esa línea."}]} />
+
+<Ojo>
+Manda la versión escrita en `go.mod`. Con `go 1.21` o menos, un proyecto conserva el comportamiento antiguo.
+</Ojo>
+
+<Fuentes de={[["«Fixing For Loops in Go 1.22»","https://go.dev/blog/loopvar-preview"],["Notas de Go 1.22","https://go.dev/doc/go1.22"]]} />
+
+## En resumen
+
+- Desde **Go 1.22**, cada vuelta tiene su propia variable.
+- Antes la compartían y se leía el último valor.
+- Decide la versión de `go.mod`.

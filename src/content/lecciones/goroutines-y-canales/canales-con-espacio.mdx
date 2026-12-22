@@ -1,0 +1,41 @@
+---
+minutos: 6
+pregunta: "El cartero no quiere esperar en la puerta. ¿Y si hubiera un buzón?"
+resumen: "Un canal con espacio guarda varios valores: quien envía solo espera si está lleno, y quien recibe, si está vacío."
+ejercicios:
+  - {"tipo":"predice","id":"lleno","ejemplo":"goroutines-y-canales/canales-con-espacio/lleno","bien":"Dos guardados, sitio para tres, y sale primero el primero.","mal":"`len` cuenta los que hay dentro; `cap`, los que caben.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"espera","id":"tercero","enunciado":"El programa acabó sin errores. ¿Se quedó alguien esperando?","ejemplo":"goroutines-y-canales/canales-con-espacio/tercero","quienes":[{"n":"main","e":"termina"},{"n":"ana","e":"termina"}],"bien":"Había sitio para los dos: nadie esperó.","mal":"El buzón tiene dos huecos. ¿Cuántos valores se envían?"}
+  - {"tipo":"detective","id":"tope","enunciado":"Toca la línea donde el programa se bloquea.","ejemplo":"goroutines-y-canales/canales-con-espacio/tope.falla","bien":"No queda sitio y nadie recibe todavía.","mal":"Cuenta los huecos: `make(chan string, 2)`.","linea":9}
+  - {"tipo":"opciones","id":"cuanto","opciones":["Casi nada: solo esconde el problema un rato","Todo: nunca más se llenará","Hace más rápida a quien recibe"],"enunciado":"Un canal se llena y tu programa va lento. ¿Qué arregla ponerle un espacio de 10 000?","correcta":0,"bien":"Si se produce más de lo que se consume, cualquier buzón se llena.","mal":"¿Cambia la velocidad de quien vacía el buzón?"}
+---
+## Míralo
+
+<Memoria titulo="buzon := make(chan string, 3)" pasos={[{t:"Vacío. Quien quiera recibir, espera.",f:[{n:"buzon",c:["","",""]}]},{t:"`buzon <- \"a\"`. Había sitio: **nadie espera**.",f:[{n:"buzon",c:["a","",""],on:[0]}]},{t:"Dos más. Está **lleno**: el próximo envío espera.",f:[{n:"buzon",c:["a","b","c"],on:[1,2]}]},{t:"`<-buzon` saca **el más antiguo** y deja un hueco.",f:[{n:"buzon",c:["b","c",""]},{n:"sale",c:["a"],on:[0]}],l:[["0.0","1.0"]]}]} />
+
+## La idea
+
+<Compara lados={[{n:"Sin espacio",c:"make(chan int)",t:"De mano en mano. Las dos se esperan."},{n:"Con espacio",c:"make(chan int, 3)",t:"Un buzón. Se separan un poco."}]} />
+
+<Ejemplo archivo="goroutines-y-canales/canales-con-espacio/buzon" />
+
+Fíjate: aquí `main` envía y recibe **ella sola**. Sin espacio, se bloquearía.
+
+## Cuándo usarlo
+
+<Camino variable="caso" valores={["sé cuántos resultados habrá","llegan ráfagas cortas","quiero que se esperen","se bloquea y no sé por qué"]} ramas={[["Número conocido","Espacio exacto: `make(chan T, n)`",[0]],["Ráfagas","Espacio pequeño que las absorba",[1]],["Ponerse de acuerdo","Sin espacio",[2]],["Tapar un fallo","No: busca quién no recibe",[3]]]} />
+
+Un uso muy común es **limitar cuántas corren a la vez**. El canal reparte permisos:
+
+<Ejemplo archivo="goroutines-y-canales/canales-con-espacio/permisos" />
+
+`struct{}` no ocupa memoria: aquí solo importa que haya hueco.
+
+<Ojo>
+`len(canal)` cambia mientras lo miras. Sirve para un registro, no para decidir: entre preguntar y actuar, otra goroutine puede vaciarlo.
+</Ojo>
+
+## En resumen
+
+- `make(chan T, n)` guarda hasta `n` valores.
+- Enviar espera si está **lleno**; recibir, si está **vacío**.
+- Salen en el orden en que entraron.

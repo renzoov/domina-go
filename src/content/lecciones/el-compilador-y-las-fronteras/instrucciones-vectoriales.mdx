@@ -1,0 +1,41 @@
+---
+minutos: 6
+pregunta: "Tu procesador puede sumar 4, 8 o 16 números de golpe. ¿Lo hace Go?"
+resumen: "Solo si se lo pides. Go 1.27 trae el paquete `simd`, todavía en pruebas: escribes una vez y vale para cualquier procesador."
+ejercicios:
+  - {"tipo":"opciones","id":"simd","opciones":["Una instrucción, muchos datos a la vez","Muchos procesadores","Un tipo de memoria"],"enunciado":"¿Qué significa SIMD?","correcta":0,"bien":"Sigue siendo un solo núcleo, pero trabaja con un puñado cada vez.","mal":"*Single Instruction, Multiple Data*."}
+  - {"tipo":"opciones","id":"cola","opciones":["Un bucle normal para el resto","Ignorarlos","Leer 8 igualmente"],"enunciado":"Sumas de 8 en 8 y tienes 19 números. ¿Qué haces con los 3 últimos?","correcta":0,"bien":"Es el fallo más típico: olvidarse de la cola.","mal":"Dos grupos de 8 son 16. ¿Y los que faltan?"}
+  - {"tipo":"opciones","id":"cuando","opciones":["Imágenes, sonido, búsquedas: la misma cuenta sobre muchos números","Un servidor que consulta la base de datos","Leer un archivo de configuración"],"enunciado":"¿Dónde se nota más?","correcta":0,"bien":"Y muchas veces ya lo usa por ti la biblioteca estándar.","mal":"¿Dónde se repite la misma cuenta millones de veces?"}
+  - {"tipo":"laboratorio","id":"carriles","enunciado":"Imita un registro de 4 huecos: suma de 4 en 4 en un `[4]float32` y, al final, junta los cuatro y la cola.","inicio":"el-compilador-y-las-fronteras/instrucciones-vectoriales/carriles_inicio","solucion":"el-compilador-y-las-fronteras/instrucciones-vectoriales/carriles_solucion","exige":[{"patron":"i \\+= 4|i\\+4 <=","mensaje":"Avanza de 4 en 4."}],"bien":"Con `simd`, el bucle de dentro es **una** instrucción.","mal":"`for ; i+4 <= len(ns); i += 4` y dentro `r[c] += ns[i+c]` para cada hueco."}
+---
+## Míralo
+
+<Memoria titulo="Ocho números, dos sumas" pasos={[{t:"Uno a uno harían falta 8 sumas.",f:[{n:"números",c:[1,2,3,4,5,6,7,8]}]},{t:"Carga cuatro en un registro ancho.",f:[{n:"números",c:[1,2,3,4,5,6,7,8],on:[0,1,2,3]},{n:"total",c:[1,2,3,4],on:[0,1,2,3]}]},{t:"Una **sola** instrucción suma los cuatro siguientes.",f:[{n:"números",c:[1,2,3,4,5,6,7,8],on:[4,5,6,7]},{n:"total",c:[6,8,10,12],on:[0,1,2,3]}]},{t:"Al final junta los cuatro huecos: 36.",f:[{n:"total",c:[6,8,10,12]},{n:"suma",c:[36],on:[0]}]}]} />
+
+## La idea
+
+<Archivo nombre={"sumar.go"} texto={"import \"simd\"\n\nfunc Sumar(ns []float32) float32 {\n\tvar total simd.Float32s // empieza en ceros\n\tn := total.Len()        // 4, 8 o 16: depende del procesador\n\ti := 0\n\tfor ; i+n <= len(ns); i += n {\n\t\ttotal = total.Add(simd.LoadFloat32s(ns[i:]))\n\t}\n\tpartes := make([]float32, n)\n\ttotal.Store(partes)\n\n\tvar r float32\n\tfor _, x := range partes {\n\t\tr += x\n\t}\n\tfor _, x := range ns[i:] { // la cola\n\t\tr += x\n\t}\n\treturn r\n}"} />
+
+No pones el tamaño: lo preguntas con `Len()`. El mismo código vale para tu portátil, un móvil o un servidor.
+
+<Archivo texto={"$ GOEXPERIMENT=simd go test -bench .\nBenchmarkSimple-4    153795    7644 ns/op\nBenchmarkSimd-4      569697    1913 ns/op"} />
+
+En ese equipo caben 4: **cuatro veces** más rápido, justo.
+
+<Tarjetas datos={[["simd","para todos","Sin decir el tamaño"],["simd/archsimd","para uno concreto","Todas sus instrucciones"],["Sin hardware","lo imita","Funciona, pero sin ganar"]]} />
+
+<Ojo>
+Está **en pruebas**: hay que activarlo con `GOEXPERIMENT=simd` y puede cambiar. No lo pongas en una librería que usen otros. Por eso aquí tampoco se puede ejecutar.
+</Ojo>
+
+<PorDentro>
+Sumar decimales en otro orden puede cambiar la última cifra. Por eso el compilador no lo hace por su cuenta.
+</PorDentro>
+
+<Fuentes de={[["Notas de Go 1.27","https://go.dev/doc/go1.27"]]} />
+
+## En resumen
+
+- La misma cuenta sobre **varios números** a la vez.
+- `Load`, operar, `Store`, y no olvides la cola.
+- Experimental: para aprender y medir, aún no para publicar.

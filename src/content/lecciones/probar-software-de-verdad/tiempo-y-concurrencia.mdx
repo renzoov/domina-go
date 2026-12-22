@@ -1,0 +1,35 @@
+---
+minutos: 5
+pregunta: "Tu función reintenta durante una hora. ¿La prueba tarda una hora?"
+resumen: "testing/synctest encierra la prueba en una burbuja con un reloj propio que salta cuando todas esperan."
+ejercicios:
+  - {"tipo":"opciones","id":"avanza","opciones":["Cuando todas sus goroutines están esperando","Cada segundo real","Cuando lo pides tú"],"enunciado":"¿Cuándo avanza el reloj dentro de la burbuja?","correcta":0,"bien":"Si nadie puede hacer nada, salta al próximo despertar.","mal":"¿Para qué esperar si nadie está trabajando?"}
+  - {"tipo":"opciones","id":"wait","opciones":["Espera a que las demás goroutines se queden quietas","Duerme un segundo","Termina la prueba"],"enunciado":"¿Para qué sirve `synctest.Wait()`?","correcta":0,"bien":"Adiós a los `time.Sleep` «por si acaso».","mal":"¿Cómo sabes que las otras ya hicieron su parte?"}
+  - {"tipo":"opciones","id":"red","opciones":["Mejor no: esperar a la red no cuenta como estar quieta","Sí, sin problema","Solo HTTPS"],"enunciado":"¿Se puede usar la red dentro de la burbuja?","correcta":0,"bien":"Usa `net.Pipe` o un doble en memoria.","mal":"¿Quién puede despertar a una goroutine que espera a la red?"}
+  - {"tipo":"laboratorio","id":"cache","enunciado":"La caché debe olvidar a los 10 minutos. Termina la prueba: a los 9 sigue, y a los 11 ya no. La función tiene un fallo.","inicio":"probar-software-de-verdad/tiempo-y-concurrencia/cache_inicio.prueba","solucion":"probar-software-de-verdad/tiempo-y-concurrencia/cache_solucion.prueba","exige":[{"patron":"Sleep\\(\\s*9\\s*\\*\\s*time\\.Minute","mensaje":"Espera 9 minutos con `time.Sleep(9 * time.Minute)`."},{"patron":"Sleep\\(\\s*2\\s*\\*\\s*time\\.Minute","mensaje":"Y luego 2 más."}],"bien":"Once minutos en un instante. Y eran 10 **segundos** donde debían ser minutos.","mal":"`time.Sleep(9 * time.Minute)` dentro de la burbuja no tarda nada."}
+---
+## Míralo
+
+<Memoria titulo="Un reloj que salta" pasos={[{t:"Dentro de la burbuja es el 1 de enero de 2000, a medianoche.",f:[{n:"reloj falso",c:["00:00"]},{n:"tu reloj",c:["10:15:00"]}]},{t:"Tu código duerme una hora. Nadie más tiene nada que hacer…",f:[{n:"reloj falso",c:["00:00"],on:[0]},{n:"tu reloj",c:["10:15:00"]}]},{t:"…así que el reloj **salta**. Para ti no ha pasado nada.",f:[{n:"reloj falso",c:["01:00"],on:[0]},{n:"tu reloj",c:["10:15:00"],on:[0]}]}]} />
+
+## La idea
+
+<Ejemplo archivo="probar-software-de-verdad/tiempo-y-concurrencia/reintenta.prueba" />
+
+Media hora justa, en un instante. Y **exacta**: sin «más o menos 30 minutos».
+
+## Goroutines, sin adivinar
+
+<Ejemplo archivo="probar-software-de-verdad/tiempo-y-concurrencia/avisa.prueba" />
+
+Si al acabar queda una goroutine bloqueada, la prueba **falla**: también caza fugas.
+
+<Ojo>
+Todo lo que participe tiene que nacer dentro: canales, relojes y goroutines. Un canal creado fuera no cuenta.
+</Ojo>
+
+## En resumen
+
+- `synctest.Test`: burbuja con reloj propio.
+- El tiempo salta cuando todas esperan.
+- `synctest.Wait` en vez de dormir y cruzar los dedos.

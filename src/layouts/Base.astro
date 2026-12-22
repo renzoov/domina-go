@@ -1,0 +1,42 @@
+---
+import '../styles/letras.css';
+import '../styles/base.css';
+import '../styles/rutas.css';
+import '../styles/leccion.css';
+import '../styles/practica.css';
+import '../styles/graficos.css';
+import Menu from '../components/Menu.astro';
+import Pie from '../components/Pie.astro';
+import { lineas } from '../data/temario';
+interface Props { titulo: string; descripcion: string; linea?: number; actual?: string; /** Espacio de Proyectos: sin menú de lecciones ni rutas */ proyectos?: boolean }
+const { titulo, descripcion, linea = 0, actual, proyectos = false } = Astro.props;
+const canonica = new URL(Astro.url.pathname.replace(/(\/index)?\.html$/, '') || '/', Astro.site);
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{titulo}</title><meta name="description" content={descripcion} /><link rel="canonical" href={canonica} />
+    <meta property="og:title" content={titulo} /><meta property="og:description" content={descripcion} /><meta property="og:url" content={canonica} /><meta property="og:locale" content="es" /><meta name="theme-color" content="#05060f" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body data-ruta={linea} class:list={{ solo: proyectos }}>
+    <a class="saltar" href="#contenido">Ir al contenido</a>
+    <canvas id="fondo" aria-hidden="true"></canvas>
+    {!proyectos && <Menu {linea} {actual} />}
+    <div>
+      {proyectos ? (
+        <header class="top"><a class="marca" href="/" aria-label="domina.go: ir al inicio"><img src="/logo.svg" alt="" width="44" height="44" /><span>domina<b>.go</b><small>Proyectos</small></span></a>{Astro.url.pathname.startsWith('/proyectos/') && <a class="a-py" href="/proyectos"><i aria-hidden="true"><b></b><b></b><b></b><b></b></i>Todos los proyectos</a>}<a class="a-ini" href="/"><svg viewBox="0 0 32 26" aria-hidden="true"><path d="M1 17 17 3v9l14-3L14 23v-9z" /></svg>Volver a las lecciones</a></header>
+      ) : (
+        <header class="top" role="group" aria-label="Proyectos y rutas"><a class="a-py" href="/proyectos"><i aria-hidden="true"><b></b><b></b><b></b><b></b></i>Proyectos</a>{lineas.map((l, k) => <button type="button" data-k={k} aria-pressed={k === linea ? 'true' : 'false'}>{l.titulo}</button>)}</header>
+      )}
+      <slot />
+      <Pie />
+    </div>
+    <script>
+      import { fondo } from '../scripts/escenas.js';
+      fondo(document.querySelector<HTMLCanvasElement>('#fondo')!);
+    </script>
+  </body>
+</html>
+<style is:global>.saltar{position:fixed;left:12px;top:-80px;z-index:30;padding:12px 18px;border-radius:10px;background:#ffe14d;color:#05060f;font-weight:700}.saltar:focus{top:12px}</style>

@@ -1,0 +1,44 @@
+---
+minutos: 6
+pregunta: "Tienes un int y un float64. ¿Por qué Go no los suma?"
+resumen: "Go nunca convierte tipos por su cuenta. Se escribe el tipo como función, y al convertir se puede perder información."
+ejercicios:
+  - {"tipo":"predice","id":"corta","ejemplo":"variables-y-tipos/convertir-entre-tipos/corta","bien":"`int` corta los decimales. No redondea.","mal":"Los decimales desaparecen, sin redondear.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"detective","id":"mezcla","enunciado":"Toca la línea que no compila.","ejemplo":"variables-y-tipos/convertir-entre-tipos/mezcla.falla","bien":"Uno es `int` y el otro `float64`.","mal":"Busca la línea que mezcla dos tipos.","linea":9}
+  - {"tipo":"laboratorio","id":"promedio","enunciado":"Calcula el promedio con decimales. Ahora mismo pierde la parte decimal.","inicio":"variables-y-tipos/convertir-entre-tipos/promedio_inicio","solucion":"variables-y-tipos/convertir-entre-tipos/promedio_solucion","exige":[{"patron":"float64\\(","mensaje":"Convierte los números a `float64` antes de dividir."}],"bien":"Convertir **antes** de dividir es la clave.","mal":"Si divides primero, los decimales ya se perdieron."}
+---
+## Míralo
+
+Mueve el número y mira qué queda en cada tipo.
+
+<Juega modo="convierte" />
+
+## La idea
+
+Se escribe el tipo como si fuera una función: `float64(x)`. Go **nunca** convierte por ti, para que ninguna pérdida pase sin que la veas.
+
+<Ejemplo archivo="variables-y-tipos/convertir-entre-tipos/suma" />
+
+<Tarjetas datos={[["Sin pérdida","int a float64","Exacto hasta números enormes"],["Pierde decimales","float64 a int","9.99 pasa a 9"],["Puede dar la vuelta","int a int8","300 pasa a 44"]]} />
+
+## Textos y números
+
+Con textos no basta poner el tipo. Hay funciones para eso en el paquete `strconv`:
+
+<Ejemplo archivo="variables-y-tipos/convertir-entre-tipos/textos" />
+
+<Ojo>
+`string(65)` no da `"65"`: da la letra con ese código. Para números, usa `strconv.Itoa`.
+
+<Ejemplo archivo="variables-y-tipos/convertir-entre-tipos/letra" />
+</Ojo>
+
+<OtroLenguaje>
+**C#, Java y C:** pasan de `int` a `double` solos. En Go lo escribes siempre, incluso de `int32` a `int64`.
+</OtroLenguaje>
+
+## En resumen
+
+- Se convierte a mano: `float64(x)`.
+- De decimal a entero **se corta**, no se redondea.
+- Entre textos y números se usa `strconv`.

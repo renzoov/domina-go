@@ -1,0 +1,38 @@
+---
+minutos: 6
+pregunta: "Mil goroutines esperan a la red. ¿Hay mil hilos parados?"
+resumen: "No. Quien espera a un canal o a la red deja su sitio a otra. Solo algunas llamadas al sistema se quedan con el hilo."
+ejercicios:
+  - {"tipo":"opciones","id":"red","opciones":["Ejecuta otras goroutines","Espera con ella","Se cierra"],"enunciado":"Una goroutine lee de una conexión lenta. ¿Qué hace su hilo?","correcta":0,"bien":"Go apunta «avísame cuando haya datos» y sigue.","mal":"¿Quién vigila la conexión mientras?"}
+  - {"tipo":"opciones","id":"archivo","opciones":["Otro hilo coge el P y sigue con ellas","Esperan","Se pierden"],"enunciado":"Una lectura de disco tarda mucho y bloquea su hilo. ¿Qué pasa con las demás goroutines de ese P?","correcta":0,"bien":"El hilo se queda con su lectura; el permiso cambia de manos.","mal":"¿Qué se queda bloqueado: el hilo o el permiso?"}
+  - {"tipo":"espera","id":"canal","enunciado":"`main` acaba de recibir el dato. ¿Cómo queda cada una?","ejemplo":"el-planificador/que-pasa-cuando-una-goroutine-espera/canal","quienes":[{"n":"lenta","e":"espera"},{"n":"rapida","e":"termina"}],"bien":"`lenta` no ocupa ningún hilo mientras espera.","mal":"¿Alguien envía por `fin`?"}
+---
+## Míralo
+
+<Planificador titulo="Esperar a un canal o a la red" pasos={[{t:"G1 pide datos a la red.",n:"P0 M1: G1 | G2 G3; esperan: "},{t:"Todavía no hay. Se aparta, y **el hilo no espera**.",n:"P0 M1: - | G2 G3; esperan: G1*"},{t:"Sigue G2, en el mismo hilo.",n:"P0 M1: G2* | G3; esperan: G1"},{t:"Llegan los datos: G1 vuelve a una cola.",n:"P0 M1: G2 | G3 G1*; esperan: "}]} />
+
+## Cuando el hilo sí se queda
+
+Leer un archivo es distinto: en muchos sistemas, el hilo **se para** hasta que el disco conteste.
+
+<Planificador titulo="Una llamada lenta al sistema" pasos={[{t:"G1 lee un archivo grande. M1 entra en el sistema operativo.",n:"P0 M1!: G1! | G2 G3; hilos libres: M5"},{t:"Go lo nota y le quita el permiso a M1.",n:"P0 -: - | G2 G3; hilos libres: M5; en el sistema: M1! G1!"},{t:"Otro hilo coge P0 y sigue con las demás.",n:"P0 M5*: G2* | G3; hilos libres: ; en el sistema: M1! G1!"},{t:"Al acabar, G1 vuelve a la cola y M1 queda libre.",n:"P0 M5: G2 | G3 G1*; hilos libres: M1*"}]} />
+
+## Quién espera y cómo
+
+<Tarjetas datos={[["Canal, Mutex, Sleep","solo la goroutine","Ningún hilo"],["Red","solo la goroutine","Un vigilante avisa"],["Archivos, cgo","también el hilo","Otro coge su sitio"]]} />
+
+Por eso en Go escribes `resp, err := http.Get(url)` y ya está: parece que se para todo, pero solo se para **tu goroutine**.
+
+<PorDentro>
+El vigilante de la red se llama *netpoller* y usa lo mejor de cada sistema: epoll en Linux, kqueue en macOS e IOCP en Windows.
+</PorDentro>
+
+<Ojo>
+Mil goroutines leyendo archivos a la vez sí pueden crear muchos hilos. Limita cuántas, con lo de la sección 20.
+</Ojo>
+
+## En resumen
+
+- Canal, candado, reloj y red: el hilo **sigue** con otra.
+- Archivos y C: el hilo se queda, y otro coge su P.
+- Tú escribes código normal, sin `async`.

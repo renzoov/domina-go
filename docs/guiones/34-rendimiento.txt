@@ -1,0 +1,1185 @@
+@@@ medir-antes-de-cambiar | 5
+P: Tu programa va lento y sospechas de una función. ¿La reescribes ya?
+R: No. Primero mide: casi siempre el tiempo se va en otro sitio, y sin una medida no sabrás si has mejorado.
+E ordena pasos
+? Ordena el trabajo.
+1. Decidir qué es «suficiente»: por ejemplo, 100 ms por petición
+2. Medir cómo está ahora
+3. Mirar un perfil para saber dónde se va el tiempo
+4. Cambiar una sola cosa
+5. Medir otra vez y comparar
++ Si ya cumples el objetivo, el paso siguiente es parar.
+! Sin objetivo no sabes si hay que empezar.
+E opciones amdahl
+? Una función ocupa el 5 % del tiempo. La haces infinitamente rápida. ¿Cuánto mejora el programa?
+* Un 5 %, como mucho
+- El doble
+- Infinito
++ Lo que no está ahí no se puede ganar ahí.
+! ¿Qué pasa con el otro 95 %?
+E opciones optimiza
+? ¿Por qué `for b.Loop()` y no `for i := 0; i < b.N; i++`?
+* Evita que el compilador borre tu código y no cuenta la preparación
+- Va más rápido
+- Es más corto, nada más
++ Con `b.N`, un cálculo cuyo resultado no usas podía desaparecer.
+! ¿Qué hace el compilador con una cuenta que nadie usa?
+E laboratorio ganancia
+? Calcula cuántas veces más rápido irá el programa si una parte (de 0 a 1) se hace `veces` más rápida.
+~~~
+func Ganancia(parte, veces float64) float64 {
+	return veces
+}
+
+func main() {
+	fmt.Printf("%.2f\n", Ganancia(0.05, 1000))
+	fmt.Printf("%.2f\n", Ganancia(0.5, 2))
+	fmt.Printf("%.2f\n", Ganancia(0.9, 10))
+}
+~~~
+~~~
+func Ganancia(parte, veces float64) float64 {
+	return 1 / ((1 - parte) + parte/veces)
+}
+
+func main() {
+	fmt.Printf("%.2f\n", Ganancia(0.05, 1000))
+	fmt.Printf("%.2f\n", Ganancia(0.5, 2))
+	fmt.Printf("%.2f\n", Ganancia(0.9, 10))
+}
+~~~
++ Mil veces más rápido en un 5 % es 1,05. Doblar la mitad, 1,33. Se llama ley de Amdahl.
+! El tiempo nuevo es `(1 - parte) + parte/veces`. La ganancia, 1 entre eso.
+---
+## Míralo
+
+<Llamas titulo="Un informe de ventas que tarda 12 ms" barras="programa 100; leer y escribir 52<programa; Go por dentro 48<programa; Informe 37<leer y escribir; Leer 15<leer y escribir" pasos={[{t:"Sospechabas de `Leer`, que convierte textos en números."},{t:"`Leer` es el 15 %. Aunque tardara cero, seguirías en 10 ms.",on:["Leer"]},{t:"`Informe` es el 37 %, y además da trabajo al recolector.",on:["Informe","Go por dentro"]}]} />
+
+Este perfil es de verdad. Lo irás abriendo en las lecciones siguientes.
+
+## La idea
+
+Un *benchmark* repite tu código hasta tener una medida fiable:
+
+~~~ archivo informe_test.go
+func BenchmarkTodo(b *testing.B) {
+	t := datos() // no cuenta en la medida
+	b.ReportAllocs()
+	for b.Loop() {
+		Informe(Leer(t))
+	}
+}
+~~~
+
+~~~ consola
+$ go test -bench Todo
+BenchmarkTodo-4   100   11953908 ns/op   20395539 B/op   17511 allocs/op
+~~~
+
+<Tarjetas datos={[["ns/op","12 millones","12 ms cada vez"],["B/op","20 MB","Memoria pedida cada vez"],["allocs/op","17 511","Veces que se pidió"]]} />
+
+¿Veinte megas para un informe de 2000 líneas? Ahí ya hay una pista, y todavía no has mirado el código.
+
+<Ojo>
+Mide con datos parecidos a los reales. Con diez líneas, este problema no se ve.
+</Ojo>
+
+## En resumen
+
+- Objetivo, medida, perfil, **un** cambio, medida.
+- `for b.Loop()` y `b.ReportAllocs()`.
+- Acelerar un 5 % del programa mejora un 5 %, como mucho.
+@@@ comparar-con-benchstat | 5
+P: Antes 12,3 y ahora 11,9. ¿Has mejorado o es casualidad?
+R: Con una medida no se sabe. Repite varias veces y deja que `benchstat` te diga si la diferencia es real.
+E opciones simbolo
+? `benchstat` muestra `~` en vez de un porcentaje. ¿Qué dice?
+* No puede afirmar que haya diferencia
+- Que ha empeorado un poco
+- Que falta un archivo
++ La variación entre medidas es más grande que el cambio.
+! No es ni mejor ni peor.
+E opciones p
+? `-74.04% (p=0.002 n=6)`. ¿Qué es la `p`?
+* La probabilidad de ver algo así por pura casualidad: cuanto menor, mejor
+- El porcentaje de mejora
+- El número de procesadores
++ Por debajo de 0,05, `benchstat` lo da por bueno.
+! 0,002 es muy poco. ¿Poco de qué?
+E opciones ruido
+? ¿Qué estropea una medida?
+* Un portátil con poca batería y el navegador abierto
+- Repetirla diez veces
+- Cerrar otros programas
++ El equipo cambia de velocidad según el calor y la batería.
+! ¿Qué hace que tu equipo vaya hoy distinto que ayer?
+E laboratorio mediana
+? `benchstat` usa la **mediana**, no la media: un dato raro no la mueve. Escríbela, sin cambiar el slice que recibes.
+~~~
+func Mediana(ms []float64) float64 {
+	t := 0.0
+	for _, m := range ms {
+		t += m
+	}
+	return t / float64(len(ms))
+}
+
+func main() {
+	ms := []float64{12, 11, 95, 12.5, 11.5}
+	fmt.Println(Mediana(ms), ms)
+	fmt.Println(Mediana([]float64{4, 1, 3, 2}))
+}
+~~~
+~~~
+func Mediana(ms []float64) float64 {
+	o := slices.Sorted(slices.Values(ms))
+	m := len(o) / 2
+	if len(o)%2 == 0 {
+		return (o[m-1] + o[m]) / 2
+	}
+	return o[m]
+}
+
+func main() {
+	ms := []float64{12, 11, 95, 12.5, 11.5}
+	fmt.Println(Mediana(ms), ms)
+	fmt.Println(Mediana([]float64{4, 1, 3, 2}))
+}
+~~~
++ La media daba 28,4 por culpa de un solo 95.
+! Ordena una copia. El del medio; si son pares, la media de los dos centrales.
+---
+## Míralo
+
+<Compara lados={[{n:"Una medida",c:"antes    11,5 ms\ndespués  11,9 ms\n\n¿peor?",t:"No puedes saberlo."},{n:"Seis de cada",c:"antes    11,5 12,0 12,0\n         12,7 14,8 13,2\ndespués   3,1  4,0  3,2\n          3,2  3,3  2,8",t:"Aquí no hay duda."}]} />
+
+## La idea
+
+~~~ consola
+$ go install golang.org/x/perf/cmd/benchstat@latest
+$ go test -bench Todo -count=6 > antes.txt
+… cambias el código …
+$ go test -bench Todo -count=6 > despues.txt
+$ benchstat antes.txt despues.txt
+       │  antes.txt   │            despues.txt             │
+       │    sec/op    │   sec/op     vs base               │
+Todo-4   12.322m ± 20%   3.199m ± 24%  -74.04% (p=0.002 n=6)
+
+       │     B/op      │    B/op     vs base              │
+Todo-4   19917.8Ki ± 0%   499.2Ki ± 0%  -97.49% (p=0.002 n=6)
+~~~
+
+Es la salida real tras cambiar `s += …` por un `strings.Builder` en `Informe`.
+
+<Tarjetas datos={[["12.322m ± 20%","mediana y variación","20 % es mucho ruido"],["-74.04%","la diferencia","Menos es mejor"],["p=0.002","¿casualidad?","Casi seguro que no"],["n=6","medidas","Mejor si son 10"]]} />
+
+Fíjate: el tiempo varía un 20 %, y la memoria, un 0 %. Los `allocs/op` no dependen de lo ocupado que esté tu equipo.
+
+<Ojo>
+Con menos de seis medidas, `benchstat` avisa de que no puede darte un intervalo fiable. Y no repitas hasta que salga lo que quieres: eso también es hacer trampa.
+</Ojo>
+
+<Fuentes de={[["benchstat","https://pkg.go.dev/golang.org/x/perf/cmd/benchstat"]]} />
+
+## En resumen
+
+- `-count=6` o más, antes y después.
+- `~` significa **no se sabe**.
+- Mira también `B/op` y `allocs/op`: casi no tienen ruido.
+@@@ perfil-de-cpu-con-pprof | 7
+P: Sabes que tarda 12 ms. ¿En qué línea se van?
+R: Un perfil mira cien veces por segundo qué se está ejecutando. Donde más veces te pilla, ahí está el tiempo.
+E opciones flatcum
+? `Informe` tiene `flat` 0,01 s y `cum` 0,51 s. ¿Qué significa?
+* Ella casi no trabaja; tardan las funciones a las que llama
+- Tarda 0,01 s en total
+- Está mal medida
++ `flat` es lo propio; `cum`, lo propio más lo de abajo.
+! ¿Qué incluye el acumulado?
+E opciones ancho
+? En un gráfico de llamas, ¿qué indica el ancho de una barra?
+* La parte del tiempo que estaba en marcha esa función o las que llama
+- El orden en que se ejecutó
+- Cuántas veces se la llamó
++ Busca barras anchas. De izquierda a derecha no es el tiempo.
+! ¿Qué cuenta el perfil: llamadas o tiempo?
+E laboratorio muestras
+? Un perfil es una lista de pilas. Para cada función cuenta `flat` (veces que estaba **la última**) y `cum` (muestras en las que aparece).
+~~~
+func Contar(muestras []string) (flat, cum map[string]int) {
+	flat, cum = map[string]int{}, map[string]int{}
+	return flat, cum
+}
+
+func main() {
+	flat, cum := Contar([]string{
+		"main Informe concat memmove",
+		"main Informe concat memmove",
+		"main Informe concat",
+		"main Leer Sscanf",
+	})
+	for _, f := range []string{"memmove", "concat", "Informe", "main"} {
+		fmt.Println(f, flat[f], cum[f])
+	}
+}
+~~~
+~~~
+func Contar(muestras []string) (flat, cum map[string]int) {
+	flat, cum = map[string]int{}, map[string]int{}
+	for _, m := range muestras {
+		pila := strings.Fields(m)
+		for _, f := range pila {
+			cum[f]++
+		}
+		flat[pila[len(pila)-1]]++
+	}
+	return flat, cum
+}
+
+func main() {
+	flat, cum := Contar([]string{
+		"main Informe concat memmove",
+		"main Informe concat memmove",
+		"main Informe concat",
+		"main Leer Sscanf",
+	})
+	for _, f := range []string{"memmove", "concat", "Informe", "main"} {
+		fmt.Println(f, flat[f], cum[f])
+	}
+}
+~~~
++ Eso es todo lo que hace `pprof`. Una función recursiva contaría varias veces: él lo evita.
+! `strings.Fields` parte la pila. Todas suman en `cum`; solo la última, en `flat`.
+---
+## Míralo
+
+<Llamas titulo="Dónde se va el tiempo de verdad" barras="programa 100; Todo 52<programa; Go por dentro 48<programa; Informe 37<Todo; Leer 15<Todo; unir textos 31<Informe; Sprintf 3<Informe; copiar 18<unir textos; reservar 12<unir textos; Sscanf 12<Leer" pasos={[{t:"Cada barra está encima de las que llama. **Más ancha, más tiempo.**"},{t:"Baja por la más ancha de tu código: `Informe`.",on:["Informe"]},{t:"Casi todo es unir textos, y no dar formato.",on:["unir textos"]},{t:"Y dentro, copiar memoria y pedir más. Es el `s +=` del bucle.",on:["copiar","reservar"]}]} />
+
+## La idea
+
+~~~ consola
+$ go test -bench Todo -cpuprofile cpu.out
+$ go tool pprof -top -cum cpu.out
+      flat  flat%   sum%        cum   cum%
+     0.01s  0.73%  0.73%      0.51s 37.23%  Informe
+         0     0%  0.73%      0.42s 30.66%  runtime.concatstring2
+     0.26s 18.98% 20.44%      0.26s 18.98%  runtime.memmove
+~~~
+
+Y con `-list`, línea a línea:
+
+~~~ consola
+$ go tool pprof -list Informe cpu.out
+      flat        cum
+         .          .     26:	s := ""
+      10ms       10ms     27:	for _, v := range vs {
+         .      490ms     28:		s += fmt.Sprintf("%s %d\n", v.Producto, v.Total)
+~~~
+
+Ahí está: la línea 28. Cada `+=` copia **todo** lo anterior.
+
+## En el navegador, con dibujo
+
+~~~ consola
+$ go tool pprof -http=: cpu.out
+~~~
+
+Se abre una página con el gráfico de llamas. Es la vista más útil.
+
+## En un servidor en marcha
+
+~~~ archivo main.go
+import _ "net/http/pprof" // añade /debug/pprof/
+
+go http.ListenAndServe("localhost:6060", nil) // solo para ti
+~~~
+
+~~~ consola
+$ go tool pprof -http=: "http://localhost:6060/debug/pprof/profile?seconds=30"
+~~~
+
+<Ojo>
+Nunca dejes `/debug/pprof/` abierto a internet: enseña tu programa por dentro y permite cargarlo de trabajo. Usa otro puerto que solo se vea desde dentro.
+</Ojo>
+
+## En resumen
+
+- `-cpuprofile` o `net/http/pprof` para recoger.
+- `flat` es lo propio; `cum`, **con lo que llama**.
+- `-http=:` para el gráfico y `-list` para la línea.
+@@@ perfil-de-memoria | 6
+P: Tu servidor usa cada día un poco más de memoria. ¿Quién la tiene?
+R: El perfil de memoria dice qué línea pidió lo que sigue vivo. Compara dos, con un rato en medio, y mira qué creció.
+E opciones cual
+? Buscas una **fuga**. ¿Qué miras?
+* `inuse_space`: lo que sigue vivo
+- `alloc_space`: todo lo pedido desde el principio
+- El perfil de CPU
++ `alloc_space` sirve para lo otro: dar menos trabajo al recolector.
+! ¿Importa lo que ya se limpió?
+E opciones linea
+? El perfil señala `io.ReadAll` con 300 MB. ¿Es culpa de `ReadAll`?
+* No: dice quién la pidió. Hay que buscar quién la guarda
+- Sí, hay que cambiarla
+- Es un error del perfil
++ Sube por la pila hasta tu código y mira dónde acaba ese dato.
+! ¿El que compra el libro es siempre quien lo guarda en casa?
+E detective fuga
+? El servidor crece con cada usuario nuevo y nunca baja. Toca la línea.
+~~~
+var sesiones = map[string][]byte{}
+
+func atender(usuario string) int {
+	datos := make([]byte, 1024)
+	sesiones[usuario] = datos //!
+	return len(datos)
+}
+
+func main() {
+	for i := range 3 {
+		atender(fmt.Sprint("u", i))
+	}
+	fmt.Println(len(sesiones))
+}
+~~~
++ Se guarda y nadie lo borra. Hace falta un `delete`, un tope o una caducidad.
+! ¿Qué sigue ahí cuando `atender` termina?
+E laboratorio trozo
+? `Codigo` devuelve los 4 primeros bytes, pero mantiene vivo el archivo entero. Arréglalo.
+~~~
+func Codigo(archivo []byte) []byte {
+	return archivo[:4]
+}
+
+func main() {
+	c := Codigo(bytes.Repeat([]byte("GO27"), 250_000))
+	fmt.Println(string(c), cap(c) < 100)
+}
+~~~
+~~~
+func Codigo(archivo []byte) []byte {
+	return bytes.Clone(archivo[:4])
+}
+
+func main() {
+	c := Codigo(bytes.Repeat([]byte("GO27"), 250_000))
+	fmt.Println(string(c), cap(c) < 100)
+}
+~~~
++ De un millón de bytes a unos pocos. El perfil habría señalado a quien leyó el archivo.
+! Copia el trozo: `bytes.Clone(archivo[:4])`.
+---
+## Míralo
+
+<Compara lados={[{n:"inuse_space",c:"Ahora mismo\n\nmapa sesiones  310 MB\nplantillas       4 MB",t:"¿Quién tiene la memoria? Para fugas."},{n:"alloc_space",c:"Desde que arrancó\n\nInforme        1,4 GB\nLeer            31 MB",t:"¿Quién da trabajo al recolector?"}]} />
+
+## La idea
+
+~~~ consola
+$ go test -bench Todo -memprofile mem.out
+$ go tool pprof -sample_index=alloc_space -top mem.out
+      flat  flat%   sum%        cum   cum%
+ 1445.33MB 97.48% 97.48%  1448.33MB 97.68%  Informe
+   23.39MB  1.58% 99.06%    31.40MB  2.12%  Leer
+~~~
+
+El 97 % lo pide `Informe`. El mismo `s +=` que salía en el de CPU: suelen señalar al mismo sitio.
+
+## Buscar una fuga
+
+~~~ consola
+$ curl -o a.out localhost:6060/debug/pprof/heap
+… una hora después …
+$ curl -o b.out localhost:6060/debug/pprof/heap
+$ go tool pprof -http=: -diff_base a.out b.out
+~~~
+
+Con `-diff_base` solo ves **lo que creció**.
+
+## Goroutines que no acaban nunca
+
+Muchas fugas son goroutines esperando para siempre. Go 1.27 las encuentra solo:
+
+~~~ consola
+$ curl "localhost:6060/debug/pprof/goroutineleak?debug=1"
+~~~
+
+El recolector mira a qué canal espera cada una: si nadie más puede llegar a ese canal, está perdida.
+
+<PorDentro>
+El perfil no apunta cada reserva: toma una muestra por cada 512 KB pedidos, más o menos. Por eso casi no cuesta, y por eso lo pequeño puede no salir.
+</PorDentro>
+
+<Ojo>
+La memoria que enseña el sistema es mayor que la del perfil: hay basura aún sin limpiar, pilas y páginas que Go guarda para luego.
+</Ojo>
+
+## En resumen
+
+- `inuse_space` para fugas; `alloc_space` para ir más rápido.
+- Compara dos con `-diff_base`.
+- `goroutineleak` encuentra goroutines perdidas.
+@@@ trazas-de-ejecucion | 6
+P: El perfil dice que apenas usas el procesador, pero tarda. ¿Dónde está el tiempo?
+R: Esperando. Una traza apunta cada cambio de cada goroutine: cuándo corre, cuándo espera y a qué.
+E opciones cual
+? Una petición tarda 2 s y gasta 5 ms de procesador. ¿Qué usas?
+* Una traza
+- Un perfil de CPU
+- Un perfil de memoria
++ El de CPU solo ve los 5 ms. Los otros 1995 son espera.
+! ¿Qué herramienta ve lo que **no** se está ejecutando?
+E opciones hueco
+? En la traza, de 4 procesadores solo trabaja uno, con 8 goroutines listas para lo mismo. ¿Qué sospechas?
+* Un candado que las pone en fila
+- Falta memoria
+- Sobran procesadores
++ Se ve como una escalera: una detrás de otra.
+! ¿Qué hace que solo pueda pasar una a la vez?
+E laboratorio desglose
+? Con los eventos de **una** goroutine, suma cuánto estuvo en cada estado. Cada evento dice a qué estado pasa y en qué milisegundo.
+~~~
+type Evento struct {
+	Ms     int
+	Estado string
+}
+
+func Desglose(es []Evento, fin int) map[string]int {
+	return nil
+}
+
+func main() {
+	fmt.Println(Desglose([]Evento{
+		{0, "lista"}, {3, "corre"}, {5, "espera"}, {95, "lista"}, {96, "corre"},
+	}, 100))
+}
+~~~
+~~~
+type Evento struct {
+	Ms     int
+	Estado string
+}
+
+func Desglose(es []Evento, fin int) map[string]int {
+	t := map[string]int{}
+	for i, e := range es {
+		hasta := fin
+		if i+1 < len(es) {
+			hasta = es[i+1].Ms
+		}
+		t[e.Estado] += hasta - e.Ms
+	}
+	return t
+}
+
+func main() {
+	fmt.Println(Desglose([]Evento{
+		{0, "lista"}, {3, "corre"}, {5, "espera"}, {95, "lista"}, {96, "corre"},
+	}, 100))
+}
+~~~
++ 90 de 100 esperando. Optimizar el cálculo no serviría de nada.
+! Cada estado dura hasta el evento siguiente; el último, hasta `fin`.
+---
+## Míralo
+
+~~~ carriles fila | main, a, b
+func main() {
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	for range 2 { //#a
+		wg.Go(func() {
+			mu.Lock() //#b
+			trabajar() //#c
+			mu.Unlock() //#d
+		})
+	}
+	wg.Wait() //#e
+}
+
+func trabajar() { time.Sleep(10 * time.Millisecond) }
+::
+a,-,- | Dos goroutines para ir más rápido. | corre; espera; espera
+e,c,b | a trabaja con el candado cogido. b no puede. | espera; corre; espera
+e,d,b | a lo suelta, y solo entonces pasa b. | espera; corre; espera | 1>2 candado
+e,-,c | b trabaja sola. **Nunca hubo dos a la vez.** | espera; fin; corre
+e,-,- | Tardó igual que con una. La traza lo enseña. | corre; fin; fin
+~~~
+
+## La idea
+
+~~~ consola
+$ go test -bench Todo -trace t.out
+$ go tool trace t.out
+~~~
+
+Se abre en el navegador. Verás una fila por procesador, con lo que ejecutó en cada instante, y análisis de lo que esperó cada goroutine.
+
+<Tarjetas datos={[["Corre","usa procesador","Lo ve también el perfil"],["Lista","espera su turno","Faltan procesadores"],["Espera","canal, red, candado","Mira a qué"]]} />
+
+## Poner nombre a tus partes
+
+~~~ go partes-pc
+func main() {
+	f, err := os.CreateTemp("", "traza")
+	if err != nil {
+		panic(err)
+	}
+	defer os.Remove(f.Name())
+
+	trace.Start(f)
+	ctx, tarea := trace.NewTask(context.Background(), "pedido")
+	trace.WithRegion(ctx, "cobrar", func() { time.Sleep(5 * time.Millisecond) })
+	trace.WithRegion(ctx, "enviar", func() { time.Sleep(2 * time.Millisecond) })
+	tarea.End()
+	trace.Stop()
+
+	info, _ := f.Stat()
+	fmt.Println("hay traza:", info.Size() > 0)
+	f.Close()
+}
+~~~
+
+Luego, en *User-defined tasks*, ves cuánto tardó cada «pedido» y en qué parte.
+
+<Ojo>
+Una traza apunta mucho: unos segundos ya son varios megas. Graba poco rato, justo cuando pasa el problema.
+</Ojo>
+
+## En resumen
+
+- Perfil: qué **ejecutas**. Traza: también qué **esperas**.
+- `go test -trace` o `runtime/trace`, y `go tool trace`.
+- Tareas y regiones ponen nombre a tus partes.
+@@@ la-caja-negra | 5
+P: Un fallo raro ocurre una vez al día. ¿Grabas trazas las 24 horas?
+R: Grabas siempre, pero solo guardas los últimos segundos en memoria. Cuando algo va mal, los escribes en un archivo.
+E opciones avion
+? ¿Por qué se parece a la caja negra de un avión?
+* Graba sin parar, borra lo viejo y se mira después del problema
+- Es negra
+- Solo graba cuando hay un fallo
++ Al saltar la alarma, lo interesante ya ha pasado, y lo tienes.
+! Si empezara a grabar con el fallo, ¿qué se perdería?
+E opciones cuando
+? ¿Cuándo la escribes en disco?
+* Cuando una petición tarda demasiado
+- En cada petición
+- Al arrancar
++ Y solo la primera vez, o llenarás el disco.
+! ¿Qué momento quieres poder investigar?
+E laboratorio anillo
+? Haz una caja negra de textos: `Anotar` guarda el momento y el texto; `Volcar(ahora)` devuelve los de los últimos `Edad` segundos.
+~~~
+type nota struct {
+	seg   int
+	texto string
+}
+
+type Caja struct {
+	Edad  int
+	notas []nota
+}
+
+func (c *Caja) Anotar(seg int, texto string) {
+	c.notas = append(c.notas, nota{seg, texto})
+}
+
+func (c *Caja) Volcar(ahora int) []string {
+	return nil
+}
+
+func main() {
+	c := Caja{Edad: 5}
+	for i := range 10 {
+		c.Anotar(i, fmt.Sprint("e", i))
+	}
+	fmt.Println(c.Volcar(9), len(c.notas) < 10)
+}
+~~~
+~~~
+type nota struct {
+	seg   int
+	texto string
+}
+
+type Caja struct {
+	Edad  int
+	notas []nota
+}
+
+func (c *Caja) Anotar(seg int, texto string) {
+	c.limpiar(seg)
+	c.notas = append(c.notas, nota{seg, texto})
+}
+
+func (c *Caja) limpiar(ahora int) {
+	c.notas = slices.DeleteFunc(c.notas, func(n nota) bool { return n.seg <= ahora-c.Edad })
+}
+
+func (c *Caja) Volcar(ahora int) []string {
+	c.limpiar(ahora)
+	var r []string
+	for _, n := range c.notas {
+		r = append(r, n.texto)
+	}
+	return r
+}
+
+func main() {
+	c := Caja{Edad: 5}
+	for i := range 10 {
+		c.Anotar(i, fmt.Sprint("e", i))
+	}
+	fmt.Println(c.Volcar(9), len(c.notas) < 10)
+}
+~~~
++ Funcione una hora o un mes, ocupa lo mismo.
+! Al anotar, borra las que tengan `seg <= ahora-Edad`. Al volcar, borra igual y junta los textos.
+---
+## Míralo
+
+<Memoria titulo="Guardar solo lo último" pasos={[{t:"Graba cada segundo. Caben cinco.",f:[{n:"en memoria",c:["1","2","3","4","5"],on:[4]},{n:"en disco",c:[""]}]},{t:"Llega el 6: el 1 se olvida.",f:[{n:"en memoria",c:["2","3","4","5","6"],on:[4]},{n:"en disco",c:[""]}]},{t:"En el 8, una petición tarda demasiado.",f:[{n:"en memoria",c:["4","5","6","7","8"],on:[4]},{n:"en disco",c:[""]}]},{t:"Se escribe lo que hay: también lo que pasó **antes** del aviso.",f:[{n:"en memoria",c:["4","5","6","7","8"]},{n:"en disco",c:["4","5","6","7","8"],on:[0,1,2,3,4]}]}]} />
+
+## La idea
+
+~~~ go grabador-pc
+func main() {
+	caja := trace.NewFlightRecorder(trace.FlightRecorderConfig{
+		MinAge:   5 * time.Second, // al menos lo de los últimos 5 s
+		MaxBytes: 10 << 20,        // sin pasar de unos 10 MB
+	})
+	if err := caja.Start(); err != nil {
+		panic(err)
+	}
+	defer caja.Stop()
+
+	inicio := time.Now()
+	time.Sleep(20 * time.Millisecond) // una petición lenta
+
+	if time.Since(inicio) > 10*time.Millisecond {
+		var b bytes.Buffer // en tu servidor, un archivo
+		n, err := caja.WriteTo(&b)
+		fmt.Println("guardado:", n > 0, err)
+	}
+}
+~~~
+
+Ese archivo se abre como cualquier traza: `go tool trace caja.trace`.
+
+## En un servidor
+
+~~~ archivo caja.go
+var unaVez sync.Once
+
+func vigilar(caja *trace.FlightRecorder, sig http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		inicio := time.Now()
+		sig.ServeHTTP(w, r)
+		if time.Since(inicio) > 500*time.Millisecond {
+			unaVez.Do(func() { guardar(caja) })
+		}
+	})
+}
+~~~
+
+<Ojo>
+Solo puede haber **una** caja en marcha en todo el programa. Arráncala en `main`.
+</Ojo>
+
+<Fuentes de={[["La caja negra de Go","https://go.dev/blog/flight-recorder"]]} />
+
+## En resumen
+
+- `trace.FlightRecorder` guarda **los últimos segundos**.
+- `WriteTo` cuando detectas el problema.
+- Una por programa, y guarda solo la primera vez.
+@@@ menos-asignaciones | 6
+P: El perfil dice que pides demasiada memoria. ¿Qué cambias?
+R: Casi siempre, tres cosas: decir el tamaño desde el principio, no unir textos con `+=` y reutilizar.
+E opciones cap
+? Vas a meter 1000 números en un slice. ¿Qué escribes?
+* `make([]int, 0, 1000)`
+- `make([]int, 1000)` y luego `append`
+- `[]int{}`
++ Una reserva en vez de 12. La segunda dejaría mil ceros delante.
+! Longitud 0, capacidad la que sabes.
+E opciones pool
+? ¿Cuándo ayuda `sync.Pool`?
+* Con cosas grandes que se crean y se tiran sin parar
+- Siempre que uses `new`
+- Para guardar conexiones
++ El recolector puede vaciarlo cuando quiera: no sirve para conservar nada.
+! ¿Puedes contar con que algo siga dentro?
+E laboratorio unir
+? `Unir` hace una reserva en cada vuelta. Déjala en una o dos.
+~~~
+func Unir(ns []int) string {
+	s := ""
+	for i, n := range ns {
+		if i > 0 {
+			s += ","
+		}
+		s += strconv.Itoa(n)
+	}
+	return s
+}
+
+var salida string
+
+func main() {
+	ns := []int{100, 200, 300, 400, 500, 600, 700, 800}
+	reservas := testing.AllocsPerRun(100, func() { salida = Unir(ns) })
+	fmt.Println(salida, reservas <= 2)
+}
+~~~
+~~~
+func Unir(ns []int) string {
+	b := make([]byte, 0, 8*len(ns))
+	for i, n := range ns {
+		if i > 0 {
+			b = append(b, ',')
+		}
+		b = strconv.AppendInt(b, int64(n), 10)
+	}
+	return string(b)
+}
+
+var salida string
+
+func main() {
+	ns := []int{100, 200, 300, 400, 500, 600, 700, 800}
+	reservas := testing.AllocsPerRun(100, func() { salida = Unir(ns) })
+	fmt.Println(salida, reservas <= 2)
+}
+~~~
++ `strconv.AppendInt` escribe directamente en tu `[]byte`.
+! `b := make([]byte, 0, 8*len(ns))`, `append(b, ',')` y `strconv.AppendInt(b, int64(n), 10)`.
+---
+## Míralo
+
+<Memoria titulo="Por qué s += es caro" pasos={[{t:"Un texto no se puede cambiar. Para añadir, hay que hacer otro.",f:[{n:"s",c:["a"]}]},{t:"Se copia todo y se añade uno.",f:[{n:"basura",c:["a"]},{n:"s",c:["a","b"],on:[1]}]},{t:"Otra vez: copiar dos y añadir uno.",f:[{n:"basura",c:["a","a","b"]},{n:"s",c:["a","b","c"],on:[2]}]},{t:"Con `Builder`, el hueco ya está: **solo se añade**.",f:[{n:"Builder",c:["a","b","c","d","",""],on:[3]}]}]} />
+
+## La idea, con números
+
+Unir mil números en un texto, en un equipo de 4 núcleos:
+
+~~~ consola
+BenchmarkMas-4           669186 ns/op   1496931 B/op   1899 allocs/op
+BenchmarkBuilder-4        34266 ns/op     11328 B/op    911 allocs/op
+BenchmarkAppendInt-4      16617 ns/op      3072 B/op      1 allocs/op
+~~~
+
+Veinte veces más rápido con `Builder`. Cuarenta, con un `[]byte` del tamaño adecuado.
+
+<Tarjetas datos={[["Sabes cuántos","make con capacidad","12 reservas → 1"],["Unes textos","strings.Builder","No +="],["Un número a texto","strconv.Itoa","92 → 30 ns que Sprintf"],["En cada petición","sync.Pool","Reutiliza buffers"]]} />
+
+## Reutilizar
+
+~~~ go prestado
+var hojas = sync.Pool{New: func() any { return new(bytes.Buffer) }}
+
+func Saludo(nombre string) string {
+	b := hojas.Get().(*bytes.Buffer)
+	defer hojas.Put(b)
+	b.Reset() // puede traer restos de antes
+	b.WriteString("Hola, ")
+	b.WriteString(nombre)
+	return b.String() // una copia: b se puede reutilizar
+}
+
+func main() {
+	fmt.Println(Saludo("Ana"))
+	fmt.Println(Saludo("Leo"))
+}
+~~~
+
+<Ojo>
+Olvidar `Reset`, o devolver `b.Bytes()` en vez de una copia, mezcla los datos de dos usuarios. Usa `sync.Pool` solo si un perfil lo pide.
+</Ojo>
+
+## En resumen
+
+- `make` **con capacidad** cuando sepas cuántos.
+- `strings.Builder` o `strconv.AppendInt`, no `+=`.
+- `sync.Pool`, al final y con cuidado.
+@@@ optimizar-con-perfiles | 5
+P: ¿Y si el compilador supiera qué partes de tu programa se usan más?
+R: Dale un perfil real como `default.pgo` y compila. Go se esfuerza más justo ahí. Suele dar entre un 2 % y un 14 %.
+E opciones nombre
+? ¿Qué hay que hacer para usarlo?
+* Dejar el perfil como `default.pgo` junto a `main`
+- Cambiar el código
+- Comprar otra licencia
++ `go build` lo encuentra solo.
+! Es cuestión de un archivo con un nombre concreto.
+E opciones origen
+? ¿Qué perfil es el mejor?
+* Uno de CPU del servidor real, con usuarios
+- El de un benchmark cualquiera
+- Uno de memoria
++ Tiene que parecerse a lo que hará el programa.
+! ¿Dónde se ve lo que de verdad se usa?
+E opciones viejo
+? El perfil es de la versión del mes pasado. ¿Sirve?
+* Sí: lo que no encaja se ignora
+- No, da error
+- Rompe el programa
++ Así se puede ir renovando en cada versión.
+! PGO solo da pistas al compilador. ¿Qué pasa con una pista que no encaja?
+E laboratorio directo
+? Una de las cosas que hace PGO: si casi todas las formas son `Cuadro`, prueba ese tipo **primero** y evita la llamada por la interfaz. Hazlo tú y cuenta los atajos.
+~~~
+type Forma interface{ Area() float64 }
+type Cuadro struct{ L float64 }
+type Circulo struct{ R float64 }
+
+func (c Cuadro) Area() float64  { return c.L * c.L }
+func (c Circulo) Area() float64 { return 3 * c.R * c.R }
+
+func Total(fs []Forma) (total float64, atajos int) {
+	for _, f := range fs {
+		total += f.Area()
+	}
+	return total, atajos
+}
+
+func main() {
+	fmt.Println(Total([]Forma{Cuadro{2}, Cuadro{3}, Circulo{1}, Cuadro{1}}))
+}
+~~~
+~~~
+type Forma interface{ Area() float64 }
+type Cuadro struct{ L float64 }
+type Circulo struct{ R float64 }
+
+func (c Cuadro) Area() float64  { return c.L * c.L }
+func (c Circulo) Area() float64 { return 3 * c.R * c.R }
+
+func Total(fs []Forma) (total float64, atajos int) {
+	for _, f := range fs {
+		if c, ok := f.(Cuadro); ok {
+			total += c.L * c.L
+			atajos++
+			continue
+		}
+		total += f.Area()
+	}
+	return total, atajos
+}
+
+func main() {
+	fmt.Println(Total([]Forma{Cuadro{2}, Cuadro{3}, Circulo{1}, Cuadro{1}}))
+}
+~~~
++ El compilador lo hace por ti, y tu código sigue limpio.
+! `if c, ok := f.(Cuadro); ok { … }`; si no, la llamada normal.
+---
+## Míralo
+
+<Flujo etapas={[["Publicas","Versión normal"],["Recoges","Un perfil de CPU real"],["Compilas","Con default.pgo"],["Publicas otra vez","Más rápida"]]} />
+
+## La idea
+
+El compilador trata igual a la función que corre mil millones de veces y a la que corre una. Con un perfil, sabe dónde merece la pena el esfuerzo.
+
+~~~ consola
+$ curl -o default.pgo "http://localhost:6060/debug/pprof/profile?seconds=30"
+$ go build ./cmd/tienda       # ve default.pgo y lo usa
+$ go version -m tienda | grep pgo
+~~~
+
+## Qué cambia
+
+<Tarjetas datos={[["En línea","tope de 80 a 2000","Para las funciones que más se usan"],["Interfaces","prueba el tipo habitual","Y llama directo"]]} />
+
+Pregúntaselo, y te lo dice:
+
+~~~ consola
+$ go build -pgo=cpu.pprof -gcflags=-m . 2>&1 | grep PGO
+./main.go:17:14: PGO devirtualizing interface call f.Area to Cuadro.Area
+~~~
+
+Y medido, con `benchstat`:
+
+~~~ consola
+Total-4   3.384µ ± 3%   3.295µ ± 3%  -2.64% (p=0.015 n=6)
+~~~
+
+Un 2,6 %. No es espectacular, pero es gratis: no has tocado el código.
+
+<Ojo>
+PGO no arregla un mal algoritmo. El `s +=` de antes seguiría siendo igual de lento. Úsalo al final.
+</Ojo>
+
+<Fuentes de={[["Optimizar con perfiles","https://go.dev/doc/pgo"]]} />
+
+## En resumen
+
+- `default.pgo` junto a `main` y `go build`.
+- El perfil, **de producción**.
+- Unos pocos puntos gratis; primero, el algoritmo.
+@@@ caches-del-procesador-y-falsa-comparticion | 6
+P: Dos bucles hacen las mismas cuentas y uno tarda el doble. ¿Por qué?
+R: El procesador trae la memoria de 64 en 64 bytes. Si recorres seguido, lo siguiente ya está ahí. Si saltas, espera.
+E opciones linea
+? Lees un `int32` de la memoria. ¿Cuánto trae el procesador?
+* 64 bytes: ese y sus vecinos
+- 4 bytes
+- Todo el array
++ Los 15 siguientes salen casi gratis.
+! Trae siempre una «línea» entera.
+E opciones falsa
+? Cuatro goroutines suman en cuatro contadores distintos, pegados en un array. ¿Por qué va lento?
+* Comparten la misma línea de 64 bytes, y los núcleos se la quitan
+- Hay una carrera de datos
+- Faltan goroutines
++ No comparten el dato, pero sí la línea. De ahí el nombre: falsa compartición.
+! Cada una toca lo suyo. Pero ¿qué trozo se lleva cada núcleo?
+E opciones lista
+? Un millón de números. ¿Qué se recorre más rápido?
+* Un slice
+- Una lista enlazada
+- Igual los dos
++ En la lista, cada nodo puede estar en cualquier sitio.
+! ¿Dónde está el siguiente en cada caso?
+E laboratorio local
+? Las goroutines escriben sin parar en `partes`, que está todo junto. Que cada una sume en una variable **suya** y escriba una sola vez al final.
+~~~
+func Sumar(ns []int, trabajadores int) int {
+	partes := make([]int, trabajadores)
+	var wg sync.WaitGroup
+	for t := range trabajadores {
+		wg.Go(func() {
+			for i := t; i < len(ns); i += trabajadores {
+				partes[t] += ns[i]
+			}
+		})
+	}
+	wg.Wait()
+	total := 0
+	for _, p := range partes {
+		total += p
+	}
+	return total
+}
+
+func main() {
+	fmt.Println(Sumar([]int{1, 2, 3, 4, 5, 6, 7}, 3))
+}
+~~~
+~~~
+func Sumar(ns []int, trabajadores int) int {
+	partes := make([]int, trabajadores)
+	var wg sync.WaitGroup
+	for t := range trabajadores {
+		wg.Go(func() {
+			suma := 0
+			for i := t; i < len(ns); i += trabajadores {
+				suma += ns[i]
+			}
+			partes[t] = suma
+		})
+	}
+	wg.Wait()
+	total := 0
+	for _, p := range partes {
+		total += p
+	}
+	return total
+}
+
+func main() {
+	fmt.Println(Sumar([]int{1, 2, 3, 4, 5, 6, 7}, 3))
+}
+~~~
+= partes\[t\] = => Escribe `partes[t]` una sola vez, al final.
++ La variable local vive en un registro del procesador: ni toca la memoria.
+! `suma := 0` dentro de la goroutine; al acabar, `partes[t] = suma`.
+---
+## Míralo
+
+<Memoria titulo="Por filas o por columnas" pasos={[{t:"Una tabla de números está seguida en memoria, fila tras fila.",f:[{n:"línea 1",c:["0,0","0,1","0,2","0,3"]},{n:"línea 2",c:["1,0","1,1","1,2","1,3"]},{n:"línea 3",c:["2,0","2,1","2,2","2,3"]}]},{t:"**Por filas**: pides el primero y llega la línea entera.",f:[{n:"línea 1",c:["0,0","0,1","0,2","0,3"],on:[0,1,2,3]},{n:"línea 2",c:["1,0","1,1","1,2","1,3"]},{n:"línea 3",c:["2,0","2,1","2,2","2,3"]}]},{t:"**Por columnas**: usas uno de cada línea y vas a por otra.",f:[{n:"línea 1",c:["0,0","0,1","0,2","0,3"],on:[0]},{n:"línea 2",c:["1,0","1,1","1,2","1,3"],on:[0]},{n:"línea 3",c:["2,0","2,1","2,2","2,3"],on:[0]}]}]} />
+
+## La idea
+
+La memoria está lejos. El procesador tiene cerca unas copias pequeñas y muy rápidas, las **cachés**. Es ir a la despensa con una bandeja: ya que vas, trae lo de al lado.
+
+~~~ go recorridos
+const n = 4
+
+func main() {
+	var m [n][n]int
+	filas, columnas := 0, 0
+	for i := range n {
+		for j := range n {
+			m[i][j] = i * j
+			filas += m[i][j] // vecinos
+		}
+	}
+	for j := range n {
+		for i := range n {
+			columnas += m[i][j] // saltos
+		}
+	}
+	fmt.Println(filas, columnas)
+}
+~~~
+
+El mismo resultado. Con una tabla de 1024 × 1024:
+
+~~~ consola
+BenchmarkFilas-4         2166044 ns/op
+BenchmarkColumnas-4      4531220 ns/op
+~~~
+
+## Pegados y separados
+
+Cuatro goroutines, cada una con su propio contador `atomic.Int64`:
+
+~~~ archivo contadores.go
+type juntos struct{ n [4]atomic.Int64 } // los 4 en 64 bytes
+
+type celda struct {
+	n atomic.Int64
+	_ [56]byte // relleno: 8 + 56 = 64
+}
+type separados struct{ n [4]celda } // cada uno en su línea
+~~~
+
+~~~ consola
+BenchmarkJuntos-4        8270531 ns/op
+BenchmarkSeparados-4     1355730 ns/op
+~~~
+
+**Seis veces** más rápido, solo por separarlos.
+
+<Ojo>
+El relleno gasta memoria y se entiende mal. Casi siempre basta con sumar en una variable local, como en el laboratorio.
+</Ojo>
+
+## En resumen
+
+- La memoria viaja en líneas de **64 bytes**.
+- Recorre seguido: por filas, y mejor slices que listas.
+- No escribas desde varias goroutines en datos vecinos.
+@@@ reto | 14
+P: ¿Puedes hacer un informe con diez veces menos trabajo?
+R: Reto de la sección: el informe lento del principio, arreglado y medido.
+A perfil-de-cpu-con-pprof
+? ¿Qué es `cum`?
+* Lo que tarda una función con todo lo que llama
+- Lo suyo, sin contar lo demás
+- El número de llamadas
++ Y `flat`, solo lo suyo.
+A comparar-con-benchstat
+? ¿Qué significa `~` en `benchstat`?
+* No se puede afirmar que haya diferencia
+- Mejora
+- Error
++ Más medidas, o más diferencia.
+A trazas-de-ejecucion
+? ¿Qué ve una traza que no ve un perfil de CPU?
+* Las esperas
+- Las líneas de código
+- La memoria
++ Canales, candados y red.
+A caches-del-procesador-y-falsa-comparticion
+? ¿De cuánto en cuánto viaja la memoria?
+* 64 bytes
+- 1 byte
+- 8 KB
++ Una línea de caché.
+E opciones primero
+? El perfil dice: 60 % en una consulta repetida, 5 % en convertir textos. ¿Por dónde empiezas?
+* Por no repetir la consulta
+- Por los textos, que es más fácil
+- Por PGO
++ Lo más ancho primero.
+! ¿Dónde hay más que ganar?
+E detective pool
+? A veces un usuario ve datos de otro. Toca la línea.
+~~~
+var hojas = sync.Pool{New: func() any { return new(bytes.Buffer) }}
+
+func Ficha(nombre string) []byte {
+	b := hojas.Get().(*bytes.Buffer)
+	defer hojas.Put(b)
+	b.Reset()
+	b.WriteString("Ficha de " + nombre)
+	return b.Bytes() //!
+}
+
+func main() {
+	fmt.Println(string(Ficha("Ana")))
+}
+~~~
++ Devuelve la memoria del buffer, que ya puede estar usando otro. `bytes.Clone(b.Bytes())` o `b.String()`.
+! Tras el `Put`, ¿de quién es esa memoria?
+E laboratorio informe
+? Misma salida, muchas menos reservas: `Informe` debe hacer **3 o menos**, sin cambiar el slice que recibe de orden.
+~~~
+type Venta struct {
+	Producto string
+	Total    int
+}
+
+func Informe(vs []Venta) string {
+	orden := slices.Clone(vs)
+	sort.Slice(orden, func(i, j int) bool { return orden[i].Total > orden[j].Total })
+	s := ""
+	for _, v := range orden {
+		s += fmt.Sprintf("%s %d\n", v.Producto, v.Total)
+	}
+	return s
+}
+
+var salida string
+
+func main() {
+	var vs []Venta
+	for i := range 200 {
+		vs = append(vs, Venta{fmt.Sprintf("p%03d", i), i * 7919 % 1009})
+	}
+	reservas := testing.AllocsPerRun(20, func() { salida = Informe(vs) })
+	fmt.Println(strings.Join(strings.Split(salida, "\n")[:3], ", "))
+	fmt.Println(len(salida), vs[0].Producto, reservas <= 3)
+}
+~~~
+~~~
+type Venta struct {
+	Producto string
+	Total    int
+}
+
+func Informe(vs []Venta) string {
+	orden := slices.Clone(vs)
+	slices.SortFunc(orden, func(a, b Venta) int { return cmp.Compare(b.Total, a.Total) })
+	b := make([]byte, 0, 16*len(vs))
+	for _, v := range orden {
+		b = append(b, v.Producto...)
+		b = append(b, ' ')
+		b = strconv.AppendInt(b, int64(v.Total), 10)
+		b = append(b, '\n')
+	}
+	return string(b)
+}
+
+var salida string
+
+func main() {
+	var vs []Venta
+	for i := range 200 {
+		vs = append(vs, Venta{fmt.Sprintf("p%03d", i), i * 7919 % 1009})
+	}
+	reservas := testing.AllocsPerRun(20, func() { salida = Informe(vs) })
+	fmt.Println(strings.Join(strings.Split(salida, "\n")[:3], ", "))
+	fmt.Println(len(salida), vs[0].Producto, reservas <= 3)
+}
+~~~
++ De cientos de reservas a tres: la copia, los bytes y el texto final.
+! `slices.SortFunc` en vez de `sort.Slice`; un `[]byte` con capacidad; `append` y `strconv.AppendInt`.
+---
+## Lo que vas a usar
+
+<Llamas titulo="El culpable" barras="Informe 100; unir textos 82<Informe; Sprintf 8<Informe; ordenar 2<Informe; copiar 47<unir textos; reservar 33<unir textos" pasos={[{t:"Dentro de `Informe`, casi todo es unir textos.",on:["unir textos"]},{t:"Copiar y reservar: las dos cosas desaparecen con un solo `[]byte`.",on:["copiar","reservar"]}]} />

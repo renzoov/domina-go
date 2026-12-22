@@ -1,0 +1,38 @@
+---
+minutos: 5
+pregunta: "La clave de la base de datos no puede ir en el código. ¿Dónde la pones?"
+resumen: "En variables de entorno. El programa las lee al arrancar, comprueba que estén y las guarda en un struct."
+ejercicios:
+  - {"tipo":"predice","id":"vacia","ejemplo":"programas-de-terminal/configuracion-y-variables-de-entorno/vacia","bien":"`LookupEnv` distingue «vacía» de «no existe».","mal":"`PUERTO` existe, aunque no tenga nada dentro.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"cuando","opciones":["Al arrancar","La primera vez que la necesite","Nunca: que use otra"],"enunciado":"Falta una variable obligatoria. ¿Cuándo debe fallar el programa?","correcta":0,"bien":"Mejor un fallo claro al empezar que uno raro a las 3 de la mañana.","mal":"¿Cuándo prefieres enterarte?"}
+  - {"tipo":"laboratorio","id":"carga","enunciado":"Completa `cargar`: `PUERTO` es 8080 si falta, y `CLAVE` es obligatoria.","inicio":"programas-de-terminal/configuracion-y-variables-de-entorno/carga_inicio","solucion":"programas-de-terminal/configuracion-y-variables-de-entorno/carga_solucion","exige":[{"patron":"Atoi\\(","mensaje":"El puerto llega como texto: usa `strconv.Atoi`."}],"bien":"En el programa real le pasas `os.Getenv`; en las pruebas, un mapa.","mal":"Con error, devuelve `Config{}` vacío."}
+---
+## Míralo
+
+<Camino variable="PUERTO llega por" valores={["-puerto 9000","PUERTO=8081","config.json","nada"]} ramas={[["Opción de la orden","Gana siempre: la escribiste ahora",[0]],["Variable de entorno","Lo propio de cada servidor",[1]],["Archivo","Lo común de la aplicación",[2]],["Valor por defecto","8080",[3]]]} />
+
+## La idea
+
+<Ejemplo archivo="programas-de-terminal/configuracion-y-variables-de-entorno/entorno" />
+
+`cmp.Or` devuelve el **primer** valor que no esté vacío: justo lo que pide un valor por defecto.
+
+<Flujo etapas={[["Leer","Una vez, al arrancar"],["Comprobar","¿Falta algo?"],["Struct","Se pasa a quien lo use"]]} />
+
+## Cómo se ponen
+
+<Compara lados={[{n:"Linux y macOS",c:"PUERTO=9000 ./tienda",t:"Solo para esa ejecución."},{n:"PowerShell",c:"$env:PUERTO=\"9000\"; ./tienda",t:"Hasta cerrar la ventana."}]} />
+
+<Ojo>
+No subas a git un archivo `.env` con claves. Ponlo en `.gitignore` y comparte uno de ejemplo, sin valores.
+</Ojo>
+
+<Ojo>
+No leas `os.Getenv` por todo el código. Hazlo en **un** sitio y pasa el resultado: sabrás de qué depende tu programa.
+</Ojo>
+
+## En resumen
+
+- Secretos y datos del servidor: **variables de entorno**.
+- Un struct `Config`, cargado y comprobado al inicio.
+- `cmp.Or` pone los valores por defecto.

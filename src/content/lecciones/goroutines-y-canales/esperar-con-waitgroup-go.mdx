@@ -1,0 +1,47 @@
+---
+minutos: 6
+pregunta: "Lanzas tres descargas. ¿Cómo sabes que terminaron las tres?"
+resumen: "sync.WaitGroup cuenta tareas en marcha. Con wg.Go las lanzas y con wg.Wait esperas a que terminen todas."
+ejercicios:
+  - {"tipo":"predice","id":"cuenta","ejemplo":"goroutines-y-canales/esperar-con-waitgroup-go/cuenta","bien":"Cada una escribe en **su** posición, así que no se pisan.","mal":"Tras `Wait`, las tres terminaron. ¿Qué dejó cada una?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"espera","id":"antes","enunciado":"Dos segundos después de arrancar, ¿cómo está cada goroutine?","ejemplo":"goroutines-y-canales/esperar-con-waitgroup-go/antes","quienes":[{"n":"main","e":"espera"},{"n":"corta","e":"termina"},{"n":"larga","e":"espera"}],"bien":"`main` espera a las dos, y `larga` sigue dormida.","mal":"`Wait` no vuelve hasta que terminan **todas**."}
+  - {"tipo":"opciones","id":"donde","opciones":["Después de lanzar todas","Dentro de cada goroutine","Antes de lanzarlas"],"enunciado":"¿Dónde va `wg.Wait()`?","correcta":0,"bien":"Lanza todas y después espera una vez.","mal":"Si esperas dentro del bucle, irían de una en una."}
+  - {"tipo":"laboratorio","id":"largos","enunciado":"Calcula el largo de cada palabra en su propia goroutine y espera a que terminen.","inicio":"goroutines-y-canales/esperar-con-waitgroup-go/largos_inicio","solucion":"goroutines-y-canales/esperar-con-waitgroup-go/largos_solucion","exige":[{"patron":"wg\\.Go\\(","mensaje":"Lánzalas con `wg.Go(func() { … })`."},{"patron":"wg\\.Wait\\(\\)","mensaje":"Falta esperarlas con `wg.Wait()`."}],"bien":"Tres goroutines, cada una con su hueco.","mal":"`wg.Go(func() { largos[i] = len(p) })` dentro del bucle y `wg.Wait()` después."}
+---
+## Míralo
+
+<Carriles archivo="goroutines-y-canales/esperar-con-waitgroup-go/dos" nombres={["main","fotos","mapas"]} pasos={[
+  [[14,9,0],"`wg.Go` lanza la primera. El contador vale **1**.",["corre","corre","no"]],
+  [[15,9,10],"Lanza la segunda. El contador vale **2**.",["corre","corre","corre"]],
+  [[16,9,10],"`Wait` espera mientras el contador no sea cero.",["espera","corre","corre"]],
+  [[16,0,10],"`fotos` terminó: queda **1**.",["espera","fin","corre"]],
+  [[17,0,0],"`mapas` terminó: **0**. `main` sigue.",["corre","fin","fin"]],
+]} />
+
+## La idea
+
+Un `WaitGroup` es un **contador de tareas en marcha**. `wg.Go` suma uno, lanza la función y resta uno cuando termina.
+
+<Ejemplo archivo="goroutines-y-canales/esperar-con-waitgroup-go/descargas" />
+
+Terminan en cualquier orden, pero cada una guarda en **su posición**.
+
+## Antes de Go 1.25
+
+En código anterior verás las tres piezas a mano:
+
+<Compara lados={[{n:"Antes",c:"wg.Add(1)\ngo func() {\n\tdefer wg.Done()\n\tdescargar(u)\n}()",t:"Si olvidas `Done`, `Wait` no vuelve nunca."},{n:"Desde Go 1.25",c:"wg.Go(func() {\n\tdescargar(u)\n})",t:"No hay nada que olvidar."}]} />
+
+<Ojo>
+Un `WaitGroup` no se copia. Si lo pasas a una función, pasa su **puntero**: `func lanzar(wg *sync.WaitGroup)`. `go vet` avisa si lo copias.
+</Ojo>
+
+<OtroLenguaje>
+**JavaScript:** es el papel de `Promise.all`. **C#:** `Task.WhenAll`. La diferencia: aquí los resultados y los errores los guardas tú.
+</OtroLenguaje>
+
+## En resumen
+
+- `wg.Go(f)` lanza `f` y la **cuenta**.
+- `wg.Wait()` espera a que el contador llegue a cero.
+- Cada goroutine escribe en su propio sitio.

@@ -1,0 +1,52 @@
+---
+minutos: 6
+pregunta: "¿Por qué se escribe `fmt.Println` con P mayúscula?"
+resumen: "Un paquete es una carpeta de archivos .go. Lo que empieza por mayúscula se ve desde fuera; lo demás es privado."
+ejercicios:
+  - {"tipo":"opciones","id":"ve","opciones":["`Precio`","`precio`","`_precio`"],"enunciado":"¿Cuál de estos nombres se puede usar desde otro paquete?","correcta":0,"bien":"La primera letra decide.","mal":"Fíjate en la primera letra."}
+  - {"tipo":"detective","id":"privado","enunciado":"Toca la línea que usa algo privado de otro paquete.","ejemplo":"paquetes-y-modulos/paquetes-y-nombres-con-mayuscula/privado.falla","bien":"`indexFunc` existe, pero es asunto interno de `strings`.","mal":"Busca una función que empiece por minúscula tras un punto.","linea":11}
+  - {"tipo":"predice","id":"campos","ejemplo":"paquetes-y-modulos/paquetes-y-nombres-con-mayuscula/campos","bien":"`encoding/json` es otro paquete: no puede ver `saldo`.","mal":"¿Qué campos puede ver un paquete ajeno?","enunciado":"¿Qué imprime este programa?"}
+---
+## Míralo
+
+<Arbol titulo="Un proyecto: carpetas que son paquetes" pasos={[{t:"La carpeta raíz es el módulo. Su `main` es el programa.",n:"tienda|main*"},{t:"Cada carpeta con archivos `.go` es **un paquete**.",n:"tienda|main; precios|paquete<tienda*; correo|paquete<tienda*"},{t:"Dentro hay nombres públicos, con mayúscula, y privados.",n:"tienda|main; precios|paquete<tienda; correo|paquete<tienda; ConIVA|se ve<precios*; redondea|privado<precios~"},{t:"Desde `main` puedes usar `precios.ConIVA`, pero no `redondea`.",n:"tienda|main*; precios|paquete<tienda*; correo|paquete<tienda; ConIVA|se ve<precios*; redondea|privado<precios!"}]} />
+
+## La idea
+
+Un **paquete** es una carpeta. Todos sus archivos empiezan con la misma línea y comparten todo entre ellos.
+
+<Archivo nombre={"precios/precios.go"} texto={"package precios\n\n// ConIVA suma el impuesto. Se ve desde fuera.\nfunc ConIVA(n float64) float64 { return redondea(n * 1.18) }\n\n// redondea es un detalle de este paquete.\nfunc redondea(n float64) float64 { return float64(int(n*100+0.5)) / 100 }"} />
+
+<Archivo nombre={"main.go"} texto={"package main\n\nimport (\n\t\"fmt\"\n\n\t\"ejemplo.com/tienda/precios\"\n)\n\nfunc main() {\n\tfmt.Println(precios.ConIVA(10)) // 11.8\n}"} />
+
+La ruta que importas es **el módulo más la carpeta**. El nombre que escribes es el del paquete.
+
+Si pides algo privado, Go lo dice claro:
+
+<Archivo texto={"$ go build .\n.\\main.go:13:36: name redondea not exported by package precios"} />
+
+## Público o privado
+
+La regla vale para todo: funciones, tipos, variables, constantes, campos y métodos.
+
+<Compara lados={[{n:"Público",c:"type Cuenta struct\nfunc Abrir()\nTitular string",t:"Lo prometes a los demás. Cambiarlo rompe su código."},{n:"Privado",c:"type registro struct\nfunc validar()\nsaldo int",t:"Tuyo. Cámbialo cuando quieras."}]} />
+
+Empieza con todo en minúscula. Haz público solo lo que otro paquete **necesite**.
+
+<Ojo>
+Dos paquetes no pueden importarse entre sí:
+
+<Archivo texto={"$ go build ./...\npackage ciclo/a\n\timports ciclo/b from a.go\n\timports ciclo/a from b.go: import cycle not allowed"} />
+
+Suele indicar que lo compartido debe irse a un tercer paquete, o que los dos son uno.
+</Ojo>
+
+<OtroLenguaje>
+**Java y C#:** no hay `public`, `private` ni `protected`. Lo privado lo es para **el paquete**, no para el tipo: dos tipos del mismo paquete se ven por dentro.
+</OtroLenguaje>
+
+## En resumen
+
+- Una carpeta, un paquete.
+- **Mayúscula:** se ve fuera. **Minúscula:** privado.
+- No puede haber ciclos entre paquetes.

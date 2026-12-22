@@ -1,0 +1,41 @@
+---
+minutos: 5
+pregunta: "Envías un libro con precio cero. ¿Qué contesta GraphQL si no usa códigos HTTP?"
+resumen: "Los cambios van en una mutation. Los errores viajan en una lista, con su mensaje, su sitio y un código tuyo."
+ejercicios:
+  - {"tipo":"opciones","id":"varios","opciones":["Las dos que fueron bien en `data` y el fallo en `errors`","Nada","Un código 500"],"enunciado":"Una consulta pide tres cosas y falla una. ¿Qué llega?","correcta":0,"bien":"Quien pregunta tiene que mirar los dos sitios.","mal":"¿Se tira lo que sí salió bien?"}
+  - {"tipo":"opciones","id":"interno","opciones":["Un mensaje tuyo, y el detalle al registro","Ese texto tal cual","Nada"],"enunciado":"Tu base de datos contesta «duplicate key value violates…». ¿Qué envías?","correcta":0,"bien":"El texto interno enseña tus tablas a cualquiera.","mal":"¿A quién le sirve ese detalle?"}
+  - {"tipo":"opciones","id":"codigo","opciones":["Para que el programa decida sin leer el mensaje","Es obligatorio","Para que sea más largo"],"enunciado":"¿Para qué añadir un `code` en `extensions`?","correcta":0,"bien":"El mensaje puede cambiar o traducirse; el código, no.","mal":"¿Qué compara la aplicación: una frase o una palabra fija?"}
+  - {"tipo":"laboratorio","id":"traduce","enunciado":"Completa `presentar`: los errores del negocio salen con su código; cualquier otro, como `algo ha fallado` e `INTERNO`.","inicio":"graphql/crear-y-editar/traduce_inicio","solucion":"graphql/crear-y-editar/traduce_solucion","exige":[{"patron":"errors\\.Is","mensaje":"Reconoce los errores con `errors.Is`."}],"bien":"Un solo sitio decide qué se enseña y qué no.","mal":"Códigos `PRECIO`, `EXISTE` e `INTERNO`, con `errors.Is` en un `switch`."}
+---
+## Míralo
+
+<Charla entre={["Aplicación","GraphQL","Tu código"]} pasos={[{t:"Una mutation, con los datos aparte.",m:"0>1 mutation crearLibro(…)"},{t:"GraphQL comprueba los tipos antes de llamarte.",m:"1: ¿precio es Int?"},{t:"Tu función comprueba las **reglas**.",m:"1>2 CrearLibro(datos)"},{t:"No cumple una.",m:"2>1 el precio debe ser mayor que cero!"},{t:"Llega con código 200 y una lista de errores.",m:"1>0 errors: [{ … PRECIO }]"}]} />
+
+## La consulta
+
+<Archivo texto={"mutation Crear($datos: NuevoLibro!) {\n  crearLibro(datos: $datos) { id titulo }\n}\n\nvariables: { \"datos\": { \"titulo\": \"Rayuela\", \"precio\": 0, \"autorId\": \"7\" } }"} />
+
+Los valores van **aparte**, en variables. Como los `?` de SQL: nunca pegados al texto.
+
+## El resolver
+
+<Archivo nombre={"cambios.go"} texto={"func (c cambios) CrearLibro(ctx context.Context, d grafo.NuevoLibro) (*grafo.Libro, error) {\n\tif d.Precio <= 0 {\n\t\treturn nil, &gqlerror.Error{\n\t\t\tMessage:    \"el precio debe ser mayor que cero\",\n\t\t\tExtensions: map[string]any{\"code\": \"PRECIO\"},\n\t\t}\n\t}\n\treturn c.almacen.Crear(ctx, d)\n}"} />
+
+Lo que llega:
+
+<Archivo nombre={"respuesta.json"} texto={"{\n  \"errors\": [{\n    \"message\": \"el precio debe ser mayor que cero\",\n    \"path\": [\"crearLibro\"],\n    \"extensions\": { \"code\": \"PRECIO\" }\n  }],\n  \"data\": null\n}"} />
+
+## Un solo sitio para los errores
+
+<Archivo nombre={"main.go"} texto={"srv.SetErrorPresenter(func(ctx context.Context, err error) *gqlerror.Error {\n\te := graphql.DefaultErrorPresenter(ctx, err)\n\tif !errors.Is(err, ErrPrecio) {\n\t\tslog.ErrorContext(ctx, \"graphql\", \"error\", err)\n\t\te.Message = \"algo ha fallado\"\n\t}\n\treturn e\n})"} />
+
+<Ojo>
+Devuelve lo que has creado, no solo «ok»: la pantalla podrá pedir los campos que necesite en la misma petición.
+</Ojo>
+
+## En resumen
+
+- `mutation` para cambiar, con **variables**.
+- Los errores van en `errors`, con un `code` tuyo.
+- El detalle interno, al registro.

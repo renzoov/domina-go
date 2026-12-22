@@ -1,0 +1,40 @@
+---
+minutos: 5
+pregunta: "Una carrera puede no verse en cien pruebas. ¿Cómo la encuentras?"
+resumen: "Con -race, Go vigila cada lectura y escritura y te dice las dos líneas que chocan."
+ejercicios:
+  - {"tipo":"opciones","id":"encuentra","opciones":["No: solo ve lo que se ejecutó","Sí, siempre","Solo en Linux"],"enunciado":"`go test -race` no avisa de nada. ¿Puedes estar seguro de que no hay carreras?","correcta":0,"bien":"Si tus pruebas no pasan por ese código, no lo ve.","mal":"El detector mira el programa mientras corre."}
+  - {"tipo":"opciones","id":"donde","opciones":["En las pruebas, y en cada cambio que se sube","En producción, siempre","Solo cuando algo falla"],"enunciado":"¿Dónde conviene usar `-race`?","correcta":0,"bien":"Va de 2 a 20 veces más lento, y gasta más memoria. Demasiado para producción.","mal":"Cuesta tiempo y memoria. ¿Dónde te lo puedes permitir?"}
+  - {"tipo":"opciones","id":"lee","opciones":["Los dos sitios que chocaron","Dos errores distintos","El arreglo sugerido"],"enunciado":"El aviso trae dos bloques: `Read at` y `Previous write at`. ¿Qué son?","correcta":0,"bien":"Hay que ponerlos de acuerdo entre sí.","mal":"Una carrera es siempre cosa de dos."}
+---
+## Míralo
+
+<Flujo etapas={[["go test -race","Tu programa, vigilado"],["Cada lectura y escritura","Se apunta quién y cuándo"],["¿Dos sin acuerdo?","DATA RACE"],["Las dos líneas","Con su archivo y número"]]} />
+
+## La idea
+
+Añade `-race` a lo que ya haces: `go test -race`, `go run -race` o `go build -race`.
+
+<Archivo nombre={"main.go"} texto={"package main\n\nimport \"fmt\"\n\nfunc main() {\n\tn := 0\n\tlisto := make(chan bool)\n\tgo func() {\n\t\tn++\n\t\tlisto <- true\n\t}()\n\tn++\n\t<-listo\n\tfmt.Println(n)\n}"} />
+
+<Archivo texto={"$ go run -race main.go\n==================\nWARNING: DATA RACE\nRead at 0x00c0000180a8 by goroutine 8:\n  main.main.func1()\n      /app/main.go:9 +0x33\n\nPrevious write at 0x00c0000180a8 by main goroutine:\n  main.main()\n      /app/main.go:12 +0x116\n\nGoroutine 8 (running) created at:\n  main.main()\n      /app/main.go:8 +0xf9\n==================\n2\nFound 1 data race(s)\nexit status 66"} />
+
+## Leer el aviso
+
+<Tarjetas datos={[["Quién llega ahora","Read o Write at","Con su línea"],["Con quién choca","Previous write at","La otra línea"],["De dónde salió","created at","El `go` que la lanzó"]]} />
+
+El programa sigue hasta el final, pero termina con código **66**: así tus pruebas automáticas se enteran.
+
+<Ojo>
+No ignores un aviso «porque el resultado es correcto». El detector no se inventa carreras: si avisa, la hay.
+</Ojo>
+
+<PorDentro>
+Necesita `cgo`, así que en Windows hace falta un compilador de C instalado. En Linux y macOS suele funcionar sin más.
+</PorDentro>
+
+## En resumen
+
+- `go test -race` en cada cambio.
+- Señala **las dos** líneas que chocan.
+- Solo ve lo que se ejecuta.

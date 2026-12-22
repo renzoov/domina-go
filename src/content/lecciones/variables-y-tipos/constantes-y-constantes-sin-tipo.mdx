@@ -1,0 +1,50 @@
+---
+minutos: 6
+pregunta: "El IVA no cambia mientras corre el programa. ¿Cómo evitas que alguien lo modifique?"
+resumen: "const crea un valor fijo que se conoce al compilar. Sin tipo, una constante se adapta al lugar donde se usa."
+ejercicios:
+  - {"tipo":"detective","id":"cambia","enunciado":"Toca la línea que no compila.","ejemplo":"variables-y-tipos/constantes-y-constantes-sin-tipo/cambia.falla","bien":"Una constante no se puede cambiar.","mal":"Una de las dos se declaró con `const`.","linea":9}
+  - {"tipo":"opciones","id":"sin-tipo","opciones":["En cuentas con `int` y también con `float64`","Solo con `int`","Solo con `float64`"],"enunciado":"Con `const doble = 2`, ¿dónde puedes usar `doble`?","correcta":0,"bien":"No tiene tipo fijo: toma el que haga falta.","mal":"Fíjate en los dos usos de la traza."}
+  - {"tipo":"opciones","id":"momento","opciones":["La hora a la que se abre el programa","El número de días de la semana","El nombre de tu tienda"],"enunciado":"¿Cuál de estas **no** puede ser una constante?","correcta":0,"bien":"El valor debe conocerse al compilar.","mal":"¿Cuál no se sabe hasta que el programa corre?"}
+---
+## Míralo
+
+La misma constante sirve para dos tipos distintos.
+
+<Traza archivo="variables-y-tipos/constantes-y-constantes-sin-tipo/dos" pasos={[
+  [6, "`const` crea un valor fijo. No dijimos su tipo.", {"doble":"2 (fija)"}],
+  [7, "Un `int`.", {"doble":"2 (fija)","personas":"5"}],
+  [8, "Un `float64`.", {"doble":"2 (fija)","personas":"5","peso":"1.5"}],
+  [9, "Junto a un `int`, `doble` actúa como `int`.", undefined, "10"],
+  [10, "Junto a un `float64`, actúa como `float64`.", undefined, "3"],
+]} />
+
+## La idea
+
+Una constante se declara con `const` y **no cambia nunca**. Su valor tiene que conocerse al compilar: números, textos y booleanos.
+
+<Ejemplo archivo="variables-y-tipos/constantes-y-constantes-sin-tipo/tienda" />
+
+En Go se escriben como cualquier nombre: `maxProductos`, no `MAX_PRODUCTOS`.
+
+## Sin tipo, más cómodas
+
+<Compara lados={[{n:"Sin tipo",c:"const doble = 2\n\npeso := 1.5\nfmt.Println(peso * doble)",t:"Se adapta. Funciona."},{n:"Con tipo",c:"const doble int = 2\n\npeso := 1.5\nfmt.Println(peso * doble)",t:"Es `int`: mezclarla con un `float64` no compila."}]} />
+
+<Ojo>
+Una constante puede ser enorme, pero al usarla tiene que **caber** en algún tipo:
+
+<Ejemplo archivo="variables-y-tipos/constantes-y-constantes-sin-tipo/enorme.falla" />
+
+La primera cuenta sí vale, porque el resultado es 4.
+</Ojo>
+
+<OtroLenguaje>
+**JavaScript:** allí `const` solo impide reasignar. En Go el valor se fija al compilar, así que no puede venir de una función propia.
+</OtroLenguaje>
+
+## En resumen
+
+- `const` fija un valor **al compilar**.
+- Sin tipo, se adapta a donde la uses.
+- No hace falta escribirlas en mayúsculas.

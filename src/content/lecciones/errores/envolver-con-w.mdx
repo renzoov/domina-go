@@ -1,0 +1,36 @@
+---
+minutos: 5
+pregunta: "El error dice «archivo no encontrado». ¿Cuál? ¿Quién lo pidió?"
+resumen: "fmt.Errorf con %w añade contexto y conserva el error original dentro, para poder reconocerlo después."
+ejercicios:
+  - {"tipo":"predice","id":"cadena","ejemplo":"errores/envolver-con-w/cadena","bien":"Se lee de fuera hacia dentro, hasta la causa.","mal":"El último en envolver queda delante.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"verbo","opciones":["`%w` conserva el error dentro; `%v` solo copia su texto","Ninguna","`%w` lo imprime en rojo"],"enunciado":"¿Qué diferencia hay entre `%w` y `%v` al crear un error?","correcta":0,"bien":"Con `%v` ya no se puede reconocer la causa.","mal":"¿Cuál de los dos guarda el original?"}
+  - {"tipo":"laboratorio","id":"contexto","enunciado":"Haz que `cargar` añada el nombre: «cargar ajustes.json: sin permiso», sin perder la causa.","inicio":"errores/envolver-con-w/contexto_inicio","solucion":"errores/envolver-con-w/contexto_solucion","exige":[{"patron":"%w","mensaje":"Envuelve el error con `%w`."}],"bien":"Más contexto y la causa sigue dentro.","mal":"`fmt.Errorf(\"cargar %s: %w\", nombre, err)`, solo si hay error."}
+---
+## Míralo
+
+Cada función añade una capa. La causa queda en el centro.
+
+<Memoria titulo="Un error dentro de otro" pasos={[{t:"Nace abajo del todo.",f:[{n:"causa",c:["sin red"],on:[0]}]},{t:"Quien llamó añade qué estaba haciendo.",f:[{n:"capa 1",c:["bajar foto"],on:[0]},{n:"causa",c:["sin red"]}],l:[["0.0","1.0"]]},{t:"Y el siguiente, también. Cada capa **guarda** la anterior.",f:[{n:"capa 2",c:["abrir perfil"],on:[0]},{n:"capa 1",c:["bajar foto"]},{n:"causa",c:["sin red"]}],l:[["0.0","1.0"],["1.0","2.0"]]}]} />
+
+## La idea
+
+`%w` viene de *wrap*, envolver. El texto crece hacia la izquierda y se lee como una frase:
+
+<Ejemplo archivo="errores/envolver-con-w/capas" />
+
+`errors.Unwrap` quita una capa. Rara vez lo usarás: `errors.Is`, en la próxima lección, las recorre todas.
+
+## Qué escribir en cada capa
+
+<Compara lados={[{n:"Ruido",c:"\"error al bajar foto: error: falló: %w\"",t:"Ya se sabe que es un error."},{n:"Contexto",c:"\"bajar foto %d: %w\"",t:"Qué hacías y con qué dato."}]} />
+
+<Ojo>
+Con `%w`, la causa pasa a ser **parte de lo que prometes**: otros podrán depender de ella. Si es un detalle interno que quizá cambie, usa `%v`.
+</Ojo>
+
+## En resumen
+
+- `fmt.Errorf("qué hacía: %w", err)` añade contexto.
+- `%w` **conserva** la causa; `%v`, solo el texto.
+- No repitas «error» en cada capa.

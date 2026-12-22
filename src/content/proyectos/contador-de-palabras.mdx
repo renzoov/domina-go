@@ -1,0 +1,120 @@
+---
+n: 1
+horas: "1 hora"
+pregunta: "¿De qué habla un texto? Cuenta sus palabras y las que más se repiten te lo dicen."
+resumen: "Construye en tu navegador un contador de palabras con Go: texto, slices y mapas, en seis pasos con pruebas."
+pasos:
+  - archivo: limpiar.go
+    enunciado: "Haz que `Limpiar` pase la palabra a minúsculas y le quite los signos de las puntas."
+    funciones: [Limpiar]
+    importa: [strings, unicode]
+    pista: "Quita las puntas con `strings.TrimFunc` y pasa el resultado por `strings.ToLower`."
+    bien: "«¡Hola!» y «hola» ya son la misma palabra."
+  - archivo: limpiar.go
+    enunciado: "Escribe `Palabras`: parte el texto, limpia cada trozo y descarta los que queden vacíos."
+    funciones: [Palabras]
+    importa: [strings]
+    pista: "`strings.Fields` parte por espacios y saltos de línea. Añade cada palabra con `append`."
+    bien: "Un texto entero, convertido en una lista limpia."
+  - archivo: contar.go
+    enunciado: "Escribe `Contar`: un mapa con cada palabra y las veces que sale."
+    funciones: [Contar]
+    pista: "Crea el mapa con `map[string]int{}` y suma 1 por cada palabra."
+    bien: "Este es el corazón del programa, y cabe en tres líneas."
+  - archivo: contar.go
+    enunciado: "Escribe `Quitar`: borra del mapa las palabras de la lista `sobran`."
+    funciones: [Quitar]
+    pista: "Recorre `sobran` y usa `delete(cuenta, p)`."
+    bien: "Quien te pasó el mapa ve los cambios, sin que devuelvas nada."
+  - archivo: contar.go
+    enunciado: "Escribe `Ordenar`: de más a menos veces y, si empatan, por orden alfabético."
+    funciones: [Ordenar]
+    importa: [cmp, maps, slices]
+    pista: "Ordena dos veces: primero por letra y después, con `slices.SortStableFunc`, por veces."
+    bien: "El mismo texto da siempre el mismo orden."
+  - archivo: informe.go
+    enunciado: "Escribe `Informe`: junta todo y dibuja una línea por palabra, sin salto al final."
+    funciones: [Informe]
+    importa: [fmt, strings]
+    pista: "Cada línea es `%-10s %s %d`: la palabra, su barra y su número. El signo ⏎ es un salto de línea."
+    bien: "¡Contador terminado! Pulsa «Ejecutar el programa» y míralo contar."
+---
+## Míralo
+
+Cambia el texto y mira cómo se mueven las barras. Prueba a pegar una noticia o la letra de una canción.
+
+<Contador />
+
+## Cómo está hecho
+
+Un texto entra por un lado y sale un dibujo por el otro. Cada paso es una función pequeña.
+
+<Flujo etapas={[["Palabras","Parte y limpia"],["Contar","Suma en un mapa"],["Ordenar","De más a menos"],["Informe","Dibuja"]]} />
+
+A la derecha tienes tu código. Escribe donde dice `// Paso 1: escribe aquí` y pulsa **Comprobar**.
+
+<Paso n={1} t="Limpiar una palabra" />
+
+Para Go, «Hola», «hola» y «¡hola!» son tres textos distintos. Hay que dejarlos iguales.
+
+<Tarjetas datos={[["Llega","¡Árbol!","con signos y mayúscula"],["TrimFunc","Árbol","sin signos en las puntas"],["ToLower","árbol","en minúsculas"]]} />
+
+`strings.TrimFunc` es nueva: le das una función que mira una runa y dice si **sobra**. Quita de las dos puntas hasta dar con una que no sobra.
+
+<Compara lados={[{n:"Un ejemplo: quitar asteriscos",c:"esAsterisco := func(r rune) bool {\n    return r == '*'\n}\nt := \"**sol**\"\nt = strings.TrimFunc(t, esAsterisco)\n// t es \"sol\"",t:"En tu caso sobra lo que no es letra ni número: `unicode.IsLetter(r)` y `unicode.IsDigit(r)` te lo dicen."}]} />
+
+<Ojo>
+Solo las puntas. El guion de «físico-químico» está en medio y se queda.
+</Ojo>
+
+<Paso n={2} t="Partir el texto" />
+
+`strings.Fields` corta por cualquier cantidad de espacios, tabuladores o saltos de línea.
+
+<Flujo etapas={[["mar — sal","El texto"],["Fields","mar, —, sal"],["Limpiar","mar, vacío, sal"],["append","mar, sal"]]} />
+
+La raya suelta se queda sin nada al limpiarla. Descarta los textos vacíos o acabarás contándolos.
+
+<Paso n={3} t="Contar" />
+
+Un mapa con la palabra como clave y las veces como valor.
+
+<Memoria titulo="sol, luna, sol" pasos={[{t:"El mapa empieza vacío.",f:[{n:"clave",c:[""]},{n:"veces",c:[""]}]},{t:"Llega «sol». No estaba: su valor cero es 0, y pasa a **1**.",f:[{n:"clave",c:["sol"]},{n:"veces",c:["1"],on:[0]}]},{t:"Llega «luna». También empieza en **1**.",f:[{n:"clave",c:["sol","luna"]},{n:"veces",c:["1","1"],on:[1]}]},{t:"Vuelve «sol»: sube a **2**.",f:[{n:"clave",c:["sol","luna"]},{n:"veces",c:["2","1"],on:[0]}]}]} />
+
+No hace falta preguntar si la palabra ya está: leer una clave que falta da 0.
+
+<Paso n={4} t="Quitar el ruido" />
+
+En cualquier texto ganan «el», «la» y «de», que no cuentan nada. `Quitar` las borra.
+
+<Ojo>
+`Quitar` no devuelve nada. Un mapa no se copia entero al pasarlo a una función: lo que borras aquí, desaparece también fuera.
+</Ojo>
+
+<Paso n={5} t="Ordenar, también los empates" />
+
+Un mapa no tiene orden. Saca sus claves ordenadas por letra y después ordénalas por veces.
+
+<Tarjetas datos={[["Las claves","a, b, z","por letra"],["Sus veces","2, 2, 9","a y b empatan"],["El resultado","z, a, b","el empate sigue por letra"]]} />
+
+`SortStableFunc` es **estable**: si dos empatan, los deja en el orden en que estaban. Por eso el primer paso no se pierde.
+
+<Compara lados={[{n:"Comparar de menor a mayor",c:"cmp.Compare(a, b)",t:"Negativo si `a` va antes. Para ir de más a menos, dale la vuelta."}]} />
+
+<Paso n={6} t="Dibujar el informe" />
+
+Llama a tus funciones en orden y crea una línea por palabra. Así debe quedar:
+
+<Archivo nombre="Informe(texto, 2)" texto={"mar        ███ 3\nsal        ██ 2"} />
+
+- `%-10s` escribe la palabra y rellena con espacios hasta 10 letras.
+- `strings.Repeat("█", n)` repite el bloque `n` veces.
+- `min(cuantas, len(lista))` evita pedir más palabras de las que hay.
+
+## Y ahora, hazlo tuyo
+
+Cuando pases los seis pasos, abre `main.go`, cambia el texto y pulsa **Ejecutar el programa**. Para seguir:
+
+- Muestra también cuántas palabras distintas hay.
+- Busca la palabra más larga.
+- Cuenta letras en vez de palabras. ¿Cuál gana en español?

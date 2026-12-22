@@ -1,0 +1,37 @@
+---
+minutos: 5
+pregunta: "Tu programa va lento y sospechas de una función. ¿La reescribes ya?"
+resumen: "No. Primero mide: casi siempre el tiempo se va en otro sitio, y sin una medida no sabrás si has mejorado."
+ejercicios:
+  - {"tipo":"ordena","id":"pasos","enunciado":"Ordena el trabajo.","lineas":["Decidir qué es «suficiente»: por ejemplo, 100 ms por petición","Medir cómo está ahora","Mirar un perfil para saber dónde se va el tiempo","Cambiar una sola cosa","Medir otra vez y comparar"],"titulo":"Ordena los hechos","bien":"Si ya cumples el objetivo, el paso siguiente es parar.","mal":"Sin objetivo no sabes si hay que empezar."}
+  - {"tipo":"opciones","id":"amdahl","opciones":["Un 5 %, como mucho","El doble","Infinito"],"enunciado":"Una función ocupa el 5 % del tiempo. La haces infinitamente rápida. ¿Cuánto mejora el programa?","correcta":0,"bien":"Lo que no está ahí no se puede ganar ahí.","mal":"¿Qué pasa con el otro 95 %?"}
+  - {"tipo":"opciones","id":"optimiza","opciones":["Evita que el compilador borre tu código y no cuenta la preparación","Va más rápido","Es más corto, nada más"],"enunciado":"¿Por qué `for b.Loop()` y no `for i := 0; i < b.N; i++`?","correcta":0,"bien":"Con `b.N`, un cálculo cuyo resultado no usas podía desaparecer.","mal":"¿Qué hace el compilador con una cuenta que nadie usa?"}
+  - {"tipo":"laboratorio","id":"ganancia","enunciado":"Calcula cuántas veces más rápido irá el programa si una parte (de 0 a 1) se hace `veces` más rápida.","inicio":"rendimiento/medir-antes-de-cambiar/ganancia_inicio","solucion":"rendimiento/medir-antes-de-cambiar/ganancia_solucion","bien":"Mil veces más rápido en un 5 % es 1,05. Doblar la mitad, 1,33. Se llama ley de Amdahl.","mal":"El tiempo nuevo es `(1 - parte) + parte/veces`. La ganancia, 1 entre eso."}
+---
+## Míralo
+
+<Llamas titulo="Un informe de ventas que tarda 12 ms" barras="programa 100; leer y escribir 52<programa; Go por dentro 48<programa; Informe 37<leer y escribir; Leer 15<leer y escribir" pasos={[{t:"Sospechabas de `Leer`, que convierte textos en números."},{t:"`Leer` es el 15 %. Aunque tardara cero, seguirías en 10 ms.",on:["Leer"]},{t:"`Informe` es el 37 %, y además da trabajo al recolector.",on:["Informe","Go por dentro"]}]} />
+
+Este perfil es de verdad. Lo irás abriendo en las lecciones siguientes.
+
+## La idea
+
+Un *benchmark* repite tu código hasta tener una medida fiable:
+
+<Archivo nombre={"informe_test.go"} texto={"func BenchmarkTodo(b *testing.B) {\n\tt := datos() // no cuenta en la medida\n\tb.ReportAllocs()\n\tfor b.Loop() {\n\t\tInforme(Leer(t))\n\t}\n}"} />
+
+<Archivo texto={"$ go test -bench Todo\nBenchmarkTodo-4   100   11953908 ns/op   20395539 B/op   17511 allocs/op"} />
+
+<Tarjetas datos={[["ns/op","12 millones","12 ms cada vez"],["B/op","20 MB","Memoria pedida cada vez"],["allocs/op","17 511","Veces que se pidió"]]} />
+
+¿Veinte megas para un informe de 2000 líneas? Ahí ya hay una pista, y todavía no has mirado el código.
+
+<Ojo>
+Mide con datos parecidos a los reales. Con diez líneas, este problema no se ve.
+</Ojo>
+
+## En resumen
+
+- Objetivo, medida, perfil, **un** cambio, medida.
+- `for b.Loop()` y `b.ReportAllocs()`.
+- Acelerar un 5 % del programa mejora un 5 %, como mucho.

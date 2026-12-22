@@ -1,0 +1,47 @@
+---
+minutos: 6
+pregunta: "No sabes cuántos clientes llegarán. ¿Dónde guardas una lista que cambia de tamaño?"
+resumen: "Un slice es una ventana sobre un arreglo. Se corta con [desde:hasta], y hasta no se incluye."
+ejercicios:
+  - {"tipo":"predice","id":"corte","ejemplo":"arreglos-y-slices/slices/corte","bien":"Incluye la posición 1 y no llega a la 3.","mal":"El segundo número no entra.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"predice","id":"orillas","ejemplo":"arreglos-y-slices/slices/orillas","bien":"Sin el primer número empieza en 0; sin el segundo, llega al final.","mal":"¿Qué supone Go cuando falta un número?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"tipo","opciones":["`[]int{1, 2, 3}`","`[3]int{1, 2, 3}`","`[...]int{1, 2, 3}`"],"enunciado":"¿Cuál es un *slice*?","correcta":0,"bien":"Los corchetes vacíos dicen «sin tamaño fijo».","mal":"Mira qué hay dentro de los corchetes."}
+  - {"tipo":"laboratorio","id":"centro","enunciado":"Guarda en `centro` los tres valores del medio, cortando `datos`.","inicio":"arreglos-y-slices/slices/centro_inicio","solucion":"arreglos-y-slices/slices/centro_solucion","exige":[{"patron":"datos\\[","mensaje":"Corta `datos` con `[desde:hasta]`."}],"bien":"Cortar no copia nada: solo cambia la ventana.","mal":"Empieza en la posición 1 y termina antes de la 4."}
+---
+## Míralo
+
+Mueve los bordes de la ventana.
+
+<Juega modo="ventana" />
+
+## La idea
+
+Un *slice* es una **ventana** sobre un arreglo. Dice dónde empieza y cuántas casillas se ven. No guarda los datos: los mira.
+
+<Compara lados={[{n:"Arreglo",c:"a := [3]int{1, 2, 3}",t:"El tamaño está escrito y es fijo."},{n:"Slice",c:"s := []int{1, 2, 3}",t:"Corchetes vacíos. Puede crecer."}]} />
+
+<Ejemplo archivo="arreglos-y-slices/slices/cortar" />
+
+## Añadir
+
+`append` pone un valor al final y **devuelve** el *slice* nuevo. Por eso se vuelve a guardar:
+
+<Ejemplo archivo="arreglos-y-slices/slices/anadir" />
+
+<PorDentro>
+Un *slice* son tres datos: una flecha a la primera casilla, la **longitud** y la **capacidad**. En un equipo de 64 bits, 24 bytes, tenga 3 elementos o un millón.
+</PorDentro>
+
+<Ojo>
+Go no acepta posiciones negativas. El último elemento es `s[len(s)-1]`, no `s[-1]`.
+</Ojo>
+
+<OtroLenguaje>
+**JavaScript:** se usa como un `Array`. **C#:** como `List<T>`. **Java:** como `ArrayList`. La diferencia es que dos *slices* pueden compartir los mismos datos.
+</OtroLenguaje>
+
+## En resumen
+
+- `[]int` es un *slice*: una **ventana** a un arreglo.
+- `s[1:3]` incluye la 1 y **no** la 3.
+- `s = append(s, x)` añade al final.

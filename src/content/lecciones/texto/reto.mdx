@@ -1,0 +1,18 @@
+---
+minutos: 14
+pregunta: "Un registro desordenado, acentos y números escondidos. ¿Puedes leerlo?"
+resumen: "Reto de la sección: separar, limpiar, convertir y dar formato a las líneas de un registro."
+autoevaluacion:
+  - {"repasa":"cadenas","opciones":["Bytes","Letras","Palabras"],"enunciado":"¿Qué cuenta `len` en un texto?","correcta":0,"bien":"Por eso `len(\"ñ\")` es 2."}
+  - {"repasa":"recorrer-un-texto","opciones":["La posición del byte y una runa","Un byte","Un texto de una letra"],"enunciado":"¿Qué da `range` en cada vuelta sobre un texto?","correcta":0,"bien":"Las letras salen completas."}
+  - {"repasa":"unir-textos","opciones":["`strings.Builder`","`+=`","`strings.Split`"],"enunciado":"Vas a unir mil trozos en un bucle. ¿Qué usas?","correcta":0,"bien":"Evita copiar todo en cada vuelta."}
+  - {"repasa":"convertir-con-strconv","opciones":["La letra «A»","El texto «65»","Un error al compilar"],"enunciado":"¿Qué da `string(65)`?","correcta":0,"bien":"Para «65» se usa `strconv.Itoa(65)`."}
+ejercicios:
+  - {"tipo":"predice","id":"mezcla","ejemplo":"texto/reto/mezcla","bien":"`Cut` no quita espacios: queda uno en la clave.","mal":"`%q` pone comillas y deja ver los espacios.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"predice","id":"iniciales","ejemplo":"texto/reto/iniciales","bien":"`Fields` separa las palabras y `ToUpper` hace el resto.","mal":"La primera letra de cada palabra, en mayúscula.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"detective","id":"tipo","enunciado":"Toca la línea que no compila.","ejemplo":"texto/reto/tipo.falla","bien":"`letra` es una runa, un número. Haría falta `string(letra)`.","mal":"`'x'` y `\"x\"` no son lo mismo.","linea":9}
+  - {"tipo":"laboratorio","id":"registro","enunciado":"Cada línea es «producto;cantidad». Imprime las válidas con el producto en 8 columnas a la izquierda y la cantidad en 4 a la derecha. Después, el total. Salta las líneas mal escritas.","inicio":"texto/reto/registro_inicio","solucion":"texto/reto/registro_solucion","bien":"Cortar, comprobar, convertir y dar formato: el pan de cada día.","mal":"Los nombres van sin espacios y en minúsculas. `strings.Cut(linea, \";\")` separa las dos partes."}
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["Split","Línea a línea"],["Cut","Producto y cantidad"],["Atoi","De texto a número"],["Printf","Columnas rectas"]]} />

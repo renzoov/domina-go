@@ -1,0 +1,984 @@
+@@@ go-vet | 5
+P: Tu programa compila, pero imprime `%!d(string=diez)`. ¿Quién te podía avisar?
+R: go vet busca errores que compilan pero casi seguro están mal: formatos, copias de candados, código inalcanzable.
+E predice formato
+~~~
+func main() {
+	fmt.Printf("%d pesos\n", "diez")
+}
+~~~
++ Compila, pero `%d` pide un número. `go vet` lo habría visto.
+! `Printf` no falla: escribe `%!` con la letra, el tipo y el valor.
+E detective copia
+? `go vet` se queja de una línea. Tócala.
+~~~
+type Caja struct {
+	mu    sync.Mutex
+	total int
+}
+
+func ver(c Caja) { //!
+	fmt.Println(c.total)
+}
+
+func main() {
+	c := &Caja{total: 3}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	fmt.Println(c.total)
+}
+~~~
++ Recibe la caja **por valor**: copia el candado, y la copia ya no protege nada.
+! ¿Dónde se copia un `sync.Mutex`?
+E opciones cuando
+? ¿Cuándo se ejecuta parte de `go vet` sin que lo pidas?
+* Con `go test`
+- Con `go run`
+- Nunca
++ Antes de las pruebas pasa las revisiones más seguras.
+! Una orden que también busca fallos.
+---
+## Míralo
+
+El **taller**: el mismo código pasa por varias mesas.
+
+<Flujo etapas={[["Compilador","¿Es Go válido?"],["go vet","¿Tiene sentido?"],["Pruebas","¿Hace lo que debe?"]]} />
+
+## La idea
+
+El compilador revisa que el código **se pueda** ejecutar. `go vet` busca lo que se puede ejecutar pero **casi seguro está mal**.
+
+~~~ archivo main.go
+func ver(c Caja) { fmt.Println(c.total) } // Caja lleva un sync.Mutex
+
+func main() {
+	fmt.Printf("%d pesos\n", "diez")
+	ver(Caja{})
+	return
+	fmt.Println("nunca")
+}
+~~~
+
+~~~ consola
+$ go vet ./...
+main.go:13:12: ver passes lock by value: ejemplo.com/vet.Caja contains sync.Mutex
+main.go:16:14: fmt.Printf format %d has arg "diez" of wrong type string
+main.go:19:2: unreachable code
+~~~
+
+Cada aviso dice archivo, línea, columna y motivo. `./...` significa «esta carpeta y todas las de dentro».
+
+<Tarjetas datos={[["Formatos","%d con texto","`Printf` mal usado"],["Candados","copias","Un `Mutex` pasado por valor"],["Etiquetas","`json:nombre`","Etiquetas de struct mal escritas"]]} />
+
+<Ojo>
+`go vet` prefiere callar antes que molestar: si no dice nada, **no** significa que el código esté bien. Para eso están las pruebas.
+</Ojo>
+
+## En resumen
+
+- `go vet ./...` antes de cada `commit`.
+- Encuentra lo que compila pero **no tiene sentido**.
+- `go test` ya ejecuta una parte.
+@@@ go-fix | 5
+P: Go mejora cada seis meses. ¿Quién pone al día tu código viejo?
+R: go fix reescribe código antiguo con las formas nuevas del lenguaje, sin cambiar lo que hace.
+E opciones seguro
+? ¿Qué cambia `go fix` en tu programa?
+* La forma de escribirlo, no lo que hace
+- El resultado, si es incorrecto
+- Las versiones de `go.mod`
++ Es una mudanza a formas más nuevas.
+! Moderniza; no arregla fallos.
+E opciones go
+? Tu `go.mod` dice `go 1.20`. ¿Cambiará un bucle por `range 10`?
+* No: eso llegó en 1.22
+- Sí, siempre
+- Solo en Windows
++ Respeta la versión de Go que declaras.
+! ¿Desde qué versión existe `range` sobre un número?
+E laboratorio moderno
+? Haz tú de `go fix`: usa `slices.Contains` y `max`. El resultado debe ser el mismo.
+~~~
+func main() {
+	notas := []int{12, 7, 15}
+	hay := false
+	for _, n := range notas {
+		if n == 15 {
+			hay = true
+			break
+		}
+	}
+	minima := notas[1]
+	if minima < 10 {
+		minima = 10
+	}
+	fmt.Println(hay, minima)
+}
+~~~
+~~~
+func main() {
+	notas := []int{12, 7, 15}
+	hay := slices.Contains(notas, 15)
+	minima := max(notas[1], 10)
+	fmt.Println(hay, minima)
+}
+~~~
+= slices\.Contains\( => Busca con `slices.Contains`.
+= \bmax\( => Elige el mayor con `max`.
++ Nueve líneas menos y se entiende mejor.
+! `slices.Contains(notas, 15)` y `max(notas[1], 10)`. Importa `slices`.
+---
+## Míralo
+
+<Compara lados={[{n:"Antes",c:"var datos []interface{}\nfor i := 0; i < 3; i++ {\n\tdatos = append(datos, i)\n}\nsort.Slice(nums, func(i, j int) bool {\n\treturn nums[i] < nums[j]\n})",t:"Go de hace unos años."},{n:"Después de go fix",c:"var datos []any\nfor i := range 3 {\n\tdatos = append(datos, i)\n}\nslices.Sort(nums)",t:"Lo mismo, hoy."}]} />
+
+## La idea
+
+Desde Go 1.26, `go fix` trae un grupo de **modernizadores**. Cada uno conoce una forma vieja y la nueva.
+
+~~~ consola
+$ go fix -diff ./...
+-	sort.Slice(nums, func(i, j int) bool { return nums[i] < nums[j] })
+-	hay := false
+-	for _, n := range nums {
+-		if n == 2 {
+-			hay = true
+-			break
+-		}
+-	}
++	slices.Sort(nums)
++	hay := slices.Contains(nums, 2)
+~~~
+
+Con `-diff` solo **muestra** los cambios. Sin él, los escribe.
+
+<Tarjetas datos={[["rangeint","for i := range 3","Bucles que cuentan"],["slicescontains","slices.Contains","Buscar a mano"],["minmax","max(a, b)","Un `if` para elegir"],["any","any","Antes `interface{}`"],["errorsastype","errors.AsType","Antes `errors.As`"],["newexpr","new(5)","Puntero con valor"]]} />
+
+## Cómo usarlo sin sustos
+
+<Flujo etapas={[["Guarda","Un `commit` limpio"],["go fix","`go fix ./...`"],["Prueba","`go test ./...`"],["Revisa","Un `commit` aparte"]]} />
+
+<Ojo>
+Hazlo en un cambio **separado**. Mezclar modernización y novedades hace imposible revisar ninguna de las dos.
+</Ojo>
+
+<PorDentro>
+Los autores de una librería también pueden ayudarte: si marcan una función vieja con `//go:fix inline`, `go fix` cambia tus llamadas por la nueva.
+</PorDentro>
+
+## En resumen
+
+- `go fix -diff` muestra; `go fix` escribe.
+- Cambia la **forma**, no el resultado.
+- Respeta la versión de tu `go.mod`.
+@@@ documentar-y-leer-con-go-doc | 6
+P: ¿Dónde se escribe la documentación de una función en Go?
+R: En un comentario justo encima. go doc y pkg.go.dev lo leen de ahí.
+E opciones inicio
+? ¿Cómo empieza el comentario de la función `Sumar`?
+* `// Sumar devuelve…`
+- `// Esta función devuelve…`
+- `/* @returns …`
++ Empieza por el nombre, como una frase completa.
+! Piensa en cómo se leería en un buscador.
+E opciones vacia
+? Hay una línea en blanco entre el comentario y la función. ¿Qué pasa?
+* `go doc` no lo muestra: ya no pertenece a la función
+- Nada
+- No compila
++ Tiene que ir **pegado**.
+! ¿Cómo sabría Go a quién pertenece?
+E ordena doc
+? Ordena un archivo bien documentado.
+1. `// Package fechas suma días.`
+2. `package fechas`
+3. `import "time"`
+4. `// Sumar devuelve la fecha n días después.`
+5. `func Sumar(t time.Time, n int) time.Time`
++ Cada comentario, justo encima de lo suyo.
+! El comentario del paquete va antes de `package`.
+---
+## Míralo
+
+<Flujo etapas={[["Tu comentario","Encima de la función"],["go doc","En tu terminal"],["pkg.go.dev","En la web, solo"]]} />
+
+## La idea
+
+No hay archivos aparte ni etiquetas especiales. Un comentario **pegado encima** es la documentación.
+
+~~~ archivo fechas.go
+// Package fechas suma días y cuenta semanas.
+package fechas
+
+import "time"
+
+// Semana es lo que dura una semana.
+const Semana = 7 * 24 * time.Hour
+
+// Sumar devuelve la fecha que cae n días después de t.
+// Con n negativo, cuenta hacia atrás.
+func Sumar(t time.Time, n int) time.Time { return t.AddDate(0, 0, n) }
+~~~
+
+~~~ consola
+$ go doc
+package fechas // import "ejemplo.com/doc"
+
+Package fechas suma días y cuenta semanas.
+
+const Semana = 7 * 24 * time.Hour
+func Sumar(t time.Time, n int) time.Time
+$ go doc Sumar
+func Sumar(t time.Time, n int) time.Time
+    Sumar devuelve la fecha que cae n días después de t. Con n negativo,
+    cuenta hacia atrás.
+~~~
+
+## Leer la de otros
+
+Sirve para cualquier paquete, sin internet:
+
+~~~ consola
+$ go doc strings.Cut
+func Cut(s, sep string) (before, after string, found bool)
+    Cut slices s around the first instance of sep, returning the text before and
+    after sep. The found result reports whether sep appears in s. If sep does
+    not appear in s, cut returns s, "", false.
+~~~
+
+<Tarjetas datos={[["Un paquete","go doc strings","Resumen"],["Un método","go doc strings.Builder.Len","Con su tipo"],["El código","go doc -src strings.Cut","Cómo está hecho"]]} />
+
+## Qué escribir
+
+<Compara lados={[{n:"No aporta",c:"// Sumar suma días.\nfunc Sumar(t time.Time, n int)",t:"Repite el nombre."},{n:"Ayuda",c:"// Sumar devuelve la fecha n días\n// después de t. Con n negativo,\n// cuenta hacia atrás.",t:"Dice qué pasa en los casos raros."}]} />
+
+Para avisar de que algo quedó viejo: un párrafo que empiece por `Deprecated:`. Los editores lo tachan.
+
+<Ojo>
+Un comentario que miente es peor que ninguno. Si cambias la función, cambia su comentario en el **mismo** `commit`.
+</Ojo>
+
+## En resumen
+
+- Comentario **pegado** encima, empezando por el nombre.
+- `go doc paquete.Nombre` lo lee sin internet.
+- Cuenta lo que no se ve: casos raros y errores.
+@@@ analisis-con-staticcheck-y-golangci-lint | 5
+P: `go vet` no se queja. ¿Hay algo más que revisar?
+R: Staticcheck encuentra más fallos y código que sobra; golangci-lint reúne muchos revisores en una orden.
+E detective nano
+? Staticcheck avisa: «*sleeping for 5 nanoseconds is probably a bug*». Toca la línea.
+~~~
+func main() {
+	fmt.Println("espero")
+	espera := 5
+	_ = espera
+	time.Sleep(5) //!
+	fmt.Println("sigo")
+}
+~~~
++ `5` son nanosegundos. Se quería `5 * time.Second`.
+! ¿Qué unidad tiene un número suelto en `time.Sleep`?
+E detective pierde
+? Staticcheck avisa: «*return value is ignored*». Toca la línea.
+~~~
+func main() {
+	nombre := "ana"
+	strings.ToUpper(nombre) //!
+	fmt.Println(nombre)
+}
+~~~
++ `ToUpper` devuelve otro texto: hay que guardarlo.
+! Los textos no cambian. ¿Dónde se perdió el resultado?
+E opciones ruido
+? Un revisor marca 400 avisos en un proyecto viejo. ¿Qué haces?
+* Exigirlos solo en el código nuevo e ir bajando los viejos
+- Apagarlo para siempre
+- Arreglar los 400 hoy, en un solo cambio
++ Así no empeora y mejora poco a poco.
+! Ni rendirse ni un cambio enorme.
+---
+## Míralo
+
+<Tarjetas datos={[["Viene con Go","go vet","Pocos avisos y muy seguros"],["Aparte","staticcheck","Más de cien revisiones"],["Un grupo","golangci-lint","Decenas de revisores juntos"]]} />
+
+## La idea
+
+~~~ consola
+$ go install honnef.co/go/tools/cmd/staticcheck@latest
+$ staticcheck ./...
+main.go:9:6: func vieja is unused (U1000)
+main.go:13:2: ToUpper doesn't have side effects and its return value is ignored (SA4017)
+main.go:14:13: sleeping for 5 nanoseconds is probably a bug; be explicit if it isn't (SA1004)
+main.go:15:5: should omit comparison to bool constant, can be simplified to nombre == "ana" (S1002)
+main.go:16:3: should use fmt.Printf instead of fmt.Println(fmt.Sprintf(...)) (but don't forget the newline) (S1038)
+~~~
+
+`go vet` no había dicho **nada** de este archivo. El código final dice de qué familia es:
+
+<Tarjetas datos={[["SA","fallos","Casi seguro está mal"],["S","simplificar","Se puede decir más corto"],["U","sobra","Nadie lo usa"]]} />
+
+`staticcheck -explain SA1004` explica cada uno.
+
+## golangci-lint
+
+Ejecuta muchos revisores a la vez y se configura con un archivo:
+
+~~~ archivo .golangci.yml
+version: "2"
+linters:
+  default: standard
+  enable:
+    - gocritic
+    - bodyclose
+    - errorlint
+~~~
+
+El grupo `standard` ya incluye `govet`, `staticcheck`, `errcheck`, `ineffassign` y `unused`.
+
+<Ojo>
+Más revisores no es mejor. Los de estilo provocan discusiones y cambios sin valor. Empieza por `standard` y añade uno cuando **te haya faltado**.
+</Ojo>
+
+Para callar un aviso concreto, explica por qué: `//nolint:errcheck // cerrar aquí no puede fallar`.
+
+## En resumen
+
+- `staticcheck` ve bastante más que `go vet`.
+- `golangci-lint` los junta con **un** archivo de configuración.
+- Pocos avisos y todos atendidos, mejor que muchos ignorados.
+@@@ govulncheck | 5
+P: Una librería que usas tiene un fallo de seguridad conocido. ¿Te afecta?
+R: govulncheck compara tus dependencias con la lista oficial de fallos y dice cuáles alcanza tu código.
+E opciones llama
+? Una dependencia tiene un fallo en una función que tu programa **nunca** llama. ¿Qué dice `govulncheck`?
+* Lo cuenta aparte: tu código no parece llegar a él
+- Que estás en peligro
+- No lo mira
++ Por eso da pocos avisos y casi todos importan.
+! Sigue las llamadas desde tu código.
+E opciones arregla
+? Sale: *Found in v0.3.5, Fixed in v0.3.8*. ¿Qué haces?
+* `go get` de esa librería a v0.3.8 o más, y repites
+- Borras `go.sum`
+- Esperas a que se arregle solo
++ Ya hay versión corregida.
+! ¿En qué versión está arreglado?
+E ordena pasos
+? Ordena la respuesta a un aviso.
+1. Leer qué función falla y desde dónde la llamas
+2. Subir a la versión corregida
+3. Ejecutar las pruebas
+4. Repetir `govulncheck`
+5. Publicar la versión nueva
++ Comprobar dos veces: que sigue funcionando y que ya no avisa.
+! Entender, arreglar, probar, repetir y publicar.
+---
+## Míralo
+
+<Arbol titulo="Solo importa lo que tu código alcanza" pasos={[{t:"Tu programa usa la librería `text`, que tiene dos fallos conocidos.",n:"main; text|v0.3.5<main; Parse|con fallo<text!; Otra|con fallo<text!"},{t:"`govulncheck` sigue las llamadas: `main` **llega** a `Parse`.",n:"main*; text|v0.3.5<main*; Parse|con fallo<text*; Otra|con fallo<text!"},{t:"A `Otra` no llega nadie. La menciona, pero no te alarma.",n:"main; text|v0.3.5<main; Parse|te afecta<text!; Otra|no la llamas<text~"}]} />
+
+## La idea
+
+~~~ consola
+$ go install golang.org/x/vuln/cmd/govulncheck@latest
+$ govulncheck ./...
+Vulnerability #1: GO-2022-1059
+    Denial of service via crafted Accept-Language header in
+    golang.org/x/text/language
+  More info: https://pkg.go.dev/vuln/GO-2022-1059
+  Module: golang.org/x/text
+    Found in: golang.org/x/text@v0.3.5
+    Fixed in: golang.org/x/text@v0.3.8
+    Example traces found:
+      #1: main.go:10:41: vul.main calls language.ParseAcceptLanguage
+
+Your code is affected by 2 vulnerabilities from 1 module.
+~~~
+
+Cuatro datos que buscar: **qué** es, **dónde** está, **en qué versión** se arregló y **desde qué línea tuya** se llega.
+
+<Flujo etapas={[["Found in","La que tienes"],["Fixed in","La que necesitas"],["Traces","Por dónde te toca"]]} />
+
+## También la biblioteca estándar
+
+Go mismo recibe arreglos de seguridad. Si el aviso habla de `net/http` o `crypto`, la solución es **actualizar Go** y volver a compilar.
+
+<Ojo>
+Un programa ya compilado lleva las librerías dentro. Actualizar tu equipo no lo arregla: hay que **compilarlo y publicarlo otra vez**. Puedes revisarlo con `govulncheck -mode=binary ./programa`.
+</Ojo>
+
+Ejecútalo también cada semana, aunque no cambies nada: los fallos se descubren después.
+
+<Fuentes de={[["Base de datos de fallos de Go","https://pkg.go.dev/vuln/"],["Go y la seguridad","https://go.dev/doc/security/"]]} />
+
+## En resumen
+
+- Avisa de lo que tu código **alcanza**.
+- Se arregla subiendo la librería, o Go.
+- Lo ya compilado hay que publicarlo de nuevo.
+@@@ depurar-con-delve | 6
+P: El promedio de 10, 20 y 30 sale 16. ¿Dónde se torció?
+R: Delve detiene el programa en una línea y te deja mirar las variables y avanzar paso a paso.
+E detective promedio
+? El promedio de 10, 20 y 30 da 16 y debería dar 20. Toca la línea del fallo.
+~~~
+func promedio(notas []int) int {
+	suma := 0
+	for i := 1; i < len(notas); i++ { //!
+		suma += notas[i]
+	}
+	return suma / len(notas)
+}
+
+func main() {
+	fmt.Println(promedio([]int{10, 20, 30}))
+}
+~~~
++ Empieza en 1 y se salta el primero. `for _, n := range notas` no tendría ese problema.
+! 16 × 3 es casi 50: falta sumar un 10. ¿Cuál?
+E opciones next
+? Estás detenido en una llamada a una función que sabes que va bien. ¿Qué usas?
+* `next`: pasa a la línea siguiente sin entrar
+- `step`: entra en ella
+- `continue`: sigue hasta otro punto
++ `step` solo si quieres ver lo de dentro.
+! ¿Quieres entrar en la función o pasar por encima?
+E opciones punto
+? ¿Dónde conviene poner el primer punto de parada?
+* Justo antes de donde ves el valor malo
+- En la primera línea de `main`
+- En todas las líneas
++ Desde ahí se mira hacia atrás.
+! ¿Dónde aparece la primera señal de que algo va mal?
+---
+## Míralo
+
+~~~ traza malo
+func main() {
+	notas := []int{10, 20, 30}
+	suma := 0
+	for i := 1; i < len(notas); i++ { //#f
+		suma += notas[i] //#s
+	}
+	fmt.Println(suma / len(notas)) //#p
+}
+::
+#f | Nos detenemos en el bucle. `i` empieza en **1**: ya huele raro. | i=1; suma=0
+#s | Se suma `notas[1]`. ¿Y `notas[0]`? | i=1; suma=20
+#s | Otra vuelta. | i=2; suma=50
+#p | 50 entre 3: el **10** nunca se sumó. | suma=50 | 16
+~~~
+
+## La idea
+
+Un **depurador** detiene el programa y te deja mirar. En Go se usa **Delve**, y es el que hay detrás del botón de depurar de VS Code y GoLand.
+
+~~~ consola
+$ go install github.com/go-delve/delve/cmd/dlv@latest
+$ dlv debug
+(dlv) break main.go:10
+(dlv) continue
+(dlv) print suma
+50
+(dlv) print notas
+[]int len: 3, cap: 3, [10,20,30]
+~~~
+
+<Tarjetas datos={[["Parar en","break main.go:10","Un punto de parada"],["Seguir","continue","Hasta la próxima parada"],["Una línea","next","Sin entrar en funciones"],["Entrar","step","Dentro de la llamada"],["Mirar","print suma","Un valor"],["¿Cómo llegué?","stack","Las llamadas abiertas"]]} />
+
+## Paradas con condición
+
+En un bucle de mil vueltas, para solo cuando importe:
+
+~~~ consola
+(dlv) break vuelta main.go:8
+(dlv) condition vuelta i == 999
+~~~
+
+También ve goroutines: `goroutines` las lista y `goroutine 7` cambia a esa.
+
+<Compara lados={[{n:"Println",c:"fmt.Println(\"aquí\", suma)",t:"Rápido para una duda pequeña."},{n:"Delve",c:"break, print, next",t:"Cuando no sabes qué mirar todavía."}]} />
+
+<Ojo>
+Muchos fallos se encuentran antes escribiendo una **prueba** que los repita. Y se queda para siempre; el paseo por el depurador, no.
+</Ojo>
+
+## En resumen
+
+- `break`, `continue`, `print`, `next`: con eso basta casi siempre.
+- El editor usa Delve por debajo.
+- Encontrado el fallo, escribe su prueba.
+@@@ generar-codigo | 5
+P: Escribes el nombre de cada día a mano para poder imprimirlos. ¿No puede hacerlo una herramienta?
+R: go generate ejecuta las órdenes que dejas en comentarios //go:generate y guarda el código que producen.
+E opciones cuando
+? ¿Cuándo se ejecutan los `//go:generate`?
+* Solo cuando escribes `go generate`
+- En cada `go build`
+- Al instalar Go
++ El código generado se guarda en git, como cualquier otro.
+! No es automático.
+E opciones espacio
+? ¿Por qué `// go:generate stringer` no hace nada?
+* Tiene un espacio tras `//`
+- Falta un punto y coma
+- `stringer` no existe
++ Las órdenes van pegadas: `//go:generate`.
+! Compáralo letra por letra con el de la lección.
+E laboratorio nombre
+? Escribe lo que genera `stringer`: haz que `Dia` se imprima por su nombre.
+~~~
+type Dia int
+
+const (
+	Lunes Dia = iota
+	Martes
+	Miercoles
+)
+
+// Añade el método String
+
+func main() {
+	fmt.Println(Martes, Miercoles)
+}
+~~~
+~~~
+type Dia int
+
+const (
+	Lunes Dia = iota
+	Martes
+	Miercoles
+)
+
+func (d Dia) String() string {
+	return [...]string{"Lunes", "Martes", "Miercoles"}[d]
+}
+
+func main() {
+	fmt.Println(Martes, Miercoles)
+}
+~~~
+= func\s*\(\s*\w+\s+Dia\s*\)\s*String\(\)\s*string => Falta el método `String() string` de `Dia`.
++ Con cien constantes, mejor que lo escriba una herramienta.
+! `func (d Dia) String() string` con una lista de nombres.
+---
+## Míralo
+
+<Flujo etapas={[["//go:generate","Un comentario con la orden"],["go generate","La ejecuta"],["dia_string.go","Código nuevo"],["go build","Compila todo junto"]]} />
+
+## La idea
+
+~~~ archivo dia.go
+//go:generate stringer -type=Dia
+
+type Dia int
+
+const (
+	Lunes Dia = iota
+	Martes
+	Miercoles
+)
+
+func main() { fmt.Println(Martes) }
+~~~
+
+~~~ consola
+$ go run .
+1
+$ go generate ./...
+$ go run .
+Martes
+~~~
+
+`stringer` leyó tus constantes y escribió `dia_string.go` con el método `String`. Ese archivo empieza con un aviso:
+
+~~~ archivo dia_string.go
+// Code generated by "stringer -type=Dia"; DO NOT EDIT.
+~~~
+
+Las herramientas reconocen esa frase y no lo revisan como código tuyo.
+
+## Para qué se usa
+
+<Tarjetas datos={[["Nombres","stringer","De constantes a texto"],["Consultas","sqlc","De SQL a funciones"],["Mensajes","protoc","De un contrato a tipos"]]} />
+
+<Ojo>
+No lo edites a mano: la próxima vez que se genere, perderás el cambio. Cambia la **fuente**.
+</Ojo>
+
+<PorDentro>
+¿Por qué no lo hace `go build` solo? Porque ejecutar órdenes de código ajeno al compilar sería peligroso. En Go, compilar **nunca** ejecuta programas de tus dependencias.
+</PorDentro>
+
+## En resumen
+
+- `//go:generate orden`, sin espacios.
+- `go generate ./...` lo ejecuta cuando **tú** quieres.
+- El resultado se sube a git y no se edita.
+@@@ herramientas-del-proyecto | 5
+P: Cada persona del equipo tiene otra versión de `stringer`. ¿Cómo usan todos la misma?
+R: La directiva tool de go.mod fija las herramientas del proyecto, y go tool las ejecuta con esa versión.
+E opciones anade
+? ¿Cómo añades una herramienta al proyecto?
+* `go get -tool ruta`
+- `go install ruta@latest`
+- Copiando el `.exe`
++ Queda apuntada en `go.mod` con su versión.
+! `go install` la pone en tu equipo, no en el proyecto.
+E opciones usa
+? Un compañero descarga el proyecto. ¿Qué hace para usar `stringer`?
+* `go tool stringer`
+- Instalarlo aparte
+- Pedirte tu ejecutable
++ Go lo descarga y lo compila la primera vez.
+! La versión ya está en `go.mod`.
+E ordena equipo
+? Ordena cómo llega una herramienta a todo el equipo.
+1. `go get -tool golang.org/x/tools/cmd/stringer`
+2. Subes `go.mod` y `go.sum`
+3. Tu compañera descarga los cambios
+4. Ella ejecuta `go tool stringer`
++ La misma versión para las dos, sin instalar nada.
+! Primero se apunta y después se comparte.
+---
+## Míralo
+
+<Compara lados={[{n:"Cada uno la suya",c:"$ go install …/stringer@latest\n\nAna:  v0.30\nBeto: v0.54",t:"Generan archivos distintos y cada `commit` los cambia."},{n:"La del proyecto",c:"$ go tool stringer\n\nAna:  v0.54\nBeto: v0.54",t:"La versión está en `go.mod`."}]} />
+
+## La idea
+
+~~~ consola
+$ go get -tool golang.org/x/tools/cmd/stringer
+go: added golang.org/x/mod v0.44.0
+go: added golang.org/x/sync v0.25.0
+go: added golang.org/x/tools v0.54.0
+~~~
+
+~~~ archivo go.mod
+module ejemplo.com/gen
+
+go 1.27.3
+
+tool golang.org/x/tools/cmd/stringer
+
+require (
+	golang.org/x/mod v0.44.0 // indirect
+	golang.org/x/sync v0.25.0 // indirect
+	golang.org/x/tools v0.54.0 // indirect
+)
+~~~
+
+Se ejecuta con `go tool`, y sirve igual dentro de un `//go:generate`:
+
+~~~ archivo dia.go
+//go:generate go tool stringer -type=Dia
+~~~
+
+<Tarjetas datos={[["Ver","go tool","Lista las disponibles"],["Subir todas","go get tool","A su última versión"],["Quitar","go get -tool x@none","Fuera de `go.mod`"]]} />
+
+<Ojo>
+Las dependencias de la herramienta entran en **tu** `go.mod` y pueden subir versiones que tú también usas. Si es muy grande, como `golangci-lint`, sus autores recomiendan instalarla aparte.
+</Ojo>
+
+Antes de Go 1.24 se usaba un truco: un archivo `tools.go` con importaciones vacías. Lo verás en proyectos antiguos.
+
+## En resumen
+
+- `go get -tool` la apunta en `go.mod`.
+- `go tool nombre` usa **esa** versión.
+- Nadie instala nada a mano.
+@@@ incluir-archivos-con-embed | 5
+P: Tu programa necesita una plantilla. Se la pasas a alguien y falla: «archivo no encontrado». ¿Y si fuera dentro?
+R: //go:embed mete archivos dentro del ejecutable al compilar. Se leen como texto, bytes o una carpeta.
+E opciones cuando
+? ¿Cuándo se lee el archivo del disco?
+* Al compilar
+- Al arrancar el programa
+- Cada vez que se usa
++ Después ya no hace falta: está dentro.
+! Quien recibe el programa no tiene ese archivo.
+E opciones varios
+? Quieres incluir toda la carpeta `web/`. ¿Qué tipo usas?
+* `embed.FS`
+- `string`
+- `[]string`
++ Una pequeña carpeta de solo lectura.
+! `string` sirve para un solo archivo.
+E laboratorio carpeta
+? `leerTodo` debe funcionar con cualquier carpeta, real o incluida. Devuelve los nombres de los `.txt`, con `fs.Glob`.
+~~~
+func leerTodo(carpeta fs.FS) []string {
+	// fs.Glob(carpeta, patrón) devuelve los nombres y un error
+	return nil
+}
+
+func main() {
+	prueba := fstest.MapFS{
+		"hola.txt":  {Data: []byte("Hola")},
+		"foto.png":  {Data: []byte("…")},
+		"adios.txt": {Data: []byte("Adiós")},
+	}
+	fmt.Println(leerTodo(prueba))
+}
+~~~
+~~~
+func leerTodo(carpeta fs.FS) []string {
+	nombres, err := fs.Glob(carpeta, "*.txt")
+	if err != nil {
+		return nil
+	}
+	return nombres
+}
+
+func main() {
+	prueba := fstest.MapFS{
+		"hola.txt":  {Data: []byte("Hola")},
+		"foto.png":  {Data: []byte("…")},
+		"adios.txt": {Data: []byte("Adiós")},
+	}
+	fmt.Println(leerTodo(prueba))
+}
+~~~
+= fs\.Glob\( => Búscalos con `fs.Glob`.
++ `embed.FS`, una carpeta real y una de prueba cumplen la misma interfaz: `fs.FS`.
+! `fs.Glob(carpeta, "*.txt")`.
+---
+## Míralo
+
+<Compara lados={[{n:"Sin embed",c:"programa.exe\nplantillas/\n  correo.txt",t:"Hay que repartir la carpeta entera."},{n:"Con embed",c:"programa.exe",t:"Todo va dentro."}]} />
+
+## La idea
+
+El comentario va **pegado** a la variable. Este programa se incluye a sí mismo:
+
+~~~ go propio
+import (
+	_ "embed"
+	"fmt"
+	"strings"
+)
+
+//go:embed main.go
+var fuente string
+
+func main() {
+	primera, _, _ := strings.Cut(fuente, "\n")
+	fmt.Println("primera línea:", primera)
+}
+~~~
+
+Como `embed` no se nombra, se importa con `_`.
+
+<Tarjetas datos={[["Un texto","var s string","Un solo archivo"],["Bytes","var b []byte","Una imagen"],["Varios","var f embed.FS","Una carpeta"]]} />
+
+## Una carpeta entera
+
+~~~ archivo main.go
+//go:embed web
+var web embed.FS
+
+func main() {
+	b, err := web.ReadFile("web/index.html")
+	…
+	http.Handle("/", http.FileServerFS(web))
+}
+~~~
+
+Así se reparte un servidor completo, con su página, en **un solo archivo**.
+
+<Ojo>
+Los archivos que empiezan por `.` o `_` no se incluyen, salvo que escribas `all:web`. Y no se puede salir de la carpeta: `../otro` no vale.
+</Ojo>
+
+<Ojo>
+No incluyas contraseñas ni claves: cualquiera puede sacarlas del ejecutable.
+</Ojo>
+
+## En resumen
+
+- `//go:embed archivo`, pegado a la variable.
+- `string` o `[]byte` para uno; `embed.FS` para varios.
+- El ejecutable ya no necesita nada al lado.
+@@@ compilar-para-otro-sistema | 5
+P: Tienes Windows y tu servidor es Linux. ¿Necesitas otro equipo para compilar?
+R: Con GOOS y GOARCH, Go compila desde cualquier equipo para cualquier otro.
+E opciones vars
+? ¿Qué dice `GOOS=linux GOARCH=arm64`?
+* Sistema Linux, procesador ARM de 64 bits
+- Dos versiones de Go
+- Que se compile en un servidor
++ Uno es el sistema y otro el procesador.
+! OS y ARCH, en inglés.
+E opciones archivo
+? ¿Cuándo se compila `consola_windows.go`?
+* Solo para Windows
+- Siempre
+- Nunca: el nombre está mal
++ El final del nombre es una condición.
+! Mira cómo termina el nombre.
+E predice donde
+~~~
+func main() {
+	so := "plan9"
+	switch so {
+	case "windows":
+		fmt.Println("C:\\datos")
+	case "linux", "darwin":
+		fmt.Println("/var/datos")
+	default:
+		fmt.Println("no sé:", so)
+	}
+	fmt.Println(runtime.GOOS != "")
+}
+~~~
++ `runtime.GOOS` dice para qué sistema se compiló.
+! «plan9» no está en ninguno de los dos primeros casos.
+---
+## Míralo
+
+<Arbol titulo="Un código, cuatro ejecutables" pasos={[{t:"Un solo programa, en tu equipo.",n:"main.go*"},{t:"Cambias dos variables y sale el de Linux.",n:"main.go*; linux|2,3 MB<main.go*"},{t:"Y los demás, sin otro equipo ni otras herramientas.",n:"main.go*; linux|2,3 MB<main.go*; windows|2,5 MB<main.go*; mac|2,4 MB<main.go*; web|2,5 MB<main.go*"}]} />
+
+## La idea
+
+<Compara lados={[{n:"Linux, macOS y Git Bash",c:"GOOS=linux GOARCH=amd64 go build -o app",t:"Solo para esa orden."},{n:"PowerShell",c:"$env:GOOS=\"linux\"; $env:GOARCH=\"amd64\"\ngo build -o app\nRemove-Item Env:GOOS, Env:GOARCH",t:"Bórralas al terminar."}]} />
+
+<Tarjetas datos={[["Servidor","linux/amd64","El más habitual"],["Raspberry Pi","linux/arm64","Y servidores ARM"],["Mac actual","darwin/arm64","Apple Silicon"],["Navegador","js/wasm","WebAssembly"]]} />
+
+`go tool dist list` muestra todas las parejas: son más de cuarenta.
+
+## Código distinto por sistema
+
+Por el nombre del archivo, o con una condición en la primera línea:
+
+~~~ archivo rutas.go
+//go:build linux || darwin
+
+package rutas
+
+const Datos = "/var/lib/miapp"
+~~~
+
+Para casos pequeños basta `runtime.GOOS`:
+
+~~~ go sistema
+func main() {
+	conocido := []string{"windows", "linux", "darwin", "js"}
+	fmt.Println(slices.Contains(conocido, runtime.GOOS))
+}
+~~~
+
+<Ojo>
+Si usas librerías escritas en C (`cgo`), compilar para otro sistema se complica. Con `CGO_ENABLED=0` pides solo Go y sale un ejecutable que **no depende de nada** del sistema.
+</Ojo>
+
+<PorDentro>
+Los ejercicios de esta web usan esto mismo: el compilador de Go, compilado para `js/wasm`, corre en tu navegador.
+</PorDentro>
+
+## En resumen
+
+- `GOOS` es el sistema; `GOARCH`, el procesador.
+- `_windows.go` y `//go:build` eligen archivos.
+- `CGO_ENABLED=0` da un ejecutable sin dependencias.
+@@@ reto | 12
+P: Un código que compila y aun así está mal. ¿Lo ves antes que las herramientas?
+R: Reto de la sección: encontrar lo que avisarían go vet, staticcheck y go fix, y modernizar un programa.
+A go-vet
+? ¿Qué busca `go vet`?
+* Código que compila pero casi seguro está mal
+- Errores de escritura
+- Fallos de seguridad en librerías
++ Lo que el compilador deja pasar.
+A govulncheck
+? ¿Qué hace especial a `govulncheck`?
+* Solo alarma si tu código llega al fallo
+- Actualiza las librerías solo
+- Revisa el estilo
++ Sigue las llamadas.
+A herramientas-del-proyecto
+? ¿Dónde queda la versión de una herramienta añadida con `go get -tool`?
+* En `go.mod`
+- En tu equipo
+- En `go.work`
++ Igual para todos.
+A compilar-para-otro-sistema
+? ¿Qué variables eliges para un servidor Linux normal?
+* `GOOS=linux GOARCH=amd64`
+- `GOOS=amd64`
+- `GOARCH=linux`
++ Sistema y procesador.
+E detective ignora
+? Una herramienta avisa: el resultado se pierde. Toca la línea.
+~~~
+func main() {
+	nombres := []string{"beto", "ana"}
+	slices.Sort(nombres)
+	nota := " 18 "
+	strings.TrimSpace(nota) //!
+	fmt.Printf("%v %q\n", nombres, nota)
+}
+~~~
++ `slices.Sort` cambia la lista; `TrimSpace` **devuelve** otro texto.
+! Una de las dos funciones devuelve algo que nadie guarda.
+E predice verbo
+~~~
+func main() {
+	fmt.Printf("%s tiene %d\n", "Ana", "30")
+}
+~~~
++ `go vet` lo ve antes de ejecutar.
+! El segundo verbo pide un número y recibe texto.
+E laboratorio moderniza
+? Moderniza `resumen` sin cambiar la salida: `strings.Cut`, `slices.Sort` y `range` sobre un número.
+~~~
+func resumen(linea string) string {
+	i := strings.Index(linea, ":")
+	if i < 0 {
+		return "sin nombre"
+	}
+	nombre, resto := linea[:i], linea[i+1:]
+	letras := strings.Split(resto, ",")
+	sort.Slice(letras, func(a, b int) bool { return letras[a] < letras[b] })
+	puntos := ""
+	for i := 0; i < len(letras); i++ {
+		puntos += "."
+	}
+	return nombre + puntos + strings.Join(letras, "")
+}
+
+func main() {
+	fmt.Println(resumen("grupo:c,a,b"))
+	fmt.Println(resumen("nada"))
+}
+~~~
+~~~
+func resumen(linea string) string {
+	nombre, resto, ok := strings.Cut(linea, ":")
+	if !ok {
+		return "sin nombre"
+	}
+	letras := strings.Split(resto, ",")
+	slices.Sort(letras)
+	puntos := ""
+	for range len(letras) {
+		puntos += "."
+	}
+	return nombre + puntos + strings.Join(letras, "")
+}
+
+func main() {
+	fmt.Println(resumen("grupo:c,a,b"))
+	fmt.Println(resumen("nada"))
+}
+~~~
+= strings\.Cut\( => Parte la línea con `strings.Cut`.
+= slices\.Sort\( => Ordena con `slices.Sort`.
+= range\s+(len\(letras\)|letras) => Cuenta con `range`, sin `i++`.
++ Menos índices, menos sitios donde equivocarse.
+! `nombre, resto, ok := strings.Cut(linea, ":")`. Cambia el `import` de `sort` por `slices`.
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["Compilar","¿Es válido?"],["go vet","¿Tiene sentido?"],["staticcheck","¿Sobra algo?"],["go fix","¿Está al día?"]]} />

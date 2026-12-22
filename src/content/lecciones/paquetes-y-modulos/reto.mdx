@@ -1,0 +1,17 @@
+---
+minutos: 12
+pregunta: "Tres paquetes, varias versiones y un orden de arranque. ¿Sabes qué pasará antes de compilar?"
+resumen: "Reto de la sección: visibilidad, arranque, versiones y orden de dependencias."
+autoevaluacion:
+  - {"repasa":"paquetes-y-nombres-con-mayuscula","opciones":["Solo desde el paquete `precios`","Desde todo el módulo","Desde cualquier sitio"],"enunciado":"¿Desde dónde se ve la función `calcular` del paquete `precios`?","correcta":0,"bien":"Minúscula: privada del paquete."}
+  - {"repasa":"internal","opciones":["Los paquetes que cuelgan de `app`","Cualquier módulo","Solo `main`"],"enunciado":"¿Quién puede importar `app/internal/db`?","correcta":0,"bien":"La puerta está a la altura de `app`."}
+  - {"repasa":"como-elige-go-las-versiones","opciones":["v1.7","v1.8","v1.3"],"enunciado":"Piden v1.3, v1.7 y v1.5. Existe v1.8. ¿Cuál se usa?","correcta":0,"bien":"La mayor de las pedidas."}
+  - {"repasa":"la-version-2-y-su-ruta","opciones":["Se añade `/v2`","Nada","El nombre del repositorio"],"enunciado":"¿Qué cambia en la ruta al publicar la v2?","correcta":0,"bien":"Así las dos pueden convivir."}
+ejercicios:
+  - {"tipo":"predice","id":"prepara","ejemplo":"paquetes-y-modulos/reto/prepara","bien":"`base` se prepara antes porque `total` la necesita.","mal":"Variables, luego `init`, luego `main`.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"sum","opciones":["Lo descargado no coincide con la huella de `go.sum`","Falta un `import`","La versión de Go es vieja"],"enunciado":"Al compilar sale `checksum mismatch`. ¿Qué significa?","correcta":0,"bien":"No lo ignores: averigua qué cambió.","mal":"¿Qué archivo guarda huellas?"}
+  - {"tipo":"laboratorio","id":"carga","enunciado":"Completa `ordenar`: devuelve los paquetes en el orden en que Go los prepara. Cada uno va **después** de los que importa.","inicio":"paquetes-y-modulos/reto/carga_inicio","solucion":"paquetes-y-modulos/reto/carga_solucion","exige":[{"patron":"range\\s+importa\\[p\\]","mensaje":"Recorre lo que importa `p`."}],"bien":"`precios` se prepara una sola vez, aunque lo importen dos.","mal":"Un `for` sobre `importa[p]` que llame a `visitar`, y después `append`."}
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["Paquetes","Quién ve a quién"],["Arranque","Variables, `init`, `main`"],["Versiones","La mayor pedida"]]} />

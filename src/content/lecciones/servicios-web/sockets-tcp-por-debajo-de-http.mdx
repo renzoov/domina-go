@@ -1,0 +1,34 @@
+---
+minutos: 6
+pregunta: "¿Qué hay debajo de una página web, de una base de datos y de un juego en línea?"
+resumen: "Una conexión TCP: un tubo de bytes entre dos programas. En Go es un net.Conn, que lee y escribe como un archivo."
+ejercicios:
+  - {"tipo":"opciones","id":"tubo","opciones":["«holamundo», «ho»… cualquier corte","Siempre «hola» y luego «mundo»","Solo «mundo»"],"enunciado":"Envías «hola» y «mundo» en dos `Write`. ¿Qué puede recibir el otro en un `Read`?","correcta":0,"bien":"TCP es un chorro de bytes: los límites los pones tú.","mal":"¿Sabe TCP dónde acaba un mensaje?"}
+  - {"tipo":"ordena","id":"servidor","enunciado":"Ordena un servidor TCP.","lineas":["`net.Listen` abre el puerto","`Accept` espera a alguien","`go atender(conexion)`","Vuelve a `Accept`"],"titulo":"Ordena los hechos","bien":"La goroutine deja libre el bucle para la siguiente persona.","mal":"Primero se abre la puerta; luego se espera."}
+  - {"tipo":"laboratorio","id":"eco","enunciado":"Completa `atender`: devuelve cada línea en mayúsculas y termina con «adiós».","inicio":"servicios-web/sockets-tcp-por-debajo-de-http/eco_inicio","solucion":"servicios-web/sockets-tcp-por-debajo-de-http/eco_solucion","bien":"`EOF`: el otro lado colgó.","mal":"Si el texto es «adiós», `return`: el `defer` cierra la conexión."}
+---
+## Míralo
+
+<Arbol titulo="Lo que hay debajo" pasos={[{t:"Una página usa HTTP.",n:"tu página*; HTTP<tu página; TCP<HTTP; IP<TCP"},{t:"HTTP es **texto** con unas reglas: `GET /hola HTTP/1.1`.",n:"tu página; HTTP<tu página*; TCP<HTTP; IP<TCP"},{t:"TCP lleva los bytes en orden y sin perder ninguno.",n:"tu página; HTTP<tu página; TCP<HTTP*; IP<TCP"},{t:"IP encuentra el camino hasta la otra máquina.",n:"tu página; HTTP<tu página; TCP<HTTP; IP<TCP*"}]} />
+
+## La idea
+
+Un `net.Conn` es un `io.Reader` y un `io.Writer`. Todo lo que ya sabes de archivos sirve aquí:
+
+<Ejemplo archivo="servicios-web/sockets-tcp-por-debajo-de-http/saluda" />
+
+## HTTP a mano
+
+Sin `net/http`, solo escribiendo las líneas:
+
+<Ejemplo archivo="servicios-web/sockets-tcp-por-debajo-de-http/amano" />
+
+<Ojo>
+TCP no sabe dónde acaba un mensaje. Ponle un final: un salto de línea, o el tamaño por delante.
+</Ojo>
+
+## En resumen
+
+- `Listen`, `Accept` y una goroutine por conexión.
+- `net.Conn` se lee y se escribe como un archivo.
+- Siempre con `SetDeadline`.

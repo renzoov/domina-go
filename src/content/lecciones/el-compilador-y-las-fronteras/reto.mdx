@@ -1,0 +1,17 @@
+---
+minutos: 15
+pregunta: "¿Puedes escribir un compilador?"
+resumen: "Reto final de la ruta: de `a + b*2` a instrucciones, y a ejecutarlas."
+autoevaluacion:
+  - {"repasa":"codigo-en-linea-y-otras-optimizaciones","opciones":["Copiar su cuerpo donde se la llama","Ejecutarla en otra goroutine","Escribirla en una línea"],"enunciado":"¿Qué es poner una función en línea?","correcta":0,"bien":"Y la llamada desaparece."}
+  - {"repasa":"leer-el-ensamblador-que-genera-go","opciones":["En AX","En BX","En la pila"],"enunciado":"En `ADDQ BX, AX`, ¿dónde queda el resultado?","correcta":0,"bien":"El destino, al final."}
+  - {"repasa":"reflexion","opciones":["Pasar un puntero y usar `Elem()`","Nada especial","Usar `unsafe`"],"enunciado":"¿Qué hace falta para cambiar un campo con `reflect`?","correcta":0,"bien":"Si no, solo tienes una copia."}
+  - {"repasa":"llamar-a-c-con-cgo","opciones":["Tú","El recolector","C, al terminar"],"enunciado":"¿Quién libera lo que devuelve `C.CString`?","correcta":0,"bien":"Con `C.free`."}
+ejercicios:
+  - {"tipo":"predice","id":"plegar","ejemplo":"el-compilador-y-las-fronteras/reto/plegar","bien":"`dia` ya está calculado en el ejecutable. Y los paréntesis son un nodo más del árbol.","mal":"¿Cuál es la operación de fuera? ¿Y qué hay a su izquierda?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"elegir","opciones":["Con `reflect`","Con `unsafe`","Con cgo"],"enunciado":"Quieres que un programa lea cualquier struct y escriba CSV. ¿Con qué empiezas?","correcta":0,"bien":"Los campos no se saben hasta que el programa corre.","mal":"¿Cuál mira tipos en marcha, con comprobaciones?"}
+  - {"tipo":"laboratorio","id":"compilador","enunciado":"Completa `compilar`. Para un número, `PUSH n`; para un nombre, `LOAD x`; para `a + b` y `a * b`, primero los dos lados y después `ADD` o `MUL`. Y optimiza: si los dos lados son números, calcula ya el resultado.","inicio":"el-compilador-y-las-fronteras/reto/compilador_inicio","solucion":"el-compilador-y-las-fronteras/reto/compilador_solucion","bien":"Texto, árbol, optimización e instrucciones. Has recorrido el camino entero: ya sabes qué hay debajo de cada `go build`.","mal":"`*ast.Ident`, `*ast.ParenExpr` y `*ast.BinaryExpr`. En el último, los dos lados y `op`; si quedan dos `PUSH` y la operación, ejecútalo ya."}
+---
+## Lo que vas a usar
+
+<Memoria titulo="a + b*2, con a = 5 y b = 3" pasos={[{t:"`LOAD a`",f:[{n:"pila",c:[5],on:[0]}]},{t:"`LOAD b`, `PUSH 2`",f:[{n:"pila",c:[5,3,2],on:[1,2]}]},{t:"`MUL` saca dos y mete el resultado.",f:[{n:"pila",c:[5,6],on:[1]}]},{t:"`ADD`: 11.",f:[{n:"pila",c:[11],on:[0]}]}]} />

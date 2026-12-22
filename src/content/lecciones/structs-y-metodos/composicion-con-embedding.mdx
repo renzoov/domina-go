@@ -1,0 +1,42 @@
+---
+minutos: 5
+pregunta: "Un empleado es una persona con puesto. ¿Repites todos los campos?"
+resumen: "Al incluir un tipo sin nombre de campo, sus campos y métodos quedan disponibles directamente."
+ejercicios:
+  - {"tipo":"predice","id":"sube","ejemplo":"structs-y-metodos/composicion-con-embedding/sube","bien":"Las dos rutas llegan al mismo campo, y el método también sube.","mal":"`p.Nombre` es un atajo de `p.Animal.Nombre`.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"forma","opciones":["`Persona`","`Jefe Persona`","`Persona string`"],"enunciado":"¿Cuál de estos campos es *embedding*?","correcta":0,"bien":"Solo el tipo, sin nombre de campo.","mal":"El atajo aparece cuando **no** hay nombre."}
+  - {"tipo":"laboratorio","id":"registro","enunciado":"Haz que `Pedido` incluya `Registro` para que `p.Anotar` funcione.","inicio":"structs-y-metodos/composicion-con-embedding/registro_inicio","solucion":"structs-y-metodos/composicion-con-embedding/registro_solucion","bien":"Una palabra y `Pedido` ya sabe anotar.","mal":"Escribe `Registro` solo, en una línea del *struct*."}
+---
+## Míralo
+
+<Memoria titulo="Empleado incluye a Persona" pasos={[{t:"`Persona` tiene dos campos.",f:[{n:"Persona",c:["Nombre","Edad"]}]},{t:"`Empleado` la lleva **dentro**, y añade lo suyo.",f:[{n:"Empleado",c:["Persona","Puesto"]},{n:"Persona",c:["Nombre","Edad"]}],l:[["0.0","1.0"]]},{t:"`e.Nombre`: Go no lo ve en `Empleado` y mira dentro de `Persona`.",f:[{n:"Empleado",c:["Persona","Puesto"]},{n:"Persona",c:["Nombre","Edad"],on:[0]}],l:[["0.0","1.0"]]}]} />
+
+## La idea
+
+Escribe el tipo **sin nombre de campo**. Sus campos y métodos «suben» y se usan directamente. En inglés, *embedding*.
+
+<Ejemplo archivo="structs-y-metodos/composicion-con-embedding/empleado" />
+
+## Crearlo, más corto desde Go 1.27
+
+<Compara lados={[{n:"Siempre",c:"Empleado{\n\tPersona: Persona{Nombre: \"Ana\"},\n\tPuesto:  \"diseño\",\n}"},{n:"Desde Go 1.27",c:"Empleado{\n\tNombre: \"Ana\",\n\tPuesto: \"diseño\",\n}",t:"Los campos que suben también valen al crear."}]} />
+
+<Ejemplo archivo="structs-y-metodos/composicion-con-embedding/corto" />
+
+## Si dos nombres chocan
+
+Gana el de **fuera**. El de dentro sigue ahí, con la ruta completa:
+
+<Ejemplo archivo="structs-y-metodos/composicion-con-embedding/choque" />
+
+<Ojo>
+Si incluyes dos tipos que tienen el mismo campo, usar el atajo no compila: `ambiguous selector`. Escribe la ruta completa.
+</Ojo>
+
+<Fuentes de={[["Notas de Go 1.27","https://go.dev/doc/go1.27"]]} />
+
+## En resumen
+
+- Un tipo **sin nombre de campo** se incluye entero.
+- Sus campos y métodos **suben** al de fuera.
+- Si chocan, gana el de fuera.

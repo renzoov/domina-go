@@ -1,0 +1,38 @@
+---
+minutos: 6
+pregunta: "Hoy usas SQLite y mañana PostgreSQL. ¿Reescribes el programa?"
+resumen: "database/sql es la forma común de hablar con cualquier base de datos SQL. Un controlador traduce para cada una."
+ejercicios:
+  - {"tipo":"opciones","id":"guion","opciones":["Solo hace falta que se registre; tu código no lo nombra","Porque es opcional","Porque es privado"],"enunciado":"¿Por qué el controlador se importa con `_` delante?","correcta":0,"bien":"Tú usas `sql.Open(\"sqlite\", …)` y él responde a ese nombre.","mal":"¿Usas su nombre en alguna línea?"}
+  - {"tipo":"opciones","id":"open","opciones":["`Open` no se conecta todavía","Es un fallo de Go","Usa una copia"],"enunciado":"`sql.Open` no da error, pero la base de datos está apagada. ¿Por qué?","correcta":0,"bien":"Se conecta al usarla. Compruébalo con `PingContext`.","mal":"¿Cuándo se abre de verdad la primera conexión?"}
+  - {"tipo":"ordena","id":"usa","enunciado":"Ordena los primeros pasos.","lineas":["Importar el controlador con `_`","`sql.Open`","`defer db.Close()`","`db.PingContext(ctx)`","Consultar"],"titulo":"Ordena los hechos","bien":"Si el `Ping` falla, mejor saberlo al arrancar.","mal":"¿Qué compruebas antes de la primera consulta?"}
+---
+## Míralo
+
+<Arbol titulo="Un mismo código, varias bases" pasos={[{t:"Tu programa habla siempre con `database/sql`.",n:"tu programa*; database/sql<tu programa*; sqlite<database/sql; pgx<database/sql; mysql<database/sql"},{t:"El **controlador** traduce para SQLite…",n:"tu programa; database/sql<tu programa; sqlite<database/sql*; pgx<database/sql; mysql<database/sql"},{t:"…o para PostgreSQL. Cambia la importación y el nombre.",n:"tu programa; database/sql<tu programa; sqlite<database/sql; pgx<database/sql*; mysql<database/sql"}]} />
+
+## La idea
+
+Usaremos **SQLite**: una base de datos entera en un archivo, sin servidor. Con `modernc.org/sqlite` no hace falta ni un compilador de C.
+
+<Ejemplo archivo="bases-de-datos/database-sql-y-los-controladores/abre" />
+
+<Tarjetas datos={[["Cambiar algo","ExecContext","Crear, insertar, borrar"],["Una fila","QueryRowContext","Buscar por su clave"],["Varias filas","QueryContext","Listas"]]} />
+
+## Los controladores más usados
+
+<Compara lados={[{n:"SQLite",c:"modernc.org/sqlite",t:"Un archivo. Escritorio, pruebas y webs pequeñas."},{n:"PostgreSQL",c:"github.com/jackc/pgx/v5/stdlib",t:"El más elegido para una web."},{n:"MySQL",c:"github.com/go-sql-driver/mysql",t:"También sirve para MariaDB."}]} />
+
+<Ojo>
+El precio, en **céntimos** y con un entero. Con `float64`, 0.1 + 0.2 no da 0.3.
+</Ojo>
+
+<Ojo>
+El SQL cambia un poco entre bases: SQLite usa `?` para los datos y PostgreSQL `$1`.
+</Ojo>
+
+## En resumen
+
+- `database/sql` es común; el controlador, de cada base.
+- `Open` no conecta: comprueba con `PingContext`.
+- Usa siempre las versiones con `Context`.

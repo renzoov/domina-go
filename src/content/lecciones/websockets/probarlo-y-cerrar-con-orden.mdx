@@ -1,0 +1,37 @@
+---
+minutos: 6
+pregunta: "Publicas una versión nueva y se cortan mil conversaciones. ¿Puede ser suave?"
+resumen: "Prueba con un servidor y un cliente de verdad, en memoria. Al apagar, avisa a cada conexión y dale unos segundos."
+ejercicios:
+  - {"tipo":"opciones","id":"shutdown","opciones":["No: ya no son del servidor HTTP","Sí, a todos","Sí, 5 segundos"],"enunciado":"`srv.Shutdown(ctx)`, ¿espera a los WebSockets?","correcta":0,"bien":"Son conexiones secuestradas. Las cierras tú.","mal":"¿Quién se quedó con la conexión tras `Hijack`?"}
+  - {"tipo":"opciones","id":"codigo","opciones":["1001, me voy","1000, todo terminado","1011, error"],"enunciado":"Apagas para actualizar. ¿Qué código de cierre envías?","correcta":0,"bien":"El navegador lo ve y sabe que debe volver a conectarse.","mal":"¿La conversación ha terminado, o solo te vas tú?"}
+  - {"tipo":"ordena","id":"apagar","enunciado":"Ordena un apagado suave.","lineas":["Dejar de aceptar conexiones nuevas","Avisar a las abiertas con un cierre 1001","Esperar unos segundos, con plazo","Salir"],"titulo":"Ordena los hechos","bien":"Otra copia las recibe cuando reconectan.","mal":"Primero, que no entre nadie más."}
+  - {"tipo":"laboratorio","id":"cierra","enunciado":"`Cerrar` debe echar a todos: cierra cada canal y espera a que sus escritoras acaben.","inicio":"websockets/probarlo-y-cerrar-con-orden/cierra_inicio","solucion":"websockets/probarlo-y-cerrar-con-orden/cierra_solucion","exige":[{"patron":"close\\(","mensaje":"Cierra el canal de cada cliente."},{"patron":"wg\\.Wait\\(\\)","mensaje":"Espera a que todas las escritoras acaben."}],"bien":"Nadie se queda a medias.","mal":"Recorre `h.clientes` cerrando y borrando; suelta el candado y `h.wg.Wait()`."}
+---
+## Míralo
+
+<Charla entre={["Navegador","Copia vieja","Copia nueva"]} pasos={[{t:"Llega la orden de apagar.",m:"1: ya no acepto más"},{t:"Se despide de cada conexión.",m:"1>0 cierre 1001: me voy"},{t:"El navegador espera un momento y vuelve.",m:"0>2 GET /chat + Upgrade"},{t:"Dice por dónde iba.",m:"0>2 tengo hasta el 81"},{t:"Y sigue como si nada.",m:"2>0 82, 83"}]} />
+
+## Probarlo de verdad
+
+Un servidor y un cliente en la misma prueba:
+
+<Ejemplo archivo="websockets/probarlo-y-cerrar-con-orden/chat.prueba" />
+
+El hub se prueba aparte, sin red: solo son canales.
+
+## Apagar con orden
+
+<Archivo nombre={"main.go"} texto={"<-ctx.Done() // Ctrl+C, o la orden del sistema\nplazo, cancelar := context.WithTimeout(context.Background(), 10*time.Second)\ndefer cancelar()\nsrv.Shutdown(plazo) // 1. no entra nadie más\nhub.Cerrar()        // 2. adiós a los de dentro"} />
+
+<Tarjetas datos={[["1000","terminado","No hace falta volver"],["1001","me voy","Vuelve a conectarte"],["1008","no permitido","No insistas"],["1009","demasiado grande","Mensaje muy largo"],["1011","fallo mío","Prueba más tarde"]]} />
+
+<Ojo>
+Prueba también el corte brusco: cierra el cliente con `CloseNow` y comprueba que el servidor lo saca de la lista.
+</Ojo>
+
+## En resumen
+
+- `httptest.NewServer` y `websocket.Dial`, con plazo.
+- `Shutdown` **no** cierra los WebSockets: hazlo tú.
+- Cierre 1001 y el navegador vuelve.

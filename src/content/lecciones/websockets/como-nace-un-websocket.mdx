@@ -1,0 +1,37 @@
+---
+minutos: 5
+pregunta: "¿Cómo se convierte una petición HTTP en una conexión que no se cierra?"
+resumen: "El navegador pide cambiar de protocolo, el servidor contesta 101 y, desde ahí, por el mismo cable viajan mensajes."
+ejercicios:
+  - {"tipo":"opciones","id":"codigo","opciones":["101","200","301"],"enunciado":"¿Qué código contesta el servidor si acepta?","correcta":0,"bien":"*Switching Protocols*: cambiamos de idioma.","mal":"No es «bien»: es «cambiamos»."}
+  - {"tipo":"opciones","id":"clave","opciones":["Para comprobar que el otro lado entiende WebSocket","Es tu contraseña","Para cifrar"],"enunciado":"¿Para qué sirve `Sec-WebSocket-Key`?","correcta":0,"bien":"No protege nada: el cifrado lo pone `wss://`.","mal":"¿Es un secreto, si va a la vista?"}
+  - {"tipo":"ordena","id":"saludo","enunciado":"Ordena el nacimiento de un WebSocket.","lineas":["El navegador envía un `GET` con `Upgrade: websocket`","El servidor calcula la respuesta a la clave","Contesta 101","Los dos envían mensajes"],"titulo":"Ordena los hechos","bien":"Empieza como cualquier petición: con sus cookies y todo.","mal":"Primero, una petición normal."}
+  - {"tipo":"laboratorio","id":"acepta","enunciado":"Calcula `Sec-WebSocket-Accept`: SHA-1 de la clave seguida del texto fijo, en base 64.","inicio":"websockets/como-nace-un-websocket/acepta_inicio","solucion":"websockets/como-nace-un-websocket/acepta_solucion","bien":"Es el ejemplo oficial del estándar, y te sale igual.","mal":"`sha1.Sum([]byte(clave + fijo))` y `base64.StdEncoding.EncodeToString(h[:])`."}
+---
+## Míralo
+
+<Charla entre={["Navegador","Servidor"]} pasos={[{t:"Una petición normal, con una propuesta.",m:"0>1 GET /chat + Upgrade: websocket"},{t:"El servidor comprueba quién es y calcula la respuesta.",m:"1: ¿permiso? ¿origen?"},{t:"De acuerdo.",m:"1>0 101 Switching Protocols"},{t:"HTTP se acabó. La conexión sigue abierta.",m:"1>0 hola"},{t:"Mensajes cortos, sin cabeceras.",m:"0>1 hola a todos"}]} />
+
+## La idea
+
+Lo que viaja, tal cual:
+
+<Archivo texto={"GET /chat HTTP/1.1\nHost: ejemplo.com\nUpgrade: websocket\nConnection: Upgrade\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\nSec-WebSocket-Version: 13\n\nHTTP/1.1 101 Switching Protocols\nUpgrade: websocket\nConnection: Upgrade\nSec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo="} />
+
+La respuesta a la clave demuestra que el servidor habla WebSocket y no es otro que repite lo que le llega.
+
+<Tarjetas datos={[["Sin cifrar","ws://","Solo para probar en casa"],["Cifrado","wss://","Siempre en público"],["En el navegador","new WebSocket(url)","Viene de serie"]]} />
+
+## Por qué empieza con HTTP
+
+Usa el mismo puerto y pasa por los mismos servidores intermedios. Y ese primer `GET` lleva las **cookies**: es el momento de comprobar quién llama.
+
+<Ojo>
+Si tienes nginx u otro servidor delante, tiene que dejar pasar `Upgrade` y no cortar las conexiones quietas.
+</Ojo>
+
+## En resumen
+
+- Nace como un `GET` con `Upgrade: websocket`.
+- El servidor contesta **101**.
+- En público, siempre `wss://`.

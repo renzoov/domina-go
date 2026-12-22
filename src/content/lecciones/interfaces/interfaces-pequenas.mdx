@@ -1,0 +1,42 @@
+---
+minutos: 6
+pregunta: "Println sabe imprimir tus tipos como tú quieras. ¿Quién se lo enseña?"
+resumen: "Las interfaces más usadas de Go tienen un solo método: String, Read y Write. Por eso casi todo encaja con todo."
+ejercicios:
+  - {"tipo":"predice","id":"string","ejemplo":"interfaces/interfaces-pequenas/string","bien":"`fmt` ve que tiene `String` y lo usa.","mal":"`%02d` rellena con un cero.","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"ventaja","opciones":["Porque la cumplen más tipos","Porque ocupa menos memoria","Porque Go limita el número de métodos"],"enunciado":"¿Por qué conviene que una interfaz sea pequeña?","correcta":0,"bien":"Con un solo método, casi cualquiera puede cumplirla.","mal":"¿Qué es más fácil de cumplir: uno o diez métodos?"}
+  - {"tipo":"laboratorio","id":"mayus","enunciado":"Completa `Write` para que `Contador` sume los bytes que le llegan.","inicio":"interfaces/interfaces-pequenas/mayus_inicio","solucion":"interfaces/interfaces-pequenas/mayus_solucion","bien":"Con un método, tu tipo ya sirve como destino de `Fprint`.","mal":"`len(p)` son los bytes de esta escritura."}
+---
+## Míralo
+
+<Flujo etapas={[["Archivo, red, texto…","De donde salen los datos"],["io.Reader","Sabe leer"],["io.Copy","No le importa el origen ni el destino"],["io.Writer","Sabe escribir"],["Pantalla, archivo…","A donde van"]]} />
+
+<Ejemplo archivo="interfaces/interfaces-pequenas/copiar" />
+
+## La idea
+
+Tres interfaces de **un solo método** unen casi toda la biblioteca de Go:
+
+<Tarjetas datos={[["fmt.Stringer","String() string","Cómo se ve al imprimir"],["io.Reader","Read(p []byte)","De donde se puede leer"],["io.Writer","Write(p []byte)","Donde se puede escribir"]]} />
+
+Por costumbre, el nombre es el del método acabado en `-er`: `Reader`, `Writer`, `Stringer`.
+
+## Stringer
+
+<Ejemplo archivo="interfaces/interfaces-pequenas/pedido" />
+
+## Un destino cualquiera
+
+La misma función escribe en la pantalla o en un texto:
+
+<Ejemplo archivo="interfaces/interfaces-pequenas/destino" />
+
+<Ojo>
+Dentro de `String()`, no uses `%v` con el propio valor: se llamaría a sí mismo **sin fin**.
+</Ojo>
+
+## En resumen
+
+- Cuanto **más pequeña** la interfaz, más tipos la cumplen.
+- `String()` decide cómo se imprime tu tipo.
+- `io.Reader` e `io.Writer` conectan archivos, red y textos.

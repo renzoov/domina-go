@@ -1,0 +1,764 @@
+@@@ fechas-y-el-formato-2006-01-02 | 6
+P: Casi todos los lenguajes escriben `YYYY-MM-DD`. ¿Por qué Go escribe `2006-01-02`?
+R: Go usa una fecha de ejemplo como molde: 2 de enero de 2006, 15:04:05. Escribes esa fecha como la quieres ver.
+E predice formato
+~~~
+func main() {
+	f := time.Date(2026, time.March, 9, 8, 5, 0, 0, time.UTC)
+	fmt.Println(f.Format("02/01/2006 15:04"))
+}
+~~~
++ Cada pieza de la fecha de ejemplo se cambia por la tuya.
+! En el molde, 01 es el mes y 02 el día.
+E opciones molde
+? ¿Qué molde da «9 Mar 26»?
+* `2 Jan 06`
+- `9 Mar 26`
+- `d MMM yy`
++ Siempre la fecha de ejemplo, nunca la tuya.
+! Usa las piezas del 2 de enero de 2006.
+E detective mes
+? Quería «2026-12-05» y sale otra cosa. Toca la línea.
+~~~
+func main() {
+	f := time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC)
+	texto := f.Format("2006-02-01") //!
+	fmt.Println(texto)
+	fmt.Println(f.Weekday())
+}
+~~~
++ Están cambiados: `01` es el mes y `02` el día.
+! Repasa el orden 1, 2, 3, 4, 5, 6.
+E laboratorio dias
+? Completa `faltan`: días enteros entre dos fechas escritas como `2026-12-31`.
+~~~
+func faltan(hoy, fin string) (int, error) {
+	a, err := time.Parse(time.DateOnly, hoy)
+	if err != nil {
+		return 0, err
+	}
+	// Lee también fin y resta: b.Sub(a).Hours() / 24
+	_ = a
+	return 0, nil
+}
+
+func main() {
+	fmt.Println(faltan("2026-12-22", "2027-01-01"))
+	_, err := faltan("22/12/2026", "2027-01-01")
+	fmt.Println(err != nil)
+}
+~~~
+~~~
+func faltan(hoy, fin string) (int, error) {
+	a, err := time.Parse(time.DateOnly, hoy)
+	if err != nil {
+		return 0, err
+	}
+	b, err := time.Parse(time.DateOnly, fin)
+	if err != nil {
+		return 0, err
+	}
+	return int(b.Sub(a).Hours() / 24), nil
+}
+
+func main() {
+	fmt.Println(faltan("2026-12-22", "2027-01-01"))
+	_, err := faltan("22/12/2026", "2027-01-01")
+	fmt.Println(err != nil)
+}
+~~~
+= time\.Parse[\s\S]*time\.Parse => Lee las dos fechas con `time.Parse`.
++ `time.DateOnly` es el molde `2006-01-02` con nombre.
+! Otro `time.Parse` para `fin`, y luego `b.Sub(a)`.
+---
+## Míralo
+
+La fecha de ejemplo cuenta **1, 2, 3, 4, 5, 6**:
+
+<Memoria titulo="Mon Jan 2 15:04:05 2006" pasos={[{t:"Cada pieza tiene su número: mes 1, día 2, hora 3, minuto 4, segundo 5, año 6.",f:[{n:"molde",c:["01","02","03","04","05","06"]},{n:"es",c:["mes","día","hora","min","seg","año"]}]},{t:"Para el 9 de marzo, `01` se vuelve 03 y `02` se vuelve 09.",f:[{n:"molde",c:["01","02","2006"],on:[0,1]},{n:"sale",c:["03","09","2026"],on:[0,1]}]},{t:"La hora de 24 es `15`: las tres de la tarde. Con `03` sale de 12.",f:[{n:"molde",c:["15",":","04"],on:[0]},{n:"sale",c:["08",":","05"],on:[0]}]}]} />
+
+## La idea
+
+~~~ go moldes
+func main() {
+	f := time.Date(2026, time.December, 5, 18, 30, 0, 0, time.UTC)
+	fmt.Println(f.Format("2006-01-02"))
+	fmt.Println(f.Format("02/01/06 3:04 PM"))
+	fmt.Println(f.Format(time.RFC3339))
+}
+~~~
+
+<Tarjetas datos={[["Solo fecha","time.DateOnly","`2006-01-02`"],["Fecha y hora","time.DateTime","`2006-01-02 15:04:05`"],["Para APIs","time.RFC3339","Con su zona horaria"]]} />
+
+## De texto a fecha
+
+El mismo molde sirve para leer. Si no encaja, hay error:
+
+~~~ go lee
+func main() {
+	f, err := time.Parse("02/01/2006", "05/12/2026")
+	fmt.Println(f.Format(time.DateOnly), err)
+	_, err = time.Parse(time.DateOnly, "2026-02-30")
+	fmt.Println(err)
+}
+~~~
+
+## Sumar y comparar
+
+~~~ go suma
+func main() {
+	f := time.Date(2026, 1, 31, 0, 0, 0, 0, time.UTC)
+	fmt.Println(f.AddDate(0, 0, 7).Format(time.DateOnly))
+	fmt.Println(f.AddDate(0, 1, 0).Format(time.DateOnly))
+	fmt.Println(f.Before(f.AddDate(0, 0, 1)))
+}
+~~~
+
+El 31 de enero más un mes da **3 de marzo**: febrero no tiene 31 y Go sigue contando.
+
+<Ojo>
+Los meses y días salen en inglés. Para español, usa una lista propia: `meses[f.Month()-1]`.
+</Ojo>
+
+<Ojo>
+Una fecha sin valor no es `nil`: es el año 1. Se pregunta con `f.IsZero()`.
+</Ojo>
+
+## En resumen
+
+- El molde es **siempre** 2 de enero de 2006, 15:04:05.
+- `Format` escribe y `Parse` lee.
+- `AddDate` suma días, meses y años.
+@@@ duraciones | 5
+P: `time.Sleep(5)` duerme un instante que ni notas. ¿Cinco qué?
+R: Una duración es un número de nanosegundos con su propio tipo. Se escribe con unidades: 5 * time.Second.
+E predice suma
+~~~
+func main() {
+	d := 90 * time.Minute
+	fmt.Println(d, d.Hours())
+}
+~~~
++ Se imprime legible y se convierte cuando quieras.
+! 90 minutos es una hora y media.
+E detective tipos falla
+? No compila. Toca la línea.
+~~~
+func main() {
+	segundos := 3
+	base := 2 * time.Second
+	espera := segundos * time.Second //!
+	fmt.Println(base, espera)
+}
+~~~
++ `segundos` es `int` y hay que convertirlo: `time.Duration(segundos) * time.Second`.
+! Un `2` escrito a mano se adapta; una variable `int`, no.
+E opciones mide
+? ¿Cómo mides cuánto tarda una función?
+* `inicio := time.Now()` y al final `time.Since(inicio)`
+- `time.Sleep`
+- Restando los segundos del reloj a mano
++ `Since` usa un reloj que no salta si cambias la hora del equipo.
+! Una marca al empezar y otra al acabar.
+---
+## Míralo
+
+<Flujo etapas={[["1","Un nanosegundo"],["time.Millisecond","Un millón"],["time.Second","Mil millones"],["time.Hour","3600 segundos"]]} />
+
+## La idea
+
+`time.Duration` es un entero que cuenta **nanosegundos**. Las constantes hacen de unidad:
+
+~~~ go unidades
+func main() {
+	d := 2*time.Hour + 15*time.Minute
+	fmt.Println(d)
+	fmt.Println(d.Minutes())
+	fmt.Println((1534 * time.Millisecond).Round(100 * time.Millisecond))
+}
+~~~
+
+## Desde texto
+
+Útil en una configuración:
+
+~~~ go texto
+func main() {
+	d, err := time.ParseDuration("1h30m")
+	fmt.Println(d == 90*time.Minute, err)
+	_, err = time.ParseDuration("30")
+	fmt.Println(err)
+}
+~~~
+
+## Entre dos momentos
+
+~~~ go entre
+func main() {
+	inicio := time.Date(2026, 12, 5, 9, 0, 0, 0, time.UTC)
+	fin := time.Date(2026, 12, 6, 10, 30, 0, 0, time.UTC)
+	fmt.Println(fin.Sub(inicio))
+	fmt.Println(inicio.Add(48 * time.Hour).Format(time.DateTime))
+}
+~~~
+
+<Compara lados={[{n:"No se entiende",c:"func Esperar(tiempo int)",t:"¿Segundos? ¿Milisegundos?"},{n:"Se entiende",c:"func Esperar(d time.Duration)",t:"Quien llama escribe `2 * time.Second`."}]} />
+
+<Ojo>
+No existe `time.Day`, a propósito: con el cambio de hora hay días de 23 y de 25 horas. Para días de calendario, `AddDate`.
+</Ojo>
+
+## En resumen
+
+- Una duración siempre lleva **unidad**.
+- Una variable `int` hay que convertirla con `time.Duration(n)`.
+- `time.Since` mide cuánto tardó algo.
+@@@ zonas-horarias | 6
+P: La reunión es a las 9 en Lima. ¿A qué hora se conecta quien vive en Madrid?
+R: Un instante es el mismo en todo el mundo; cambia la hora del reloj. Guarda en UTC y muestra en la zona de cada persona.
+E predice igual
+~~~
+func main() {
+	lima := time.FixedZone("Lima", -5*3600)
+	a := time.Date(2026, 6, 1, 9, 0, 0, 0, lima)
+	b := time.Date(2026, 6, 1, 14, 0, 0, 0, time.UTC)
+	fmt.Println(a.Equal(b), a == b)
+}
+~~~
++ Es el mismo instante, pero `==` también compara la zona. Usa `Equal`.
+! Las 9 en Lima son las 14 en UTC.
+E opciones guarda
+? ¿Cómo guardas en la base de datos la hora de una compra?
+* En UTC
+- En la hora del servidor
+- Como texto «ayer a las 9»
++ Y al mostrarla, la pasas a la zona del cliente.
+! El servidor puede mudarse de país.
+E opciones manana
+? Un recordatorio diario a las 8 de la mañana en Madrid. ¿Qué sumas cada día?
+* Un día de calendario, con `AddDate(0, 0, 1)`
+- `24 * time.Hour`
+- 86400 segundos
++ El día del cambio de hora, 24 horas te llevarían a las 7 o a las 9.
+! ¿Todos los días duran 24 horas?
+E laboratorio reunion
+? Completa `en`: devuelve la hora del instante en esa zona, como `15:04`.
+~~~
+func en(t time.Time, zona string) (string, error) {
+	lugar, err := time.LoadLocation(zona)
+	if err != nil {
+		return "", err
+	}
+	_ = lugar // t.In(lugar) cambia la zona, no el instante
+	return t.Format("15:04"), nil
+}
+
+func main() {
+	t := time.Date(2026, 6, 1, 14, 0, 0, 0, time.UTC)
+	for _, z := range []string{"America/Lima", "Europe/Madrid", "Asia/Tokyo"} {
+		fmt.Println(en(t, z))
+	}
+}
+~~~
+~~~
+func en(t time.Time, zona string) (string, error) {
+	lugar, err := time.LoadLocation(zona)
+	if err != nil {
+		return "", err
+	}
+	return t.In(lugar).Format("15:04"), nil
+}
+
+func main() {
+	t := time.Date(2026, 6, 1, 14, 0, 0, 0, time.UTC)
+	for _, z := range []string{"America/Lima", "Europe/Madrid", "Asia/Tokyo"} {
+		fmt.Println(en(t, z))
+	}
+}
+~~~
+= \.In\( => Cambia de zona con `t.In(lugar)`.
++ Un instante, tres relojes.
+! `t.In(lugar).Format("15:04")`.
+---
+## Míralo
+
+<Memoria titulo="El mismo instante en tres ciudades" pasos={[{t:"Una llamada empieza en **un** instante.",f:[{n:"UTC",c:["14:00"],on:[0]}]},{t:"En cada ciudad, el reloj de la pared marca otra cosa.",f:[{n:"UTC",c:["14:00"]},{n:"Lima",c:["09:00"],on:[0]},{n:"Madrid",c:["16:00"],on:[0]},{n:"Tokio",c:["23:00"],on:[0]}],l:[["0.0","1.0"]]},{t:"Dos horas después cambian **todas**. En Tokio ya es mañana.",f:[{n:"UTC",c:["16:00"],on:[0]},{n:"Lima",c:["11:00"],on:[0]},{n:"Madrid",c:["18:00"],on:[0]},{n:"Tokio",c:["01:00"],on:[0]}]}]} />
+
+## La idea
+
+~~~ go ciudades
+func main() {
+	t := time.Date(2026, 6, 1, 14, 0, 0, 0, time.UTC)
+	for _, zona := range []string{"America/Lima", "Europe/Madrid", "Asia/Tokyo"} {
+		lugar, err := time.LoadLocation(zona)
+		if err != nil {
+			fmt.Println(err)
+			continue
+		}
+		fmt.Println(t.In(lugar).Format("15:04 -07:00"), zona)
+	}
+}
+~~~
+
+Usa el **nombre** de la zona, no su diferencia: Madrid es +01:00 en invierno y +02:00 en verano.
+
+<Flujo etapas={[["Recibir","Con su zona"],["Guardar","En UTC"],["Mostrar","En la zona de quien mira"]]} />
+
+## El día que dura 23 horas
+
+~~~ go cambio
+func main() {
+	madrid, err := time.LoadLocation("Europe/Madrid")
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	sabado := time.Date(2026, 3, 28, 8, 0, 0, 0, madrid)
+	fmt.Println(sabado.Add(24 * time.Hour).Format("15:04"))
+	fmt.Println(sabado.AddDate(0, 0, 1).Format("15:04"))
+}
+~~~
+
+Esa noche España adelanta el reloj. `Add` suma **tiempo**; `AddDate` suma **calendario**.
+
+<Ojo>
+`time.Parse` sin zona entiende UTC. Si el texto es hora local, usa `time.ParseInLocation`.
+</Ojo>
+
+<Ojo>
+Un contenedor mínimo puede no tener la lista de zonas y `LoadLocation` falla. Inclúyela en tu programa con `import _ "time/tzdata"`.
+</Ojo>
+
+## En resumen
+
+- Guarda en **UTC**, muestra en la zona de cada uno.
+- `t.In(lugar)` cambia el reloj, no el instante.
+- Compara con `Equal`, no con `==`.
+@@@ temporizadores-y-tickers | 5
+P: Quieres revisar el correo cada minuto y avisar una sola vez dentro de una hora. ¿Es lo mismo?
+R: Un Timer suena una vez; un Ticker, una y otra vez. Los dos avisan por un canal.
+E predice veces
+~~~
+func main() {
+	t := time.NewTicker(10 * time.Millisecond)
+	defer t.Stop()
+	n := 0
+	for range t.C {
+		n++
+		if n == 3 {
+			break
+		}
+	}
+	fmt.Println(n)
+}
+~~~
++ Da un aviso cada 10 ms, y al tercero salimos.
+! El bucle recibe hasta que algo lo corte.
+E opciones uno
+? Quieres guardar un documento 2 segundos después de la **última** tecla. ¿Qué usas?
+* Un `Timer` y `Reset` en cada tecla
+- Un `Ticker`
+- `time.Sleep`
++ Cada tecla vuelve a empezar la cuenta.
+! Suena una sola vez, cuando dejas de escribir.
+E opciones afterfunc
+? ¿Qué hace `time.AfterFunc(time.Minute, limpiar)`?
+* Llama a `limpiar` una vez, dentro de un minuto, en su goroutine
+- Para el programa un minuto
+- Llama a `limpiar` cada minuto
++ Tu código sigue mientras tanto.
+! El nombre dice «después», no «cada».
+---
+## Míralo
+
+~~~ carriles tictac | main, reloj
+func main() {
+	reloj := time.NewTicker(time.Second) //#t
+	defer reloj.Stop()
+	for i := range 3 { //#f
+		<-reloj.C //#c
+		fmt.Println("tic", i) //#p
+	}
+}
+::
+t,- | `NewTicker` pone en marcha un reloj. | corre; corre
+c,- | `main` espera el próximo aviso. | espera; corre
+c,- | Pasa un segundo: llega por el canal `C`. | corre; corre | 1>0 tic
+c,- | Otra vuelta, otra espera. | espera; corre
+c,- | Y otro aviso. Así hasta que hagas `Stop`. | corre; corre | 1>0 tic
+~~~
+
+## La idea
+
+<Compara lados={[{n:"Una vez",c:"t := time.NewTimer(time.Hour)\n<-t.C\nfmt.Println(\"¡hora!\")",t:"Como una alarma de cocina."},{n:"Muchas veces",c:"t := time.NewTicker(time.Minute)\nfor range t.C {\n\trevisar()\n}",t:"Como un metrónomo."}]} />
+
+## Cancelar una alarma
+
+~~~ go cancela
+func main() {
+	alarma := time.AfterFunc(time.Hour, func() { fmt.Println("¡tarde!") })
+	fmt.Println("¿cancelada a tiempo?", alarma.Stop())
+}
+~~~
+
+## Trabajo periódico que sabe parar
+
+~~~ go periodico
+func vigilar(cada time.Duration, salir <-chan struct{}, revisar func()) {
+	t := time.NewTicker(cada)
+	defer t.Stop()
+	for {
+		select {
+		case <-t.C:
+			revisar()
+		case <-salir:
+			return
+		}
+	}
+}
+
+func main() {
+	salir := make(chan struct{})
+	n := 0
+	vigilar(5*time.Millisecond, salir, func() {
+		n++
+		if n == 4 {
+			close(salir)
+		}
+	})
+	fmt.Println("¿revisó al menos 4 veces?", n >= 4)
+}
+~~~
+
+<Ojo>
+Si una revisión tarda más que el intervalo, los avisos **no se acumulan**: el `Ticker` se salta los que nadie recogió.
+</Ojo>
+
+<Ojo>
+Para «todos los días a las 3» no sirve un `Ticker` de 24 horas. Calcula la próxima fecha con `AddDate` y usa un `Timer`.
+</Ojo>
+
+## En resumen
+
+- `Timer`: una vez. `Ticker`: cada cierto tiempo.
+- Avisan por el canal `C`.
+- `Stop` cuando ya no lo necesites.
+@@@ registros-con-slog | 6
+P: Falló algo anoche. En el registro pone «error al guardar». ¿Al guardar qué, de quién?
+R: slog escribe registros con campos: un mensaje fijo y datos con nombre, fáciles de buscar.
+E predice campos
+~~~
+func sinHora(_ []string, a slog.Attr) slog.Attr {
+	if a.Key == slog.TimeKey {
+		return slog.Attr{}
+	}
+	return a
+}
+
+func main() {
+	log := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{ReplaceAttr: sinHora}))
+	log.Info("pago", "monto", 30)
+}
+~~~
++ Nivel, mensaje y cada dato con su nombre.
+! El nivel va primero, como `level=INFO`.
+E opciones mensaje
+? ¿Cuál se busca mejor dentro de un millón de líneas?
+* `slog.Info("pago recibido", "pedido", 81, "monto", 30)`
+- `log.Printf("el pedido 81 pagó 30")`
+- `fmt.Println("pagó!!!")`
++ El mensaje es siempre igual; lo que cambia va en campos.
+! ¿En cuál puedes pedir «pedido igual a 81»?
+E opciones clave
+? ¿Qué **no** debe ir nunca en un registro?
+* Contraseñas y números de tarjeta
+- El número del pedido
+- Cuánto tardó
++ Los registros los lee mucha gente y se guardan años.
+! Piensa en quién puede abrir ese archivo.
+---
+## Míralo
+
+<Compara lados={[{n:"Texto suelto",c:"2026/12/05 error al guardar\n2026/12/05 error al guardar\n2026/12/05 pedido 81 mal",t:"¿Cuáles son del mismo cliente?"},{n:"Con campos",c:"level=ERROR msg=\"no se guardó\"\n  pedido=81 cliente=ana\n  error=\"disco lleno\"",t:"Se filtra por pedido, cliente o error."}]} />
+
+## La idea
+
+`slog` viene con Go. Primero un **mensaje fijo**; después, parejas de nombre y valor:
+
+~~~ go pedido
+func sinHora(_ []string, a slog.Attr) slog.Attr {
+	if a.Key == slog.TimeKey {
+		return slog.Attr{} // solo aquí, para que la salida no cambie
+	}
+	return a
+}
+
+func main() {
+	h := slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{ReplaceAttr: sinHora})
+	log := slog.New(h)
+
+	log.Info("pedido recibido", "pedido", 81, "cliente", "ana")
+	log.Error("no se guardó", "pedido", 81, "error", errors.New("disco lleno"))
+}
+~~~
+
+Normalmente cada línea empieza por `time=…`, con la hora exacta.
+
+## Datos que se repiten
+
+Con `With` los fijas una vez y salen en todas las líneas:
+
+~~~ go fijos
+func sinHora(_ []string, a slog.Attr) slog.Attr {
+	if a.Key == slog.TimeKey {
+		return slog.Attr{}
+	}
+	return a
+}
+
+func main() {
+	h := slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{ReplaceAttr: sinHora})
+	log := slog.New(h).With("pedido", 81)
+	log.Info("validado")
+	log.Info("cobrado", "monto", 30)
+}
+~~~
+
+<Tarjetas datos={[["Para una persona","NewTextHandler","`clave=valor`"],["Para una máquina","NewJSONHandler","Una línea JSON"],["Para todo el programa","slog.SetDefault","Y luego `slog.Info`"]]} />
+
+<Ojo>
+Las parejas van de dos en dos. Si falta una, sale `!BADKEY` en el registro. `go vet` lo avisa.
+</Ojo>
+
+<Ojo>
+Un error se registra **o** se devuelve, no las dos cosas. Si cada función lo apunta, un fallo ocupa diez líneas.
+</Ojo>
+
+## En resumen
+
+- Mensaje fijo y datos con **nombre**.
+- `With` añade lo que se repite.
+- Nunca secretos.
+@@@ niveles-grupos-y-json | 5
+P: En tu equipo quieres ver cada detalle; en producción, solo lo importante. ¿Dos programas?
+R: Los niveles filtran, los grupos ordenan los campos y el formato JSON lo entienden las herramientas.
+E predice nivel
+~~~
+func main() {
+	h := slog.NewTextHandler(io.Discard, &slog.HandlerOptions{Level: slog.LevelWarn})
+	ctx := context.Background()
+	fmt.Println(h.Enabled(ctx, slog.LevelInfo), h.Enabled(ctx, slog.LevelError))
+}
+~~~
++ Pide `Warn` o más: `Info` queda fuera y `Error` entra.
+! El orden es Debug, Info, Warn, Error.
+E opciones cual
+? Un pago falló, pero se reintentó y salió bien. ¿Qué nivel usas?
+* `Warn`
+- `Error`
+- `Debug`
++ Conviene saberlo, pero nadie tiene que levantarse de la cama.
+! ¿Hace falta que alguien actúe ahora?
+E laboratorio json
+? Registra en JSON un aviso «stock bajo» con `producto` «pan» y `quedan` 3. Sin la hora.
+~~~
+func sinHora(_ []string, a slog.Attr) slog.Attr {
+	if a.Key == slog.TimeKey {
+		return slog.Attr{}
+	}
+	return a
+}
+
+func main() {
+	h := slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{ReplaceAttr: sinHora})
+	log := slog.New(h)
+	log.Info("stock bajo")
+}
+~~~
+~~~
+func sinHora(_ []string, a slog.Attr) slog.Attr {
+	if a.Key == slog.TimeKey {
+		return slog.Attr{}
+	}
+	return a
+}
+
+func main() {
+	h := slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{ReplaceAttr: sinHora})
+	log := slog.New(h)
+	log.Warn("stock bajo", "producto", "pan", "quedan", 3)
+}
+~~~
++ Una herramienta puede buscar `quedan < 5` sin adivinar.
+! Cambia a `NewJSONHandler` y a `log.Warn`, con sus dos parejas.
+---
+## Míralo
+
+<Camino variable="pasa" valores={["una consulta tardó 3 ms","llegó un pedido","se reintentó un pago","la base de datos no responde"]} ramas={[["Debug","Detalle para quien programa",[0]],["Info","Lo normal que quieres recordar",[1]],["Warn","Raro, pero se resolvió",[2]],["Error","Alguien tiene que mirarlo",[3]]]} />
+
+## Filtrar por nivel
+
+~~~ go filtra
+func sinHora(_ []string, a slog.Attr) slog.Attr {
+	if a.Key == slog.TimeKey {
+		return slog.Attr{}
+	}
+	return a
+}
+
+func main() {
+	var nivel slog.LevelVar // empieza en Info
+	h := slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: &nivel, ReplaceAttr: sinHora})
+	log := slog.New(h)
+
+	log.Debug("no se ve")
+	nivel.Set(slog.LevelDebug)
+	log.Debug("ahora sí")
+}
+~~~
+
+`LevelVar` permite cambiarlo **sin reiniciar** el programa.
+
+## Agrupar
+
+~~~ go grupo
+func sinHora(_ []string, a slog.Attr) slog.Attr {
+	if a.Key == slog.TimeKey {
+		return slog.Attr{}
+	}
+	return a
+}
+
+func main() {
+	h := slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{ReplaceAttr: sinHora})
+	log := slog.New(h)
+	log.Info("petición",
+		slog.Group("http", "ruta", "/pedidos", "estado", 201),
+		"ms", 12,
+	)
+}
+~~~
+
+## Esconder un dato por tipo
+
+Un tipo puede decidir cómo se registra. Así una clave nunca se escapa:
+
+~~~ go secreto
+type Clave string
+
+func (Clave) LogValue() slog.Value { return slog.StringValue("***") }
+
+func sinHora(_ []string, a slog.Attr) slog.Attr {
+	if a.Key == slog.TimeKey {
+		return slog.Attr{}
+	}
+	return a
+}
+
+func main() {
+	log := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{ReplaceAttr: sinHora}))
+	log.Info("entrada", "usuario", "ana", "clave", Clave("1234"))
+}
+~~~
+
+<Ojo>
+Los argumentos se calculan **aunque** el nivel esté apagado. Si preparar un dato es caro, pregunta antes con `log.Enabled`.
+</Ojo>
+
+## En resumen
+
+- Debug, Info, Warn, Error: elige por **quién debe actuar**.
+- JSON en producción, texto en tu equipo.
+- `LogValue` protege los datos delicados.
+@@@ reto | 12
+P: Un turno empieza en Lima y termina en Madrid. ¿Cuánto duró, y cómo lo registras?
+R: Reto de la sección: leer fechas con zona, calcular duraciones y registrar el resultado con campos.
+A fechas-y-el-formato-2006-01-02
+? ¿Qué molde escribe `31/12/2026`?
+* `02/01/2006`
+- `DD/MM/YYYY`
+- `01/02/2006`
++ Día 02, mes 01, año 2006.
+A duraciones
+? `n` es un `int` con segundos. ¿Cómo lo conviertes?
+* `time.Duration(n) * time.Second`
+- `n * time.Second`
+- `time.Second(n)`
++ Una variable no se adapta sola.
+A zonas-horarias
+? ¿Cómo comparas si dos fechas son el mismo instante?
+* `a.Equal(b)`
+- `a == b`
+- Comparando sus textos
++ `==` también mira la zona.
+A registros-con-slog
+? ¿Dónde va el número del pedido?
+* En un campo
+- Dentro del mensaje
+- En ningún sitio
++ El mensaje se queda fijo.
+E predice resta
+~~~
+func main() {
+	a := time.Date(2026, 12, 31, 23, 50, 0, 0, time.UTC)
+	b := a.Add(25 * time.Minute)
+	fmt.Println(b.Format("02/01 15:04"), b.Year()-a.Year())
+}
+~~~
++ Quince minutos después de medianoche ya es otro año.
+! 23:50 más 25 minutos pasa de medianoche.
+E opciones ticker
+? Quieres mandar un latido cada 30 segundos y parar al cerrar. ¿Qué piezas usas?
+* `Ticker`, `select` y un canal de salida
+- Un `Sleep` en un bucle sin salida
+- Mil `Timer`
++ Y `defer t.Stop()`.
+! Repetido y con salida.
+E laboratorio turno
+? Completa `duracion`: lee dos fechas RFC3339 y devuelve el tiempo entre ellas. Si acaba antes de empezar, `ErrOrden`.
+~~~
+var ErrOrden = errors.New("termina antes de empezar")
+
+func duracion(inicio, fin string) (time.Duration, error) {
+	return 0, nil
+}
+
+func main() {
+	fmt.Println(duracion("2026-06-01T09:00:00-05:00", "2026-06-01T18:30:00+02:00"))
+	fmt.Println(duracion("2026-06-01T09:00:00Z", "2026-06-01T08:00:00Z"))
+	_, err := duracion("ayer", "hoy")
+	fmt.Println(err != nil)
+}
+~~~
+~~~
+var ErrOrden = errors.New("termina antes de empezar")
+
+func duracion(inicio, fin string) (time.Duration, error) {
+	a, err := time.Parse(time.RFC3339, inicio)
+	if err != nil {
+		return 0, err
+	}
+	b, err := time.Parse(time.RFC3339, fin)
+	if err != nil {
+		return 0, err
+	}
+	if b.Before(a) {
+		return 0, ErrOrden
+	}
+	return b.Sub(a), nil
+}
+
+func main() {
+	fmt.Println(duracion("2026-06-01T09:00:00-05:00", "2026-06-01T18:30:00+02:00"))
+	fmt.Println(duracion("2026-06-01T09:00:00Z", "2026-06-01T08:00:00Z"))
+	_, err := duracion("ayer", "hoy")
+	fmt.Println(err != nil)
+}
+~~~
+= time\.RFC3339 => El molde es `time.RFC3339`.
++ Los relojes marcan 9 horas y media de diferencia, pero solo pasaron dos y media.
+! `Parse` las dos, `b.Before(a)` y `b.Sub(a)`.
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["time.Parse","Con `RFC3339`"],["Before","¿En orden?"],["Sub","La duración"]]} />

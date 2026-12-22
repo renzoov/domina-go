@@ -1,0 +1,39 @@
+---
+minutos: 5
+pregunta: "Le pides una función a una IA y compila a la primera. ¿Está bien?"
+resumen: "Compilar no es acertar. Revísalo como el de otra persona: errores ignorados, casos límite, goroutines y librerías inventadas."
+ejercicios:
+  - {"tipo":"opciones","id":"primero","opciones":["Entenderla y escribir pruebas con los bordes","Usarla: compila","Pedirle que diga si está bien"],"enunciado":"Te da una función de 60 líneas. ¿Qué haces primero?","correcta":0,"bien":"Si no la entiendes, no podrás arreglarla.","mal":"¿Quién responde si falla?"}
+  - {"tipo":"detective","id":"ia","enunciado":"Parece correcta. Hay una línea que oculta un problema. Tócala.","ejemplo":"entrega-y-buenas-costumbres/revisar-codigo-escrito-con-ia/ia","bien":"«2O» lleva una letra O. El total sale mal y nadie se entera.","mal":"¿Qué pasa si una línea no es un número?","linea":11}
+  - {"tipo":"opciones","id":"libreria","opciones":["Mirar si existe, quién la mantiene y si hace falta","`go get` y a probar","Confiar: la conocerá"],"enunciado":"Te propone `github.com/fast-utils/gojson`, que no conoces. ¿Qué haces?","correcta":0,"bien":"A veces inventa nombres, y hay quien los registra con código malicioso.","mal":"¿Y si ese nombre no existía hasta ayer?"}
+  - {"tipo":"laboratorio","id":"arregla","enunciado":"Este código «funciona» con el ejemplo. Arregla dos fallos: con una lista vacía revienta, y **cambia** la lista de quien llama.","inicio":"entrega-y-buenas-costumbres/revisar-codigo-escrito-con-ia/arregla_inicio","solucion":"entrega-y-buenas-costumbres/revisar-codigo-escrito-con-ia/arregla_solucion","exige":[{"patron":"len\\(ns\\) (== 0|< 1)","mensaje":"Comprueba primero si la lista está vacía."}],"bien":"Los dos pasaban el ejemplo. Los bordes, no.","mal":"Un `if len(ns) == 0` con el error «lista vacía», y ordena una copia con `slices.Clone`."}
+---
+## Míralo
+
+<Flujo etapas={[["Léelo","¿Lo entiendes entero?"],["Herramientas","vet, -race, govulncheck"],["Tus pruebas","Con los bordes"],["Recorta","Lo que sobra, fuera"]]} />
+
+## Dónde mirar
+
+<Tarjetas datos={[["Errores","n, _ :=","¿Se ignora alguno?"],["Bordes","vacío, nil, enorme","¿Los contempla?"],["Goroutines","go func()","¿Quién la espera? ¿Y si se cancela?"],["Librerías","import","¿Existe? ¿Hace falta?"],["Edad","ioutil, i := i","¿Usa formas antiguas?"]]} />
+
+## Las herramientas no se cansan
+
+<Archivo texto={"$ gofmt -l . && go vet ./...\n$ go fix ./...              # formas antiguas a nuevas\n$ go test -race ./...\n$ go run golang.org/x/vuln/cmd/govulncheck@latest ./..."} />
+
+Go ayuda mucho aquí: tipos, formato único y un compilador estricto atrapan buena parte de los inventos. Lo que no atrapan es una **regla mal entendida**.
+
+## Pedir mejor
+
+- Dale tu versión de Go y tus costumbres.
+- Escribe **tú** las pruebas, o al menos la tabla de casos: es donde dices qué quieres.
+- Pide cambios pequeños: 40 líneas se revisan, 600 se aceptan.
+
+<Ojo>
+Nunca pegues claves, datos de clientes ni código que no puedas compartir.
+</Ojo>
+
+## En resumen
+
+- Compilar no es **acertar**.
+- Errores, bordes, goroutines y librerías.
+- Si no lo entiendes, no lo subas.

@@ -1,0 +1,14 @@
+---
+// Código editable con su salida verificada a la vista. «archivo» es una ruta de ejemplos/.
+import { ejemplo, enNavegador, versionGo } from '../../lib/ejemplos';
+import { resaltar } from '../../lib/resaltar';
+interface Props { archivo: string }
+const { codigo, salida, falla, compila } = ejemplo(Astro.props.archivo), soloPC = Astro.props.archivo.endsWith('_pc'), corre = !compila && !soloPC && enNavegador(codigo); // «_pc»: el navegador no puede, aunque sea biblioteca estándar
+---
+<div class="ejemplo" data-ejemplo={codigo}>
+  <pre class="cod" tabindex="0" aria-label="Código de Go"><code set:html={resaltar(codigo).map((l) => `<span class="l">${l || ' '}</span>`).join('')} /></pre>
+  {compila ? <p class="ej-n">Compilado con Go {versionGo}. Para verlo funcionar hace falta el servicio con el que habla.</p> : <div class="ej-s"><b>{falla ? 'Lo que dice Go' : 'Salida'}</b><pre class:list={{ falla }}>{salida}</pre></div>}
+  {!corre ? <div class="ej-b"><button type="button" class="bt d" data-copiar>Copiar</button>{!compila && <small>{soloPC ? 'El navegador no llega aquí: pruébalo en tu PC' : 'Usa una librería: pruébalo en tu PC'}</small>}</div> : <><div class="ej-b"><button type="button" class="bt" data-correr>Ejecutar</button><button type="button" class="bt d" data-editar>Editar</button><small data-peso></small></div>
+  <div class="ej-s" data-mia hidden aria-live="polite"></div></>}
+</div>
+<script>import '../../scripts/ejemplo';</script>

@@ -1,0 +1,5 @@
+/* Novedades, Glosario y Mi progreso */
+.ap{padding:clamp(8px,1.4vw,20px) var(--margen) 60px;max-width:1500px}.ap>header{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:26px clamp(24px,4vw,60px);align-items:center;margin-bottom:36px}.ap h1{font-size:clamp(2.2rem,4vw,3.9rem)}.ap h1+p{margin-top:16px;max-width:54ch;font-size:1.14rem;color:var(--texto2)}
+.ap .panel{padding:20px 22px}.ap .panel h2{font-size:1.35rem;color:var(--a2);margin-bottom:10px}.ap .cod{margin:0}
+.filtros{display:flex;flex-wrap:wrap;gap:8px}.filtro{font:600 1rem var(--ft);--c:var(--a1);min-height:42px;padding:6px 15px;border:1px solid color-mix(in srgb,var(--c) 65%,transparent);border-radius:var(--r);background:color-mix(in srgb,var(--c) 10%,var(--fondo));}.filtro:hover{background:color-mix(in srgb,var(--c) 26%,var(--fondo))}.filtro[aria-pressed=true]{background:var(--c);border-color:var(--c);color:var(--sobre)}
+@media(max-width:1000px){.ap>header{grid-template-columns:minmax(0,1fr)}}

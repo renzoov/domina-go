@@ -1,0 +1,17 @@
+---
+minutos: 14
+pregunta: "Un almacén que nunca vende más de lo que tiene, aunque compren dos a la vez. ¿Lo consigues?"
+resumen: "Reto de la sección: consultas, nulos, inyección, transacciones y una capa de datos que se puede probar."
+autoevaluacion:
+  - {"repasa":"database-sql-y-los-controladores","opciones":["Cuando haga falta, no al llamarla","En ese momento","Nunca"],"enunciado":"¿Cuándo se conecta `sql.Open`?","correcta":0,"bien":"Por eso existe `PingContext`."}
+  - {"repasa":"el-grupo-de-conexiones","opciones":["Un grupo de conexiones","Una conexión","Una tabla"],"enunciado":"¿Qué es un `*sql.DB`?","correcta":0,"bien":"Uno para todo el programa."}
+  - {"repasa":"parametros-e-inyeccion-sql","opciones":["Como parámetro","Con `Sprintf`","Sumando textos"],"enunciado":"¿Cómo entra un dato en una consulta?","correcta":0,"bien":"Los datos nunca se ejecutan."}
+  - {"repasa":"transacciones","opciones":["Con `tx`","Con `db`","Con cualquiera"],"enunciado":"Dentro de una transacción, ¿con qué consultas?","correcta":0,"bien":"`db` iría por otra conexión."}
+ejercicios:
+  - {"tipo":"predice","id":"nulos","ejemplo":"bases-de-datos/reto/nulos","bien":"El cero cuenta como dato; el nulo, no.","mal":"¿Cuántos tienen `Valid` en `true`?","enunciado":"¿Qué imprime este programa?"}
+  - {"tipo":"opciones","id":"carrera","opciones":["Dos compras leen lo mismo y las dos pasan","Nada, si es rápido","El SQL no resta"],"enunciado":"«Leo el stock, compruebo en Go y luego resto». ¿Qué puede fallar?","correcta":0,"bien":"Compruébalo en el propio `UPDATE … WHERE stock >= ?`.","mal":"¿Qué puede ocurrir entre leer y restar?"}
+  - {"tipo":"laboratorio","id":"almacen","enunciado":"Completa `Vender` para que sea «todo o nada»: si falta **cualquier** producto, no se resta ninguno.","inicio":"bases-de-datos/reto/almacen_inicio","solucion":"bases-de-datos/reto/almacen_solucion","exige":[{"patron":"Lock\\(\\)","mensaje":"Veinte compras a la vez: usa el candado."},{"patron":"%w","mensaje":"Di qué producto falta: `fmt.Errorf(\"%s: %w\", p, ErrStock)`."}],"bien":"Comprobar todo y después cambiar todo, sin que nadie se cuele: es una transacción.","mal":"Dos bucles bajo el mismo candado: primero se comprueba y luego se resta."}
+---
+## Lo que vas a usar
+
+<Flujo etapas={[["Lock","Nadie más entra"],["Comprobar todo","¿Hay de cada uno?"],["Restar todo","O nada"],["Unlock","El siguiente"]]} />
