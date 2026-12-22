@@ -1,0 +1,122 @@
+---
+n: 4
+horas: "2 horas"
+pregunta: "Guardar lo que ya buscaste ahorra tiempo, pero la memoria se acaba. ¿Qué olvidas primero?"
+resumen: "Construye en tu navegador una caché LRU con Go: genéricos, punteros, una lista doble y un iterador, en seis pasos con pruebas."
+pasos:
+  - archivo: lista.go
+    enunciado: "Escribe `alFrente`: pone un nodo suelto el primero de la lista."
+    funciones: [lista.alFrente]
+    pista: "Une el nuevo con el que era primero, en los dos sentidos. Si la lista estaba vacía, el nuevo también es el `ultimo`."
+    bien: "Ya sabes enlazar nodos en los dos sentidos."
+  - archivo: lista.go
+    enunciado: "Escribe `sacar`: quita un nodo, esté donde esté, y une a sus vecinos."
+    funciones: [lista.sacar]
+    pista: "Mira cada lado por separado. Si no hay vecino antes, cambia `l.primero`; si no hay después, cambia `l.ultimo`."
+    bien: "Esta era la parte difícil. Todo lo demás se apoya en ella."
+  - archivo: cache.go
+    enunciado: "Escribe `Poner`: guarda el dato en el mapa y al frente de la lista. Si la clave es nueva, acaba con `c.recortar()`."
+    funciones: [Cache.Poner]
+    pista: "Si la clave ya está, cambia `n.valor`, sácalo y ponlo al frente. Si no, crea `&nodo[K, V]{clave: clave, valor: valor}`."
+    bien: "El mapa y la lista guardan el mismo nodo."
+  - archivo: cache.go
+    enunciado: "Escribe `Leer`: da el valor y pasa el nodo al frente. Si no está, da el valor cero y `false`."
+    funciones: [Cache.Leer]
+    pista: "Busca con `n, ok := c.datos[clave]`. Si está, `sacar` y `alFrente`."
+    bien: "Leer también cuenta como usar."
+  - archivo: cache.go
+    enunciado: "Escribe `recortar`: mientras haya más datos que el límite, olvida el último."
+    funciones: [Cache.recortar]
+    pista: "Saca `c.orden.ultimo` de la lista y borra su clave del mapa con `delete`."
+    bien: "Tu caché ya no puede crecer sin fin."
+  - archivo: cache.go
+    enunciado: "Escribe `All`: entrega cada clave y su valor, del más reciente al más viejo."
+    funciones: [Cache.All]
+    pista: "Empieza en `c.orden.primero` y avanza con `n = n.despues`. Si `yield` da `false`, termina."
+    bien: "¡Caché terminada! Pulsa «Ejecutar el programa» y mira cuántas búsquedas ahorra."
+---
+## Míralo
+
+Pide perfiles y mira cuáles se quedan. Prueba a leer el que está a punto de irse.
+
+<Cache />
+
+Se olvida lo que lleva más tiempo sin usarse. En inglés se llama **LRU**: *least recently used*.
+
+## Cómo está hecho
+
+Hacen falta dos piezas, porque ninguna lo hace todo bien.
+
+<Tarjetas datos={[["El mapa","¿Dónde está?","encuentra un nodo al momento"],["La lista","¿Quién va antes?","recuerda el orden de uso"],["El nodo","está en los dos","un solo dato, sin copias"]]} />
+
+El mapa guarda **punteros** a los nodos de la lista. Así, al encontrar uno, ya puedes moverlo.
+
+A la derecha tienes tu código. Escribe donde dice `// Paso 1: escribe aquí` y pulsa **Comprobar**.
+
+<Paso n={1} t="Poner al frente" />
+
+Cada nodo conoce a sus dos vecinos: `antes` y `despues`. Añadir uno son tres cambios.
+
+<Cadena titulo="Llega mar" n={["mar","ana","leo"]} pasos={[
+  {t:"`mar` está suelto. La lista es ana, leo.",s:[[1,2]],a:[[2,1]],p:1,u:2,x:0},
+  {t:"`n.despues = l.primero`: mar apunta a ana.",s:[[1,2],[0,1]],a:[[2,1]],p:1,u:2,x:0,on:["s1"]},
+  {t:"`l.primero.antes = n`: ana apunta a mar.",s:[[1,2],[0,1]],a:[[2,1],[1,0]],p:1,u:2,x:0,on:["a1"]},
+  {t:"`l.primero = n`: ahora la lista empieza en mar.",s:[[1,2],[0,1]],a:[[2,1],[1,0]],p:0,u:2}
+]} />
+
+<Ojo>
+Con la lista vacía, `l.primero` es `nil` y no tiene `antes`. En ese caso el nuevo es también el último.
+</Ojo>
+
+<Paso n={2} t="Sacar de cualquier sitio" />
+
+Para sacar un nodo, sus vecinos se dan la mano por encima.
+
+<Cadena titulo="Se va leo" n={["ana","leo","sol"]} pasos={[
+  {t:"La lista es ana, leo, sol.",s:[[0,1],[1,2]],a:[[1,0],[2,1]],p:0,u:2},
+  {t:"`n.antes.despues = n.despues`: ana salta a sol.",s:[[0,2],[1,2]],a:[[1,0],[2,1]],p:0,u:2,on:["s0"]},
+  {t:"`n.despues.antes = n.antes`: sol salta a ana.",s:[[0,2],[1,2]],a:[[1,0],[2,0]],p:0,u:2,on:["a1"]},
+  {t:"Los dos punteros de leo pasan a `nil`. Está fuera.",s:[[0,2]],a:[[2,0]],p:0,u:2,x:1}
+]} />
+
+No se mueve ningún dato: solo cambian punteros. Da igual que la lista tenga tres nodos o un millón.
+
+<Ojo>
+En las puntas falta un vecino. Si se va el primero, cambia `l.primero`; si se va el último, cambia `l.ultimo`.
+</Ojo>
+
+<Paso n={3} t="Guardar" />
+
+`Cache[K, V]` sirve para cualquier clave y cualquier valor. Hay dos casos:
+
+<Compara lados={[{n:"La clave es nueva",c:"n := &nodo[K, V]{\n    clave: clave,\n    valor: valor,\n}",t:"Va al mapa y al frente. Después, `c.recortar()`, que harás en el paso 5."},{n:"La clave ya estaba",c:"n.valor = valor",t:"Cambia el valor y pasa al frente, sin crear otro nodo."}]} />
+
+<Paso n={4} t="Leer" />
+
+Leer también es usar: el nodo pasa al frente. Ya tienes las dos piezas, `sacar` y `alFrente`.
+
+Si no está, hay que devolver un `V` sin saber qué tipo es. `var cero V` te da su valor cero.
+
+<Paso n={5} t="Olvidar" />
+
+El más olvidado siempre está al final, así que no hay que buscarlo.
+
+<Flujo etapas={[["¿Sobra?","len > limite"],["ultimo","el más viejo"],["sacar","de la lista"],["delete","del mapa"]]} />
+
+<Ojo>
+Hay que borrarlo de los **dos** sitios. Si se queda en el mapa, la memoria nunca se libera. Para eso guarda el nodo su `clave`.
+</Ojo>
+
+<Paso n={6} t="Recorrerla" />
+
+Con un iterador, quien use tu caché escribe un `for` normal y no sabe nada de nodos:
+
+<Compara lados={[{n:"Así se usará",c:"for k, v := range cache.All() {\n    fmt.Println(k, v)\n}",t:"Si alguien hace `break`, `yield` da `false` y tienes que parar."}]} />
+
+## Y ahora, hazlo tuyo
+
+Cuando pases los seis pasos, abre `main.go`, cambia el límite o los nombres y pulsa **Ejecutar el programa**. Para seguir:
+
+- Cuenta los aciertos y los fallos, y di qué porcentaje ahorra.
+- Añade `Borrar(clave K) bool`.
+- Haz que cada dato caduque al cabo de un tiempo.

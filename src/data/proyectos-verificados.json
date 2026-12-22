@@ -1,4 +1,41 @@
 {
+ "cache-con-limite": {
+  "huella": "354f72c7ebfee47b",
+  "pasos": [
+   [
+    "En una lista vacía, es el primero y el último",
+    "El nuevo va delante de los demás"
+   ],
+   [
+    "Saca el de en medio",
+    "Saca el primero",
+    "Saca el último",
+    "Saca el único que hay",
+    "El que sale no apunta a nadie"
+   ],
+   [
+    "Lo nuevo queda el primero",
+    "Repetir una clave cambia su valor y la adelanta"
+   ],
+   [
+    "Da el valor y true",
+    "Lo que lees pasa al frente",
+    "Si no está, da 0 y false"
+   ],
+   [
+    "Con límite 2, olvida el más viejo",
+    "Leer salva del olvido",
+    "Con límite 1 también funciona",
+    "Tras 1000 datos, sigue habiendo 3"
+   ],
+   [
+    "Del más reciente al más viejo",
+    "Se puede parar con break",
+    "Recorrer no cambia el orden"
+   ]
+  ],
+  "salida": "  buscando a ana en la base de datos…\nperfil de ana\n  buscando a leo en la base de datos…\nperfil de leo\n  buscando a sol en la base de datos…\nperfil de sol\nperfil de ana (de la caché)\n  buscando a mar en la base de datos…\nperfil de mar\n  buscando a leo en la base de datos…\nperfil de leo\nQuedan, del más reciente al más viejo:\n- leo\n- mar\n- ana"
+ },
  "calculadora-de-expresiones": {
   "huella": "9624b80559ae57fa",
   "pasos": [

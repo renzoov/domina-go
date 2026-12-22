@@ -1,0 +1,25 @@
+---
+// Nodos enlazados, paso a paso. n: nodos en su sitio fijo; s: flechas «despues» (arriba); a: flechas «antes» (abajo); p y u: primero y último; on: flechas que acaban de cambiar («s0», «a1»); x: nodo suelto.
+import { enLinea } from '../../lib/resaltar';
+import Mandos from '../grafico/Mandos.astro';
+type Par = [number, number];
+interface Props { titulo: string; n: string[]; pasos: { t: string; s: Par[]; a: Par[]; p?: number; u?: number; on?: string[]; x?: number }[] }
+const { titulo, n, pasos } = Astro.props, S = 190, W = n.length * S, X = (i: number) => S / 2 + i * S;
+const arco = ([i, j]: Par, arriba: boolean) => { const q = j > i ? 1 : -1, y = arriba ? 82 : 158, x1 = X(i) + 26 * q, x2 = X(j) - 26 * q, h = Math.abs(j - i) > 1 ? 74 : 40, c = arriba ? y - h : y + h, m = arriba ? 1 : -1; return { d: `M${x1} ${y}C${x1 + 14 * q} ${c} ${x2 - 14 * q} ${c} ${x2} ${y - 9 * m}`, p: `M${x2 - 7} ${y - 10 * m}h14l-7 ${10 * m}z` }; };
+---
+<div class="panel cd" data-pasos={JSON.stringify(pasos.map((p) => enLinea(p.t)))}>
+  <header>{titulo}<span><i></i>despues <i class="k"></i>antes</span></header>
+  <div class="cd-e">{pasos.map((p, k) => <div data-cuadro hidden={k > 0}><svg viewBox={`0 0 ${W} 240`} role="img" aria-label={`Lista en el paso ${k + 1}`}>
+    {(['s', 'a'] as const).flatMap((t) => p[t].map((f, i) => { const g = arco(f, t === 's'); return <g class:list={[t, { on: p.on?.includes(t + i) }]}><path d={g.d} /><path class="f" d={g.p} /></g>; }))}
+    {n.map((x, i) => <g class:list={['n', { x: p.x === i }]}><rect x={X(i) - 56} y="84" width="112" height="72" rx="13" /><text x={X(i)} y={p.p === i || p.u === i ? 112 : 121}>{x}</text>{(p.p === i || p.u === i) && <text class="e" x={X(i)} y="138">{p.p === i ? 'primero' : 'último'}</text>}</g>)}
+  </svg></div>)}</div>
+  <p class="fr" aria-live="polite" set:html={enLinea(pasos[0].t)} />
+  <Mandos n={pasos.length} />
+</div>
+<style>
+  .cd header span{display:flex;align-items:center;gap:7px;font:600 .92rem var(--fm)}.cd header i{width:20px;height:4px;border-radius:2px;background:var(--a1)}.cd header .k{margin-left:8px;background:var(--a2)}
+  .cd-e{padding:8px 12px}.cd-e svg{display:block;width:100%;max-width:640px;margin:auto}.cd-e path{fill:none;stroke:var(--c);stroke-width:3}.cd-e .f{fill:var(--c);stroke:none}.s{--c:var(--a1)}.a{--c:var(--a2)}.on path:first-child{stroke-width:5;stroke-dasharray:9 7;animation:cd 1s linear infinite;filter:drop-shadow(0 0 7px var(--c))}@keyframes cd{to{stroke-dashoffset:-32}}
+  .n rect{fill:#141833;stroke:var(--a1);stroke-width:2.5}.n text{text-anchor:middle;dominant-baseline:central;fill:#fff;font:700 25px var(--fm)}.n .e{fill:var(--a2);font-size:20px}.n.x rect{fill:#ff5fa81f;stroke:var(--a3);stroke-dasharray:7 6}
+  @media(prefers-reduced-motion:reduce){.on path{animation:none}}
+</style>
+<script>import '../../scripts/pasos';</script>

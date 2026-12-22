@@ -152,7 +152,8 @@ Portada, temario, glosario, buscador, Mi progreso (con exportar e importar), Nov
 - [x] Proyecto 1, Contador de palabras (2026-12-22): solo usa lo de las secciones 0 a 7. Falta que lo revise.
 - [x] Proyecto 2, Inventario de una tienda (2026-12-22), con el diseño de las lecciones. Falta que lo revise.
 - [x] Proyecto 3, Calculadora de expresiones (2026-12-22): siete pasos. Falta que lo revise.
-- [ ] Construir los otros 15 proyectos.
+- [x] Proyecto 4, Caché con límite (2026-12-22): seis pasos. Falta que lo revise.
+- [ ] Construir los otros 14 proyectos.
 - Un proyecto del navegador: código en `proyectos/<slug>/{inicio,solucion}` y `prueba.go`; guía en `src/content/proyectos/<slug>.mdx`; `slug` en `src/data/proyectos.ts`; y `npm run proyectos`, que comprueba que la solución pasa y que el inicio falla en cada paso.
 - [ ] Revisión final y publicación.
 
