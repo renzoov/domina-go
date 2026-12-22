@@ -1,0 +1,53 @@
+---
+// La calculadora terminada: parte la cuenta en fichas, dibuja su árbol y lo resuelve de abajo arriba. Sigue los pasos del programa en Go.
+// Con «fija» solo enseña el árbol de una cuenta.
+interface Props { texto?: string; titulo?: string; fija?: boolean }
+const { texto = '2 + 3 * 4', titulo = 'Escribe una cuenta', fija = false } = Astro.props;
+const ejemplos = ['2 + 3 * 4', '(2 + 3) * 4', '10 - 4 - 3', '7 / (5 - 5)', '2 + * 3'];
+---
+<div class="panel ca" data-calc={texto}>
+  <header>{titulo}<span data-r></span></header>
+  {!fija && <div class="ca-e"><input type="text" value={texto} maxlength="40" aria-label="Tu cuenta" spellcheck="false" autocomplete="off" />
+    <div>{ejemplos.map((e) => <button type="button" class="bt d" data-e={e}>{e}</button>)}</div></div>}
+  {!fija && <p class="ca-f" data-f aria-label="Fichas"></p>}
+  <div class="ca-a" data-a></div>
+  {fija && <div class="ca-b"><button type="button" class="bt d" data-otra>Repetir</button></div>}
+</div>
+<style is:global>
+  .ca header span{font:700 1.05rem var(--fm);color:var(--a2);text-align:right}.ca header span.no{color:#ff9cc6;font-family:var(--ft)}
+  .ca-e{padding:18px 18px 0}.ca-e input{width:100%;min-height:52px;padding:8px 16px;border:1px solid var(--a1);border-radius:12px;background:#05060f;color:#fff;font:700 1.3rem var(--fm)}.ca-e div{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.ca-e .bt{min-height:40px;padding:4px 12px;font:600 .92rem var(--fm)}
+  .ca-f{display:flex;flex-wrap:wrap;gap:7px;min-height:38px;margin:16px 18px 0!important}.ca-f b{display:grid;place-items:center;min-width:34px;height:36px;padding:0 9px;border:1px solid var(--a1);border-radius:8px;background:#7a8bff22;color:#fff;font:700 1.05rem var(--fm);animation:ca-n .3s both}.ca-f b.s{border-color:var(--a2);background:#ffe14d1c;color:var(--a2)}
+  .ca-a{overflow-x:auto;padding:14px 18px 18px;min-height:210px;display:grid;align-items:center}.ca-a svg{display:block;margin:auto;overflow:visible;max-width:none}.ca-a line{stroke:#7a8bff;stroke-width:2.5}.ca-a circle{fill:#141833;stroke:var(--a1);stroke-width:2.5}.ca-a .o circle{fill:var(--a2);stroke:var(--a2)}.ca-a text{text-anchor:middle;dominant-baseline:central;fill:#fff;font:700 17px var(--fm)}.ca-a .o text{fill:#05060f;font-size:21px}
+  .ca-a .v{animation:ca-v .5s cubic-bezier(.2,1.8,.4,1) both;animation-delay:calc(var(--k)*.65s + .3s);transform-box:fill-box;transform-origin:center}.ca-a .v rect{fill:var(--a3)}.ca-a .v text{fill:#14060d;font-size:15px}.ca-b{padding:0 18px 16px}
+  @keyframes ca-v{from{opacity:0;scale:.3}}@keyframes ca-n{from{opacity:0;translate:0 -8px}}
+  @media(prefers-reduced-motion:reduce){.ca-a .v,.ca-f b{animation:none}}
+</style>
+<script>
+  type Nodo = { v: number; s: string; h: Nodo[]; x: number; y: number; k: number };
+  const nodo = (s: string, v: number, h: Nodo[] = []): Nodo => ({ s, v, h, x: 0, y: 0, k: -1 });
+  const partir = (t: string) => { const f: string[] = []; let n = ''; for (const r of t + ' ') { if (/[0-9.]/.test(r)) { n += r; continue; } if (n) { f.push(n); n = ''; } if (r === ' ') continue; if (!'+-*/()'.includes(r)) throw Error(`no entiendo «${r}»`); f.push(r); } return f; };
+  const leer = (f: string[]) => {
+    let i = 0; const mira = () => f[i] ?? '', toma = () => { const x = mira(); i++; return x; };
+    const dato = (): Nodo => { const x = toma(); if (!x) throw Error('la cuenta está a medias'); if (x === '(') { const n = suma(); if (toma() !== ')') throw Error('falta cerrar un paréntesis'); return n; } if (!/^(\d+\.?\d*|\.\d+)$/.test(x)) throw Error(`esperaba un número y encontré «${x}»`); return nodo(String(+x), +x); };
+    const une = (sub: () => Nodo, signos: string) => () => { let a = sub(); while (mira() && signos.includes(mira())) { const s = toma(); a = nodo(s, NaN, [a, sub()]); } return a; };
+    const producto = une(dato, '*/'), suma: () => Nodo = une(producto, '+-'), n = suma(); if (mira()) throw Error(`sobra «${mira()}»`); return n;
+  };
+  const corto = (v: number) => String(+v.toPrecision(6));
+  document.querySelectorAll<HTMLElement>('[data-calc]').forEach((c) => {
+    const e = c.querySelector('input'), r = c.querySelector<HTMLElement>('[data-r]')!, a = c.querySelector('[data-a]')!, cf = c.querySelector('[data-f]');
+    const pinta = () => {
+      const t = e ? e.value : c.dataset.calc!; let raiz: Nodo | undefined, mal = ''; a.replaceChildren(); cf?.replaceChildren();
+      try { const f = partir(t); cf?.replaceChildren(...f.map((x, i) => { const b = document.createElement('b'); b.textContent = x; b.className = /[0-9.]/.test(x) ? '' : 's'; b.style.animationDelay = i * 40 + 'ms'; return b; })); raiz = leer(f); } catch (x) { mal = (x as Error).message; }
+      if (raiz) {
+        let col = 0, k = 0, hondo = 0, roto = false; const W = 46, H = 66, todos: Nodo[] = [];
+        const pon = (n: Nodo, y: number) => { hondo = Math.max(hondo, y); n.y = y; if (n.h[0]) pon(n.h[0], y + 1); n.x = col++; if (n.h[1]) pon(n.h[1], y + 1); todos.push(n); }; pon(raiz, 0);
+        // De abajo arriba; al dividir entre cero se para
+        const cuenta = (n: Nodo) => { if (roto || !n.h.length) return; n.h.forEach(cuenta); if (roto) return; const [p, q] = n.h.map((x) => x.v); if (n.s === '/' && q === 0) { roto = true; mal = 'no se puede dividir entre cero'; return; } n.v = n.s === '+' ? p + q : n.s === '-' ? p - q : n.s === '*' ? p * q : p / q; n.k = k++; }; cuenta(raiz);
+        const X = (n: Nodo) => n.x * W + 34, Y = (n: Nodo) => n.y * H + 36, w = (col - 1) * W + 68, h = hondo * H + 62;
+        a.innerHTML = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Árbol de la cuenta">${todos.flatMap((n) => n.h.map((m) => `<line x1="${X(n)}" y1="${Y(n)}" x2="${X(m)}" y2="${Y(m)}"/>`)).join('')}${todos.map((n) => `<g class="${n.h.length ? 'o' : ''}"><circle cx="${X(n)}" cy="${Y(n)}" r="20"/><text x="${X(n)}" y="${Y(n)}">${n.h.length ? n.s : corto(n.v)}</text></g>`).join('')}${todos.filter((n) => n.k >= 0).map((n) => { const s = corto(n.v), l = s.length * 9 + 14; return `<g class="v" style="--k:${n.k}"><rect x="${X(n) - l / 2}" y="${Y(n) - 35}" width="${l}" height="22" rx="7"/><text x="${X(n)}" y="${Y(n) - 23.5}">${s}</text></g>`; }).join('')}</svg>`;
+      }
+      r.className = mal ? 'no' : ''; r.textContent = mal || '= ' + raiz!.v;
+    };
+    if (e) e.oninput = pinta; c.querySelectorAll<HTMLButtonElement>('[data-e]').forEach((b) => { b.onclick = () => { e!.value = b.dataset.e!; pinta(); }; }); const o = c.querySelector<HTMLButtonElement>('[data-otra]'); if (o) o.onclick = pinta; pinta();
+  });
+</script>

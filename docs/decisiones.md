@@ -151,7 +151,8 @@ Portada, temario, glosario, buscador, Mi progreso (con exportar e importar), Nov
 - [x] Página de Proyectos (2026-12-22): bento con los 18 de la lista (`src/data/proyectos.ts`), cada uno con su dibujo, y acceso «Proyectos» en la barra superior. Todos en construcción; el usuario adelantó los proyectos a la v1. Niveles y sección previa son propuesta. Sin filtros ni diseños propios: los proyectos usan el mismo diseño que el resto de la web (pedido el 2026-12-22). Es un espacio aparte: `<Base proyectos>` quita el menú de lecciones y las rutas, y deja el logo y «Volver a las lecciones», que lleva al inicio.
 - [x] Proyecto 1, Contador de palabras (2026-12-22): solo usa lo de las secciones 0 a 7. Falta que lo revise.
 - [x] Proyecto 2, Inventario de una tienda (2026-12-22), con el diseño de las lecciones. Falta que lo revise.
-- [ ] Construir los otros 16 proyectos.
+- [x] Proyecto 3, Calculadora de expresiones (2026-12-22): siete pasos. Falta que lo revise.
+- [ ] Construir los otros 15 proyectos.
 - Un proyecto del navegador: código en `proyectos/<slug>/{inicio,solucion}` y `prueba.go`; guía en `src/content/proyectos/<slug>.mdx`; `slug` en `src/data/proyectos.ts`; y `npm run proyectos`, que comprueba que la solución pasa y que el inicio falla en cada paso.
 - [ ] Revisión final y publicación.
 

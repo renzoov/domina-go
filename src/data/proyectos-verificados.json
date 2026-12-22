@@ -1,4 +1,50 @@
 {
+ "calculadora-de-expresiones": {
+  "huella": "9624b80559ae57fa",
+  "pasos": [
+   [
+    "«2 + 3» da 3 fichas",
+    "«12*(3-1)», sin espacios, da 7",
+    "«2.5» es una sola ficha",
+    "«2 & 3» da un error"
+   ],
+   [
+    "2 + 3 vale 5",
+    "10 - 4 vale 6 y 7 / 2, 3.5",
+    "2 + (3 * 4) vale 14",
+    "Entre cero da ErrCero, también si está más abajo"
+   ],
+   [
+    "Un número se escribe tal cual",
+    "Una operación lleva paréntesis",
+    "Una dentro de otra, también"
+   ],
+   [
+    "Un número solo es un producto",
+    "«2 * 3» da (2 * 3)",
+    "«8 / 4 / 2» empieza por la izquierda",
+    "«2 *» da un error"
+   ],
+   [
+    "«2 + 3 * 4» multiplica primero",
+    "«2 * 3 + 4», también",
+    "«10 - 4 - 3» empieza por la izquierda",
+    "«2 + * 3» da un error"
+   ],
+   [
+    "«(2 + 3) * 4» suma primero",
+    "Funcionan unos dentro de otros",
+    "Si falta cerrar, da un error"
+   ],
+   [
+    "«2 + 3 * 4» da 14",
+    "«(1.5 + 2.5) / 2» da 2",
+    "«1 / 0» da ErrCero",
+    "«2 3», «2 )» y un texto vacío dan error"
+   ]
+  ],
+  "salida": "2 + 3 * 4 = 14\n(2 + 3) * 4 = 20\n10 - 4 - 3 = 3\n7 / (5 - 5) → no se puede dividir entre cero\n2 + * 3 → esperaba un número y encontré «*»"
+ },
  "contador-de-palabras": {
   "huella": "fd3e9c8ecb64e577",
   "pasos": [

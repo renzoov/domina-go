@@ -13,7 +13,7 @@ if (hechos.pasos.length !== pasos.length) throw new Error(`Proyecto «${slug}»:
 const orden = [...new Set(pasos.map((p) => p.archivo)), 'main.go'], archivos = Object.fromEntries(orden.map((f) => [f, lee(`inicio/${f}`)])), prueba = lee('prueba.go');
 if (!enNavegador(Object.values(archivos).join('\n')) || !enNavegador(prueba)) throw new Error(`Proyecto «${slug}»: usa un paquete que el navegador no tiene`);
 const cod = (t: string) => resaltar(t).map((l) => `<span class="l">${l || ' '}</span>`).join('');
-const solucion = (p: (typeof pasos)[number]) => { const t = lee(`solucion/${p.archivo}`); return p.funciones.map((f) => { const m = t.match(new RegExp(`^func (?:\\([^)]*\\) )?${f}\\([\\s\\S]*?^\\}`, 'm')); if (!m) throw new Error(`Proyecto «${slug}»: ${p.archivo} no tiene ${f}`); return m[0]; }).join('\n\n'); };
+const solucion = (p: (typeof pasos)[number]) => { const t = lee(`solucion/${p.archivo}`); return p.funciones.map((x) => { const [f, tipo = ''] = x.split('.').reverse(), m = t.match(new RegExp(`^func (?:\\([^)]*${tipo}\\) )?${f}\\([\\s\\S]*?^\\}`, 'm')); if (!m) throw new Error(`Proyecto «${slug}»: ${p.archivo} no tiene ${x}`); return m[0]; }).join('\n\n'); };
 ---
 <aside class="pr-c ta" aria-label="Tu proyecto" data-taller={slug}>
   <script type="application/json" data-datos set:html={JSON.stringify({ archivos, prueba, abre: pasos.map((p) => p.archivo) }).replace(/</g, '\\u003c')} />

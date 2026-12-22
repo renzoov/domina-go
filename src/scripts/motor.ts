@@ -30,7 +30,7 @@ export async function ejecutar(archivos: Record<string, string>, o: Oyente = {})
   ocupado = true;
   try {
     return await new Promise<Resultado>((ok, mal) => {
-      let reloj = 0, texto = '';
+      let reloj = 0, texto = '', corriendo = false;
       const espera = (ms: number, f: () => void) => { clearTimeout(reloj); reloj = window.setTimeout(f, ms); };
       const cae = (t: string) => { clearTimeout(reloj); apagar(); mal(new MotorNoDisponible(t)); };
       // Cada señal del trabajador renueva la espera: una conexión lenta no se corta mientras avance
@@ -43,9 +43,11 @@ export async function ejecutar(archivos: Record<string, string>, o: Oyente = {})
       w.onmessage = ({ data: m }) => {
         if (m.tipo === 'progreso') { vivo(); o.progreso?.(m.ya, m.total); }
         else if (m.tipo === 'listo') { listo = true; apunta(BASICAS); vivo(); correr(); }
-        else if (m.tipo === 'fase') { o.fase?.(m.fase); if (m.fase === 'corriendo') { apunta(lotes); espera(TOPE, () => cortar?.('tiempo')); } else vivo(); }
+        else if (m.tipo === 'fase') { o.fase?.(m.fase); corriendo = m.fase === 'corriendo'; if (corriendo) { apunta(lotes); espera(TOPE, () => cortar?.('tiempo')); } else vivo(); }
         else if (m.tipo === 'texto') { texto += m.t; o.texto?.(m.t); }
         else if (m.tipo === 'fin') { clearTimeout(reloj); ok(m); }
+        // Una función que se llama sin fin agota la pila del navegador antes que la de Go: es un fallo del programa, con el mensaje que daría Go
+        else if (m.tipo === 'error' && corriendo && /call stack|recursion/i.test(m.mensaje)) { clearTimeout(reloj); apagar(); ok({ compila: true, codigo: 2, salida: texto + 'fatal error: stack overflow\n' }); }
         else if (m.tipo === 'error') cae(/red|descarga|fetch/i.test(m.mensaje) ? 'No se pudo descargar el motor de Go. Revisa tu conexión.' : 'El motor de Go falló: ' + m.mensaje);
       };
       if (listo) correr(); else w.postMessage({ tipo: 'cargar', version: motor.version, piezas: motor.piezas });

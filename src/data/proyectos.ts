@@ -6,7 +6,7 @@ const P = (n: number, titulo: string, resumen: string, nivel: Nivel, web: boolea
 export const PROYECTOS: Proyecto[] = [
   P(1, 'Contador de palabras', '¿Qué palabra se repite más en un texto?', 'facil', true, 7, ['Mapas', 'Texto', 'Ordenar'], 'contador-de-palabras'),
   P(2, 'Inventario de una tienda', 'Entra mercancía, sale mercancía, y nunca vendes lo que no tienes.', 'facil', true, 11, ['Structs', 'Métodos', 'Errores'], 'inventario-de-una-tienda'),
-  P(3, 'Calculadora de expresiones', 'Entiende 2 + 3 × 4 y respeta el orden.', 'intermedio', true, 10, ['Interfaces', 'Switch de tipos']),
+  P(3, 'Calculadora de expresiones', 'Entiende 2 + 3 × 4 y respeta el orden.', 'intermedio', true, 10, ['Interfaces', 'Switch de tipos'], 'calculadora-de-expresiones'),
   P(4, 'Caché con límite', 'Recuerda lo último que usaste y olvida lo más viejo.', 'intermedio', true, 12, ['Genéricos', 'Punteros']),
   P(5, 'Cajas de un supermercado', 'Abre y cierra cajas, y mira cómo crecen las colas.', 'intermedio', true, 18, ['Goroutines', 'Canales']),
   P(6, 'Tu propio lenguaje', 'Un intérprete pequeño: lee código que inventas tú y lo ejecuta.', 'avanzado', true, 25, ['Interfaces', 'Recursión', 'Pruebas']),

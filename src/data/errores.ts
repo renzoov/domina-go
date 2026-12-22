@@ -11,6 +11,7 @@ export const errores: [RegExp, string][] = [
   [/non-declaration statement outside function body/, 'Esa línea está fuera de una función. Fuera solo se puede declarar.'],
   [/mismatched types (\S+) and (\S+)/, 'Mezclaste $1 con $2. Convierte uno de los dos.'],
   [/missing return/, 'La función promete un resultado y hay un camino que no lo devuelve.'],
+  [/stack overflow/, 'Una función se llama a sí misma sin parar nunca. Revisa a quién llama y cuándo debe terminar.'],
   [/all goroutines are asleep - deadlock/, 'Todas las goroutines esperan y ninguna puede avanzar.'],
   [/nil pointer dereference/, 'Se usó un puntero que no apunta a nada.'],
   [/index out of range \[(\d+)\] with length (\d+)/, 'Pediste la posición $1, pero solo hay $2 elementos y se cuenta desde 0.'],

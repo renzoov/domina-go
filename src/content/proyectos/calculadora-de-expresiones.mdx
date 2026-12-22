@@ -1,0 +1,126 @@
+---
+n: 3
+horas: "2 o 3 horas"
+pregunta: "¿Cómo sabe un programa que en 2 + 3 * 4 se multiplica primero? Dibuja un árbol."
+resumen: "Construye en tu navegador una calculadora con Go que entiende signos y paréntesis: interfaces, switch de tipos y errores, en siete pasos con pruebas."
+pasos:
+  - archivo: fichas.go
+    enunciado: "Escribe `Partir`: corta el texto en números, signos y paréntesis. Si hay algo raro, da un error."
+    funciones: [Partir]
+    importa: [errors, strings]
+    pista: "Junta las cifras y el punto en un texto. Cuando llegue otra cosa, guarda el número y empieza otro."
+    bien: "El texto ya son fichas, con espacios o sin ellos."
+  - archivo: arbol.go
+    enunciado: "Escribe `Valor` de `Operacion`: calcula los dos lados y aplica el signo. Entre cero, da `ErrCero`."
+    funciones: [Operacion.Valor]
+    pista: "Llama a `o.Izq.Valor()` y a `o.Der.Valor()`, y si uno da error, devuélvelo. Después, un `switch` con `o.Signo`."
+    bien: "Un árbol de cualquier tamaño se calcula solo."
+  - archivo: arbol.go
+    enunciado: "Escribe `Dibujar`: el árbol en texto, con un paréntesis por cada operación."
+    funciones: [Dibujar]
+    importa: [fmt]
+    pista: "Usa `switch n := n.(type)`. Un `Numero` sale con `fmt.Sprint(float64(n))`; una `Operacion` llama a `Dibujar` con cada lado."
+    bien: "Ahora puedes ver qué entendió tu programa."
+  - archivo: leer.go
+    enunciado: "Escribe `producto`: lee un dato y, mientras venga `*` o `/`, únelo con el siguiente."
+    funciones: [lector.producto]
+    pista: "Empieza con `izq, err := l.dato()`. En el bucle: toma el signo, lee otro dato y guarda la operación en `izq`."
+    bien: "Lees una cadena de productos de izquierda a derecha."
+  - archivo: leer.go
+    enunciado: "Escribe `suma`: igual que `producto`, pero une **productos** con `+` o `-`."
+    funciones: [lector.suma]
+    pista: "Es el mismo bucle. Cambia `l.dato()` por `l.producto()` y los signos."
+    bien: "Multiplica antes de sumar, y no has escrito ninguna regla de prioridad."
+  - archivo: leer.go
+    enunciado: "Escribe `parentesis`: el `(` ya se tomó. Lee una suma entera y comprueba que después viene `)`."
+    funciones: [lector.parentesis]
+    pista: "Llama a `l.suma()` y luego mira si `l.toma()` da `)`. Si no, devuelve un error."
+    bien: "Una cuenta dentro de otra, todas las veces que quieras."
+  - archivo: calcular.go
+    enunciado: "Escribe `Calcular`: parte el texto, lee la suma, comprueba que no sobra nada y devuelve su valor."
+    funciones: [Calcular]
+    importa: [errors]
+    pista: "Crea el lector con `&lector{fichas: fichas}`. Si al terminar `l.mira()` no da un texto vacío, sobra algo."
+    bien: "¡Calculadora terminada! Pulsa «Ejecutar el programa» y mírala resolver."
+---
+## Míralo
+
+Escribe una cuenta y mira su árbol. Se resuelve de abajo arriba: cada etiqueta rosa es un resultado.
+
+<Calculadora />
+
+## Cómo está hecho
+
+El texto se convierte en fichas; las fichas, en un árbol; y el árbol, en un número.
+
+<Flujo etapas={[["Partir","De texto a fichas"],["suma","De fichas a árbol"],["Valor","De árbol a número"]]} />
+
+A la derecha tienes tu código. Escribe donde dice `// Paso 1: escribe aquí` y pulsa **Comprobar**.
+
+<Paso n={1} t="Cortar en fichas" />
+
+El texto `12*(3-1)` son 8 letras, pero solo 7 fichas: el 12 es una.
+
+<Tarjetas datos={[["Cifra o punto","12","se junta con lo anterior"],["Signo o paréntesis","* ( - )","una ficha cada uno"],["Espacio","2 + 3","separa y se descarta"]]} />
+
+<Ojo>
+El último número no tiene nada detrás. Si solo guardas al encontrar un signo, `2 + 3` pierde el 3.
+</Ojo>
+
+<Paso n={2} t="Un árbol que se calcula" />
+
+Un nodo es un número o una operación. A los dos se les pide lo mismo: `Valor()`.
+
+<Compara lados={[{n:"Una hoja",c:"Numero(2)",t:"Vale lo que es."},{n:"Una rama",c:"Operacion{\n    Signo: \"+\",\n    Izq:   Numero(2),\n    Der:   Numero(3),\n}",t:"Pregunta a sus dos lados y aplica el signo."}]} />
+
+`Izq` y `Der` son de tipo `Nodo`. Por eso dentro de una operación cabe otra, y cada una llama a `Valor` de las suyas.
+
+<Paso n={3} t="Ver lo que entendió" />
+
+Con más paréntesis de los necesarios, el orden queda a la vista:
+
+<Archivo nombre="Dibujar(arbol)" texto={"2 + 3 * 4     (2 + (3 * 4))\n(2 + 3) * 4   ((2 + 3) * 4)"} />
+
+Aquí no se pide lo mismo a los dos tipos, así que hay que saber cuál es: un `switch` de tipos.
+
+<Paso n={4} t="Leer productos" />
+
+`lector` ya trae tres métodos hechos. Con ellos se lee todo lo demás.
+
+<Tarjetas datos={[["mira","¿Qué ficha toca?","sin pasar a la siguiente"],["toma","Dame la ficha","y pasa a la siguiente"],["dato","Dame un número","ya como nodo"]]} />
+
+En `8 / 4 / 2`, lo que llevas leído pasa a ser el lado izquierdo de lo siguiente. Así se divide en orden:
+
+<Calculadora fija texto="8 / 4 / 2" titulo="8 / 4 / 2" />
+
+<Paso n={5} t="Leer sumas" />
+
+Este es el truco del proyecto. `suma` no lee números: lee **productos enteros**.
+
+<Compara lados={[{n:"suma",c:"2  +  3 * 4",t:"Ve dos piezas: `2` y `3 * 4`."},{n:"producto",c:"3 * 4",t:"Junta la segunda antes de devolverla."}]} />
+
+Cuando `suma` recibe la pieza, la multiplicación ya está hecha una rama.
+
+<Paso n={6} t="Los paréntesis" />
+
+Dentro de un paréntesis hay otra cuenta completa. ¿Quién sabe leer una cuenta completa? `suma`.
+
+<Flujo etapas={[["suma","pide productos"],["producto","pide datos"],["dato","encuentra ("],["parentesis","vuelve a suma"]]} />
+
+Las funciones se llaman en círculo. Termina porque cada vuelta gasta fichas.
+
+<Paso n={7} t="Juntarlo todo" />
+
+Une las piezas en `Calcular`. Falta un detalle: en `2 3`, `suma` lee el 2 y se queda tan tranquila.
+
+<Ojo>
+Al terminar, comprueba que no quedan fichas. Si quedan, la cuenta estaba mal escrita.
+</Ojo>
+
+## Y ahora, hazlo tuyo
+
+Cuando pases los siete pasos, abre `main.go`, cambia las cuentas y pulsa **Ejecutar el programa**. Para seguir:
+
+- Acepta números negativos: `-3 + 5`. Pista: es cosa de `dato`.
+- Añade el resto, `%`, con la misma prioridad que `*`.
+- Añade potencias, `2 ^ 3`, que van antes que los productos.

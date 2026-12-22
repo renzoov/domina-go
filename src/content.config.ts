@@ -34,7 +34,7 @@ const proyectos = defineCollection({
   loader: glob({ pattern: '*.mdx', base: './src/content/proyectos' }),
   schema: z.object({
     n: z.number(), pregunta: z.string(), resumen: z.string(), horas: z.string(),
-    pasos: z.array(z.object({ archivo: z.string(), enunciado: z.string(), /** Funciones que se escriben en este paso: su solución sale del archivo */ funciones: z.array(z.string()).min(1), importa: z.array(z.string()).default([]), pista: z.string(), bien: z.string() })).min(3),
+    pasos: z.array(z.object({ archivo: z.string(), enunciado: z.string(), /** Funciones que se escriben en este paso: su solución sale del archivo. «Tipo.Metodo» si el nombre se repite */ funciones: z.array(z.string()).min(1), importa: z.array(z.string()).default([]), pista: z.string(), bien: z.string() })).min(3),
   }),
 });
 export const collections = { lecciones, proyectos };
