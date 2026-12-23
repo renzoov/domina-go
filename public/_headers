@@ -1,2 +1,6 @@
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
+
+# El compilador de Go: la carpeta lleva su versión
+/motor/*.bin
+  Cache-Control: public, max-age=2592000

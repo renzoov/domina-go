@@ -179,4 +179,5 @@ Los commits se hacen solo cuando el usuario los pide.
 - [x] Límite por archivo de Cloudflare Pages: 25 MiB; el mayor (`paquetes-web.bin`) mide 12,8 MB.
 - [ ] Nombre `domina-go` libre en Cloudflare Pages.
 - [ ] Los archivos sueltos de las lecciones (YAML, Dockerfile, SQL, trozos de Go marcados como `archivo`) no se compilan: solo se verifican los bloques `go`, `traza` y `carriles`.
-- [ ] Datos históricos de la portada y la sección 0, en fuentes originales.
+- [x] Datos históricos de la portada y la sección 0, contrastados con go.dev, el blog de Go y los textos de Rob Pike (2026-12-22).
+- [ ] Pasar el curso y el motor de Go 1.27.3 a 1.27.5 (parche de seguridad del 2026-12-08).

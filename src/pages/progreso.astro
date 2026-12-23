@@ -8,7 +8,7 @@ const ejs = new Map((await getCollection('lecciones')).map((e) => [e.id, e.data.
 const totalEj = [...ejs.values()].flat().length;
 const RAYO = 'M66 4 14 74h36L34 136 90 56H54z';
 ---
-<Base titulo="Mi progreso · domina.go" descripcion="Lo que llevas aprendido, guardado solo en este navegador.">
+<Base noindex titulo="Mi progreso · domina.go" descripcion="Lo que llevas aprendido, guardado solo en este navegador.">
   <main id="contenido" class="ap">
     <header>
       <div><h1>Tu <em>energía</em></h1><p>Cada lección que lees enciende un poco más el tablero. Se guarda solo en este navegador, sin cuentas.</p>
