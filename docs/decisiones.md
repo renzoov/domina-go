@@ -140,7 +140,7 @@ Portada, temario, glosario, buscador, Mi progreso (con exportar e importar), Nov
 ## Orden de trabajo
 
 - [x] Decisiones y temario.
-- [x] Diseño aprobado el 2026-12-22 (Tormenta). La imagen para redes queda para el final.
+- [x] Diseño aprobado el 2026-12-22 (Tormenta). La imagen para redes: opción 1, Onda (2026-12-22), en `public/og.png`; las 10 opciones, en `docs/bocetos/redes.html`, se dibujan con `herramientas/redes.mjs`.
 - [x] Base de la web, con el motor definitivo (20 MB; JSON, pruebas y otros paquetes se bajan aparte, 4 MB más; `net/http`, plantillas y bases de datos, otros 13 MB). El botón «Ejecutar» dice cuánto falta por bajar en cada ejemplo.
 - [x] Lección piloto **2.2 El valor cero**, aprobada.
 - [x] Ruta 1 completa: secciones 0 a 12 con sus retos (el usuario la amplió el 2026-12-22; el plan era 0 a 3). Falta que la revise.
