@@ -2,6 +2,7 @@
 import { getCollection, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import Paso from '../../components/proyecto/Paso.astro';
+import Descarga from '../../components/proyecto/Descarga.astro';
 import Taller from '../../components/proyecto/Taller.astro';
 import Cache from '../../components/proyecto/Cache.astro';
 import Cadena from '../../components/proyecto/Cadena.astro';
@@ -9,6 +10,18 @@ import Calculadora from '../../components/proyecto/Calculadora.astro';
 import Cajas from '../../components/proyecto/Cajas.astro';
 import Contador from '../../components/proyecto/Contador.astro';
 import Interprete from '../../components/proyecto/Interprete.astro';
+import Grep from '../../components/proyecto/Grep.astro';
+import Tareas from '../../components/proyecto/Tareas.astro';
+import Rastreo from '../../components/proyecto/Rastreo.astro';
+import Acortador from '../../components/proyecto/Acortador.astro';
+import Reservas from '../../components/proyecto/Reservas.astro';
+import Chat from '../../components/proyecto/Chat.astro';
+import Balanceo from '../../components/proyecto/Balanceo.astro';
+import Redis from '../../components/proyecto/Redis.astro';
+import Fugas from '../../components/proyecto/Fugas.astro';
+import Epocas from '../../components/proyecto/Epocas.astro';
+import Campos from '../../components/proyecto/Campos.astro';
+import Envios from '../../components/proyecto/Envios.astro';
 import Tienda from '../../components/proyecto/Tienda.astro';
 import Ojo from '../../components/leccion/Ojo.astro';
 import Archivo from '../../components/leccion/Archivo.astro';
@@ -27,11 +40,11 @@ const { Content } = await render(guia);
 <Base proyectos titulo={`${p.titulo} · domina.go`} descripcion={d.resumen}>
   <main id="contenido" class="leccion">
     <header>
-      <p class="donde"><b>Proyecto {p.n}</b><span>{NIVELES[p.nivel]}</span><span>{d.pasos.length} pasos</span><span>{d.horas}</span></p>
+      <p class="donde"><b>Proyecto {p.n}</b><span>{NIVELES[p.nivel]}</span><span>{d.pasos.length} pasos</span><span>{d.horas}</span>{!p.web && <span>En tu PC</span>}</p>
       <h1>{p.titulo}</h1>
       <p class="pre" set:html={enLinea(d.pregunta)} />
     </header>
-    <article class="prosa"><Content components={{ Paso, Interprete, Cajas, Charla, Cache, Cadena, Calculadora, Contador, Tienda, Ojo, Archivo, Compara, Flujo, Tarjetas, Memoria }} /></article>
-    <Taller slug={guia.id} pasos={d.pasos} />
+    <article class="prosa"><Content components={{ Paso, Campos, Envios, Fugas, Epocas, Balanceo, Redis, Reservas, Chat, Rastreo, Acortador, Tareas, Grep, Interprete, Cajas, Charla, Cache, Cadena, Calculadora, Contador, Tienda, Ojo, Archivo, Compara, Flujo, Tarjetas, Memoria }} /></article>
+    {p.web ? <Taller slug={guia.id} pasos={d.pasos} /> : <Descarga slug={guia.id} pasos={d.pasos} />}
   </main>
 </Base>

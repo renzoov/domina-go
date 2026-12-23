@@ -1,0 +1,90 @@
+---
+n: 9
+horas: "3 o 4 horas"
+pregunta: "Tu web tiene cien páginas. ¿Cuántos enlaces no llevan a ninguna parte?"
+resumen: "Construye en tu PC un programa en Go que recorre una web entera con varios trabajadores y encuentra sus enlaces rotos, en cuatro pasos con pruebas."
+pasos:
+  - archivo: enlaces.go
+    enunciado: "Escribe `Enlaces`: saca las direcciones de los `<a href>` de una página, completas y sin repetir."
+    funciones: [Enlaces]
+    importa: [golang.org/x/net/html]
+    pista: "Recorre la página con `html.NewTokenizer`. `base.Parse` completa cada dirección; quédate solo con `http` y `https` y vacía su `Fragment`."
+    bien: "Lees HTML de verdad, no con trucos de texto."
+  - archivo: visitar.go
+    enunciado: "Escribe `Visitar`: pide una dirección, apunta qué pasó y saca sus enlaces si es HTML."
+    funciones: [Visitar]
+    importa: [io, strings]
+    pista: "Crea la petición con `http.NewRequestWithContext`. Para completar enlaces usa `respuesta.Request.URL`: es la dirección final, tras las redirecciones."
+    bien: "Una visita que falla no rompe nada: queda apuntada."
+  - archivo: recorrer.go
+    enunciado: "Escribe `Recorrer`: visita la web entera con varios trabajadores, sin repetir ninguna página."
+    funciones: [Recorrer]
+    importa: [cmp, net/url, slices, sync]
+    pista: "Una sola goroutine guarda la cola y las vistas. En un `select`, reparte trabajo o recibe páginas. Terminas cuando la cola está vacía y no hay nada en curso."
+    bien: "Lo más difícil ya está: sabe cuándo ha terminado."
+  - archivo: recorrer.go
+    enunciado: "Escribe `Informe`: los enlaces rotos, agrupados por la página donde están."
+    funciones: [Informe]
+    importa: [fmt, slices, strings]
+    pista: "Copia la lista con `slices.Clone` antes de filtrar y ordenar. Escribe la cabecera solo cuando cambie `Desde`."
+    bien: "¡Terminado! Pruébalo con tu web: `go run . https://mi-web.com`."
+---
+## Míralo
+
+Cada punto es una página. Los trabajadores siguen los enlaces hasta que no queda ninguno por mirar.
+
+<Rastreo />
+
+## Cómo está hecho
+
+Visitar una página descubre otras. El trabajo **crece mientras lo haces**, y eso es lo interesante.
+
+<Flujo etapas={[["Cola","por visitar"],["Trabajadores","visitan"],["Enlaces","salen más"],["¿Vista ya?","si no, a la cola"]]} />
+
+<Paso n={1} t="Sacar los enlaces" />
+
+Un enlace puede venir a medias. La dirección de la página lo completa, igual que hace el navegador.
+
+<Tarjetas datos={[["/blog","go.dev/blog","desde la raíz"],["faq","go.dev/doc/faq","desde esta carpeta"],["#uso","la misma página","sin almohadilla"]]} />
+
+<Paso n={2} t="Visitar una página" />
+
+Hay dos formas de fallar, y no son iguales.
+
+<Compara lados={[{n:"Responde que no",c:"Codigo: 404",t:"`Do` no da error. El problema está en el código."},{n:"No responde",c:"Err: sin conexión",t:"`Do` da un error y no hay ninguna respuesta que leer."}]} />
+
+<Ojo>
+Limita lo que lees con `io.LimitReader`. Una página que no acaba nunca llenaría tu memoria.
+</Ojo>
+
+<Paso n={3} t="Recorrer la web" />
+
+Si los trabajadores metieran en la cola lo que descubren, todos podrían quedarse esperando a la vez. Por eso solo **una** goroutine manda.
+
+<Charla entre={["jefe","trabajador 1","trabajador 2"]} pasos={[
+  {t:"El jefe reparte la única dirección que hay.",m:"0>1 /"},
+  {t:"El trabajador 1 vuelve con dos enlaces nuevos.",m:"1>0 /a y /b"},
+  {t:"Ahora hay para los dos.",m:"0>2 /a"},
+  {t:"El otro recibe la que queda.",m:"0>1 /b"},
+  {t:"Vuelven sin nada nuevo: cola vacía y nadie trabajando. Fin.",m:"2>0 nada nuevo"}
+]} />
+
+El `select` tiene un truco: enviar a un canal `nil` no ocurre nunca. Con la cola vacía, deja `salida` a `nil` y solo podrás recibir.
+
+<Ojo>
+Marca una dirección como vista al **ponerla en la cola**, no al visitarla. Si esperas, dos páginas la apuntarán dos veces.
+</Ojo>
+
+<Paso n={4} t="El informe" />
+
+Saber que `/precios` no existe no basta. Quien lo arregla necesita saber en qué página está el enlace.
+
+<Archivo texto={"$ go run . https://mi-web.com\nEn https://mi-web.com/blog\n  404: https://mi-web.com/precios\n  no responde: https://web-antigua.com/\n48 direcciones, 2 rotas"} />
+
+## Y ahora, hazlo tuyo
+
+Úsalo con webs tuyas: visitar deprisa las de otros les molesta. Para seguir:
+
+- Espera un poco entre visitas al mismo servidor.
+- Vuelve a probar una vez lo que no respondió.
+- Comprueba también las imágenes.

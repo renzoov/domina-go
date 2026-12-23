@@ -7,6 +7,7 @@ export function datos(): Datos {
 }
 function guardar(d: Datos) { try { localStorage.setItem(CLAVE, JSON.stringify(d)); } catch { /* navegación privada: el avance dura lo que la página */ } document.dispatchEvent(new Event('domina:progreso')); }
 export function marcarLeida(id: string, si: boolean) { const d = datos(); if (si) d.leidas[id] = new Date().toISOString().slice(0, 10); else delete d.leidas[id]; guardar(d); }
+export function desmarcarEjercicio(id: string) { const d = datos(); delete d.ej[id]; guardar(d); }
 export function marcarEjercicio(id: string) { const d = datos(); d.ej[id] = 1; guardar(d); }
 export const exportar = () => JSON.stringify({ web: 'domina-go', ...datos() }, null, 1);
 /** Suma una copia al avance de este navegador, sin borrar nada. Dice si el texto era una copia válida. */

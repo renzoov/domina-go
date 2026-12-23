@@ -1,3 +1,5 @@
 *.go text eol=lf
 *.bin binary
 motor/trabajador.js text eol=lf
+
+proyectos/** text eol=lf

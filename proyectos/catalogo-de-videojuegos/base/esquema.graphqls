@@ -1,0 +1,40 @@
+type Query {
+  "Un juego por su número, o null si no existe"
+  juego(id: ID!): Juego
+  "Los más nuevos primero"
+  juegos(genero: String, primeros: Int! = 10): [Juego!]!
+}
+
+type Mutation {
+  "Hace falta haber entrado"
+  opinar(entrada: NuevaOpinion!): Opinion!
+}
+
+type Juego {
+  id: ID!
+  titulo: String!
+  genero: String!
+  salida: Int!
+  estudio: Estudio!
+  opiniones: [Opinion!]!
+  "La media, o null si nadie ha opinado"
+  nota: Float
+}
+
+type Estudio {
+  id: ID!
+  nombre: String!
+  pais: String!
+}
+
+type Opinion {
+  autor: String!
+  nota: Int!
+  texto: String!
+}
+
+input NuevaOpinion {
+  juego: ID!
+  nota: Int!
+  texto: String!
+}

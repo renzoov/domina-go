@@ -1,0 +1,33 @@
+---
+// Dos móviles en la misma sala. Sin cobertura, los mensajes se amontonan hasta que la sala saca a esa persona.
+const G = ['Ana', 'Beto'];
+---
+<div class="panel ct" data-chat>
+  <header>Sala<span data-n>2 personas</span></header>
+  <div class="ct-g">{G.map((g, i) => (
+    <section class="ct-m" data-g={g} aria-label={`Móvil de ${g}`}>
+      <h4>{g}<small data-e>en línea</small></h4><div class="ct-l" role="log"></div>
+      <form><input maxlength="60" placeholder="Escribe…" aria-label={`Mensaje de ${g}`} autocomplete="off" /><button aria-label={`Enviar como ${g}`}>➤</button></form>
+      <div class="ct-q"><span>Salida</span><i data-q></i><b data-c>0 de 4</b></div>
+      {i === 1 && <button type="button" class="bt d" data-red>Quitarle la cobertura</button>}
+    </section>
+  ))}</div>
+  <p class="ct-p" data-p aria-live="polite">En este dibujo caben 4 mensajes en cada Salida.</p>
+</div>
+<style>
+  .ct header span{color:var(--a2);font-family:var(--fm)}.ct-g{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:18px 18px 0}.ct-m{display:flex;flex-direction:column;gap:10px;padding:13px;border:2px solid var(--a1);border-radius:22px;background:#0b0e1f;min-width:0}.ct-m:last-child{border-color:var(--a3)}.ct-m:global(.fuera){border-style:dashed;border-color:#ff5fa8}.ct h4{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px;margin:0;color:#aab4ff}.ct-m:last-child h4{color:#ff9cc6}.ct h4 small{font:600 .88rem var(--ft);color:var(--a2)}
+  .ct-l{height:178px;overflow-y:auto;display:flex;flex-direction:column;gap:7px}.ct-l :global(p){margin:0;max-width:92%;align-self:flex-start;padding:6px 11px;border-radius:12px;background:#7a8bff2b;font-size:.97rem;line-height:1.35;overflow-wrap:anywhere;animation:ct .25s}.ct-l :global(.yo){align-self:flex-end;background:var(--a2);color:#05060f}.ct-l :global(.av){align-self:center;background:#6b1740}@keyframes ct{from{opacity:0;transform:scale(.9)}}
+  .ct form{display:flex;gap:7px}.ct input{flex:1;min-width:0;min-height:44px;padding:6px 12px;border:1px solid #7a8bff90;border-radius:11px;background:#05060f;color:#fff;font:500 1rem var(--ft)}.ct form button{width:44px;border:0;border-radius:11px;background:var(--a1);color:#05060f;font-size:1.05rem}.ct input:disabled,.ct form button:disabled{opacity:.45}.ct-q{display:flex;align-items:center;gap:8px;font:600 .88rem var(--fm)}.ct-q i{flex:1;height:10px;border:1px solid var(--a2);border-radius:5px;background:linear-gradient(var(--a2) 0 0) 0/var(--q,0%) 100% no-repeat;transition:background-size .25s}.ct-q b{color:var(--a2)}.ct-m .bt{justify-content:center;padding-inline:8px}.ct-p{margin:14px 18px 18px!important}
+  @media(max-width:560px){.ct-g{gap:9px;padding:14px 11px 0}.ct-m{padding:10px;border-radius:17px}.ct-q span{display:none}}@media(prefers-reduced-motion:reduce){.ct *{animation:none!important}}
+</style>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-chat]').forEach((c) => {
+    const ms = [...c.querySelectorAll<HTMLElement>('[data-g]')], red = c.querySelector<HTMLElement>('[data-red]')!, p = c.querySelector('[data-p]')!, n = c.querySelector('[data-n]')!, T = 4; type M = { de: string; t: string }; const ult: M[] = [], cola: M[] = []; let sin = false, fuera = false; p.textContent = `En este dibujo caben ${T} mensajes en cada Salida.`;
+    const pon = (m: HTMLElement, x: M, k = '') => { const l = m.querySelector('.ct-l')!, e = document.createElement('p'); e.textContent = x.t; e.className = k || (x.de === m.dataset.g ? 'yo' : ''); l.append(e); l.scrollTop = l.scrollHeight; };
+    const pinta = () => { const b = ms[1]; b.querySelector<HTMLElement>('[data-q]')!.style.setProperty('--q', `${cola.length / T * 100}%`); b.querySelector('[data-c]')!.textContent = `${cola.length} de ${T}`; b.querySelector('[data-e]')!.textContent = fuera ? 'fuera de la sala' : sin ? 'sin cobertura' : 'en línea'; b.classList.toggle('fuera', fuera); red.textContent = sin ? 'Devolverle la cobertura' : 'Quitarle la cobertura'; b.querySelectorAll<HTMLInputElement>('form *').forEach((x) => { x.disabled = sin; }); n.textContent = fuera ? '1 persona' : '2 personas'; };
+    const di = (de: string, t: string) => { const m = { de, t }; ult.push(m); if (ult.length > 20) ult.shift(); pon(ms[0], m); if (fuera) return; if (!sin) pon(ms[1], m); else if (cola.length < T) { cola.push(m); p.textContent = 'Beto no lee. Sus mensajes esperan en su Salida, y Ana ni lo nota.'; } else { fuera = true; cola.length = 0; p.textContent = 'La Salida de Beto está llena: la sala lo saca y sigue con los demás.'; } pinta(); };
+    ms.forEach((m) => { const f = m.querySelector('form')!, i = f.querySelector('input')!; f.onsubmit = (e) => { e.preventDefault(); const t = i.value.trim(); if (t) di(m.dataset.g!, t); i.value = ''; }; });
+    red.onclick = () => { sin = !sin; if (!sin) { if (fuera) { fuera = false; ms[1].querySelector('.ct-l')!.replaceChildren(); pon(ms[1], { de: '', t: 'Vuelve a entrar' }, 'av'); ult.forEach((m) => pon(ms[1], m)); p.textContent = 'Al volver a entrar recibe los últimos mensajes. No se ha perdido nada.'; } else { cola.forEach((m) => pon(ms[1], m)); p.textContent = 'Vuelve la cobertura y recibe lo que le esperaba.'; } cola.length = 0; } else p.textContent = 'Ahora escribe varios mensajes como Ana.'; pinta(); };
+    di('Ana', '¡Hola!'); di('Beto', '¿Qué tal?');
+  });
+</script>

@@ -155,8 +155,20 @@ Portada, temario, glosario, buscador, Mi progreso (con exportar e importar), Nov
 - [x] Proyecto 4, Caché con límite (2026-12-22): seis pasos. Falta que lo revise.
 - [x] Proyecto 5, Cajas de un supermercado (2026-12-22): seis pasos, sin candados porque llegan en la sección 19. Falta que lo revise.
 - [x] Proyecto 6, Tu propio lenguaje (2026-12-22): ocho pasos; en el último se escriben casos que descubren un intérprete estropeado. Falta que lo revise. Con él acaban los del navegador.
-- [ ] Construir los 12 proyectos que se hacen en el PC.
+- [x] Proyecto 7, Tu propio grep (2026-12-22): cinco pasos. Falta que lo revise.
+- [x] Proyecto 8, Tareas en la terminal (2026-12-22): cinco pasos. Falta que lo revise.
+- [x] Proyecto 9, Verificador de enlaces (2026-12-22): cuatro pasos. Falta que lo revise.
+- [x] Proyecto 10, Acortador de enlaces (2026-12-22): cuatro pasos, con SQLite. Falta que lo revise.
+- [x] Proyecto 11, API de reservas (2026-12-22): cinco pasos, con SQLite. Falta que lo revise.
+- [x] Proyecto 12, Chat en tiempo real (2026-12-22): cuatro pasos; la página del chat ya viene hecha. Falta que lo revise.
+- [x] Proyecto 13, Balanceador de carga (2026-12-22): cuatro pasos. Falta que lo revise.
+- [x] Proyecto 14, Mini Redis (2026-12-22): cinco pasos. Falta que lo revise.
+- [x] Proyecto 15, Cazar una fuga (2026-12-22): cinco pasos: el programa ya funciona y hay que curarlo. Falta que lo revise.
+- [x] Proyecto 16, De Go 1.17 a hoy (2026-12-22): cinco pasos. Falta que lo revise.
+- [x] Proyecto 17, Catálogo de videojuegos (2026-12-22): cinco pasos, con el código de gqlgen ya generado. Falta que lo revise.
+- [x] Proyecto 18, Pedidos y existencias (2026-12-22): cinco pasos, con el código de gRPC ya generado. Falta que lo revise.
 - Un proyecto del navegador: código en `proyectos/<slug>/{inicio,solucion}` y `prueba.go`; guía en `src/content/proyectos/<slug>.mdx`; `slug` en `src/data/proyectos.ts`; y `npm run proyectos`, que comprueba que la solución pasa y que el inicio falla en cada paso.
+- Un proyecto del PC lleva además `proyectos/<slug>/base`, con lo que no cambia: `go.mod`, `go.sum`, `main.go` y `pasos_test.go`, con un `TestPasoN` por paso y una frase en español por subprueba. En la guía, un paso sin `funciones` enseña el archivo entero. `sh herramientas/modulos.sh <slug>` completa `go.mod` y `go.sum`. `npm run proyectos` avanza además como quien aprende: cada paso debe pasar sin lo que se escribe después. El .zip sale solo al construir la web (`src/pages/descargas`), con un `LEEME.md` hecho desde la guía.
 - [ ] Revisión final y publicación.
 
 Los commits se hacen solo cuando el usuario los pide.

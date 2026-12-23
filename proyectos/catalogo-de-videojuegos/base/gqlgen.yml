@@ -1,0 +1,11 @@
+# go tool gqlgen vuelve a escribir grafo/generado.go a partir de este esquema
+schema:
+  - esquema.graphqls
+exec:
+  filename: grafo/generado.go
+  package: grafo
+model:
+  filename: grafo/modelos.go
+  package: grafo
+autobind:
+  - catalogo/juegos

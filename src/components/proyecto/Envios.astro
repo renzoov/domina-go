@@ -1,0 +1,35 @@
+---
+// Pedidos llama a Existencias. El servicio puede ir bien, perder la respuesta, colgarse o tener el almacén vacío.
+const M = ['Va bien', 'Pierde la respuesta', 'Se cuelga', 'Está vacío'];
+---
+<div class="panel env" data-envios>
+  <header>comprar p1 teclado 2<span data-n>0 ms</span></header>
+  <div class="env-m" role="group" aria-label="Existencias">{M.map((m, i) => <button type="button" class="bt d" data-m={i} aria-pressed={i === 0 ? 'true' : 'false'}>{m}</button>)}</div>
+  <div class="env-g"><div class="env-a"><h4>Pedidos</h4><div data-i></div></div><div class="env-b"><h4>Existencias</h4><p><b data-q>10</b> teclados</p><small data-h>Ningún pedido</small></div></div>
+  <div class="env-k"><p data-p aria-live="polite">Listo para comprar.</p><button type="button" class="bt" data-ir>Comprar 2</button></div>
+</div>
+<style>
+  .env header span{color:var(--a2);font-family:var(--fm)}.env-m{display:flex;flex-wrap:wrap;gap:9px;padding:16px 18px 0}.env-m [aria-pressed=true]{border-color:var(--a2);color:var(--a2)}.env-g{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:12px;padding:16px 18px}.env-g>div{padding:12px 14px;border:1px solid var(--a1);border-radius:13px;background:#0b0e1f}.env-g>.env-b{border-color:var(--a3);text-align:center}.env h4{margin:0 0 9px;color:#aab4ff}.env-b h4{color:#ff9cc6}.env-b p{margin:0!important}.env-b b{display:block;font:700 2.7rem/1.1 var(--fm);color:var(--a2)}.env-b small{display:block;margin-top:8px;font-size:.92rem;color:var(--texto2)}
+  .env-a [data-i]{display:grid;gap:9px;min-height:141px;align-content:start}.env-a :global(.t){position:relative;overflow:hidden;padding:9px 12px;border-radius:9px;background:#7a8bff24;font:600 .93rem/1.35 var(--fm)}.env-a :global(.t)::before{content:"";position:absolute;inset:0;background:#7a8bff55;transform-origin:left;animation:env var(--d) linear both}.env-a :global(.t span){position:relative;color:#fff}.env-a :global(.b)::before{background:#ffe14d55}.env-a :global(.m)::before{background:#ff5fa870}@keyframes env{from{transform:scaleX(0)}}
+  @media(max-width:520px){.env-g{grid-template-columns:1fr}.env-a [data-i]{min-height:0}}
+  .env-k{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:0 18px 18px}.env-k p{flex:1 1 230px;margin:0!important;min-height:3em}@media(prefers-reduced-motion:reduce){.env *,.env-a :global(.t)::before{animation:none!important}}
+</style>
+<script>
+  import { quieto } from '../../lib/tormenta.js';
+  document.querySelectorAll<HTMLElement>('[data-envios]').forEach((c) => {
+    const $ = (s: string) => c.querySelector<HTMLElement>(s)!, i = $('[data-i]'), q = $('[data-q]'), h = $('[data-h]'), p = $('[data-p]'), n = $('[data-n]'), ms = [...c.querySelectorAll<HTMLElement>('[data-m]')], L = 2.2; let modo = 0, vez = 0;
+    const duerme = (t: number) => new Promise((r) => setTimeout(r, quieto ? 0 : t));
+    const ir = async () => {
+      const yo = ++vez; let quedan = modo === 3 ? 1 : 10, hecho = false, t = 0; i.replaceChildren(); q.textContent = String(quedan); h.textContent = 'Ningún pedido'; n.textContent = '0 ms'; p.textContent = 'Llamando…';
+      for (let k = 1; k <= 3; k++) {
+        const pierde = modo === 1 && k === 1, cuelga = modo === 2 || pierde, d = cuelga ? 500 : 40, e = document.createElement('div'), s = document.createElement('span'); s.textContent = `Intento ${k}: …`; e.className = 't'; e.style.setProperty('--d', `${d * L}ms`); e.append(s); i.append(e);
+        if (modo !== 2 && !hecho && modo !== 3) { await duerme(30 * L); if (yo !== vez) return; quedan -= 2; hecho = true; q.textContent = String(quedan); h.textContent = 'p1: apartados 2'; } else if (hecho) h.textContent = 'p1 ya estaba: no aparta más';
+        await duerme(d * L); if (yo !== vez) return; t += d; n.textContent = `${t} ms`;
+        if (!cuelga) { e.classList.add(modo === 3 ? 'm' : 'b'); s.textContent = `Intento ${k}: ${modo === 3 ? 'FailedPrecondition' : `quedan ${quedan}`}`; p.textContent = modo === 3 ? 'No quedan bastantes. Repetir no cambiaría nada, así que no se repite.' : modo === 1 ? 'Dos intentos y solo 2 teclados menos: el número de pedido lo ha evitado.' : 'Confirmado a la primera.'; return; }
+        e.classList.add('m'); s.textContent = `Intento ${k}: DeadlineExceeded`; if (k < 3) { p.textContent = pierde ? 'Sin respuesta en medio segundo. ¿Se hizo la reserva? No hay forma de saberlo.' : 'Medio segundo sin respuesta. Otra vez.'; await duerme(100 * L + 600); if (yo !== vez) return; t += 100; }
+      }
+      p.textContent = 'Tres intentos y se rinde, en vez de esperar para siempre.';
+    };
+    ms.forEach((b, k) => { b.onclick = () => { modo = k; ms.forEach((x) => x.setAttribute('aria-pressed', String(x === b))); ir(); }; }); $('[data-ir]').onclick = ir; new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { o.disconnect(); ir(); } }, { threshold: .5 }).observe(c);
+  });
+</script>

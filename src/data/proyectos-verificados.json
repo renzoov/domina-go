@@ -1,4 +1,97 @@
 {
+ "acortador-de-enlaces": {
+  "huella": "e7b180083e551b7b",
+  "pasos": [
+   [
+    "el código tiene seis letras de la lista",
+    "no se repite y usa todas las letras",
+    "acepta http y https",
+    "rechaza lo demás"
+   ],
+   [
+    "guarda y da el código",
+    "si el código está ocupado, prueba otro",
+    "no insiste para siempre"
+   ],
+   [
+    "da la dirección y cuenta la visita",
+    "si no existe, lo dice",
+    "50 visitas a la vez cuentan 50",
+    "un código con comillas no rompe nada"
+   ],
+   [
+    "crea un enlace y lleva hasta su destino",
+    "los datos malos dan 400",
+    "un código que no existe da 404",
+    "si falla la base, no cuenta detalles"
+   ]
+  ],
+  "salida": ""
+ },
+ "api-de-reservas": {
+  "huella": "af784f0a47a61a43",
+  "pasos": [
+   [
+    "acepta un horario normal",
+    "rechaza horarios imposibles",
+    "rechaza el pasado"
+   ],
+   [
+    "guarda y da un número",
+    "detecta todos los choques",
+    "justo después u otra sala no es un choque",
+    "de 20 a la vez, solo entra una"
+   ],
+   [
+    "con una clave buena sabe quién eres",
+    "sin ella responde 401 y no sigue",
+    "cancela quien reservó o un admin"
+   ],
+   [
+    "crea la reserva a nombre de quien la pide",
+    "si está ocupada, responde 409",
+    "los datos malos dan 400",
+    "nadie cancela la de otra persona",
+    "cancelar libera la sala"
+   ],
+   [
+    "deja acabar la petición en curso",
+    "no espera para siempre"
+   ]
+  ],
+  "salida": ""
+ },
+ "balanceador-de-carga": {
+  "huella": "b66e972749207feb",
+  "pasos": [
+   [
+    "va por turnos y vuelve a empezar",
+    "se salta a los caídos",
+    "si no queda nadie, da nil",
+    "300 a la vez se reparten a partes iguales"
+   ],
+   [
+    "envía al servidor elegido con la misma ruta",
+    "si uno no responde, prueba con el siguiente",
+    "no repite un POST",
+    "si caen todos, da ErrNadie",
+    "si se va el cliente, el servidor no tiene la culpa"
+   ],
+   [
+    "reparte peticiones de verdad",
+    "cuenta al servidor quién pregunta",
+    "un 500 pasa tal cual: el servidor sí respondió",
+    "cae uno y nadie lo nota; caen los dos y da 503"
+   ],
+   [
+    "descubre a uno que ha vuelto",
+    "descubre a uno que no responde",
+    "responder con un error no es estar sano",
+    "se para al cancelar, sin dar por muerto a nadie"
+   ]
+  ],
+  "salida": ""
+ },
  "cache-con-limite": {
   "huella": "354f72c7ebfee47b",
   "pasos": [
@@ -35,6 +128,41 @@
    ]
   ],
   "salida": "  buscando a ana en la base de datos…\nperfil de ana\n  buscando a leo en la base de datos…\nperfil de leo\n  buscando a sol en la base de datos…\nperfil de sol\nperfil de ana (de la caché)\n  buscando a mar en la base de datos…\nperfil de mar\n  buscando a leo en la base de datos…\nperfil de leo\nQuedan, del más reciente al más viejo:\n- leo\n- mar\n- ana"
+ },
+ "cajas-de-un-supermercado": {
+  "huella": "1ecd0e8c3a78f823",
+  "pasos": [
+   [
+    "Cobra a todos, en orden",
+    "El ticket lleva la caja y el cliente",
+    "50 productos tardan 100 ms o más"
+   ],
+   [
+    "Salen todos, en orden, y se cierra",
+    "Vuelve enseguida, aunque nadie recoja",
+    "Sin clientes, se cierra igual"
+   ],
+   [
+    "Sale un ticket por cliente y se cierra",
+    "Con 3 cajas, atienden a 3 a la vez",
+    "Las cajas se numeran desde 1"
+   ],
+   [
+    "Cuenta 3 clientes y 10 productos",
+    "La caja 1 atendió a 2 y la 2, a 1"
+   ],
+   [
+    "Si no se cierra, pasan todos en orden",
+    "Tras el cierre, deja de pasar gente",
+    "Cierra aunque la cola esté parada",
+    "Cierra aunque nadie recoja al siguiente"
+   ],
+   [
+    "8 clientes con 3 cajas: nadie se pierde",
+    "Si se cierra pronto, no atiende a los 200"
+   ]
+  ],
+  "salida": "Con 1: 12 clientes y 240 productos en 674 ms\nCon 2: 12 clientes y 240 productos en 369 ms\nCon 4: 12 clientes y 240 productos en 201 ms\nSi se cierra antes, algunos se quedan sin atender: true"
  },
  "calculadora-de-expresiones": {
   "huella": "9624b80559ae57fa",
@@ -82,6 +210,166 @@
   ],
   "salida": "2 + 3 * 4 = 14\n(2 + 3) * 4 = 20\n10 - 4 - 3 = 3\n7 / (5 - 5) → no se puede dividir entre cero\n2 + * 3 → esperaba un número y encontré «*»"
  },
+ "catalogo-de-videojuegos": {
+  "huella": "b04265e0fc0398b3",
+  "pasos": [
+   [
+    "da un juego con los campos pedidos",
+    "si no existe, null y ningún error",
+    "lista los más nuevos, también por género",
+    "no deja pedir ni 0 ni 51",
+    "si falla la base, sí es un error"
+   ],
+   [
+    "da los estudios en el orden pedido",
+    "el que falta lleva su error, y los demás no",
+    "un juego sin opiniones no es un error",
+    "hace una sola consulta, y avisa si falla"
+   ],
+   [
+    "une cada juego con su estudio y sus opiniones",
+    "calcula la media, o null",
+    "seis juegos, tres consultas"
+   ],
+   [
+    "sin entrar no se puede opinar",
+    "rechaza notas imposibles y textos vacíos",
+    "rechaza un juego que no existe",
+    "guarda la opinión a tu nombre"
+   ],
+   [
+    "responde a una pregunta normal",
+    "una demasiado cara no llega a la base",
+    "tus avisos se leen enteros",
+    "los errores internos no salen fuera"
+   ]
+  ],
+  "salida": ""
+ },
+ "cazar-una-fuga": {
+  "huella": "2fb9e4c2f132cfea",
+  "pasos": [
+   [
+    "da la primera respuesta",
+    "no deja ninguna goroutine atascada",
+    "avisa a las que ya no hacen falta",
+    "si se cancela, da el error"
+   ],
+   [
+    "da los 64 primeros bytes",
+    "40 portadas no ocupan 40 megas"
+   ],
+   [
+    "cuenta las de los últimos 5 segundos",
+    "olvida a quien ya no viene",
+    "no olvida a quien acaba de venir"
+   ],
+   [
+    "el informe dice lo mismo que antes",
+    "no prepara lo mismo en cada venta",
+    "no copia el texto entero en cada vuelta"
+   ],
+   [
+    "recuerda lo que ya preguntó",
+    "20 productos lentos no hacen cola"
+   ]
+  ],
+  "salida": ""
+ },
+ "chat-en-tiempo-real": {
+  "huella": "eda31029edc5d671",
+  "pasos": [
+   [
+    "quita los espacios de las puntas",
+    "rechaza un mensaje vacío",
+    "cuenta letras, no bytes"
+   ],
+   [
+    "no admite dos con el mismo nombre",
+    "rechaza nombres vacíos o muy largos",
+    "quien entra ve los últimos mensajes",
+    "salir cierra su canal, y dos veces no rompe"
+   ],
+   [
+    "llega a todos, también a quien escribe",
+    "recuerda solo los 20 últimos",
+    "quien no lee no frena a los demás",
+    "entrar, salir y hablar a la vez no rompe nada"
+   ],
+   [
+    "lo que escribe una persona les llega a las dos",
+    "nadie puede hacerse pasar por otra persona",
+    "un nombre repetido recibe un 409",
+    "al desconectarse, deja la sala"
+   ]
+  ],
+  "salida": ""
+ },
+ "contador-de-palabras": {
+  "huella": "fd3e9c8ecb64e577",
+  "pasos": [
+   [
+    "«Hola» queda en «hola»",
+    "«¡Árbol!» queda en «árbol»",
+    "«1984.» queda en «1984»",
+    "«físico-químico» no cambia"
+   ],
+   [
+    "«Sol, luna y SOL.» da 4 palabras",
+    "Da igual cuántos espacios o líneas haya",
+    "Un guion suelto no es una palabra"
+   ],
+   [
+    "«sol» sale 2 veces y «luna», 1",
+    "Hay una clave por palabra distinta",
+    "Sin palabras, un mapa vacío y no nil"
+   ],
+   [
+    "Borra las que sobran",
+    "Si alguna no está, no pasa nada"
+   ],
+   [
+    "De más a menos veces",
+    "Los empates, por orden alfabético"
+   ],
+   [
+    "Dibuja las 2 primeras, sin las comunes",
+    "Si pides 50 y hay 3, salen 3",
+    "Un texto vacío da un informe vacío"
+   ]
+  ],
+  "salida": "gato       ████ 4\nluna       ████ 4\nmira       ███ 3\nratón      ██ 2\ncorre      █ 1"
+ },
+ "de-go-1-17-a-hoy": {
+  "huella": "994a6ccabd744114",
+  "pasos": [
+   [
+    "pide Go 1.27 o más nuevo",
+    "cada aviso lleva su nombre"
+   ],
+   [
+    "ya no usa io/ioutil ni sort",
+    "ya no dice interface{} ni cuenta con i++",
+    "lee y parte igual que antes",
+    "ordena, busca y descuenta igual que antes"
+   ],
+   [
+    "los bucles viven en dos funciones genéricas",
+    "los resultados son los de siempre"
+   ],
+   [
+    "explica los errores de Revisar",
+    "aunque los envuelvan otra vez",
+    "conserva el número del pedido"
+   ],
+   [
+    "tu prueba pasa",
+    "y no espera de verdad",
+    "sigue comprobando las esperas"
+   ]
+  ],
+  "salida": ""
+ },
  "inventario-de-una-tienda": {
   "huella": "9bc65f99338c8e90",
   "pasos": [
@@ -119,75 +407,151 @@
   ],
   "salida": "Cobrado: 15.40 €\nFallos: pedido 2, leche: ese producto no existe\npedido 4, pan: no quedan tantas unidades\nQuedan pocos: [té]\ncafé: 3 = 13.50 €\npan: 4 = 4.40 €\nté: 1 = 3.20 €\nTotal: 21.10 €"
  },
- "contador-de-palabras": {
-  "huella": "fd3e9c8ecb64e577",
+ "mini-redis": {
+  "huella": "c026eb1147b43ecc",
   "pasos": [
    [
-    "«Hola» queda en «hola»",
-    "«¡Árbol!» queda en «árbol»",
-    "«1984.» queda en «1984»",
-    "«físico-químico» no cambia"
+    "lee una orden",
+    "lee varias seguidas y acaba con io.EOF",
+    "el texto puede llevar saltos de línea y eñes",
+    "rechaza lo que no es una orden",
+    "si se corta a la mitad, no es un final normal"
    ],
    [
-    "«Sol, luna y SOL.» da 4 palabras",
-    "Da igual cuántos espacios o líneas haya",
-    "Un guion suelto no es una palabra"
+    "guarda, lee y cambia",
+    "borra y dice si estaba",
+    "caduca a su hora, ni antes ni después",
+    "aguanta muchas conexiones a la vez"
    ],
    [
-    "«sol» sale 2 veces y «luna», 1",
-    "Hay una clave por palabra distinta",
-    "Sin palabras, un mapa vacío y no nil"
+    "suma, y empieza en 0",
+    "mil a la vez suman mil",
+    "si no es un número, lo deja como estaba",
+    "conserva cuándo caduca"
    ],
    [
-    "Borra las que sobran",
-    "Si alguna no está, no pasa nada"
+    "PING, SET y GET",
+    "DEL e INCR",
+    "SET con EX caduca",
+    "lo que no entiende da -ERR en una sola línea"
    ],
    [
-    "De más a menos veces",
-    "Los empates, por orden alfabético"
-   ],
-   [
-    "Dibuja las 2 primeras, sin las comunes",
-    "Si pides 50 y hay 3, salen 3",
-    "Un texto vacío da un informe vacío"
+    "dos conexiones comparten los datos",
+    "varias órdenes de golpe, varias respuestas",
+    "si le hablan mal, avisa y cuelga",
+    "al cancelar cierra todo y termina"
    ]
   ],
-  "salida": "gato       ████ 4\nluna       ████ 4\nmira       ███ 3\nratón      ██ 2\ncorre      █ 1"
+  "salida": ""
  },
- "cajas-de-un-supermercado": {
-  "huella": "1ecd0e8c3a78f823",
+ "pedidos-y-existencias": {
+  "huella": "066d562f934c6b41",
   "pasos": [
    [
-    "Cobra a todos, en orden",
-    "El ticket lleva la caja y el cliente",
-    "50 productos tardan 100 ms o más"
+    "aparta y dice cuántas quedan",
+    "repetir un pedido no aparta dos veces",
+    "si no hay bastantes, no toca nada",
+    "30 a la vez: solo entran 10",
+    "avisa a quien vigila ese producto"
    ],
    [
-    "Salen todos, en orden, y se cierra",
-    "Vuelve enseguida, aunque nadie recoja",
-    "Sin clientes, se cierra igual"
+    "reserva a través de la red",
+    "si falta algo, InvalidArgument",
+    "NotFound si no existe, FailedPrecondition si no quedan"
    ],
    [
-    "Sale un ticket por cliente y se cierra",
-    "Con 3 cajas, atienden a 3 a la vez",
-    "Las cajas se numeran desde 1"
+    "envía cuántas quedan, y cada cambio",
+    "si no existe, NotFound",
+    "cuando el cliente se va, deja de vigilar"
    ],
    [
-    "Cuenta 3 clientes y 10 productos",
-    "La caja 1 atendió a 2 y la 2, a 1"
+    "si va bien, llama una vez",
+    "si el servicio se cuelga, no espera más de medio segundo",
+    "se rinde al tercer intento",
+    "no repite lo que no tiene arreglo",
+    "respeta el tiempo de quien llama"
    ],
    [
-    "Si no se cierra, pasan todos en orden",
-    "Tras el cierre, deja de pasar gente",
-    "Cierra aunque la cola esté parada",
-    "Cierra aunque nadie recoja al siguiente"
-   ],
-   [
-    "8 clientes con 3 cajas: nadie se pierde",
-    "Si se cierra pronto, no atiende a los 200"
+    "deja acabar la llamada en curso",
+    "corta los flujos que no acaban"
    ]
   ],
-  "salida": "Con 1: 12 clientes y 240 productos en 674 ms\nCon 2: 12 clientes y 240 productos en 369 ms\nCon 4: 12 clientes y 240 productos en 201 ms\nSi se cierra antes, algunos se quedan sin atender: true"
+  "salida": ""
+ },
+ "tareas-en-la-terminal": {
+  "huella": "0a1791ccc9f61fb4",
+  "pasos": [
+   [
+    "apunta con números seguidos",
+    "no acepta una tarea vacía",
+    "marca y desmarca",
+    "borra sin repetir después el número",
+    "avisa si el número no existe"
+   ],
+   [
+    "la primera vez da una lista vacía",
+    "lo que guardas es lo que cargas",
+    "no deja otros archivos sueltos",
+    "un archivo dañado es un error, no una lista vacía"
+   ],
+   [
+    "agregar une las palabras y dice el número",
+    "ver enseña una línea por tarea",
+    "borrar la quita",
+    "los errores llegan hasta la terminal"
+   ],
+   [
+    "las flechas mueven sin salirse",
+    "espacio marca la elegida",
+    "x borra, y el cursor no se queda fuera",
+    "con la lista vacía no se rompe",
+    "q sale"
+   ],
+   [
+    "dibuja cada tarea con su marca",
+    "la elegida lleva una flecha",
+    "dice cuántas van",
+    "sin tareas, lo dice"
+   ]
+  ],
+  "salida": ""
+ },
+ "tu-propio-grep": {
+  "huella": "aac5f0e2df72791d",
+  "pasos": [
+   [
+    "encuentra las líneas y su número",
+    "distingue mayúsculas",
+    "con sinCaso no las distingue",
+    "aguanta una línea de 1 MB",
+    "avisa si la lectura falla"
+   ],
+   [
+    "busca en un archivo",
+    "se salta los binarios",
+    "no pierde lo que leyó para mirar",
+    "un archivo vacío no es un error",
+    "si no existe, da un error"
+   ],
+   [
+    "entra en las subcarpetas",
+    "no entra en las carpetas ocultas",
+    "la carpeta inicial puede ser oculta",
+    "si no existe, da un error"
+   ],
+   [
+    "los resultados salen en orden",
+    "4 trabajadores tardan la cuarta parte",
+    "un fallo no para a los demás"
+   ],
+   [
+    "escribe ruta, línea y texto",
+    "entiende -i",
+    "si no encuentra nada, sale con 1",
+    "sin texto o con una carpeta falsa, sale con 2"
+   ]
+  ],
+  "salida": ""
  },
  "tu-propio-lenguaje": {
   "huella": "720ae6ffc19ba4ae",
@@ -243,5 +607,37 @@
    ]
   ],
   "salida": "3\n2\n1\n¡Despegue!\naprobado con ganas\n45\nError: línea 16: no existe «nada»"
+ },
+ "verificador-de-enlaces": {
+  "huella": "708ee7872952a4f3",
+  "pasos": [
+   [
+    "saca los enlaces en orden",
+    "completa los que van a medias",
+    "quita la almohadilla y los repetidos",
+    "descarta lo que no es una web"
+   ],
+   [
+    "da el código y los enlaces",
+    "una página que falta da 404",
+    "solo busca enlaces en HTML",
+    "tras una redirección completa bien los enlaces",
+    "si nadie responde, da un error",
+    "respeta la cancelación"
+   ],
+   [
+    "llega a todas las páginas y se para",
+    "recuerda en qué página estaba el enlace",
+    "no se pasea por otras webs",
+    "un trabajador basta para una página con 50 enlaces",
+    "al cancelar, termina con un error"
+   ],
+   [
+    "agrupa por página",
+    "si todo va bien, lo dice",
+    "no cambia la lista que recibe"
+   ]
+  ],
+  "salida": ""
  }
 }

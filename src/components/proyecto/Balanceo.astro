@@ -1,0 +1,31 @@
+---
+// Tres servidores que se encienden y se apagan. Las peticiones van a los vivos, por turnos.
+const X = [110, 300, 490];
+---
+<div class="panel bz" data-balanceo>
+  <header>Balanceador<span data-n>0 respondidas</span></header>
+  <svg viewBox="0 0 600 262" role="img" aria-label="Un balanceador reparte peticiones entre tres servidores">
+    {X.map((x) => <line x1="300" y1="70" x2={x} y2="184" />)}
+    <g transform="translate(300 48)"><rect class="c" x="-92" y="-25" width="184" height="50" rx="14" /><text y="6">balanceador</text></g>
+    {X.map((x, i) => <g data-s transform={`translate(${x} 208)`}><rect x="-78" y="-26" width="156" height="66" rx="14" /><text y="1">servidor {'ABC'[i]}</text><text class="t" y="26" data-t>0</text></g>)}
+    <g data-b></g>
+  </svg>
+  <div class="bz-k">{X.map((_, i) => <button type="button" class="bt d" data-k aria-pressed="true">Apagar {'ABC'[i]}</button>)}<button type="button" class="bt" data-mas>10 peticiones</button></div>
+  <p class="bz-p" data-p aria-live="polite">Todos vivos: una para cada uno.</p>
+</div>
+<style>
+  .bz header span{color:var(--a2);font-family:var(--fm)}.bz svg{display:block;width:100%;padding:12px 8px 0}.bz line{stroke:#7a8bff50;stroke-width:2;stroke-dasharray:5 6}.bz rect{fill:#1a2150;stroke:var(--a1);stroke-width:2;transition:fill .3s,stroke .3s}.bz .c{fill:#2c2a10;stroke:var(--a2)}.bz text{fill:#fff;font:700 17px var(--fm);text-anchor:middle}.bz .t{fill:var(--a2)}.bz :global(.no) rect{fill:#2a1020;stroke:var(--a3);stroke-dasharray:6 5}.bz :global(.no) text:first-of-type{fill:#ff9cc6}.bz svg :global(circle){fill:var(--a2);filter:drop-shadow(0 0 6px #ffe14d)}.bz svg :global(circle.r){fill:var(--a3)}
+  .bz-k{display:flex;flex-wrap:wrap;gap:9px;padding:12px 18px 0}.bz-k [aria-pressed=false]{border-color:var(--a3);color:#ff9cc6}.bz-k [data-mas]{margin-left:auto}.bz-p{margin:14px 18px 18px!important}@media(max-width:560px){.bz text{font-size:20px}.bz-k [data-mas]{margin-left:0}}
+</style>
+<script>
+  import { quieto } from '../../lib/tormenta.js';
+  document.querySelectorAll<HTMLElement>('[data-balanceo]').forEach((c) => {
+    const X = [110, 300, 490], s = [...c.querySelectorAll('[data-s]')], t = [...c.querySelectorAll('[data-t]')], ks = [...c.querySelectorAll<HTMLElement>('[data-k]')], n = c.querySelector('[data-n]')!, p = c.querySelector('[data-p]')!, g = c.querySelector('[data-b]')!, viva = [true, true, true], sabe = [true, true, true], cu = [0, 0, 0]; let turno = 0, bien = 0, mal = 0;
+    const bola = (i: number, ida: boolean, r = false) => new Promise<void>((ok) => { if (quieto) return ok(); const o = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); o.setAttribute('r', '8'); if (r) o.setAttribute('class', 'r'); g.append(o); const a = [300, 74], b = [X[i], 180], [d, h] = ida ? [a, b] : [b, a], an = o.animate([{ transform: `translate(${d[0]}px,${d[1]}px)` }, { transform: `translate(${h[0]}px,${h[1]}px)` }], { duration: 330, easing: 'ease-in-out', fill: 'both' }); an.onfinish = () => { o.remove(); ok(); }; });
+    const cuenta = () => { n.textContent = `${bien} respondidas${mal ? `, ${mal} con 503` : ''}`; };
+    const pide = async () => { for (;;) { const de = turno++; const i = [0, 1, 2].map((k) => (de + k) % 3).find((k) => sabe[k]); if (i === undefined) { mal++; cuenta(); p.textContent = 'No queda nadie vivo: el balanceador responde 503.'; return; } await bola(i, true); if (viva[i]) { cu[i]++; t[i].textContent = String(cu[i]); await bola(i, false); bien++; cuenta(); return; } if (sabe[i]) { sabe[i] = false; p.textContent = `${'ABC'[i]} no responde: fuera de la rueda. La petición prueba con otro.`; } await bola(i, false, true); } };
+    ks.forEach((b, i) => { b.onclick = () => { viva[i] = !viva[i]; b.setAttribute('aria-pressed', String(viva[i])); b.textContent = `${viva[i] ? 'Apagar' : 'Encender'} ${'ABC'[i]}`; s[i].classList.toggle('no', !viva[i]); if (viva[i]) { p.textContent = `${'ABC'[i]} ha vuelto. El vigilante lo verá en su próxima ronda.`; setTimeout(() => { if (viva[i] && !sabe[i]) { sabe[i] = true; p.textContent = `/salud de ${'ABC'[i]}: 200. Otra vez en la rueda.`; } }, 1600); } else p.textContent = `${'ABC'[i]} se ha apagado. El balanceador aún no lo sabe.`; }; });
+    const lote = (k: number) => { for (let i = 0; i < k; i++) setTimeout(pide, quieto ? 0 : i * 190); }; c.querySelector<HTMLElement>('[data-mas]')!.onclick = () => lote(10);
+    new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { o.disconnect(); lote(6); } }, { threshold: .4 }).observe(c);
+  });
+</script>

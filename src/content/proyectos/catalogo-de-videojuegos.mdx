@@ -1,0 +1,102 @@
+---
+n: 17
+horas: "4 o 5 horas"
+pregunta: "Una sola dirección, y quien pregunta elige qué datos quiere. ¿Cómo se responde a eso?"
+resumen: "Construye en tu PC una API de GraphQL con Go y gqlgen: resolvers, cargadores contra el problema N+1, permisos y límites, en cinco pasos con pruebas."
+pasos:
+  - archivo: resolvers.go
+    enunciado: "Escribe `Juego` y `Juegos`, que responden a las dos preguntas del esquema."
+    funciones: [consultas.Juego, consultas.Juegos]
+    importa: [errors]
+    pista: "Si el almacén da `ErrNoExiste`, devuelve `nil, nil`: en GraphQL es un `null`. `genero` es un puntero porque puede no venir."
+    bien: "Ya responde, y solo con los campos pedidos."
+  - archivo: cargadores.go
+    enunciado: "Escribe `LeerEstudios` y `LeerOpiniones`: muchos de una vez, en el orden en que los piden."
+    funciones: [LeerEstudios, LeerOpiniones]
+    importa: [fmt]
+    pista: "El almacén da un mapa. Recorre `ids` y pon cada resultado en su puesto `i`. Al estudio que falte, ponle un error en ese mismo puesto."
+    bien: "Una consulta donde antes había cincuenta."
+  - archivo: resolvers.go
+    enunciado: "Escribe `Estudio`, `Opiniones` y `Nota`, usando los cargadores."
+    funciones: [deJuego.Estudio, deJuego.Opiniones, deJuego.Nota]
+    pista: "`CargadoresDe(ctx).Estudios.Load(ctx, j.EstudioID)`. Para la nota, carga las opiniones; sin ninguna, devuelve `nil`."
+    bien: "Seis juegos completos con tres consultas."
+  - archivo: resolvers.go
+    enunciado: "Escribe `Opinar`: comprueba quién es, revisa los datos y guarda."
+    funciones: [cambios.Opinar]
+    importa: [errors, strings]
+    pista: "El autor sale de `Quien(ctx)`. Para lo que se le puede contar a cualquiera, usa `ErrorPublico(\"…\")`."
+    bien: "Solo opina quien ha entrado, y con su nombre."
+  - archivo: servidor.go
+    enunciado: "Escribe `Servidor`: pon un límite de coste y esconde los errores internos."
+    funciones: [Servidor]
+    importa: [context, errors, log/slog, catalogo/grafo, "github.com/99designs/gqlgen/graphql/…", github.com/vektah/gqlparser/v2/gqlerror]
+    pista: "`config.Complexity.Query.Juegos` dice cuánto cuesta la lista. Después, `s.Use(extension.FixedComplexityLimit(200))` y `s.SetErrorPresenter(…)`."
+    bien: "¡Catálogo terminado! Lanza `go run .` y pregunta en `localhost:8080`."
+---
+## Míralo
+
+Marca los campos que quieres. Cambia la pregunta, la respuesta y lo que trabaja la base.
+
+<Campos />
+
+## Cómo está hecho
+
+El **esquema** dice qué se puede preguntar. gqlgen lo lee y escribe por ti todo lo aburrido: tú rellenas los resolvers.
+
+<Flujo etapas={[["Pregunta","{ juegos { nota } }"],["¿Cuánto cuesta?","más de 200, no"],["Resolvers","uno por campo"],["Cargadores","juntan lecturas"]]} />
+
+El código generado está en `grafo/generado.go`. Son más de tres mil líneas: ábrelo una vez por curiosidad y no lo toques nunca.
+
+<Paso n={1} t="Las dos preguntas" />
+
+<Compara lados={[{n:"No existe",c:"return nil, nil",t:"Se ve como `null`. Preguntar por algo que no hay no es un fallo."},{n:"Se rompió",c:"return nil, err",t:"Se ve en la lista `errors`. La base no responde."}]} />
+
+Pon un tope a `primeros`. Si alguien pide un millón de juegos, se lo intentarías dar.
+
+<Paso n={2} t="Leer en grupo" />
+
+GraphQL llama a tu resolver una vez **por juego**. Con cincuenta juegos, cincuenta consultas para sus estudios: es el problema N+1.
+
+El cargador espera un instante, junta los números y te llama una sola vez.
+
+<Charla entre={["resolvers","cargador","base"]} pasos={[
+  {t:"Tres juegos piden su estudio casi a la vez.",m:"0>1 a, b, a"},
+  {t:"El cargador junta y quita repetidos.",m:"1>2 a y b"},
+  {t:"La base responde una vez.",m:"2>1 Norte, Dos Botones"},
+  {t:"Cada juego recibe el suyo.",m:"1>0 a, b, a"}
+]} />
+
+<Ojo>
+La base puede dar los resultados en cualquier orden. Si no los colocas en el orden de `ids`, cada juego recibe el estudio **de otro**, sin ningún error.
+</Ojo>
+
+<Paso n={3} t="Un campo, un resolver" />
+
+`nota` no está guardada en ningún sitio: se calcula. Si la pregunta también pide `opiniones`, el cargador ya las tiene y no vuelve a la base.
+
+<Tarjetas datos={[["Sin cargador","1 + 6 + 6","trece consultas"],["Con cargador","1 + 1 + 1","tres consultas"]]} />
+
+<Paso n={4} t="Opinar" />
+
+Una mutación cambia datos, así que lleva preguntas de seguridad: quién eres, si los datos valen y si el juego existe.
+
+<Archivo texto={"mutation {\n  opinar(entrada: {juego: 4, nota: 6, texto: \"Para pensar\"}) {\n    autor\n    nota\n  }\n}"} />
+
+<Paso n={5} t="Límites" />
+
+Con REST, tú decides qué da cada dirección. Aquí decide quien pregunta, y puede preguntar algo enorme.
+
+<Compara lados={[{n:"Normal: cuesta 21",c:"juegos(primeros: 10) {\n  titulo\n  nota\n}",t:"Diez juegos por dos campos, más uno."},{n:"Demasiado: 251",c:"juegos(primeros: 50) {\n  id titulo genero\n  salida nota\n}",t:"Cincuenta por cinco, más uno. Pasa de 200 y no se ejecuta."}]} />
+
+<Ojo>
+Un error de la base puede llevar direcciones o claves dentro. Escríbelo en tu registro y a la gente dile solo «algo falló».
+</Ojo>
+
+## Y ahora, hazlo tuyo
+
+Cambia `esquema.graphqls` y lanza `go tool gqlgen`: el compilador te dirá qué resolver te falta. Para seguir:
+
+- Añade `juegos` dentro de `Estudio`, con su cargador.
+- Guarda el catálogo en SQLite.
+- Pide las páginas con un cursor en vez de con `primeros`.

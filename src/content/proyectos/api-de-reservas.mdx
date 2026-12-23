@@ -1,0 +1,100 @@
+---
+n: 11
+horas: "4 o 5 horas"
+pregunta: "Dos personas reservan la misma sala en el mismo segundo. ¿Quién se la queda?"
+resumen: "Construye en tu PC una API de reservas con Go: transacciones que evitan choques, permisos por usuario y un cierre que no corta a nadie, en cinco pasos con pruebas."
+pasos:
+  - archivo: reserva.go
+    enunciado: "Escribe `Validar`: hay sala, el horario es futuro y dura 4 horas como mucho."
+    funciones: [Reserva.Validar]
+    pista: "`r.Fin.Sub(r.Inicio)` da la duración. Si acaba antes de empezar, sale negativa."
+    bien: "Ningún horario imposible llega a la base."
+  - archivo: almacen.go
+    enunciado: "Escribe `Reservar`: mira si la sala está libre y guarda, todo en una transacción."
+    funciones: [Almacen.Reservar]
+    pista: "Abre con `BeginTx` y pon `defer tx.Rollback()`. Dos horarios chocan si `inicio < otroFin` y `fin > otroInicio`."
+    bien: "Veinte a la vez, y solo entra una."
+  - archivo: permisos.go
+    enunciado: "Escribe `ConUsuario`, que averigua quién pide, y `PuedeCancelar`."
+    funciones: [ConUsuario, Usuario.PuedeCancelar]
+    importa: [strings]
+    pista: "Saca la clave con `strings.CutPrefix` y busca su `Huella`. Guarda el usuario con `context.WithValue` y la clave `llave{}`."
+    bien: "La API sabe quién eres antes de hacer nada."
+  - archivo: servidor.go
+    enunciado: "Escribe `Rutas`: crear una reserva y cancelarla, con el código HTTP justo para cada error."
+    funciones: [Rutas]
+    importa: [encoding/json, errors, log/slog, strconv, time]
+    pista: "Pon tú el dueño con `Quien(r.Context())`, aunque el JSON traiga otro. Reúne los errores en una sola función."
+    bien: "Cada error dice qué pasó, sin contar de más."
+  - archivo: cierre.go
+    enunciado: "Escribe `Servir`: al cancelar el contexto, espera a las peticiones en curso y cierra."
+    funciones: [Servir]
+    pista: "Lanza `s.Serve(l)` en una goroutine y espera en un `select`. `Shutdown` necesita un contexto **nuevo**, con su plazo."
+    bien: "¡API terminada! Pruébala con `go run .` y ciérrala con Ctrl+C."
+---
+## Míralo
+
+Ana y Beto pulsan a la vez. Prueba con transacción y sin ella.
+
+<Reservas />
+
+## Cómo está hecho
+
+Cada petición pasa por varias puertas. Si una dice que no, las siguientes ni se enteran.
+
+<Flujo etapas={[["¿Quién eres?","401"],["¿Está bien?","400"],["¿Está libre?","409"],["Guardada","201"]]} />
+
+<Paso n={1} t="Un horario posible" />
+
+`Validar` recibe la hora actual en vez de preguntarla. Así una prueba puede decir que hoy es lunes de 2040.
+
+<Tarjetas datos={[["Duración","más de 0","y 4 horas como mucho"],["Inicio","en el futuro","según ahora"],["Sala","con nombre","no vacía"]]} />
+
+<Paso n={2} t="Sin choques" />
+
+Dos horarios se pisan si **cada uno empieza antes de que acabe el otro**. Con esa frase cubres todos los casos.
+
+<Compara lados={[{n:"Chocan",c:"10 a 13 y 12 a 14",t:"Empieza a las 12, antes de las 13."},{n:"No chocan",c:"10 a 12 y 12 a 13",t:"Una acaba justo cuando empieza la otra."}]} />
+
+Mirar y guardar deben ir juntos en una transacción. En medio no cabe nadie más.
+
+<Ojo>
+Aquí SQLite usa una sola conexión, y eso pone las transacciones en fila. En PostgreSQL necesitas además el nivel `SERIALIZABLE` o una restricción `EXCLUDE`.
+</Ojo>
+
+Si sales sin `Commit` ni `Rollback`, la conexión queda ocupada y el programa se para. Por eso `defer tx.Rollback()` va justo después de abrir.
+
+<Paso n={3} t="Quién puede qué" />
+
+Son dos preguntas distintas, con dos códigos distintos.
+
+<Compara lados={[{n:"¿Quién eres?",c:"401 Unauthorized",t:"No hay clave, o no vale."},{n:"¿Puedes?",c:"403 Forbidden",t:"Sé quién eres, pero esa reserva no es tuya."}]} />
+
+En el programa solo está la **huella** de cada clave. Quien robe esa lista no puede usarla para entrar.
+
+<Paso n={4} t="Las rutas" />
+
+<Archivo texto={"$ curl -i -H 'Authorization: Bearer clave-de-ana' \\\n  -d '{\"sala\":\"norte\",\"inicio\":\"2040-01-02T09:00:00Z\",\"fin\":\"2040-01-02T10:00:00Z\"}' \\\n  localhost:8080/reservas\nHTTP/1.1 201 Created"} />
+
+<Ojo>
+El JSON puede traer un `dueño`. No lo creas: el dueño es quien tiene la clave.
+</Ojo>
+
+<Paso n={5} t="Cerrar sin cortar a nadie" />
+
+Al publicar una versión nueva, el servidor recibe una señal para cerrarse. Puede haber gente a media reserva.
+
+<Charla entre={["Ctrl+C","servidor","Ana"]} pasos={[
+  {t:"Ana ha empezado una reserva.",m:"2>1 POST /reservas"},
+  {t:"Llega la orden de cerrar. No se aceptan peticiones nuevas.",m:"0>1 señal"},
+  {t:"La de Ana termina con normalidad.",m:"1>2 201"},
+  {t:"Ya no queda nadie: el programa acaba.",m:"1: adiós"}
+]} />
+
+## Y ahora, hazlo tuyo
+
+Para seguir:
+
+- Añade `GET /salas/{sala}` con las reservas de un día.
+- Guarda los usuarios en la base, cada uno con su clave al azar.
+- Limita cuántas reservas puede tener cada persona.

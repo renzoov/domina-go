@@ -1,0 +1,101 @@
+---
+n: 18
+horas: "4 o 5 horas"
+pregunta: "Un programa vende y otro sabe cuánto queda. ¿Qué pasa si uno deja de contestar a mitad de la compra?"
+resumen: "Construye en tu PC dos servicios en Go que hablan por gRPC: reservas que se pueden repetir, avisos en directo, tiempos límite y reintentos, en cinco pasos con pruebas."
+pasos:
+  - archivo: almacen.go
+    enunciado: "Escribe `Reservar`: aparta unidades, sin apartar dos veces para el mismo pedido."
+    funciones: [Almacen.Reservar]
+    pista: "Mira primero en `a.hechos`. Si todo va bien, apunta lo que queda en los dos mapas y llama a `a.avisar(producto)`, con el candado cogido."
+    bien: "Repetir un pedido ya no hace daño. Lo vas a necesitar."
+  - archivo: servidor.go
+    enunciado: "Escribe `Reservar` para gRPC: revisa los datos y traduce cada error a su código."
+    funciones: [Servidor.Reservar]
+    importa: [errors, google.golang.org/grpc/codes, google.golang.org/grpc/status]
+    pista: "Devuelve los errores con `status.Error(codes.NotFound, …)`. Compara los del almacén con `errors.Is`."
+    bien: "Quien llama sabe qué ha pasado, no solo que algo ha ido mal."
+  - archivo: servidor.go
+    enunciado: "Escribe `Vigilar`: envía cuántas quedan, y otra vez en cada cambio."
+    funciones: [Servidor.Vigilar]
+    importa: [google.golang.org/grpc/codes, google.golang.org/grpc/status]
+    pista: "Llama a `Atender` y pon `defer dejar()`. En un bucle: mira, envía y espera en un `select` a un cambio o a `flujo.Context().Done()`."
+    bien: "Un cambio en el almacén, y todos lo ven."
+  - archivo: pedidos.go
+    enunciado: "Escribe `Comprar`: medio segundo por intento, tres intentos como mucho."
+    funciones: [Pedidos.Comprar]
+    importa: [google.golang.org/grpc/codes, google.golang.org/grpc/status]
+    pista: "Cada intento lleva su `context.WithTimeout`. Repite solo con `Unavailable` y `DeadlineExceeded`, y espera la pausa en un `select` con `ctx.Done()`."
+    bien: "Un servicio colgado ya no cuelga al otro."
+  - archivo: cierre.go
+    enunciado: "Escribe `Servir`: al cancelar, deja acabar lo que está en curso y corta lo que no acaba."
+    funciones: [Servir]
+    pista: "`GracefulStop` espera a todos, también a los flujos, que no terminan nunca. Programa `s.Stop` con `time.AfterFunc`."
+    bien: "¡Último proyecto terminado! Has construido dos servicios que se cuidan solos."
+---
+## Míralo
+
+Compra un teclado. Después estropea el servicio de existencias y vuelve a comprar.
+
+<Envios />
+
+## Cómo está hecho
+
+El archivo `existencias.proto` es el contrato. De él sale el código de los dos lados, y ninguno puede equivocarse de tipo.
+
+<Flujo etapas={[["Pedidos","quiere 2 teclados"],["gRPC","por la red"],["Servidor","traduce"],["Almacen","aparta"]]} />
+
+<Paso n={1} t="Repetir sin miedo" />
+
+Pides una reserva y no llega respuesta. ¿Se hizo? **No lo sabes.** Solo puedes volver a pedirla, así que repetir tiene que ser seguro.
+
+<Charla entre={["Pedidos","Existencias"]} pasos={[
+  {t:"Primer intento.",m:"0>1 p1: 2 teclados"},
+  {t:"Aparta los dos. La respuesta se pierde por el camino.",m:"1: quedan 8"},
+  {t:"Segundo intento, con el **mismo número** de pedido.",m:"0>1 p1: 2 teclados"},
+  {t:"Ya lo conoce: no aparta nada y repite la respuesta.",m:"1>0 quedan 8"}
+]} />
+
+<Paso n={2} t="Un código para cada error" />
+
+<Tarjetas datos={[["InvalidArgument","falta algo","revisa tu petición"],["NotFound","no existe","ese producto no"],["FailedPrecondition","no quedan","ahora no se puede"]]} />
+
+Un error corriente de Go llega al otro lado como `Unknown`. El cliente no podría distinguir «no existe» de «se rompió».
+
+<Paso n={3} t="Avisar de cada cambio" />
+
+Con un flujo, el cliente pregunta una vez y el servidor responde muchas.
+
+<Compara lados={[{n:"Mirar y después apuntarse",c:"Quedan → Atender",t:"Si cambia justo en medio, te lo pierdes."},{n:"Apuntarse y después mirar",c:"Atender → Quedan",t:"Como mucho, un aviso de más."}]} />
+
+<Ojo>
+El flujo sigue abierto hasta que tú salgas de la función. Si no miras `flujo.Context()`, cada cliente que se va deja una goroutine para siempre.
+</Ojo>
+
+<Paso n={4} t="Con el reloj en la mano" />
+
+<Compara lados={[{n:"Merece otro intento",c:"Unavailable\nDeadlineExceeded",t:"Quizá en un momento funcione."},{n:"No lo repitas",c:"NotFound\nFailedPrecondition",t:"Dará lo mismo las tres veces."}]} />
+
+Además, quien te llama tiene su propio tiempo. Si se acaba, para: ya nadie espera tu respuesta.
+
+<Paso n={5} t="Cerrar sin cortar una compra" />
+
+`GracefulStop` no acepta llamadas nuevas y espera a las que hay. Una reserva tarda poco. Quien vigila, en cambio, no termina **nunca**.
+
+<Tarjetas datos={[["GracefulStop","espera","a todas las llamadas"],["Stop","corta","ahora mismo"],["Los dos","espera un poco","y después corta"]]} />
+
+<Archivo texto={"$ go run . existencias\nExistencias en localhost:50051"} />
+
+En otras dos terminales:
+
+<Archivo texto={"$ go run . vigilar teclado\nQuedan 10\nQuedan 8"} />
+
+<Archivo texto={"$ go run . comprar p1 teclado 2\nPedido p1 confirmado"} />
+
+## Y ahora, hazlo tuyo
+
+Cambia el `.proto` y genera otra vez con el comando que hay en `buf.gen.yaml`. Para seguir:
+
+- Añade `Devolver`, para los pedidos que se cancelan.
+- Guarda las reservas en SQLite, en una transacción.
+- Pon un interceptor que apunte cuánto tarda cada llamada.

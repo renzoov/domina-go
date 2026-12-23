@@ -1,0 +1,50 @@
+---
+// El cuadro de un proyecto del PC: se descarga, se hace en el editor de cada cual y se marca cada paso cuando pasan sus pruebas.
+import fs from 'node:fs';
+import type { CollectionEntry } from 'astro:content';
+import { enLinea, resaltar } from '../../lib/resaltar';
+import verificados from '../../data/proyectos-verificados.json';
+interface Props { slug: string; pasos: CollectionEntry<'proyectos'>['data']['pasos'] }
+const { slug, pasos } = Astro.props;
+const hechos = verificados[slug as keyof typeof verificados]; if (!hechos) throw new Error(`Proyecto «${slug}» sin verificar. Ejecuta «npm run proyectos».`);
+if (hechos.pasos.length !== pasos.length) throw new Error(`Proyecto «${slug}»: la guía tiene ${pasos.length} pasos y sus pruebas, ${hechos.pasos.length}`);
+const cod = (t: string) => resaltar(t.trimEnd()).map((l) => `<span class="l">${l || ' '}</span>`).join('');
+const solucion = (p: (typeof pasos)[number]) => {
+  const t = fs.readFileSync(`proyectos/${slug}/solucion/${p.archivo}`, 'utf8').replace(/\r\n/g, '\n');
+  return !p.funciones.length ? t : p.funciones.map((x) => { const [f, tipo = ''] = x.split('.').reverse(), m = t.match(new RegExp(`^func (?:\\([^)]*${tipo}(?:\\[[^\\]]*\\])?\\) )?${f}(?:\\[[^\\]]*\\])?\\([\\s\\S]*?^\\}`, 'm')); if (!m) throw new Error(`Proyecto «${slug}»: ${p.archivo} no tiene ${x}`); return m[0]; }).join('\n\n');
+};
+const orden = (n: number) => `go test -run Paso${n} ./...`;
+---
+<aside class="pr-c ta de" aria-label="Tu proyecto" data-descarga={slug}>
+  <div class="pr-cab"><h2 style="color:var(--a2)">¡A construir!</h2><span data-cuenta aria-live="polite">0 de {pasos.length}</span></div>
+  <div class="de-z">
+    <a class="bt" href={`/descargas/${slug}.zip`} download>Descargar el proyecto</a>
+    <p>Es un .zip con el código para empezar y sus pruebas. Descomprímelo, abre la carpeta en tu editor y una terminal dentro de ella.</p>
+  </div>
+  <div class="pr-pasos" role="tablist" aria-label="Pasos">
+    {pasos.map((_, i) => <>{i > 0 && <svg viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true"><path class="b" d="M0 13H100" /><path class="z" pathLength="100" d="M0 13L14 6 25 19 39 4 52 21 66 7 79 18 89 9 100 13" /></svg>}<button type="button" role="tab" id={`tab-${i + 1}`} aria-controls={`pn-${i + 1}`} aria-selected={i === 0 ? 'true' : 'false'} aria-label={`Paso ${i + 1}`}>{i + 1}</button></>)}
+  </div>
+  {pasos.map((p, i) => (
+    <div role="tabpanel" id={`pn-${i + 1}`} aria-labelledby={`tab-${i + 1}`} hidden={i > 0} data-paso>
+      <p class="pr-tipo">Paso {i + 1}, en <code>{p.archivo}</code></p>
+      <p class="pr-e" set:html={enLinea(p.enunciado)} />
+      <ul class="ta-p" aria-label="Lo que comprueban las pruebas">{hechos.pasos[i].map((n) => <li><i aria-hidden="true"></i><span>{n}</span></li>)}</ul>
+      <div class="de-o"><code>{orden(i + 1)}</code><button type="button" data-copia={orden(i + 1)}>Copiar</button></div>
+      <p class="de-q">Cuando la terminal diga <b>ok</b>, marca el paso.</p>
+      <div class="pr-bs"><button type="button" class="bt" data-hecho aria-pressed="false">Mis pruebas pasan</button><button type="button" class="bt d" data-abre="pista" aria-expanded="false">Una pista</button><button type="button" class="bt d" data-abre="sol" aria-expanded="false">Ver una solución</button></div>
+      <p class="de-p" data-pista hidden set:html={enLinea(p.pista)} />
+      <div class="ta-s" data-sol hidden><p>Una solución. Escríbela con tus manos: se aprende más que al copiarla.{p.importa.length > 0 && <> Importa {p.importa.map((x, k) => <>{k > 0 && ', '}<code>{x}</code></>)}.</>}</p><pre class="cod" tabindex="0"><code set:html={cod(solucion(p))} /></pre></div>
+      <p class="pr-n" data-bien hidden><b>Funciona. </b><Fragment set:html={enLinea(p.bien)} /></p>
+    </div>
+  ))}
+  <button type="button" class="bt pr-sig" disabled>Marca el paso para continuar</button>
+</aside>
+<style is:global>
+  .ta-p{list-style:none;margin:14px 0 16px;padding:0;display:grid;gap:6px}.ta-p li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:0 10px;align-items:start;font-size:.98rem;line-height:1.4}.ta-p i{display:grid;place-items:center;width:21px;height:21px;border:2px solid #7a8bff90;border-radius:50%;font:700 .82rem/1 var(--ft);font-style:normal}.ta-p .si i{background:var(--a2);border-color:var(--a2);color:#05060f;box-shadow:0 0 12px #ffe14d88}.ta-p .si i::before{content:"✓"}
+  .ta-s{margin-top:14px;padding:14px;border:1px solid var(--a3);border-radius:12px;background:#ff5fa812}.ta-s p{color:var(--texto2)}@media(max-width:520px){.ta .pr-pasos button{width:38px;height:38px}}
+  .de .ta-p span::first-letter{text-transform:uppercase}
+  .de-z{margin:14px 0 4px;padding:14px;border:1px solid var(--a2);border-radius:13px;background:#ffe14d12}.de-z .bt{width:100%;justify-content:center;background:var(--a2);color:#05060f}.de-z p{margin:11px 0 0!important;color:var(--texto2);font-size:.97rem;line-height:1.45}
+  .de-o{display:flex;align-items:stretch;border:1px solid #ffe14d70;border-radius:11px;background:#000;overflow:hidden}.de-o code{flex:1;min-width:0;padding:11px 14px;background:none!important;border:0!important;color:#fff!important;font-size:.95rem;overflow-x:auto;white-space:nowrap}.de-o code::before{content:"$ ";color:var(--a2)}.de-o button{flex:none;padding:0 14px;border:0;border-left:1px solid #ffe14d50;background:#ffe14d17;color:var(--a2);font-weight:600}.de-o button:hover{background:#ffe14d33}
+  .de-q{margin:10px 0 0!important;font-size:.97rem;color:var(--texto2)}.de-q b{color:var(--a2)}.de-p{margin-top:12px!important;padding:12px 14px;border:1px solid var(--a1);border-radius:11px;background:#7a8bff17}.de [data-hecho][aria-pressed=true]{background:none;border:1px solid var(--a2);color:var(--a2);box-shadow:none}
+</style>
+<script>import '../../scripts/descarga';</script>

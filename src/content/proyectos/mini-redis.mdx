@@ -1,0 +1,98 @@
+---
+n: 14
+horas: "4 o 5 horas"
+pregunta: "Redis guarda datos en memoria para media Internet. ¿Te atreves a hacer el tuyo?"
+resumen: "Construye en tu PC una base de datos en memoria con Go: su protocolo por TCP, claves que caducan y muchas conexiones a la vez, en cinco pasos con pruebas."
+pasos:
+  - archivo: resp.go
+    enunciado: "Escribe `LeerOrden`: convierte los bytes que llegan en las partes de una orden."
+    funciones: [LeerOrden]
+    importa: [io, strconv, strings]
+    pista: "Lee la línea `*2` para saber cuántas partes hay. Por cada una, lee `$3` y después justo 3 bytes más su `\\r\\n` con `io.ReadFull`."
+    bien: "Hablas el mismo idioma que Redis."
+  - archivo: almacen.go
+    enunciado: "Escribe `Poner`, `Leer` y `Borrar`. Lo caducado es como si no estuviera."
+    funciones: [Almacen.Poner, Almacen.Leer, Almacen.Borrar]
+    pista: "Coge el candado en las tres. La función `vigente`, que ya está hecha, descarta lo caducado."
+    bien: "Datos en memoria, seguros entre conexiones."
+  - archivo: almacen.go
+    enunciado: "Escribe `Sumar`: añade uno al número guardado, sin perder ninguna cuenta."
+    funciones: [Almacen.Sumar]
+    importa: [math, strconv]
+    pista: "Lee, suma y guarda **sin soltar el candado**. Si llamas a `Leer` dentro, se bloquea: usa `vigente`."
+    bien: "Mil a la vez suman mil."
+  - archivo: ordenes.go
+    enunciado: "Escribe `Responder`: ejecuta `PING`, `SET`, `GET`, `DEL` e `INCR`."
+    funciones: [Responder]
+    importa: [fmt, strconv, strings, time]
+    pista: "Haz un `switch` con el nombre en mayúsculas y cuántas partes hay. En `GET`, la longitud va en bytes: `len(texto)`."
+    bien: "Tu base de datos ya contesta."
+  - archivo: servidor.go
+    enunciado: "Escribe `Servir`: una goroutine por conexión y un final limpio."
+    funciones: [Servir]
+    importa: [bufio, errors, sync]
+    pista: "`Accept` se queda esperando. `context.AfterFunc` cierra el listener al cancelar y lo despierta. Haz lo mismo con cada conexión."
+    bien: "¡Tienes tu Redis! Lanza `go run .` y, en otra terminal, `go run . SET nombre Ana`."
+---
+## Míralo
+
+Escribe una orden. Verás los bytes que viajan y lo que queda guardado.
+
+<Redis />
+
+## Cómo está hecho
+
+Redis es un mapa al que se le habla por la red. Lo interesante está en hacerlo bien con mucha gente a la vez.
+
+<Flujo etapas={[["Conexión","bytes"],["LeerOrden","GET a"],["Responder","la ejecuta"],["Almacen","el mapa"]]} />
+
+<Paso n={1} t="El idioma" />
+
+TCP no manda mensajes: manda bytes seguidos, sin decir dónde acaba cada cosa. Por eso cada texto va detrás de **cuánto mide**.
+
+<Archivo texto={"*2      dos partes\n$3      la primera mide 3\nGET\n$1      la segunda mide 1\na"} />
+
+<Ojo>
+Esos tamaños los escribe quien se conecta. Si te dicen `$999999999999` y les crees, reservas toda la memoria. Pon un límite antes.
+</Ojo>
+
+<Paso n={2} t="Guardar y olvidar" />
+
+Nadie va borrando las claves a su hora. Se mira al leerlas: si han caducado, se quitan en ese momento.
+
+<Compara lados={[{n:"Un reloj por clave",c:"time.AfterFunc(…)",t:"Un millón de claves, un millón de temporizadores."},{n:"Mirar al leer",c:"time.Now().Before(caduca)",t:"Gratis hasta que alguien pregunta."}]} />
+
+<Paso n={3} t="Sumar sin perder" />
+
+<Charla entre={["conexión A","visitas","conexión B"]} pasos={[
+  {t:"Sin candado: A lee 7.",m:"1>0 7"},
+  {t:"B también lee 7.",m:"1>2 7"},
+  {t:"A guarda 8.",m:"0>1 8"},
+  {t:"B guarda 8. Han entrado dos y solo cuenta una.",m:"2>1 8"}
+]} />
+
+<Ojo>
+El candado de Go no se puede coger dos veces. Si `Sumar` lo tiene y llama a `Leer`, espera para siempre.
+</Ojo>
+
+<Paso n={4} t="Responder" />
+
+La primera letra de la respuesta dice de qué tipo es.
+
+<Tarjetas datos={[["+OK","todo bien","un texto corto"],[":8","un número","INCR, DEL"],["$-1","no está","GET sin suerte"]]} />
+
+<Paso n={5} t="Muchas conexiones" />
+
+Una goroutine por conexión: así de simple es en Go. Lo delicado es el final, porque todas están **dormidas esperando** bytes.
+
+Cerrar la conexión las despierta con un error, y así pueden terminar.
+
+<Archivo texto={"$ go run . SET nombre Ana\n+OK\n$ go run . GET nombre\n$3\nAna\n$ go run . INCR visitas\n:1"} />
+
+## Y ahora, hazlo tuyo
+
+Si tienes Redis instalado, conéctate con `redis-cli -p 6380`: te entiende. Para seguir:
+
+- Añade `EXPIRE`, `TTL` y `KEYS`.
+- Guarda los datos en un archivo al cerrar.
+- Repasa de vez en cuando las claves caducadas que nadie lee.

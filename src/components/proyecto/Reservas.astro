@@ -1,0 +1,34 @@
+---
+// Dos personas reservan a la vez, con transacción y sin ella.
+---
+<div class="panel rv" data-reservas>
+  <header>Sala norte, de 9 a 10<span data-n>libre</span></header>
+  <div class="rv-m" role="group" aria-label="Modo"><button type="button" class="bt d" data-m="1" aria-pressed="true">Con transacción</button><button type="button" class="bt d" data-m="0" aria-pressed="false">Sin transacción</button></div>
+  <div class="rv-c">
+    <div data-p="0"><h4>Ana</h4><ol></ol></div>
+    <div class="rv-t"><h4>Tabla</h4><div data-t></div></div>
+    <div data-p="1"><h4>Beto</h4><ol></ol></div>
+  </div>
+  <div class="rv-k"><p data-f aria-live="polite">Los dos quieren la misma hora.</p><button type="button" class="bt" data-ir>Reservar a la vez</button></div>
+</div>
+<style>
+  .rv header span{color:var(--a2);font-family:var(--fm)}.rv-m{display:flex;flex-wrap:wrap;gap:9px;padding:16px 18px 0}.rv-m [aria-pressed=true]{border-color:var(--a2);color:var(--a2)}.rv-c{display:grid;grid-template-columns:1fr .9fr 1fr;gap:12px;padding:16px 18px}.rv-c>div{min-height:196px;padding:11px 13px;border:1px solid var(--a1);border-radius:12px;background:#0b0e1f}.rv-c>div:last-child{border-color:var(--a3)}.rv-c h4{margin:0 0 8px;color:#aab4ff}.rv-c>div:last-child h4{color:#ff9cc6}.rv-c>.rv-t{border-color:var(--a2);background:#ffe14d0d}.rv-t h4{color:var(--a2)}
+  .rv ol{list-style:none;margin:0;padding:0;display:grid;gap:7px}.rv ol :global(li),.rv-t :global(p){margin:0;padding:6px 9px;border-radius:8px;background:#7a8bff1f;font:600 .9rem/1.35 var(--fm);animation:rv .3s}.rv ol :global(.b){background:#ffe14d;color:#05060f}.rv ol :global(.m){background:#6b1740;color:#fff}.rv-t :global(p){margin-bottom:7px;background:#ffe14d22;color:#ffe14d}.rv ol :global(.z){background:none;border:1px dashed #7a8bff80}@keyframes rv{from{opacity:0;transform:translateY(-6px)}}
+  .rv-k{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:0 18px 18px}.rv-k p{flex:1 1 220px;margin:0!important}.rv-k p:global(.x){color:#ff9cc6}@media(max-width:560px){.rv-c{grid-template-columns:1fr 1fr}.rv-c>.rv-t{order:3;grid-column:1/-1;min-height:92px}}@media(prefers-reduced-motion:reduce){.rv *{animation:none!important}}
+</style>
+<script>
+  import { quieto } from '../../lib/tormenta.js';
+  document.querySelectorAll<HTMLElement>('[data-reservas]').forEach((c) => {
+    const ol = [...c.querySelectorAll('ol')], t = c.querySelector('[data-t]')!, f = c.querySelector<HTMLElement>('[data-f]')!, n = c.querySelector('[data-n]')!, ms = [...c.querySelectorAll<HTMLElement>('[data-m]')]; let tx = true, vez = 0;
+    const mete = (d: Element, e: string, x: string, k = '') => { const o = document.createElement(e); o.textContent = x; o.className = k; d.append(o); };
+    const limpia = () => { ol.forEach((o) => o.replaceChildren()); t.replaceChildren(); n.textContent = 'libre'; f.className = ''; };
+    const ir = async () => {
+      const yo = ++vez; limpia(); f.textContent = '…'; const a = Math.random() < .5 ? 0 : 1, b = 1 - a, q = ['Ana', 'Beto'];
+      const P: [number, string, string?, boolean?][] = tx ? [[a, 'BEGIN'], [b, 'espera su turno', 'z'], [a, '¿libre? sí'], [a, 'INSERT', '', true], [a, 'COMMIT: 201', 'b'], [b, 'BEGIN'], [b, '¿libre? no'], [b, 'ROLLBACK: 409', 'm']] : [[a, '¿libre? sí'], [b, '¿libre? sí'], [a, 'INSERT', '', true], [b, 'INSERT', '', true], [a, '201', 'b'], [b, '201', 'b']];
+      for (const [k, x, z, g] of P) { await new Promise((r) => setTimeout(r, quieto ? 0 : 620)); if (yo !== vez) return; mete(ol[k], 'li', x, z); if (g) { mete(t, 'p', `norte 9-10 ${q[k]}`); n.textContent = `${t.childElementCount} ${t.childElementCount > 1 ? 'reservas' : 'reserva'}`; } }
+      f.textContent = tx ? `La sala es de ${q[a]}. ${q[b]} recibe un «ocupada» y puede elegir otra hora.` : 'Las dos tienen un 201 y la sala está reservada dos veces.'; f.className = tx ? '' : 'x';
+    };
+    ms.forEach((b) => { b.onclick = () => { tx = b.dataset.m === '1'; ms.forEach((x) => x.setAttribute('aria-pressed', String(x === b))); ir(); }; }); c.querySelector<HTMLElement>('[data-ir]')!.onclick = ir;
+    new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { o.disconnect(); ir(); } }, { threshold: .5 }).observe(c);
+  });
+</script>

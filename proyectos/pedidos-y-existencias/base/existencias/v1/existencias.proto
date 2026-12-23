@@ -1,0 +1,31 @@
+syntax = "proto3";
+
+package existencias.v1;
+
+option go_package = "pedidos/existencias/v1;pb";
+
+// Sabe cuántas unidades quedan de cada producto.
+service Existencias {
+  // Aparta unidades para un pedido. Repetir el mismo pedido no aparta dos veces.
+  rpc Reservar(ReservarRequest) returns (ReservarResponse);
+  // Avisa de cuántas quedan, ahora y cada vez que cambie.
+  rpc Vigilar(VigilarRequest) returns (stream VigilarResponse);
+}
+
+message ReservarRequest {
+  string pedido = 1;
+  string producto = 2;
+  int32 cantidad = 3;
+}
+
+message ReservarResponse {
+  int32 quedan = 1;
+}
+
+message VigilarRequest {
+  string producto = 1;
+}
+
+message VigilarResponse {
+  int32 quedan = 1;
+}

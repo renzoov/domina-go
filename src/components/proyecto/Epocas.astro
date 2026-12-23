@@ -1,0 +1,29 @@
+---
+// El mismo trozo de código en 1.17 y hoy.
+import { resaltar } from '../../lib/resaltar';
+const T: [string, string, string, string][] = [
+  ['Buscar', 'for _, n := range nombres {\n	if n == busca {\n		return true\n	}\n}\nreturn false', 'return slices.Contains(nombres, busca)', 'Go 1.21 trajo el paquete slices. Lo cambia go fix.'],
+  ['Partir', 'i := strings.Index(linea, "=")\nif i < 0 {\n	return linea, ""\n}\nreturn linea[:i], linea[i+1:]', 'antes, despues, _ := strings.Cut(linea, "=")\nreturn antes, despues', 'Go 1.18 trajo strings.Cut. Lo cambia go fix.'],
+  ['Limitar', 'd := total / 10\nif d > 50 {\n	d = 50\n}\nreturn d', 'return min(total/10, 50)', 'min y max vienen en el lenguaje desde Go 1.21.'],
+  ['Filtrar', 'func Caros(ps []Pedido) []Pedido {\n	// un bucle\n}\nfunc Cortos(ns []string) []string {\n	// el mismo bucle\n}', 'func Filtrar[T any](\n	lista []T, cumple func(T) bool,\n) []T {\n	// un bucle para todos\n}', 'Genéricos, desde Go 1.18. Esto lo decides tú.'],
+  ['Errores', 'e, ok := err.(*ErrorDeTotal)\nif ok {\n	return e.Total\n}', 'e, ok := errors.AsType[*ErrorDeTotal](err)\nif ok {\n	return e.Total\n}', 'Desde Go 1.26, y encuentra el error aunque esté envuelto.'],
+];
+const cod = (t: string) => resaltar(t).map((l) => `<span class="l">${l || ' '}</span>`).join('');
+---
+<div class="panel epo" data-epocas>
+  <header>viejo.go<span data-n>Go 1.17</span></header>
+  <div class="epo-t" role="group" aria-label="Trozo de código">{T.map(([t], i) => <button type="button" class="bt d" data-i={i} aria-pressed={i === 0 ? 'true' : 'false'}>{t}</button>)}</div>
+  <div class="epo-c">{T.map(([, a, b, x], i) => <div data-f hidden={i > 0}><pre class="cod" data-e="0"><code set:html={cod(a)} /></pre><pre class="cod" data-e="1" hidden><code set:html={cod(b)} /></pre><p data-x hidden>{x}</p></div>)}</div>
+  <label class="epo-r"><span>2021</span><input type="range" min="0" max="1" step="1" value="0" aria-label="Época" aria-valuetext="Go 1.17" /><span>Hoy</span></label>
+</div>
+<style>
+  .epo header span{color:var(--a2);font-family:var(--fm)}.epo-t{display:flex;flex-wrap:wrap;gap:8px;padding:16px 18px 0}.epo-t [aria-pressed=true]{border-color:var(--a2);color:var(--a2)}.epo-c{padding:14px 18px 0;min-height:248px}.epo-c pre{margin:0;border-color:var(--a3)}.epo-c pre[data-e="1"]{border-color:var(--a2);animation:epo .35s}.epo-c p{margin:11px 0 0!important;color:var(--a2)}@keyframes epo{from{opacity:0;transform:scaleY(1.25)}}
+  .epo-r{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;padding:6px 18px 20px;font:700 1.05rem var(--fm)}.epo-r span:first-child{color:#ff9cc6}.epo-r span:last-child{color:var(--a2)}.epo-r input{width:100%;height:30px;accent-color:var(--a2);cursor:pointer}@media(prefers-reduced-motion:reduce){.epo *{animation:none!important}}
+</style>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-epocas]').forEach((c) => {
+    const f = [...c.querySelectorAll<HTMLElement>('[data-f]')], b = [...c.querySelectorAll<HTMLElement>('[data-i]')], r = c.querySelector('input')!, n = c.querySelector('[data-n]')!; let i = 0;
+    const pinta = () => { const h = r.value === '1'; n.textContent = h ? 'Go 1.27' : 'Go 1.17'; r.setAttribute('aria-valuetext', n.textContent); f.forEach((x, k) => { x.hidden = k !== i; x.querySelector<HTMLElement>('[data-e="0"]')!.hidden = h; x.querySelector<HTMLElement>('[data-e="1"]')!.hidden = !h; x.querySelector<HTMLElement>('[data-x]')!.hidden = !h; }); b.forEach((x, k) => x.setAttribute('aria-pressed', String(k === i))); };
+    b.forEach((x, k) => { x.onclick = () => { i = k; pinta(); }; }); r.oninput = pinta; pinta();
+  });
+</script>

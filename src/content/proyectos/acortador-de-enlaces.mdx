@@ -1,0 +1,85 @@
+---
+n: 10
+horas: "3 o 4 horas"
+pregunta: "Una dirección de tres líneas, convertida en seis letras. ¿Qué pasa cuando alguien las abre?"
+resumen: "Construye en tu PC un acortador de enlaces con Go: códigos al azar, una base SQLite y un servidor que redirige y cuenta visitas, en cuatro pasos con pruebas."
+pasos:
+  - archivo: codigo.go
+    enunciado: "Escribe `Codigo`, que inventa seis letras, y `Validar`, que solo acepta direcciones web."
+    funciones: [Codigo, Validar]
+    importa: [crypto/rand, net/url, strings]
+    pista: "Llena seis bytes con `rand.Read` y usa el resto de dividir entre `len(letras)`. Para validar, `url.Parse` y mira `Scheme` y `Host`."
+    bien: "Códigos que nadie adivina y direcciones de fiar."
+  - archivo: almacen.go
+    enunciado: "Escribe `Guardar`: apunta la dirección y, si el código está ocupado, prueba otro."
+    funciones: [Almacen.Guardar]
+    pista: "Usa `INSERT … ON CONFLICT DO NOTHING` y mira `RowsAffected`: con 0, el código ya existía."
+    bien: "La base decide quién llegó antes, sin carreras."
+  - archivo: almacen.go
+    enunciado: "Escribe `Visitar`, que da la dirección y suma una visita, y `Visitas`, que las cuenta."
+    funciones: [Almacen.Visitar, Almacen.Visitas]
+    pista: "Una sola consulta: `UPDATE … SET visitas = visitas + 1 … RETURNING url`. Cambia `sql.ErrNoRows` por `ErrNoExiste`."
+    bien: "Cincuenta visitas a la vez cuentan cincuenta."
+  - archivo: servidor.go
+    enunciado: "Escribe `Servidor`: crear un enlace, seguirlo y ver sus visitas."
+    funciones: [Servidor]
+    importa: [encoding/json, errors, log/slog]
+    pista: "Registra `POST /enlaces`, `GET /enlaces/{codigo}` y `GET /{codigo}`. Una función que convierta cada error en su código HTTP te ahorra repetir."
+    bien: "¡Tu acortador funciona! Ponlo en marcha con `go run .`."
+---
+## Míralo
+
+Acorta una dirección y ábrela varias veces. Mira cómo cambia la tabla.
+
+<Acortador />
+
+## Cómo está hecho
+
+Tres piezas: una inventa códigos, otra los guarda y otra habla con el navegador.
+
+<Flujo etapas={[["Servidor","entiende la petición"],["Validar","¿es una web?"],["Almacen","guarda y cuenta"]]} />
+
+<Paso n={1} t="Códigos y direcciones" />
+
+Con 32 letras y seis puestos salen más de **mil millones** de códigos.
+
+<Compara lados={[{n:"En orden",c:"a1, a2, a3…",t:"Cualquiera recorre los enlaces de los demás."},{n:"Al azar",c:"k7m2xq",t:"No hay siguiente que probar."}]} />
+
+La lista no tiene `0`, `o`, `1`, `l` ni `i`: se confunden al copiarlos a mano.
+
+<Ojo>
+`javascript:alert(1)` también es una dirección válida para `url.Parse`. Acepta solo `http` y `https`.
+</Ojo>
+
+<Paso n={2} t="Guardar sin chocar" />
+
+Dos peticiones pueden inventar el mismo código a la vez. Preguntar primero no sirve: entre la pregunta y el guardado cabe otra petición.
+
+<Charla entre={["petición A","tabla","petición B"]} pasos={[
+  {t:"A guarda con el código `k7m2xq`.",m:"0>1 INSERT k7m2xq"},
+  {t:"B inventa, por casualidad, el mismo.",m:"2>1 INSERT k7m2xq"},
+  {t:"La clave primaria no deja repetir: 0 filas.",m:"1>2 0 filas"},
+  {t:"B prueba con otro código.",m:"2>1 INSERT p4wz9c"}
+]} />
+
+<Paso n={3} t="Contar visitas" />
+
+Leer el número, sumarle uno y guardarlo son tres pasos. Si dos visitas se cruzan, se pierde una.
+
+<Compara lados={[{n:"Se pierden visitas",c:"SELECT visitas\nUPDATE … SET visitas = 8",t:"Dos leen 7 y las dos escriben 8."},{n:"Cuentan todas",c:"UPDATE … SET visitas =\nvisitas + 1 RETURNING url",t:"La base suma, y de paso te da la dirección."}]} />
+
+<Paso n={4} t="El servidor" />
+
+<Tarjetas datos={[["201","creado","POST /enlaces"],["302","está allí","GET /k7m2xq"],["404","no existe","código falso"]]} />
+
+Usa **302** y no 301. Con 301 el navegador recuerda el salto y no vuelve a pasar por ti: dejarías de contar.
+
+<Archivo texto={"$ curl -d '{\"url\":\"https://go.dev/doc\"}' localhost:8080/enlaces\n{\"codigo\":\"k7m2xq\"}\n$ curl localhost:8080/enlaces/k7m2xq\n{\"visitas\":0}"} />
+
+## Y ahora, hazlo tuyo
+
+Ábrelo en el navegador con `localhost:8080/` y tu código. Para seguir:
+
+- Deja elegir el código, como `/mi-boda`.
+- Haz que un enlace caduque.
+- Añade una página con un formulario.

@@ -1,0 +1,104 @@
+---
+n: 7
+horas: "2 o 3 horas"
+pregunta: "¿En qué archivo estaba esa línea? Hazte una herramienta que lo encuentre en un instante."
+resumen: "Construye en tu PC un buscador de texto con Go: lee archivos, recorre carpetas y busca en muchos a la vez, en cinco pasos con pruebas."
+pasos:
+  - archivo: buscar.go
+    enunciado: "Escribe `Buscar`: da las líneas que contienen el texto, con su número."
+    funciones: [Buscar]
+    importa: [bufio, io, strings]
+    pista: "Lee línea a línea con `bufio.NewScanner`. Dale un `Buffer` mayor y, al acabar, devuelve `lineas.Err()`."
+    bien: "Busca en cualquier `io.Reader`, no solo en archivos."
+  - archivo: archivos.go
+    enunciado: "Escribe `EnArchivo`: abre un archivo, se salta los binarios y busca en el resto."
+    funciones: [EnArchivo]
+    importa: [bytes, io, os]
+    pista: "Lee los primeros 512 bytes con `io.ReadFull`. Si hay un cero, es binario. Después junta lo leído y lo que queda con `io.MultiReader`."
+    bien: "Las fotos ya no ensucian el resultado."
+  - archivo: archivos.go
+    enunciado: "Escribe `Archivos`: da todos los archivos de una carpeta, sin entrar en las ocultas."
+    funciones: [Archivos]
+    importa: [io/fs, path/filepath, strings]
+    pista: "Usa `filepath.WalkDir`. Para no entrar en una carpeta, devuelve `filepath.SkipDir`, pero nunca con la inicial."
+    bien: "Recorres un proyecto entero sin tocar `.git`."
+  - archivo: repartir.go
+    enunciado: "Escribe `Repartir`: busca con varios trabajadores a la vez y deja los resultados en orden."
+    funciones: [Repartir]
+    importa: [sync]
+    pista: "Crea un slice con una casilla por ruta y un canal con los números de casilla. Cada trabajador escribe solo en la suya."
+    bien: "Rápido y ordenado, sin un solo candado."
+  - archivo: main.go
+    enunciado: "Escribe `Ejecutar`: lee las opciones, busca, escribe y da el código de salida."
+    funciones: [Ejecutar]
+    importa: [flag, fmt, runtime]
+    pista: "Crea un `flag.NewFlagSet` con `flag.ContinueOnError`. Lo encontrado va a `salida` y los fallos, a `errores`."
+    bien: "¡Tienes tu grep! Pruébalo con `go run . -i texto carpeta`."
+---
+## Míralo
+
+Escribe algo y mira en qué líneas aparece. Los cuatro trabajadores se reparten los archivos.
+
+<Grep />
+
+## Cómo está hecho
+
+Cinco piezas pequeñas. Ninguna sabe quién la usa, y por eso se pueden probar por separado.
+
+<Flujo etapas={[["Archivos","¿Dónde miro?"],["Repartir","Uno para cada uno"],["EnArchivo","Abre y descarta"],["Buscar","Línea a línea"]]} />
+
+Descarga el proyecto a la derecha y ábrelo en tu editor. Escribe donde dice `// Paso 1: escribe aquí` y lanza las pruebas en la terminal.
+
+<Paso n={1} t="Buscar en un texto" />
+
+`Buscar` recibe un `io.Reader`. Le da igual que sea un archivo, la red o un texto de prueba.
+
+<Tarjetas datos={[["Scan","¿Hay otra línea?","avanza"],["Text","La línea","sin el salto"],["Err","¿Falló algo?","al terminar"]]} />
+
+<Ojo>
+`Scanner` se rinde con líneas de más de 64 KB, y lo hace **sin avisar** si no miras `Err()`. Amplía su límite con `Buffer`.
+</Ojo>
+
+<Paso n={2} t="Buscar en un archivo" />
+
+Una foto no tiene líneas. Los binarios suelen llevar un byte a cero muy al principio; un texto, nunca.
+
+<Compara lados={[{n:"Un texto",c:"68 6f 6c 61 0a",t:"`hola` y un salto de línea."},{n:"Una foto",c:"89 50 4e 47 00",t:"Hay un `00`: no es texto."}]} />
+
+Lo que lees para mirar ya no está en el archivo. `io.MultiReader` pega esos primeros bytes delante del resto.
+
+<Paso n={3} t="Recorrer las carpetas" />
+
+`filepath.WalkDir` te llama una vez por cada cosa que encuentra. Tú decides si entra.
+
+<Tarjetas datos={[["return nil","sigue","lo normal"],["SkipDir","no entres","en .git, por ejemplo"],["return err","para","algo falló"]]} />
+
+<Ojo>
+Si buscas en `.`, la propia carpeta inicial empieza por punto. Compárala con `raiz` antes de saltártela.
+</Ojo>
+
+<Paso n={4} t="Muchos a la vez" />
+
+El disco y la CPU pueden con varios archivos a la vez, pero no con diez mil. Un grupo fijo de trabajadores pone el límite.
+
+<Compara lados={[{n:"Desordenado y peligroso",c:"rs = append(rs, r)",t:"Dos goroutines cambian el mismo slice: se pierden resultados."},{n:"Cada uno, su casilla",c:"rs[i] = r",t:"Nadie toca la de otro, y el orden sale solo."}]} />
+
+Por el canal no viajan archivos, sino **números de casilla**.
+
+<Paso n={5} t="La herramienta" />
+
+Un programa de terminal habla con otros por su código de salida:
+
+<Tarjetas datos={[["0","encontrado","hay líneas"],["1","nada","todo fue bien"],["2","un fallo","se explica en errores"]]} />
+
+`Ejecutar` recibe los argumentos y dónde escribir. Así las pruebas la llaman sin lanzar ningún proceso.
+
+<Archivo texto={"$ go run . -i goroutine apuntes\napuntes/dia1.txt:4: Una goroutine cuesta muy poco.\napuntes/dia3.txt:12: Goroutines y canales"} />
+
+## Y ahora, hazlo tuyo
+
+Instálalo con `go install .` y úsalo desde cualquier carpeta. Para seguir:
+
+- Pinta el texto encontrado de otro color.
+- Añade `-e` para buscar con una expresión regular.
+- Escribe cada resultado en cuanto llegue su turno, sin esperar al último archivo.

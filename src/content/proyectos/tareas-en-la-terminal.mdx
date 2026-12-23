@@ -1,0 +1,100 @@
+---
+n: 8
+horas: "2 o 3 horas"
+pregunta: "Apunta algo sin soltar el teclado. ¿Y si tu lista viviera en la terminal?"
+resumen: "Construye en tu PC una lista de tareas con Go: órdenes con Cobra, una pantalla interactiva con Bubble Tea y datos en JSON, en cinco pasos con pruebas."
+pasos:
+  - archivo: lista.go
+    enunciado: "Escribe `Agregar`, `Marcar` y `Borrar`. Un número borrado no se vuelve a usar."
+    funciones: [Lista.Agregar, Lista.Marcar, Lista.Borrar]
+    importa: [slices, strings]
+    pista: "El número sale de `l.Ultimo`, no de cuántas tareas hay. Para cambiar una tarea, usa `l.Tareas[i]`: la variable del `range` es una copia."
+    bien: "Las reglas están listas, y no saben nada de pantallas ni de archivos."
+  - archivo: guardar.go
+    enunciado: "Escribe `Cargar` y `Guardar` con JSON. Si el archivo no existe, la lista está vacía."
+    funciones: [Cargar, Guardar]
+    importa: [encoding/json, errors, fmt, io/fs, os]
+    pista: "Distingue el archivo que falta con `errors.Is(err, fs.ErrNotExist)`. Para guardar, escribe en otro archivo y cámbiale el nombre con `os.Rename`."
+    bien: "Tus tareas sobreviven al apagar el PC."
+  - archivo: ordenes.go
+    enunciado: "Escribe `Ordenes`: `agregar`, `ver`, `hecha` y `borrar`, con Cobra."
+    funciones: [Ordenes]
+    importa: [fmt, strconv, strings]
+    pista: "Añádelas con `raiz.AddCommand`. Usa `RunE` para devolver errores y escribe en `cmd.OutOrStdout()`."
+    bien: "Ya puedes usarla: `go run . agregar comprar pan`."
+  - archivo: pantalla.go
+    enunciado: "Escribe `Update`: qué cambia con cada tecla."
+    funciones: [Pantalla.Update]
+    pista: "Comprueba que el mensaje es un `tea.KeyPressMsg` y haz un `switch` con `tecla.String()`. Al borrar la última, el cursor sube."
+    bien: "Toda la lógica de la pantalla, sin dibujar nada."
+  - archivo: pantalla.go
+    enunciado: "Escribe `View`: una línea por tarea, la elegida con `>`, y cuántas van hechas."
+    funciones: [Pantalla.View]
+    importa: [fmt, strings]
+    pista: "Junta el texto en un `strings.Builder` y devuélvelo con `tea.NewView`."
+    bien: "¡Lista terminada! Ábrela con `go run .` y usa las flechas."
+---
+## Míralo
+
+Pulsa las teclas de abajo, o haz clic en la lista y usa tu teclado.
+
+<Tareas />
+
+## Cómo está hecho
+
+El mismo programa se usa de dos formas: con órdenes rápidas y a pantalla completa. Las dos comparten la lista y el archivo.
+
+<Flujo etapas={[["Ordenes","tareas agregar pan"],["Lista","las reglas"],["Guardar","tareas.json"]]} />
+
+<Paso n={1} t="Las reglas" />
+
+Empieza por lo que no depende de nada: una lista que sabe agregar, marcar y borrar.
+
+<Memoria titulo="Números que no se repiten" pasos={[{t:"Hay tres tareas. La última recibió el **3**.",f:[{n:"tareas",c:["1","2","3"]},{n:"último",c:["3"]}]},{t:"Borras la 3. `Ultimo` no baja.",f:[{n:"tareas",c:["1","2"]},{n:"último",c:["3"]}]},{t:"La siguiente recibe el **4**. Quien recuerde «la 3» no borrará otra por error.",f:[{n:"tareas",c:["1","2","4"],on:[2]},{n:"último",c:["4"],on:[0]}]}]} />
+
+<Paso n={2} t="Que no se pierdan" />
+
+Si se va la luz mientras escribes, el archivo queda a medias. El truco es no tocar el bueno hasta tener el nuevo entero.
+
+<Flujo etapas={[["Escribe","tareas.json.nuevo"],["¿Bien?","si falla, para"],["Rename","sustituye al bueno"]]} />
+
+<Ojo>
+Un archivo dañado **no** es una lista vacía. Si lo tratas igual, al guardar borras todo lo que quedaba.
+</Ojo>
+
+<Paso n={3} t="Las órdenes" />
+
+Cobra se ocupa de los argumentos y de la ayuda. Tú escribes qué hace cada orden.
+
+<Archivo texto={"$ go run . agregar comprar pan\nApuntada con el número 1\n$ go run . hecha 1\n$ go run . ver\n[x] 1 comprar pan"} />
+
+`agregar`, `hecha` y `borrar` hacen lo mismo alrededor: cargar, cambiar y guardar. Escríbelo una vez y pásale la parte distinta.
+
+<Paso n={4} t="Las teclas" />
+
+Bubble Tea separa **qué ha pasado** de **qué se ve**. Tu pantalla es un valor; cada tecla da el siguiente.
+
+<Charla entre={["teclado","Update","View"]} pasos={[
+  {t:"Pulsas una tecla.",m:"0>1 abajo"},
+  {t:"`Update` da una pantalla nueva con el cursor cambiado.",m:"1: Cursor = 1"},
+  {t:"Bubble Tea pide el dibujo de esa pantalla.",m:"1>2 Pantalla"},
+  {t:"`View` da el texto entero. Lo que cambió se vuelve a pintar.",m:"2: > leer"}
+]} />
+
+<Ojo>
+Con la lista vacía no hay ninguna tarea elegida. Compruébalo antes de usar `p.Cursor`.
+</Ojo>
+
+<Paso n={5} t="El dibujo" />
+
+`View` no cambia nada: solo mira y escribe.
+
+<Archivo texto={"> [x] comprar pan\n  [ ] leer\n\n1 de 2 hechas\nespacio marca, x borra, q sale"} />
+
+## Y ahora, hazlo tuyo
+
+Instálala con `go install .` y escribe `tareas` en cualquier terminal. Para seguir:
+
+- Añade fechas y avisa de lo que vence hoy.
+- Deja escribir tareas nuevas desde la pantalla completa.
+- Guarda una lista distinta para cada carpeta.

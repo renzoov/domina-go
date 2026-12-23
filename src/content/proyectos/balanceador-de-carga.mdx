@@ -1,0 +1,89 @@
+---
+n: 13
+horas: "3 o 4 horas"
+pregunta: "Se cae un servidor en plena noche y nadie se entera. ¿Quién ha desviado el tráfico?"
+resumen: "Construye en tu PC un balanceador de carga con Go: reparte peticiones por turnos, esquiva los servidores caídos y los recupera al volver, en cuatro pasos con pruebas."
+pasos:
+  - archivo: grupo.go
+    enunciado: "Escribe `Elegir`: da el siguiente servidor vivo, por turnos."
+    funciones: [Grupo.Elegir]
+    pista: "`g.turno.Add(1) - 1` te da un turno único. Desde ahí, recorre los servidores con `%` hasta encontrar uno con `Vivo.Load()`."
+    bien: "Trescientas peticiones a la vez, cien para cada uno."
+  - archivo: repartidor.go
+    enunciado: "Escribe `RoundTrip`: envía la petición al elegido y, si no responde, prueba con otro."
+    funciones: [Repartidor.RoundTrip]
+    pista: "Copia la petición con `r.Clone` y cambia el `Scheme` y el `Host` de la copia. Solo se repiten `GET` y `HEAD` sin cuerpo."
+    bien: "Un servidor caído ya no se nota desde fuera."
+  - archivo: balanceador.go
+    enunciado: "Escribe `Balanceador`: un proxy inverso que usa tu repartidor."
+    funciones: [Balanceador]
+    importa: [errors, log/slog, net/http/httputil]
+    pista: "Crea un `httputil.ReverseProxy` con `Rewrite`, `Transport` y `ErrorHandler`. En `Rewrite` basta con `p.SetXForwarded()`."
+    bien: "Peticiones de verdad, repartidas de verdad."
+  - archivo: vigilar.go
+    enunciado: "Escribe `Vigilar`: pregunta a cada servidor por su salud, una y otra vez."
+    funciones: [Grupo.Vigilar]
+    importa: [net/http, sync]
+    pista: "Un bucle con `time.NewTicker`. Pregunta a todos a la vez con un `WaitGroup`. Si `ctx` está cancelado, no cambies `Vivo`."
+    bien: "¡Terminado! Lanza `go run . -ejemplo 3` y recarga `localhost:8080`."
+---
+## Míralo
+
+Apaga un servidor y mira a dónde van las peticiones. Después enciéndelo otra vez.
+
+<Balanceo />
+
+## Cómo está hecho
+
+Quien visita tu web solo conoce una dirección. Detrás puede haber tres servidores o treinta.
+
+<Flujo etapas={[["Balanceador","una dirección"],["Elegir","¿a quién le toca?"],["Repartidor","lo intenta"],["Servidor","responde"]]} />
+
+<Paso n={1} t="¿A quién le toca?" />
+
+Miles de peticiones preguntan a la vez. Un contador atómico da un número distinto a cada una, sin candados.
+
+<Tarjetas datos={[["turno 0","0 % 3 = 0","servidor A"],["turno 1","1 % 3 = 1","servidor B"],["turno 5","5 % 3 = 2","servidor C"]]} />
+
+<Ojo>
+Leer el contador y sumarle después son dos operaciones. Usa lo que devuelve `Add`: ese número es solo tuyo.
+</Ojo>
+
+<Paso n={2} t="Intentarlo" />
+
+Un `RoundTripper` hace un viaje: recibe una petición y da una respuesta. El tuyo decide antes a dónde.
+
+<Compara lados={[{n:"Se puede repetir",c:"GET /precios",t:"Pedirlo dos veces no cambia nada."},{n:"Mejor no",c:"POST /pagar",t:"Quizá cobró y se cortó al responder. Repetirlo cobraría dos veces."}]} />
+
+<Ojo>
+Si quien visita cierra la pestaña, el viaje también da un error. No marques el servidor como caído: no ha hecho nada malo.
+</Ojo>
+
+<Paso n={3} t="El proxy" />
+
+`httputil.ReverseProxy` copia cabeceras y cuerpos por ti. Tú le das tres piezas.
+
+<Tarjetas datos={[["Rewrite","prepara","añade quién pregunta"],["Transport","viaja","tu repartidor"],["ErrorHandler","se disculpa","502 o 503"]]} />
+
+Sin `SetXForwarded`, tus servidores creerían que todas las visitas vienen del balanceador.
+
+<Paso n={4} t="La ronda" />
+
+El repartidor descubre a los que caen. Alguien tiene que descubrir a los que **vuelven**.
+
+<Charla entre={["vigilante","servidor A","servidor B"]} pasos={[
+  {t:"Pregunta a los dos a la vez.",m:"0>1 GET /salud"},
+  {t:"A responde bien: sigue en la rueda.",m:"1>0 200"},
+  {t:"B no contesta en un segundo: fuera.",m:"0>2 GET /salud"},
+  {t:"Dos segundos después, B ha vuelto: dentro otra vez.",m:"2>0 200"}
+]} />
+
+<Archivo texto={"$ curl localhost:8080\nTe atiende el servidor 1\n$ curl localhost:8080\nTe atiende el servidor 2"} />
+
+## Y ahora, hazlo tuyo
+
+Para seguir:
+
+- Da más peticiones a los servidores más potentes.
+- Elige el que tenga menos peticiones en curso.
+- Añade una página con el estado de cada servidor.

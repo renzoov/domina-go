@@ -1,0 +1,29 @@
+---
+// Elegir campos: la pregunta, la respuesta y las consultas que cuesta.
+const F: [string, string][] = [['titulo', 'titulo'], ['salida', 'salida'], ['nota', 'nota'], ['estudio', 'estudio { nombre }'], ['opiniones', 'opiniones { texto }']];
+---
+<div class="panel gqc" data-campos>
+  <header>POST /graphql<span data-n></span></header>
+  <div class="gqc-f" role="group" aria-label="Campos">{F.map(([k, t], i) => <label><input type="checkbox" value={k} checked={i === 0 || i === 3} /> <code>{t}</code></label>)}</div>
+  <div class="gqc-g"><div><h4>Pregunta</h4><pre data-q></pre></div><div><h4>Respuesta</h4><pre data-r></pre></div></div>
+  <div class="gqc-c"><div class="gqc-m" role="group" aria-label="Lecturas"><button type="button" class="bt d" data-m="1" aria-pressed="true">Con cargadores</button><button type="button" class="bt d" data-m="0" aria-pressed="false">Sin cargadores</button></div><div class="gqc-s" data-s aria-label="Consultas a la base"></div></div>
+</div>
+<style>
+  .gqc header span{color:var(--a2);font-family:var(--fm)}.gqc-f{display:flex;flex-wrap:wrap;gap:9px;padding:16px 18px 0}.gqc-f label{display:flex;gap:8px;align-items:center;min-height:42px;padding:5px 13px;border:1px solid #7a8bff80;border-radius:21px;cursor:pointer}.gqc-f label:has(:checked){border-color:var(--a2);background:#ffe14d17}.gqc-f input{width:19px;height:19px;accent-color:var(--a2)}.gqc-f code{background:none;border:0;padding:0;color:#fff}
+  .gqc-g{display:grid;grid-template-columns:1fr 1.35fr;gap:12px;padding:15px 18px 0}.gqc h4{margin:0 0 6px;color:#aab4ff}.gqc-g>div:last-child h4{color:#ff9cc6}.gqc pre{margin:0;height:282px;overflow:auto;padding:12px 14px;border:1px solid var(--a1);border-radius:12px;background:#000;color:#fff;font:600 .9rem/1.55 var(--fm)}.gqc-g>div:last-child pre{border-color:var(--a3)}.gqc pre :global(b){color:var(--a2)}
+  .gqc-c{padding:14px 18px 18px}.gqc-m{display:flex;flex-wrap:wrap;gap:9px}.gqc-m [aria-pressed=true]{border-color:var(--a2);color:var(--a2)}.gqc-s{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px;min-height:74px;align-content:flex-start}.gqc-s :global(i){font:600 .88rem/1 var(--fm);font-style:normal;height:30px;padding:8px 11px;border-radius:8px;background:#7a8bff30;animation:gqc .25s both}.gqc-s :global(.e){background:#ff5fa83d}.gqc-s :global(.o){background:#ffe14d33}@keyframes gqc{from{opacity:0;transform:translateY(-8px)}}
+  @media(max-width:560px){.gqc-g{grid-template-columns:1fr}.gqc pre{height:auto;max-height:230px}}@media(prefers-reduced-motion:reduce){.gqc *{animation:none!important}}
+</style>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-campos]').forEach((c) => {
+    const J: Record<string, unknown>[] = [{ titulo: 'Nubes', salida: 2025, nota: 10, estudio: { nombre: 'Dos Botones' }, opiniones: [{ texto: 'No puedo parar' }] }, { titulo: 'Gopher Kart', salida: 2024, nota: 7, estudio: { nombre: 'Dos Botones' }, opiniones: [{ texto: 'Divertido' }] }, { titulo: 'El último faro', salida: 2023, nota: null, estudio: { nombre: 'Norte' }, opiniones: [] }], T: Record<string, string> = { estudio: 'estudio { nombre }', opiniones: 'opiniones { texto }' };
+    const fs = [...c.querySelectorAll('input')], ms = [...c.querySelectorAll<HTMLElement>('[data-m]')], q = c.querySelector('[data-q]')!, r = c.querySelector('[data-r]')!, s = c.querySelector('[data-s]')!, n = c.querySelector('[data-n]')!; let junta = true;
+    const pinta = () => {
+      const k = fs.filter((f) => f.checked).map((f) => f.value); if (!k.length) { q.textContent = '{\n  juegos(primeros: 3) {\n  }\n}'; r.textContent = 'Pide al menos un campo.'; s.replaceChildren(); n.textContent = ''; return; }
+      const b = document.createElement('b'); b.textContent = k.map((x) => `    ${T[x] ?? x}\n`).join(''); q.replaceChildren('{\n  juegos(primeros: 3) {\n', b, '  }\n}'); r.textContent = JSON.stringify({ juegos: J.map((j) => Object.fromEntries(k.map((x) => [x, j[x]]))) }, null, 1).replace(/\{\s+"(nombre|texto)": ("[^"]*")\s+\}/g, '{ "$1": $2 }');
+      const l: [string, string][] = [['juegos', '']], v = junta ? 1 : 3; if (k.includes('estudio')) for (let i = 0; i < v; i++) l.push([junta ? 'estudios b, a' : `estudio ${'bba'[i]}`, 'e']); if (k.includes('nota') || k.includes('opiniones')) for (let i = 0; i < v * (!junta && k.includes('nota') && k.includes('opiniones') ? 2 : 1); i++) l.push([junta ? 'opiniones 5, 2, 3' : `opiniones ${'523'[i % 3]}`, 'o']);
+      s.replaceChildren(...l.map(([t, z], i) => { const e = document.createElement('i'); e.textContent = t; e.className = z; e.style.animationDelay = `${i * 50}ms`; return e; })); n.textContent = `${l.length} ${l.length === 1 ? 'consulta' : 'consultas'} a la base`;
+    };
+    fs.forEach((f) => { f.onchange = pinta; }); ms.forEach((b) => { b.onclick = () => { junta = b.dataset.m === '1'; ms.forEach((x) => x.setAttribute('aria-pressed', String(x === b))); pinta(); }; }); pinta();
+  });
+</script>

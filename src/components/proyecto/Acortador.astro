@@ -1,0 +1,25 @@
+---
+// Un acortador de juguete: crear, abrir y ver la tabla. No sale de la página.
+---
+<div class="panel ac" data-acorta>
+  <header>localhost:8080<span data-r></span></header>
+  <form class="ac-f"><input type="text" value="https://go.dev/doc/effective_go" maxlength="200" aria-label="Dirección larga" spellcheck="false" autocomplete="off" autocapitalize="off" inputmode="url" /><button class="bt">Acortar</button></form>
+  <p class="ac-m" data-m aria-live="polite"></p>
+  <div class="ac-t"><div class="ac-h"><span>código</span><span>url</span><span>visitas</span><span></span></div><div data-t></div></div>
+</div>
+<style>
+  .ac header span{font:700 1rem var(--fm);color:var(--a2)}.ac-f{display:flex;flex-wrap:wrap;gap:10px;padding:18px 18px 0}.ac-f input{flex:1 1 220px;min-width:0;min-height:50px;padding:8px 16px;border:1px solid var(--a1);border-radius:12px;background:#05060f;color:#fff;font:600 1.02rem var(--fm)}.ac-m{margin:12px 18px!important;min-height:1.6em}.ac-t{margin:0 18px 18px;border:1px solid #7a8bff55;border-radius:12px;overflow:hidden}
+  .ac-t :global(div.f),.ac-h{display:grid;grid-template-columns:88px minmax(0,1fr) 66px 78px;gap:10px;align-items:center;padding:9px 13px;font:600 .96rem var(--fm)}.ac-h{background:#7a8bff22;color:#aab4ff}.ac-t :global(div.f){border-top:1px solid #7a8bff35}.ac-t :global(.f b){color:var(--a2)}.ac-t :global(.f span){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ac-t :global(.f i){font-style:normal;text-align:center;color:#ff9cc6}.ac-t :global(.f button){min-height:38px;padding:4px 10px;border:1px solid var(--a2);border-radius:9px;background:none;color:var(--a2);font:600 .95rem var(--ft)}.ac-t :global(.f button:hover){background:#ffe14d22}
+  @media(max-width:520px){.ac-t :global(div.f),.ac-h{grid-template-columns:74px minmax(0,1fr) 28px 68px;gap:8px;padding:9px 10px;font-size:.88rem}.ac-h span:nth-child(3){font-size:0}.ac-h span:nth-child(3)::after{content:"n";font-size:.88rem}}
+</style>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-acorta]').forEach((c) => {
+    const L = 'abcdefghjkmnpqrstuvwxyz23456789_', i = c.querySelector('input')!, m = c.querySelector('[data-m]')!, r = c.querySelector('[data-r]')!, t = c.querySelector('[data-t]')!; const filas: { k: string; u: string; n: number }[] = [];
+    const el = (e: string, x: string) => { const o = document.createElement(e); o.textContent = x; return o; };
+    const di = (codigo: string, ...x: (string | Node)[]) => { r.textContent = codigo; m.replaceChildren(...x); };
+    const pinta = () => t.replaceChildren(...filas.map((f) => { const d = el('div', ''), b = el('button', 'Abrir') as HTMLButtonElement; d.className = 'f'; b.type = 'button'; b.setAttribute('aria-label', `Abrir ${f.k}`); b.onclick = () => { f.n++; const k = filas.indexOf(f); pinta(); t.querySelectorAll('button')[k].focus(); di('302 Found', 'El navegador salta a ', el('b', f.u)); }; d.append(el('b', f.k), el('span', f.u), el('i', String(f.n)), b); return d; }));
+    const crea = (u: string) => { filas.unshift({ k: [...crypto.getRandomValues(new Uint8Array(6))].map((b) => L[b % 32]).join(''), u, n: 0 }); filas.length = Math.min(filas.length, 4); pinta(); };
+    c.querySelector('form')!.onsubmit = (e) => { e.preventDefault(); const x = i.value.trim(); let bien = /^https?:\/\/[^/\s]+/i.test(x); try { new URL(x); } catch { bien = false; } if (!bien) return di('400 Bad Request', 'La dirección debe empezar por http:// o https://'); crea(x); di('201 Created', 'Listo: ', el('b', `localhost:8080/${filas[0].k}`)); };
+    crea('https://go.dev/blog'); di('', 'Escribe una dirección larga o abre la que ya hay.');
+  });
+</script>

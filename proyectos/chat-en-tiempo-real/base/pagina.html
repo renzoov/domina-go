@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width" />
+<title>Chat</title>
+<style>
+  body { max-width: 560px; margin: 30px auto; padding: 0 16px; background: #0b0e1f; color: #fff; font: 17px/1.5 system-ui, sans-serif; }
+  #sala { height: 55vh; margin: 16px 0; padding: 14px; overflow-y: auto; border: 1px solid #7a8bff; border-radius: 12px; }
+  #sala p { margin: 0 0 8px; overflow-wrap: anywhere; }
+  b { color: #ffe14d; }
+  form { display: flex; gap: 10px; }
+  input { flex: 1; min-width: 0; }
+  input, button { padding: 11px 14px; border: 1px solid #7a8bff; border-radius: 10px; background: #000; color: #fff; font: inherit; }
+  button { background: #7a8bff; color: #000; font-weight: 700; }
+</style>
+<h1>Chat</h1>
+<form id="entrar"><input name="nombre" placeholder="Tu nombre" maxlength="20" required /><button>Entrar</button></form>
+<div id="sala" role="log"></div>
+<form id="hablar" hidden><input name="texto" placeholder="Escribe…" maxlength="500" autocomplete="off" /><button>Enviar</button></form>
+<script>
+  const sala = document.querySelector('#sala'), entrar = document.querySelector('#entrar'), hablar = document.querySelector('#hablar');
+  let con;
+  const pinta = (de, texto) => {
+    const p = document.createElement('p'), b = document.createElement('b');
+    b.textContent = de + ' ';
+    p.append(b, texto); // como texto, nunca como HTML
+    sala.append(p);
+    sala.scrollTop = sala.scrollHeight;
+  };
+  entrar.onsubmit = (e) => {
+    e.preventDefault();
+    con = new WebSocket(`ws://${location.host}/chat?nombre=${encodeURIComponent(entrar.nombre.value)}`);
+    con.onopen = () => { entrar.hidden = true; hablar.hidden = false; sala.replaceChildren(); hablar.texto.focus(); };
+    con.onmessage = (m) => { const { de, texto } = JSON.parse(m.data); pinta(de, texto); };
+    con.onclose = () => { entrar.hidden = false; hablar.hidden = true; pinta('Aviso:', 'no estás en la sala. Prueba con otro nombre o vuelve a entrar.'); };
+  };
+  hablar.onsubmit = (e) => {
+    e.preventDefault();
+    con.send(JSON.stringify({ texto: hablar.texto.value }));
+    hablar.reset();
+  };
+</script>
+</html>

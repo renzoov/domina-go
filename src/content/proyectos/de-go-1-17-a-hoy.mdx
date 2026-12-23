@@ -1,0 +1,91 @@
+---
+n: 16
+horas: "2 o 3 horas"
+pregunta: "Heredas un programa de 2021. Funciona… casi siempre. ¿Te atreves a tocarlo?"
+resumen: "Pon al día en tu PC un programa escrito para Go 1.17: la versión del módulo, go fix, genéricos, errores y pruebas sin esperas, en cinco pasos con pruebas."
+pasos:
+  - archivo: go.mod
+    enunciado: "Sube la versión de Go a la 1.27. No toques nada más: también arregla un fallo."
+    pista: "Escribe `go mod edit -go=1.27.0` en la terminal, dentro de la carpeta."
+    bien: "Un número distinto, y cada aviso ya lleva su nombre."
+  - archivo: viejo.go
+    enunciado: "Lanza `go fix ./...` y termina a mano lo que quede: fuera `sort` y los contadores."
+    importa: [cmp, maps, slices]
+    pista: "Ordena con `slices.SortFunc` y `cmp.Compare`. Para la ficha, `slices.Sorted(maps.Keys(datos))` te da las claves en orden."
+    bien: "Menos líneas, y dicen mejor lo que hacen."
+  - archivo: filtros.go
+    enunciado: "Hay cuatro bucles casi iguales. Déjalos en dos funciones genéricas."
+    pista: "Una filtra: `Filtrar[T any](lista []T, cumple func(T) bool) []T`. La otra convierte cada elemento y necesita dos tipos."
+    bien: "Cuatro bucles, dos ideas."
+  - archivo: errores.go
+    enunciado: "`Explicar` nunca acierta. Arregla cómo se envuelven y cómo se reconocen los errores."
+    funciones: [Revisar, Explicar]
+    pista: "Cambia `%v` por `%w` al envolver. Reconoce con `errors.Is` y con `errors.AsType[*ErrorDeTotal](err)`."
+    bien: "Cada error llega con su causa dentro."
+  - archivo: reintentar_test.go
+    enunciado: "`TestReintentar` tarda 3 segundos. Haz que no espere, sin dejar de comprobar las esperas."
+    importa: [testing/synctest]
+    pista: "Mete el cuerpo en `synctest.Test(t, func(t *testing.T) { … })`. Dentro, el tiempo salta solo y es exacto."
+    bien: "¡Al día! Y ahora la prueba puede exigir 3 segundos justos."
+---
+## Míralo
+
+El mismo código, antes y ahora. Cambia de año y mira qué queda.
+
+<Epocas />
+
+## Cómo está hecho
+
+Go promete que el código viejo sigue compilando. Lo cumple tan bien que muchos programas se quedan en su año.
+
+<Archivo texto={"$ go run .\nHola, Ana\nHola, Ana\nHola, Ana\npedido 2: falta el cliente. No sé qué ha pasado."} />
+
+¿Ana tres veces? Los pedidos son de personas distintas. Vamos por orden:
+
+<Flujo etapas={[["go.mod","sube la versión"],["go fix","lo automático"],["A mano","lo que pide pensar"],["Pruebas","todo sigue igual"]]} />
+
+<Paso n={1} t="Un número en go.mod" />
+
+La línea `go 1.17` no es un adorno. Le dice al compilador **qué reglas usar**, aunque tú tengas la última versión.
+
+<Compara lados={[{n:"Con go 1.17",c:"for _, c := range clientes",t:"Una sola `c` para todas las vueltas. Los avisos ven la última."},{n:"Desde go 1.22",c:"for _, c := range clientes",t:"Una `c` nueva en cada vuelta. Cada aviso guarda la suya."}]} />
+
+La misma línea, con otro significado. Por eso el primer paso va **antes** que `go fix`: con 1.17 en el `go.mod`, casi no se atreve a cambiar nada.
+
+<Paso n={2} t="Lo que se arregla solo" />
+
+Mira primero qué haría, y después déjale hacerlo:
+
+<Archivo texto={"$ go fix -diff ./...\n-\tdatos, err := ioutil.ReadFile(ruta)\n+\tdatos, err := os.ReadFile(ruta)\n-func Ficha(datos map[string]interface{}) string {\n+func Ficha(datos map[string]any) string {\n$ go fix ./..."} />
+
+<Ojo>
+Guarda tu trabajo en Git antes. Así `git diff` te enseña cada cambio, y puedes volver atrás.
+</Ojo>
+
+<Paso n={3} t="Bucles repetidos" />
+
+En 2021 no había genéricos: para cada tipo se copiaba el bucle. Busca qué cambia de uno a otro.
+
+<Tarjetas datos={[["Caros y Cortos","elegir","entran T, salen T"],["Totales y Clientes","convertir","entran A, salen B"]]} />
+
+<Paso n={4} t="Errores con su causa" />
+
+`%v` escribe el error y **lo pierde**: solo queda texto. `%w` lo guarda dentro, y `errors.Is` sabe buscarlo.
+
+<Compara lados={[{n:"Solo texto",c:"fmt.Errorf(\"pedido %d: %v\", …)",t:"Se lee bien, pero nadie puede reconocerlo."},{n:"Con su causa",c:"fmt.Errorf(\"pedido %d: %w\", …)",t:"Se lee igual y se puede reconocer."}]} />
+
+<Paso n={5} t="Pruebas que no esperan" />
+
+Tres segundos no parecen nada. Con cien pruebas así, nadie las lanza.
+
+Dentro de `synctest`, cuando todas las goroutines esperan, el reloj **salta** hasta la siguiente cita.
+
+<Compara lados={[{n:"Reloj de verdad",c:"3.01 s",t:"Hay que aceptar un margen."},{n:"Burbuja",c:"0.00 s",t:"Y dentro han pasado 3 segundos exactos."}]} />
+
+## Y ahora, hazlo tuyo
+
+Busca un proyecto tuyo, o uno abierto con años encima, y repite el camino. Para seguir:
+
+- Cambia los `log.Printf` por `slog`.
+- Pasa `govulncheck ./...` y mira si alguna dependencia tiene un fallo conocido.
+- Actualiza las dependencias de una en una con `go get`.

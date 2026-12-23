@@ -1,0 +1,84 @@
+---
+n: 12
+horas: "3 o 4 horas"
+pregunta: "Escribes y le aparece a la otra persona al instante. ¿Y si alguien se queda sin cobertura?"
+resumen: "Construye en tu PC un chat con Go y WebSocket: una sala que reparte mensajes con canales y no se frena por nadie, en cuatro pasos con pruebas."
+pasos:
+  - archivo: mensaje.go
+    enunciado: "Escribe `Limpiar`: quita los espacios de las puntas y acepta de 1 a 500 letras."
+    funciones: [Limpiar]
+    importa: [strings, unicode/utf8]
+    pista: "`len` cuenta bytes y una `ñ` ocupa dos. Usa `utf8.RuneCountInString`."
+    bien: "Ni mensajes vacíos ni novelas enteras."
+  - archivo: sala.go
+    enunciado: "Escribe `Entrar` y `Salir`: nombres sin repetir, y quien llega ve los últimos mensajes."
+    funciones: [Sala.Entrar, Sala.Salir]
+    importa: [unicode/utf8]
+    pista: "Usa el candado en las dos. En `Salir`, cierra el canal solo si `s.clientes[c]`: cerrarlo dos veces es un panic."
+    bien: "La sala sabe quién está dentro."
+  - archivo: sala.go
+    enunciado: "Escribe `Difundir`: manda el mensaje a todos sin esperar a nadie."
+    funciones: [Sala.Difundir]
+    pista: "Envía dentro de un `select` con `default`. Si no cabe, saca a esa persona y cierra su canal."
+    bien: "Una mala conexión ya no frena a las demás."
+  - archivo: conexion.go
+    enunciado: "Escribe `Atender`: une cada WebSocket con la sala."
+    funciones: [Atender]
+    importa: [context, strings, sync, time, github.com/coder/websocket, github.com/coder/websocket/wsjson]
+    pista: "Una goroutine recorre `c.Salida` y escribe. La principal lee en bucle. Al acabar de leer, `Salir` cierra el canal y la otra también termina."
+    bien: "¡Chat en marcha! Lanza `go run .` y ábrelo en dos pestañas."
+---
+## Míralo
+
+Escribe desde cualquiera de los dos móviles. Después quítale la cobertura a Beto y sigue escribiendo.
+
+<Chat />
+
+## Cómo está hecho
+
+Con HTTP preguntas y te responden. Con un **WebSocket** la línea queda abierta y los dos hablan cuando quieren.
+
+<Flujo etapas={[["Ana escribe","su conexión"],["Sala","reparte"],["Salida","una por persona"],["Beto lee","su conexión"]]} />
+
+<Paso n={1} t="Un mensaje" />
+
+<Tarjetas datos={[["len(\"ñ\")","2","bytes"],["RuneCount","1","letras"],["Límite","500","letras"]]} />
+
+<Paso n={2} t="La sala" />
+
+Cada persona tiene su propio canal, `Salida`, con sitio para 32 mensajes. Lo que se le manda espera ahí hasta que su conexión lo recoge.
+
+<Compara lados={[{n:"Entrar",c:"clientes[c] = true",t:"Y le deja los últimos 20 mensajes."},{n:"Salir",c:"close(c.Salida)",t:"Quien la recorre con `range` sabe que ha terminado."}]} />
+
+<Ojo>
+Cierra el canal siempre con el candado cogido. Si `Difundir` envía a un canal ya cerrado, el programa se rompe.
+</Ojo>
+
+<Paso n={3} t="Repartir sin esperar" />
+
+Enviar a un canal lleno espera. Aquí, esperar a una persona sería parar el chat de todas.
+
+<Compara lados={[{n:"Frena a todos",c:"c.Salida <- m",t:"Un móvil sin cobertura congela la sala."},{n:"Sigue",c:"select {\ncase c.Salida <- m:\ndefault: // fuera\n}",t:"Quien no lee sale. Podrá volver a entrar."}]} />
+
+<Paso n={4} t="La conexión" />
+
+Leer y escribir son dos esperas a la vez: hacen falta dos goroutines.
+
+<Charla entre={["navegador","lee","sala","escribe"]} pasos={[
+  {t:"Llega un mensaje por el WebSocket.",m:"0>1 hola"},
+  {t:"La que lee le pone el nombre de verdad y lo difunde.",m:"1>2 Ana: hola"},
+  {t:"La sala lo deja en la `Salida` de cada persona.",m:"2>3 Ana: hola"},
+  {t:"La que escribe lo manda.",m:"3>0 Ana: hola"}
+]} />
+
+<Ojo>
+Comprueba que las dos goroutines terminan **siempre**. Si una se queda, cada visita deja un poco de memoria ocupada.
+</Ojo>
+
+## Y ahora, hazlo tuyo
+
+La página ya viene hecha en `pagina.html`. Para seguir:
+
+- Avisa cuando alguien entra o sale.
+- Crea varias salas, una por dirección.
+- Guarda los mensajes en SQLite.

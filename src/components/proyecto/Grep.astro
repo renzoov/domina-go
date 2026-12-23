@@ -1,0 +1,36 @@
+---
+// Un buscador de juguete: cuatro trabajadores se reparten los archivos y las coincidencias se encienden.
+const archivos: [string, string[]][] = [
+  ['main.go', ['package main', 'func main() {', '	go saludar()', '}']], ['LEEME.md', ['# Mi programa', 'Hecho con Go.']], ['foto.png', []],
+  ['red/cliente.go', ['package red', '// Una goroutine por visita', 'func Pedir() error {']], ['red/servidor.go', ['package red', 'go atender(visita)']], ['notas.txt', ['Aprender canales', 'Llamar a Ana', 'Probar Go en la nube']],
+];
+---
+<div class="panel gr" data-grep>
+  <header>Busca en 6 archivos<span data-n></span></header>
+  <div class="gr-e"><input type="text" value="go" maxlength="20" aria-label="Texto que buscas" spellcheck="false" autocomplete="off" autocapitalize="off" /><label><input type="checkbox" checked /> <code>-i</code> sin mayúsculas</label></div>
+  <p class="gr-o"><code data-o></code></p>
+  <div class="gr-l">{archivos.map(([n, l], i) => <div data-a style={`--c:var(--a${(i % 3) + 1})`}><p><b>{n}</b><small data-t></small></p>{l.length ? l.map((x) => <pre data-l={x}>{x}</pre>) : <pre class="bin">binario</pre>}</div>)}</div>
+</div>
+<style>
+  .gr header span{font:700 1rem var(--fm);color:var(--a2)}.gr-e{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:18px 18px 0}.gr-e [type=text]{flex:1 1 190px;min-width:0;min-height:50px;padding:8px 16px;border:1px solid var(--a1);border-radius:12px;background:#05060f;color:#fff;font:700 1.2rem var(--fm)}.gr-e label{display:flex;gap:9px;align-items:center;cursor:pointer;color:var(--texto2)}.gr-e [type=checkbox]{width:21px;height:21px;accent-color:var(--a2)}
+  .gr-o{margin:12px 18px 0!important;font-family:var(--fm)}.gr-l{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;padding:14px 18px 18px}.gr-l>div{padding:10px 12px 12px;border:1px solid #7a8bff45;border-radius:12px;background:#0b0e1f;transition:border-color .3s,opacity .3s}.gr-l>div:global(.si){border-color:var(--c);background:color-mix(in srgb,var(--c) 10%,#0b0e1f)}.gr-l>div:global(.lee){border-color:#fff;box-shadow:0 0 16px #ffffff40}
+  .gr-l p{display:flex;justify-content:space-between;gap:8px;margin:0 0 7px}.gr-l p b{font:700 .95rem var(--fm);color:var(--c);overflow-wrap:anywhere}.gr-l small{flex:none;color:var(--a2);font-size:.88rem}.gr-l pre{margin:0;font:500 .86rem/1.65 var(--fm);color:#c9cfe0;white-space:pre;overflow:hidden;text-overflow:ellipsis;tab-size:2}.gr-l .bin{color:#ff9cc6}.gr-l pre :global(mark){background:var(--a2);color:#05060f;border-radius:3px;font-weight:700}
+  @media(max-width:620px){.gr-l{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<script>
+  import { quieto } from '../../lib/tormenta.js';
+  document.querySelectorAll<HTMLElement>('[data-grep]').forEach((c) => {
+    const [t, i] = [...c.querySelectorAll('input')], as = [...c.querySelectorAll<HTMLElement>('[data-a]')], n = c.querySelector('[data-n]')!, o = c.querySelector('[data-o]')!; let vez = 0;
+    const mira = (a: HTMLElement, x: string) => {
+      let k = 0; a.querySelectorAll<HTMLElement>('[data-l]').forEach((l) => { const s = l.dataset.l!, d = i.checked ? s.toLowerCase() : s, b = i.checked ? x.toLowerCase() : x; let p = b ? d.indexOf(b) : -1, u = 0; l.replaceChildren(); if (p >= 0) k++; while (p >= 0) { const m = document.createElement('mark'); m.textContent = s.slice(p, p + b.length); l.append(s.slice(u, p), m); u = p + b.length; p = d.indexOf(b, u); } l.append(s.slice(u)); });
+      a.className = k ? 'si' : ''; a.querySelector('[data-t]')!.textContent = k ? `${k} ${k === 1 ? 'línea' : 'líneas'}` : ''; return k;
+    };
+    const busca = async (lento: boolean) => {
+      const yo = ++vez, x = t.value; o.textContent = `$ grep ${i.checked ? '-i ' : ''}-j 4 ${/\s/.test(x) ? `"${x}"` : x || '""'} .`; let total = 0, sig = 0;
+      if (!lento || quieto) { as.forEach((a) => { total += mira(a, x); }); n.textContent = `${total} líneas`; return; }
+      as.forEach((a) => mira(a, '')); n.textContent = 'Buscando…';
+      await Promise.all([0, 1, 2, 3].map(async (w) => { while (sig < as.length) { const a = as[sig++]; a.className = 'lee'; a.querySelector('[data-t]')!.textContent = `trabajador ${w + 1}`; await new Promise((r) => setTimeout(r, 420 + Math.random() * 500)); if (yo !== vez) return; total += mira(a, x); } })); if (yo === vez) n.textContent = `${total} líneas`;
+    };
+    t.oninput = () => busca(false); i.onchange = () => busca(true); busca(false); new IntersectionObserver((e, ob) => { if (e[0].isIntersecting) { ob.disconnect(); busca(true); } }, { threshold: .5 }).observe(c);
+  });
+</script>

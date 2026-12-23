@@ -1,0 +1,107 @@
+---
+n: 15
+horas: "2 o 3 horas"
+pregunta: "Tu servidor va bien por la mañana y se arrastra por la noche. ¿Quién se está comiendo la memoria?"
+resumen: "Arregla en tu PC un programa en Go que se degrada solo: goroutines perdidas, memoria retenida, trabajo repetido y colas ocultas, con pprof y trazas, en cinco pasos con pruebas."
+pasos:
+  - archivo: consultar.go
+    enunciado: "Las goroutines crecen sin parar. Arregla `MasRapida` para que no deje ninguna atascada."
+    funciones: [MasRapida]
+    pista: "¿Quién lee la segunda respuesta? Nadie. Dale al canal un hueco por fuente y cancela el contexto al salir."
+    bien: "De mil goroutines a ocho."
+  - archivo: portadas.go
+    enunciado: "Doscientas portadas de 64 bytes ocupan 50 MB. Arregla `Portada`."
+    funciones: [Portada]
+    importa: [bytes]
+    pista: "Un trozo de un slice señala al mismo array que el original. Copia esos bytes con `bytes.Clone`."
+    bien: "50 MB menos, con una sola palabra."
+  - archivo: visitas.go
+    enunciado: "`Visitas` recuerda a todo el mundo para siempre. Haz que olvide a quien ya no viene."
+    pista: "Guarda la hora del último repaso. En `Apuntar`, si han pasado 5 segundos, recorre el mapa y borra a quien no tenga visitas recientes. Deja el campo `porIP`."
+    bien: "El mapa ya no crece con cada visita nueva."
+  - archivo: informe.go
+    enunciado: "El informe gasta mucha CPU. Consigue que `Informe` no repita trabajo en cada venta."
+    importa: [strings]
+    pista: "Prepara la expresión regular una sola vez, en una variable del paquete. Junta el texto con `strings.Builder`."
+    bien: "El mismo texto, con una pequeña parte del trabajo."
+  - archivo: precios.go
+    enunciado: "Pedir un precio cuesta 20 ms, pero se esperan 3 segundos. Arregla `Dar`."
+    funciones: [Precios.Dar]
+    pista: "El candado está cogido mientras se sale a la red. Suéltalo antes de `Pedir` y vuelve a cogerlo para guardar."
+    bien: "¡Caso cerrado! Lanza `go run .` y compara la tabla con la del principio."
+---
+## Míralo
+
+La misma tienda, con sus tres averías. Arréglalas una a una y mira las líneas.
+
+<Fugas />
+
+## Cómo está hecho
+
+Esta vez el programa ya funciona. Todas sus respuestas son correctas, y aun así **está enfermo**.
+
+<Archivo texto={"$ go run .\nsegundo  goroutines  memoria  esperar un precio\n      1         253    25 MB  509ms\n      3         755    50 MB  1.536s\n      5        1257    51 MB  2.563s"} />
+
+Déjalo en marcha y pregúntale en otra terminal. El método es siempre el mismo:
+
+<Flujo etapas={[["Mide","¿qué crece?"],["Pregunta","pprof"],["Arregla","una cosa"],["Mide","¿ha bajado?"]]} />
+
+<Paso n={1} t="Goroutines perdidas" />
+
+Pide el perfil de fugas mientras el programa corre:
+
+<Archivo texto={"$ go tool pprof -top http://localhost:6060/debug/pprof/goroutineleak\n      flat  flat%        cum   cum%\n      1336   100%       1336   100%  runtime.gopark\n         0     0%       1336   100%  main.MasRapida.func1\n         0     0%       1336   100%  runtime.chansend"} />
+
+Se lee así: 1.336 goroutines paradas, todas dentro de `MasRapida`, y todas **enviando** a un canal.
+
+<Charla entre={["MasRapida","tienda A","tienda B"]} pasos={[
+  {t:"Pregunta a las dos.",m:"0>2 ¿precio?"},
+  {t:"A responde primero. `MasRapida` termina y se va.",m:"1>0 10 €"},
+  {t:"B responde tarde. Ya no hay nadie escuchando.",m:"2: espera para siempre"}
+]} />
+
+<Paso n={2} t="Memoria retenida" />
+
+Una portada son 64 bytes. Pero ese trozo señala a un array de 256 KB, y mientras exista el trozo, el array no se puede tirar.
+
+<Compara lados={[{n:"Un trozo",c:"archivo[:64]",t:"Guarda 64 bytes y retiene 256 KB."},{n:"Una copia",c:"bytes.Clone(archivo[:64])",t:"Guarda 64 bytes. El archivo se va."}]} />
+
+El perfil `heap` te dice quién **pidió** la memoria. Quién la retiene lo tienes que pensar tú.
+
+<Paso n={3} t="Un mapa que solo crece" />
+
+Esta fuga es lenta: unos bytes por visita. Tarda días en notarse, y por eso es la más común.
+
+<Tarjetas datos={[["Una visita","100 bytes","no es nada"],["Un millón","100 MB","empieza a doler"],["Un mes","sin memoria","y se cae"]]} />
+
+<Ojo>
+No hace falta otra goroutine que limpie. Repasar cada 5 segundos, aprovechando una visita, es más simple y no puede quedarse perdida.
+</Ojo>
+
+<Paso n={4} t="Trabajo repetido" />
+
+Ahora mira la CPU durante cinco segundos:
+
+<Archivo texto={"$ go tool pprof -top \"http://localhost:6060/debug/pprof/profile?seconds=5\""} />
+
+Verás `regexp` arriba del todo. Se está preparando la misma expresión en cada venta.
+
+<Paso n={5} t="Una cola escondida" />
+
+Aquí la CPU no hace nada y la memoria está bien. El programa **espera**, y eso se ve en una traza:
+
+<Archivo texto={"$ curl -o traza.out \"http://localhost:6060/debug/pprof/trace?seconds=2\"\n$ go tool trace traza.out"} />
+
+Abre «Synchronization blocking profile» y busca el candado de `Precios`.
+
+<Compara lados={[{n:"En fila",c:"candado, pedir, soltar",t:"Veinte productos: veinte viajes, uno detrás de otro."},{n:"A la vez",c:"candado, soltar, pedir",t:"El candado protege el mapa, no el viaje."}]} />
+
+## Y ahora, hazlo tuyo
+
+<Archivo texto={"$ go run .\nsegundo  goroutines  memoria  esperar un precio\n      1           8     0 MB  22ms\n      4           8     0 MB  22ms"} />
+
+Para seguir:
+
+- Si dos piden a la vez el mismo producto, que solo salga un viaje. Mira `singleflight`.
+- Pon `/debug/pprof` en un proyecto tuyo, siempre en `localhost`.
+- Guarda un perfil antes y otro después, y compáralos con `-diff_base`.

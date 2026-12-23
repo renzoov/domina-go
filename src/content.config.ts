@@ -29,12 +29,12 @@ const lecciones = defineCollection({
     ejercicios: z.array(ejercicio).min(3).max(4),
   }),
 });
-/** Guía de un proyecto del navegador. Su código está en proyectos/<slug>/ y lo comprueba herramientas/proyectos.mjs. */
+/** Guía de un proyecto. En los del PC, un paso sin funciones enseña el archivo entero. Su código está en proyectos/<slug>/ y lo comprueba herramientas/proyectos.mjs. */
 const proyectos = defineCollection({
   loader: glob({ pattern: '*.mdx', base: './src/content/proyectos' }),
   schema: z.object({
     n: z.number(), pregunta: z.string(), resumen: z.string(), horas: z.string(),
-    pasos: z.array(z.object({ archivo: z.string(), enunciado: z.string(), /** Funciones que se escriben en este paso: su solución sale del archivo. «Tipo.Metodo» si el nombre se repite */ funciones: z.array(z.string()).min(1), importa: z.array(z.string()).default([]), pista: z.string(), bien: z.string() })).min(3),
+    pasos: z.array(z.object({ archivo: z.string(), enunciado: z.string(), /** Funciones que se escriben en este paso: su solución sale del archivo. «Tipo.Metodo» si el nombre se repite */ funciones: z.array(z.string()).default([]), importa: z.array(z.string()).default([]), pista: z.string(), bien: z.string() })).min(3),
   }),
 });
 export const collections = { lecciones, proyectos };

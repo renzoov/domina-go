@@ -1,0 +1,21 @@
+---
+// La pantalla de tareas, con las mismas teclas que el programa.
+---
+<div class="panel tt" data-tareas>
+  <header>tareas<span data-n></span></header>
+  <pre tabindex="0" role="application" aria-label="Lista de tareas. Flechas para moverte, espacio para marcar, x para borrar" data-p></pre>
+  <div class="tt-k"><button type="button" class="bt d" data-k="ArrowUp" aria-label="Arriba">↑</button><button type="button" class="bt d" data-k="ArrowDown" aria-label="Abajo">↓</button><button type="button" class="bt d" data-k=" ">espacio</button><button type="button" class="bt d" data-k="x">x</button><button type="button" class="bt d" data-k="r">Empezar otra vez</button></div>
+</div>
+<style>
+  .tt header{font-family:var(--fm)}.tt header span{color:var(--a2)}.tt pre{margin:18px;padding:16px 18px;min-height:206px;border:1px solid var(--a2);border-radius:12px;background:#000;color:#dbe0ea;font:600 1.08rem/1.75 var(--fm);white-space:pre-wrap;cursor:pointer}.tt pre:focus-visible{outline:3px solid var(--a1);outline-offset:3px}.tt pre :global(b){color:var(--a2)}.tt pre :global(s){color:#8f9bff;text-decoration-color:#8f9bff}.tt pre :global(em){font-style:normal;color:#ff9cc6}
+  .tt-k{display:flex;flex-wrap:wrap;gap:9px;padding:0 18px 18px}.tt-k .bt{min-width:52px;justify-content:center;font-family:var(--fm)}.tt-k .bt:last-child{font-family:var(--ft)}
+</style>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-tareas]').forEach((c) => {
+    const p = c.querySelector<HTMLElement>('[data-p]')!, n = c.querySelector('[data-n]')!, cero = () => [{ t: 'comprar pan', h: true }, { t: 'leer un capítulo', h: false }, { t: 'aprender Bubble Tea', h: false }, { t: 'llamar a casa', h: false }]; let l = cero(), i = 0;
+    const el = (t: string, x: string) => { const e = document.createElement(t); e.textContent = x; return e; };
+    const pinta = () => { p.replaceChildren(...(l.length ? l.flatMap((x, k) => [k === i ? el('b', '> ') : '  ', `[${x.h ? 'x' : ' '}] `, x.h ? el('s', x.t) : k === i ? el('b', x.t) : x.t, '\n']) : ['No hay tareas.\n']), '\n', el('em', 'espacio marca, x borra')); n.textContent = `${l.filter((x) => x.h).length} de ${l.length} hechas`; };
+    const tecla = (k: string) => { if (k === 'ArrowUp') i = Math.max(i - 1, 0); else if (k === 'ArrowDown') i = Math.max(Math.min(i + 1, l.length - 1), 0); else if (k === ' ') { if (l[i]) l[i].h = !l[i].h; } else if (k === 'x') { l.splice(i, 1); i = Math.max(Math.min(i, l.length - 1), 0); } else if (k === 'r') { l = cero(); i = 0; } else return false; pinta(); return true; };
+    p.onkeydown = (e) => { if (!e.ctrlKey && !e.metaKey && tecla(e.key)) e.preventDefault(); }; p.onclick = () => p.focus(); c.querySelectorAll<HTMLElement>('[data-k]').forEach((b) => { b.onclick = () => tecla(b.dataset.k!); }); pinta();
+  });
+</script>

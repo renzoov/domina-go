@@ -1,0 +1,23 @@
+---
+// Tres medidas que crecen hasta que se arregla su causa.
+const M: [string, string, string, string][] = [['Goroutines', 'MasRapida', 'a1', '8'], ['Memoria', 'Portada', 'a3', '1 MB'], ['Esperar un precio', 'Precios.Dar', 'a2', '20 ms']];
+---
+<div class="panel fgs" data-fugas>
+  <header>La tienda, en marcha<span data-n>segundo 0</span></header>
+  <div class="fgs-g">{M.map(([t, f, c, b]) => (
+    <section style={`--c:var(--${c})`} data-m><h4>{t}<b data-v>{b}</b></h4><svg viewBox="0 0 300 74" preserveAspectRatio="none" role="img" aria-label={`Evolución de ${t.toLowerCase()}`}><path data-a /><polyline data-l /></svg><button type="button" class="bt d" aria-pressed="false">Arreglar <code>{f}</code></button></section>
+  ))}</div>
+  <p class="fgs-p" data-p aria-live="polite">Todo responde bien, pero nada deja de crecer.</p>
+</div>
+<style>
+  .fgs header span{color:var(--a2);font-family:var(--fm)}.fgs-g{display:grid;gap:12px;padding:16px 18px 0}.fgs section{display:grid;grid-template-columns:140px minmax(0,1fr) 212px;gap:14px;align-items:center;padding:10px 14px;border:1px solid var(--c);border-radius:13px;background:color-mix(in srgb,var(--c) 7%,#0b0e1f)}.fgs h4{display:grid;gap:3px;margin:0;color:#dbe0ea;font-size:1rem}.fgs h4 b{font:700 1.35rem var(--fm);color:var(--c)}.fgs svg{width:100%;height:66px;border-bottom:1px solid #ffffff30}.fgs polyline{fill:none;stroke:var(--c);stroke-width:3;vector-effect:non-scaling-stroke;stroke-linejoin:round}.fgs svg path{fill:var(--c);opacity:.18}
+  .fgs .bt[aria-pressed=true]{border-color:var(--c);color:var(--c)}.fgs .bt{gap:7px;justify-content:center;padding-inline:10px}.fgs .bt code{white-space:nowrap;background:none;border:0;padding:0;color:inherit}.fgs-p{margin:14px 18px 18px!important}@media(max-width:700px){.fgs section{grid-template-columns:minmax(0,1fr) 212px}.fgs section svg{grid-row:2;grid-column:1/-1}}@media(max-width:460px){.fgs section{grid-template-columns:1fr}.fgs section svg{grid-row:auto}.fgs .bt{justify-content:center}}
+</style>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-fugas]').forEach((c) => {
+    const N = 40, base = [8, 1, 20], sube = [250, 10, 500], tope = [1e9, 50, 1e9], uni = ['', ' MB', ' ms'], ms = [...c.querySelectorAll<HTMLElement>('[data-m]')], p = c.querySelector('[data-p]')!, n = c.querySelector('[data-n]')!, v = [...base], h = base.map((b) => Array<number>(N).fill(b)), ok = [false, false, false]; let s = 0, reloj = 0;
+    const paso = () => { s += .5; n.textContent = `segundo ${Math.floor(s)}`; ms.forEach((m, i) => { v[i] = ok[i] ? Math.max(base[i], v[i] * .45) : Math.min(tope[i], v[i] + sube[i] / 2 * (.85 + Math.random() * .3)); h[i].push(v[i]); h[i].shift(); const mx = Math.max(...h[i], base[i] * 6), pts = h[i].map((y, k) => `${(k / (N - 1) * 300).toFixed(1)},${(71 - y / mx * 66).toFixed(1)}`); m.querySelector('[data-l]')!.setAttribute('points', pts.join(' ')); m.querySelector('[data-a]')!.setAttribute('d', `M0 74L${pts.join('L')}L300 74Z`); m.querySelector('[data-v]')!.textContent = i === 2 && v[i] >= 1000 ? `${(v[i] / 1000).toFixed(1).replace('.', ',')} s` : Math.round(v[i]).toLocaleString('es') + uni[i]; }); if (s >= 60 && !ok.every(Boolean)) { v.splice(0, 3, ...base); h.forEach((x, i) => x.fill(base[i])); s = 0; p.textContent = 'La tienda se ha caído y ha vuelto a arrancar. La avería sigue ahí.'; } };
+    ms.forEach((m, i) => { const b = m.querySelector('button')!; b.onclick = () => { ok[i] = !ok[i]; b.setAttribute('aria-pressed', String(ok[i])); b.firstChild!.textContent = ok[i] ? 'Arreglada: ' : 'Arreglar '; p.textContent = ok.every(Boolean) ? 'Las tres líneas quietas. Así debe verse un programa sano.' : ok[i] ? ['Nadie se queda esperando en un canal sin lector.', 'Cada portada guarda sus 64 bytes y suelta el archivo.', 'El candado ya no viaja por la red.'][i] : 'Avería de vuelta: mira cómo crece.'; }; });
+    new IntersectionObserver((e) => { clearInterval(reloj); if (e[0].isIntersecting) reloj = window.setInterval(paso, 500); }).observe(c); for (let i = 0; i < 12; i++) paso();
+  });
+</script>

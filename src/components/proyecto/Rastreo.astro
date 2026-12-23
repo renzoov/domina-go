@@ -1,0 +1,32 @@
+---
+// Una web pequeña que se recorre a la vista: cola, trabajadores y enlaces rotos.
+const N: [string, number, number, number[], boolean?][] = [['/', 300, 40, [1, 2, 3]], ['/blog', 110, 125, [4, 5, 0]], ['/cursos', 300, 135, [5, 6]], ['/ayuda', 490, 125, [6, 7, 0]], ['/blog/1', 60, 230, [8, 1]], ['/precios', 215, 235, [], true], ['/curso-go', 375, 235, [9, 2]], ['/viejo', 535, 230, [], true], ['/fotos', 130, 325, [4]], ['/gracias', 390, 325, [0]]];
+const L = N.flatMap(([, , , e], i) => e.filter((j) => j > i).map((j) => [i, j]));
+---
+<div class="panel rs" data-rastreo={JSON.stringify(N.map(([, , , e, r]) => [e, !!r]))}>
+  <header>Recorre la web<span data-n></span></header>
+  <svg viewBox="0 0 600 365" role="img" aria-label="Diez páginas unidas por enlaces. Dos están rotas: precios y viejo">
+    {L.map(([a, b]) => <line data-l={`${a}-${b}`} x1={N[a][1]} y1={N[a][2]} x2={N[b][1]} y2={N[b][2]} />)}
+    {N.map(([t, x, y]) => <g data-g transform={`translate(${x} ${y})`}><rect x="-48" y="-18" width="96" height="36" rx="18" /><text y="5.5">{t}</text></g>)}
+  </svg>
+  <p class="rs-c" aria-live="polite">Cola: <b data-c></b></p>
+  <div class="rs-k"><span>Trabajadores</span>{[1, 2, 4].map((n) => <button type="button" class="bt d" data-w={n} aria-pressed={n === 2 ? 'true' : 'false'}>{n}</button>)}<button type="button" class="bt" data-ir>Recorrer</button></div>
+</div>
+<style>
+  .rs header span{color:var(--a2);font-family:var(--fm)}.rs svg{display:block;width:100%;padding:12px 10px 0}.rs line{stroke:#7a8bff45;stroke-width:2;transition:stroke .3s}.rs line:global(.si){stroke:var(--a1)}.rs rect{fill:#0b0e1f;stroke:#7a8bff70;stroke-width:2;transition:fill .3s,stroke .3s}.rs text{fill:#dbe0ea;font:700 14.5px var(--fm);text-anchor:middle}
+  .rs :global(.cola) rect{stroke:var(--a2);stroke-dasharray:5 4}.rs :global(.va) rect{fill:var(--a2);stroke:#fff}.rs :global(.va) text{fill:#05060f}.rs :global(.ok) rect{fill:#26306e;stroke:var(--a1)}.rs :global(.mal) rect{fill:#6b1740;stroke:var(--a3)}
+  @media(max-width:620px){.rs text{font-size:19px}.rs rect{width:114px;x:-57px;height:42px;y:-21px;rx:21px}}
+  .rs-c{margin:4px 18px 0!important;min-height:1.7em;font-family:var(--fm)}.rs-c b{color:var(--a2)}.rs-k{display:flex;flex-wrap:wrap;gap:9px;align-items:center;padding:12px 18px 18px}.rs-k [aria-pressed=true]{border-color:var(--a2);color:var(--a2)}.rs-k [data-ir]{margin-left:auto}
+</style>
+<script>
+  import { quieto } from '../../lib/tormenta.js';
+  document.querySelectorAll<HTMLElement>('[data-rastreo]').forEach((c) => {
+    const N: [number[], boolean][] = JSON.parse(c.dataset.rastreo!), g = [...c.querySelectorAll<SVGGElement>('[data-g]')], nom = g.map((x) => x.textContent!.trim()), n = c.querySelector('[data-n]')!, q = c.querySelector('[data-c]')!, ws = [...c.querySelectorAll<HTMLElement>('[data-w]')]; let W = 2, vez = 0;
+    const ir = async () => {
+      const yo = ++vez, cola = [0], vistas = new Set([0]); let curso = 0, hechas = 0, rotas = 0; g.forEach((x) => x.setAttribute('class', '')); c.querySelectorAll('line').forEach((l) => l.setAttribute('class', '')); g[0].setAttribute('class', 'cola');
+      const di = () => { q.textContent = cola.map((i) => nom[i]).join('  ') || (curso ? 'vacía, pero hay visitas en curso' : 'vacía y nadie trabajando: fin'); n.textContent = `${hechas} visitadas, ${rotas} rotas`; };
+      await new Promise<void>((fin) => { const reparte = () => { if (yo !== vez) return fin(); while (curso < W && cola.length) { const i = cola.shift()!; curso++; g[i].setAttribute('class', 'va'); setTimeout(() => { if (yo !== vez) return fin(); curso--; hechas++; const [e, r] = N[i]; if (r) rotas++; g[i].setAttribute('class', r ? 'mal' : 'ok'); e.forEach((j) => { c.querySelector(`[data-l="${i}-${j}"]`)?.setAttribute('class', 'si'); if (!vistas.has(j)) { vistas.add(j); cola.push(j); g[j].setAttribute('class', 'cola'); } }); reparte(); }, quieto ? 0 : 650 + Math.random() * 500); } di(); if (!curso && !cola.length) fin(); }; reparte(); });
+    };
+    ws.forEach((b) => { b.onclick = () => { W = +b.dataset.w!; ws.forEach((x) => x.setAttribute('aria-pressed', String(x === b))); ir(); }; }); c.querySelector<HTMLElement>('[data-ir]')!.onclick = ir; q.textContent = '/'; new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { o.disconnect(); ir(); } }, { threshold: .4 }).observe(c);
+  });
+</script>

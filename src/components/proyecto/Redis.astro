@@ -1,0 +1,27 @@
+---
+// Un Redis de juguete: la orden, los bytes que viajan, la respuesta y lo guardado.
+const E = ['SET nombre Ana', 'GET nombre', 'INCR visitas', 'SET oferta 2x1 EX 10', 'DEL nombre'];
+---
+<div class="panel rd" data-redis>
+  <header>localhost:6380<span data-n></span></header>
+  <form class="rd-f"><input value={E[0]} maxlength="60" aria-label="Orden" spellcheck="false" autocomplete="off" autocapitalize="off" /><button class="bt">Enviar</button></form>
+  <div class="rd-e">{E.map((x) => <button type="button" data-x={x}>{x}</button>)}</div>
+  <div class="rd-g"><div><h4>Va</h4><pre data-v></pre></div><div><h4>Vuelve</h4><pre data-r></pre></div></div>
+  <div class="rd-t"><h4>Guardado</h4><div data-t></div></div>
+</div>
+<style>
+  .rd header span{color:var(--a2);font-family:var(--fm)}.rd-f{display:flex;gap:10px;padding:18px 18px 0}.rd-f input{flex:1;min-width:0;min-height:50px;padding:8px 16px;border:1px solid var(--a1);border-radius:12px;background:#05060f;color:#fff;font:700 1.08rem var(--fm)}.rd-e{display:flex;flex-wrap:wrap;gap:8px;padding:11px 18px 0}.rd-e button{min-height:38px;padding:5px 12px;border:1px solid #7a8bff80;border-radius:20px;background:#7a8bff1c;color:#dbe0ea;font:600 .9rem var(--fm)}.rd-e button:hover{border-color:var(--a2);color:var(--a2)}
+  .rd-g{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:15px 18px 0}.rd h4{margin:0 0 6px;color:#aab4ff}.rd-g>div:last-child h4{color:#ff9cc6}.rd pre{margin:0;min-height:122px;padding:11px 14px;border:1px solid var(--a1);border-radius:12px;background:#000;color:#fff;font:600 .98rem/1.6 var(--fm);white-space:pre-wrap;overflow-wrap:anywhere}.rd-g>div:last-child pre{border-color:var(--a3)}.rd pre :global(i){font-style:normal;color:#8f9bff;font-size:.82em}
+  .rd-t{padding:14px 18px 18px}.rd-t h4{color:var(--a2)}.rd-t>div{display:flex;flex-wrap:wrap;gap:9px;min-height:44px}.rd-t :global(p){margin:0;padding:8px 13px;border:1px solid var(--a2);border-radius:11px;background:linear-gradient(#ffe14d30 0 0) 0/var(--q,0%) 100% no-repeat,#0b0e1f;font:600 .96rem var(--fm);transition:background-size 1s linear}.rd-t :global(p b){color:var(--a2)}
+</style>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-redis]').forEach((c) => {
+    const i = c.querySelector('input')!, v = c.querySelector('[data-v]')!, r = c.querySelector('[data-r]')!, t = c.querySelector('[data-t]')!, n = c.querySelector('[data-n]')!, d = new Map<string, { x: string; q: number; m: number }>(), by = (s: string) => new TextEncoder().encode(s).length; let reloj = 0;
+    const bytes = (e: Element, s: string) => { e.replaceChildren(...s.split('\r\n').slice(0, -1).flatMap((l) => { const k = document.createElement('i'); k.textContent = ' \\r\\n\n'; return [l, k]; })); };
+    const pinta = () => { t.replaceChildren(...(d.size ? [...d].map(([k, o]) => { const p = document.createElement('p'), b = document.createElement('b'); b.textContent = k; p.append(b, ` ${o.x}${o.m ? ` (${o.q} s)` : ''}`); if (o.m) p.style.setProperty('--q', `${o.q / o.m * 100}%`); return p; }) : ['Nada todavía'])); n.textContent = `${d.size} ${d.size === 1 ? 'clave' : 'claves'}`; };
+    const late = () => { clearInterval(reloj); if ([...d.values()].some((o) => o.m)) reloj = window.setInterval(() => { d.forEach((o, k) => { if (o.m && --o.q <= 0) d.delete(k); }); pinta(); late(); }, 1000); };
+    const haz = (o: string[]): string => { const [a, k, x, e, s] = [o[0]?.toUpperCase(), ...o.slice(1)], g = d.get(k); if (a === 'PING' && o.length === 1) return '+PONG'; if (a === 'SET' && (o.length === 3 || (o.length === 5 && e.toUpperCase() === 'EX'))) { const q = s === undefined ? 0 : /^\d{1,4}$/.test(s) ? +s : -1; if (q < 0 || (s !== undefined && !q)) return '-ERR los segundos no valen'; if (d.size >= 8 && !g) d.delete(d.keys().next().value!); d.set(k, { x, q, m: q }); return '+OK'; } if (a === 'GET' && o.length === 2) return g ? `$${by(g.x)}\r\n${g.x}` : '$-1'; if (a === 'DEL' && o.length === 2) return d.delete(k) ? ':1' : ':0'; if (a === 'INCR' && o.length === 2) { if (g && !/^-?\d{1,15}$/.test(g.x)) return '-ERR el valor no es un número entero'; const y = +(g?.x ?? 0) + 1; d.set(k, { x: String(y), q: g?.q ?? 0, m: g?.m ?? 0 }); return `:${y}`; } return '-ERR no conozco esa orden, o le falta algo'; };
+    const manda = () => { const o = i.value.trim().split(/\s+/).filter(Boolean); if (!o.length) return; bytes(v, `*${o.length}\r\n${o.map((p) => `$${by(p)}\r\n${p}\r\n`).join('')}`); bytes(r, `${haz(o)}\r\n`); pinta(); late(); };
+    c.querySelector('form')!.onsubmit = (e) => { e.preventDefault(); manda(); }; c.querySelectorAll<HTMLElement>('[data-x]').forEach((b) => { b.onclick = () => { i.value = b.dataset.x!; manda(); }; }); manda();
+  });
+</script>
