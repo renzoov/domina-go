@@ -41,6 +41,9 @@ func TestPaso1(t *testing.T) {
 	t.Run("quita la almohadilla y los repetidos", func(t *testing.T) {
 		saca(t, `<a href="/a#uno"></a><a href="/a#dos"></a><a href="/a"></a>`, "https://go.dev/a")
 	})
+	t.Run("codifica las tildes tras la ?", func(t *testing.T) {
+		saca(t, `<a href="/buscar?q=año nuevo"></a>`, "https://go.dev/buscar?q=a%C3%B1o+nuevo")
+	})
 	t.Run("descarta lo que no es una web", func(t *testing.T) {
 		saca(t, `<a href="mailto:a@b.c"></a><a href="tel:123"></a><a href="javascript:x()"></a><a name="z"></a><link href="/estilo.css">`)
 	})

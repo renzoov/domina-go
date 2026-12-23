@@ -11,7 +11,7 @@ Cada sección tiene un guion en `docs/guiones/`. `node herramientas/partir.mjs d
 - En `espera`, `> nombre = sigue|espera|termina` da el estado de cada goroutine en el momento del enunciado.
 - `---` y después el texto. `~~~ go nombre` es un ejemplo; `~~~ traza nombre`, uno paso a paso: marcas `//#a` en el código, `::` y pasos `#a | texto | x=1; y=2 | salida`.
 - `~~~ carriles nombre | main, cocina`: goroutines en el tiempo, con los pasos `a,b | texto | corre; espera | 1>0 dato`. Una marca (o `-`) y un estado (`no`, `corre`, `espera`, `fin`) por goroutine; el dato va de la segunda a la primera.
-- `~~~ archivo go.mod` muestra un archivo que no se ejecuta; `~~~ consola`, órdenes (con `$ `) y lo que responden. Copia respuestas reales.
+- `~~~ archivo go.mod` muestra un archivo que no se ejecuta; `npm run sueltos` lo comprueba, y si le falta algo para compilar se añade en `herramientas/sueltos-contexto.mjs`; `~~~ consola`, órdenes (con `$ `) y lo que responden. Copia respuestas reales.
 - `~~~ go nombre compila` solo se compila: es para lo que necesita un servicio de fuera. Un programa con `func TestX` y sin `main` se ejecuta como prueba.
 - Las librerías van en `ejemplos/go.mod`. En el navegador solo corre la biblioteca estándar, así que un laboratorio no puede usar otra cosa.
 - `<Arbol pasos={[{t:"…",n:"app; chi|v5<app*; log<app!"}]} />`: nodo, detalle tras `|`, padre tras `<`, y `*` encendido, `!` fallo, `~` apagado.

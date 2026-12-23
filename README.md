@@ -141,10 +141,11 @@ Necesitas Node.js 22.23.4 o más nuevo. Para cambiar ejemplos o proyectos, tambi
 ```bash
 npm install
 npm run dev         # servidor de desarrollo
-npm run build       # comprueba ejemplos, proyectos y tipos, y genera la web en dist/
+npm run build       # comprueba ejemplos, proyectos, archivos sueltos y tipos, y genera la web en dist/
 npm run preview     # sirve dist/ para revisarla
 npm run ejemplos    # ejecuta con Go los ejemplos nuevos o cambiados y guarda su salida
 npm run proyectos   # la solución de cada proyecto pasa sus pruebas y el punto de partida no
+npm run sueltos     # comprueba los archivos sueltos de las lecciones: trozos de Go, SQL, go.mod…
 npm run motor       # regenera el compilador al cambiar de versión de Go
 ```
 

@@ -34,6 +34,7 @@ func Enlaces(pagina io.Reader, base *url.URL) ([]string, error) {
 					continue // mailto:, tel: y direcciones mal escritas
 				}
 				dir.Fragment = ""
+				dir.RawQuery = dir.Query().Encode() // tildes y espacios, como los manda un navegador
 				if s := dir.String(); !vistos[s] {
 					vistos[s] = true
 					enlaces = append(enlaces, s)

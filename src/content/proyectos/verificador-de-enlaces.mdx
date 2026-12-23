@@ -8,7 +8,7 @@ pasos:
     enunciado: "Escribe `Enlaces`: saca las direcciones de los `<a href>` de una página, completas y sin repetir."
     funciones: [Enlaces]
     importa: [golang.org/x/net/html]
-    pista: "Recorre la página con `html.NewTokenizer`. `base.Parse` completa cada dirección; quédate solo con `http` y `https` y vacía su `Fragment`."
+    pista: "Recorre la página con `html.NewTokenizer`. `base.Parse` completa cada dirección; quédate solo con `http` y `https` y vacía su `Fragment`. Para las tildes, `dir.RawQuery = dir.Query().Encode()`."
     bien: "Lees HTML de verdad, no con trucos de texto."
   - archivo: visitar.go
     enunciado: "Escribe `Visitar`: pide una dirección, apunta qué pasó y saca sus enlaces si es HTML."
@@ -43,7 +43,7 @@ Visitar una página descubre otras. El trabajo **crece mientras lo haces**, y es
 
 <Paso n={1} t="Sacar los enlaces" />
 
-Un enlace puede venir a medias. La dirección de la página lo completa, igual que hace el navegador.
+Un enlace puede venir a medias. La dirección de la página lo completa, igual que hace el navegador. También codifica las tildes que van tras la `?`: `q=año` viaja como `q=a%C3%B1o`.
 
 <Tarjetas datos={[["/blog","go.dev/blog","desde la raíz"],["faq","go.dev/doc/faq","desde esta carpeta"],["#uso","la misma página","sin almohadilla"]]} />
 

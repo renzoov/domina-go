@@ -178,6 +178,7 @@ Los commits se hacen solo cuando el usuario los pide.
 - [x] El motor en Firefox 162 y WebKit 27 (2026-12-22). Falta en Edge, un iPhone, un Mac y un Android reales.
 - [x] Límite por archivo de Cloudflare Pages: 25 MiB; el mayor (`paquetes-web.bin`) mide 12,8 MB.
 - [x] Nombre `domina-go` en Cloudflare Pages.
-- [ ] Los archivos sueltos de las lecciones (YAML, Dockerfile, SQL, trozos de Go marcados como `archivo`) no se compilan: solo se verifican los bloques `go`, `traza` y `carriles`.
+- [x] Archivos sueltos de las lecciones (2026-12-22): `npm run sueltos` compila los trozos de Go con lo que les falta (`herramientas/sueltos-contexto.mjs`), ejecuta el SQL y analiza JSON y go.mod. Los 18 que piden otro programa se comprobaron con él y guardan su huella en `REVISADOS`. Los bloques de terminal no se comprueban.
+- [x] `npm audit` sin avisos (2026-12-22): `overrides` en `package.json` pide a svgo, que usa Astro, las versiones corregidas de css-select y css-what. Quitarlo cuando svgo las traiga.
 - [x] Datos históricos de la portada y la sección 0, contrastados con go.dev, el blog de Go y los textos de Rob Pike (2026-12-22).
 - [x] Curso y motor en Go 1.27.5 (2026-12-22): `scoop update go`, `npm run motor`, `npm run ejemplos`, `npm run proyectos -- --todos` y borrar la carpeta anterior de `public/motor/`.

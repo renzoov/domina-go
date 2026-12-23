@@ -609,12 +609,13 @@
   "salida": "3\n2\n1\n¡Despegue!\naprobado con ganas\n45\nError: línea 16: no existe «nada»"
  },
  "verificador-de-enlaces": {
-  "huella": "708ee7872952a4f3",
+  "huella": "5d717445e32479de",
   "pasos": [
    [
     "saca los enlaces en orden",
     "completa los que van a medias",
     "quita la almohadilla y los repetidos",
+    "codifica las tildes tras la ?",
     "descarta lo que no es una web"
    ],
    [
