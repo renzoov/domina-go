@@ -169,7 +169,7 @@ Portada, temario, glosario, buscador, Mi progreso (con exportar e importar), Nov
 - [x] Proyecto 18, Pedidos y existencias (2026-12-22): cinco pasos, con el código de gRPC ya generado. Falta que lo revise.
 - Un proyecto del navegador: código en `proyectos/<slug>/{inicio,solucion}` y `prueba.go`; guía en `src/content/proyectos/<slug>.mdx`; `slug` en `src/data/proyectos.ts`; y `npm run proyectos`, que comprueba que la solución pasa y que el inicio falla en cada paso.
 - Un proyecto del PC lleva además `proyectos/<slug>/base`, con lo que no cambia: `go.mod`, `go.sum`, `main.go` y `pasos_test.go`, con un `TestPasoN` por paso y una frase en español por subprueba. En la guía, un paso sin `funciones` enseña el archivo entero. `sh herramientas/modulos.sh <slug>` completa `go.mod` y `go.sum`. `npm run proyectos` avanza además como quien aprende: cada paso debe pasar sin lo que se escribe después. El .zip sale solo al construir la web (`src/pages/descargas`), con un `LEEME.md` hecho desde la guía.
-- [ ] Revisión final y publicación.
+- [x] Revisión final y publicación en https://domina-go.pages.dev (2026-12-22).
 
 Los commits se hacen solo cuando el usuario los pide.
 
@@ -177,7 +177,7 @@ Los commits se hacen solo cuando el usuario los pide.
 
 - [x] El motor en Firefox 162 y WebKit 27 (2026-12-22). Falta en Edge, un iPhone, un Mac y un Android reales.
 - [x] Límite por archivo de Cloudflare Pages: 25 MiB; el mayor (`paquetes-web.bin`) mide 12,8 MB.
-- [ ] Nombre `domina-go` libre en Cloudflare Pages.
+- [x] Nombre `domina-go` en Cloudflare Pages.
 - [ ] Los archivos sueltos de las lecciones (YAML, Dockerfile, SQL, trozos de Go marcados como `archivo`) no se compilan: solo se verifican los bloques `go`, `traza` y `carriles`.
 - [x] Datos históricos de la portada y la sección 0, contrastados con go.dev, el blog de Go y los textos de Rob Pike (2026-12-22).
-- [ ] Pasar el curso y el motor de Go 1.27.3 a 1.27.5 (parche de seguridad del 2026-12-08).
+- [x] Curso y motor en Go 1.27.5 (2026-12-22): `scoop update go`, `npm run motor`, `npm run ejemplos`, `npm run proyectos -- --todos` y borrar la carpeta anterior de `public/motor/`.

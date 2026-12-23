@@ -34,7 +34,8 @@ async function obrero(n) {
 }
 // Los que fallan a propósito pueden no analizarse: de ellos solo importa la lista, no los avisos
 const fmt = await corre('gofmt', ['-l', BASE], '.'); for (const f of fmt.o.split('\n').filter(Boolean)) malos.push(f.trim() + ': falta gofmt');
-try { await Promise.all([1, 2, 3, 4, 5, 6].map(obrero)); } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+// Dos a la vez: con más, el ordenador se queda sin aire
+try { await Promise.all([1, 2].map(obrero)); } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 // Lo verificado se guarda aunque otro falle: al repetir solo se ejecuta lo pendiente
 fs.writeFileSync(DATOS, JSON.stringify({ go, ejemplos: Object.fromEntries(Object.entries(ejemplos).sort()) }, null, 1) + '\n'); if (malos.length) { console.error(malos.join('\n\n')); process.exit(1); }
 console.log(`${hechos} ejecutados, ${archivos.length} en total, Go ${go}`);

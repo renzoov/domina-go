@@ -162,7 +162,7 @@
     "Si se cierra pronto, no atiende a los 200"
    ]
   ],
-  "salida": "Con 1: 12 clientes y 240 productos en 674 ms\nCon 2: 12 clientes y 240 productos en 369 ms\nCon 4: 12 clientes y 240 productos en 201 ms\nSi se cierra antes, algunos se quedan sin atender: true"
+  "salida": "Con 1: 12 clientes y 240 productos en 493 ms\nCon 2: 12 clientes y 240 productos en 263 ms\nCon 4: 12 clientes y 240 productos en 141 ms\nSi se cierra antes, algunos se quedan sin atender: true"
  },
  "calculadora-de-expresiones": {
   "huella": "9624b80559ae57fa",

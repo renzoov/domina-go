@@ -1,5 +1,5 @@
 {
- "go": "1.27.3",
+ "go": "1.27.5",
  "ejemplos": {
   "antes-de-empezar/go-run-y-go-build/donde.go": {
    "hash": "251b091a8aefa40f",
@@ -11,7 +11,7 @@
   },
   "antes-de-empezar/instalar-go-y-elegir-editor/version.go": {
    "hash": "532dea0afd4c4a59",
-   "salida": "Este programa corre con go1.27.3"
+   "salida": "Este programa corre con go1.27.5"
   },
   "antes-de-empezar/leer-un-error-de-compilacion/arregla_inicio.go": {
    "hash": "db44ee8738c5ee2b",
@@ -1116,7 +1116,7 @@
   },
   "entrega-y-buenas-costumbres/reto/revisa_inicio.go": {
    "hash": "508ab9e952bac82d",
-   "salida": "panic: assignment to entry in nil map\n\ngoroutine 1 [running]:\nmain.Leer({0x7ff726087404, 0x7}, {0x3e85911efe68?, 0x3e85911efe38?, 0x7ff725ff93d9?})\n\tmain.go:21\nmain.main()\n\tmain.go:28",
+   "salida": "panic: assignment to entry in nil map\n\ngoroutine 1 [running]:\nmain.Leer({0x7ff6505a740a, 0x7}, {0x2c99a70cde68?, 0x2c99a70cde38?, 0x7ff6505193d9?})\n\tmain.go:21\nmain.main()\n\tmain.go:28",
    "falla": true
   },
   "entrega-y-buenas-costumbres/reto/revisa_solucion.go": {
@@ -1129,7 +1129,7 @@
   },
   "entrega-y-buenas-costumbres/revisar-codigo-escrito-con-ia/arregla_inicio.go": {
    "hash": "73d24b4a8dcb08bd",
-   "salida": "5 <nil>\n[1 5 9]\npanic: runtime error: index out of range [0] with length 0\n\ngoroutine 1 [running]:\nmain.Mediana({0x0, 0x0, 0x1adca7823e78?})\n\tmain.go:10\nmain.main()\n\tmain.go:17",
+   "salida": "5 <nil>\n[1 5 9]\npanic: runtime error: index out of range [0] with length 0\n\ngoroutine 1 [running]:\nmain.Mediana({0x0, 0x0, 0xd24dcaade78?})\n\tmain.go:10\nmain.main()\n\tmain.go:17",
    "falla": true
   },
   "entrega-y-buenas-costumbres/revisar-codigo-escrito-con-ia/arregla_solucion.go": {
@@ -1894,7 +1894,7 @@
   },
   "goroutines-y-canales/bloqueos-mutuos/arregla_inicio.go": {
    "hash": "7c0c089fc7949f54",
-   "salida": "fatal error: all goroutines are asleep - deadlock!\n\ngoroutine 1 [sync.WaitGroup.Wait]:\nmain.main()\n\tmain.go:16\n\ngoroutine 7 [chan send]:\nmain.trabajar(...)\n\tmain.go:8\nmain.main.func1()\n\tmain.go:14\n\ngoroutine 8 [chan send]:\nmain.trabajar(...)\n\tmain.go:8\nmain.main.func1()\n\tmain.go:14\n\ngoroutine 9 [chan send]:\nmain.trabajar(...)\n\tmain.go:8\nmain.main.func1()\n\tmain.go:14",
+   "salida": "fatal error: all goroutines are asleep - deadlock!\n\ngoroutine 1 [sync.WaitGroup.Wait]:\nmain.main()\n\tmain.go:16\n\ngoroutine 20 [chan send]:\nmain.trabajar(...)\n\tmain.go:8\nmain.main.func1()\n\tmain.go:14\n\ngoroutine 21 [chan send]:\nmain.trabajar(...)\n\tmain.go:8\nmain.main.func1()\n\tmain.go:14\n\ngoroutine 22 [chan send]:\nmain.trabajar(...)\n\tmain.go:8\nmain.main.func1()\n\tmain.go:14",
    "falla": true
   },
   "goroutines-y-canales/bloqueos-mutuos/arregla_solucion.go": {
@@ -1903,7 +1903,7 @@
   },
   "goroutines-y-canales/bloqueos-mutuos/cruce.falla.go": {
    "hash": "ed3802397ea4008b",
-   "salida": "fatal error: all goroutines are asleep - deadlock!\n\ngoroutine 1 [chan receive]:\nmain.main()\n\tmain.go:11\n\ngoroutine 6 [chan receive]:\nmain.ana(...)\n\tmain.go:4\ncreated by main.main in goroutine 1\n\tmain.go:10",
+   "salida": "fatal error: all goroutines are asleep - deadlock!\n\ngoroutine 1 [chan receive]:\nmain.main()\n\tmain.go:11\n\ngoroutine 19 [chan receive]:\nmain.ana(...)\n\tmain.go:4\ncreated by main.main in goroutine 1\n\tmain.go:10",
    "falla": true
   },
   "goroutines-y-canales/bloqueos-mutuos/cruz.falla.go": {
@@ -1956,7 +1956,7 @@
   },
   "goroutines-y-canales/canales-nil/make.falla.go": {
    "hash": "f05f05f373bba6af",
-   "salida": "fatal error: all goroutines are asleep - deadlock!\n\ngoroutine 1 [chan receive (nil chan)]:\nmain.main()\n\tmain.go:8\n\ngoroutine 7 [chan send (nil chan)]:\nmain.main.func1()\n\tmain.go:7\ncreated by main.main in goroutine 1\n\tmain.go:7",
+   "salida": "fatal error: all goroutines are asleep - deadlock!\n\ngoroutine 1 [chan receive (nil chan)]:\nmain.main()\n\tmain.go:8\n\ngoroutine 20 [chan send (nil chan)]:\nmain.main.func1()\n\tmain.go:7\ncreated by main.main in goroutine 1\n\tmain.go:7",
    "falla": true
   },
   "goroutines-y-canales/canales-nil/nulo.go": {
@@ -2826,7 +2826,7 @@
   },
   "memoria-compartida/mutex-y-rwmutex/olvido.falla.go": {
    "hash": "942766084bbb1b0d",
-   "salida": "fatal error: all goroutines are asleep - deadlock!\n\ngoroutine 1 [sync.Mutex.Lock]:\nmain.(*Caja).Total(0x1bcb8070108?)\n\tmain.go:14\nmain.(*Caja).Sumar(0x2d7b51d72068?, 0x2d7b51d5bea8?)\n\tmain.go:23\nmain.main()\n\tmain.go:28",
+   "salida": "fatal error: all goroutines are asleep - deadlock!\n\ngoroutine 1 [sync.Mutex.Lock]:\nmain.(*Caja).Total(0x1bc065209e0?)\n\tmain.go:14\nmain.(*Caja).Sumar(0x3e77f1604068?, 0x3e77f1585ea8?)\n\tmain.go:23\nmain.main()\n\tmain.go:28",
    "falla": true
   },
   "memoria-compartida/mutex-y-rwmutex/turno.go": {
@@ -2840,7 +2840,8 @@
   },
   "memoria-compartida/reto/marcador_inicio.go": {
    "hash": "bc53747b523ed29f",
-   "salida": " 0\n 0"
+   "salida": "fatal error: concurrent map writes\n\ngoroutine 875 [running]:\nmain.(*Marcador).Votar(...)\n\tmain.go:15\nmain.main.func1()\n\tmain.go:26",
+   "falla": true
   },
   "memoria-compartida/reto/marcador_solucion.go": {
    "hash": "38b490af580033e7",

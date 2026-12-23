@@ -14,9 +14,9 @@ ejercicios:
 
 ## La idea: media hora cada seis meses
 
-<Flujo etapas={[["Lee","go.dev/doc/go1.27"],["Prueba","GOTOOLCHAIN=go1.27.3 go test ./..."],["Cambia","go get go@1.27.3"],["Moderniza","go fix ./..."]]} />
+<Flujo etapas={[["Lee","go.dev/doc/go1.27"],["Prueba","GOTOOLCHAIN=go1.27.5 go test ./..."],["Cambia","go get go@1.27.5"],["Moderniza","go fix ./..."]]} />
 
-<Archivo texto={"$ go get go@1.27.3       # actualiza la línea go de go.mod\n$ go fix -diff ./...     # qué cambiaría\n$ go fix ./...           # cámbialo\n$ go test ./..."} />
+<Archivo texto={"$ go get go@1.27.5       # actualiza la línea go de go.mod\n$ go fix -diff ./...     # qué cambiaría\n$ go fix ./...           # cámbialo\n$ go test ./..."} />
 
 `go fix` pone tu código al día: `any` por `interface{}`, `for i := range 10`, `min` y `max`, `slices.Contains`… Es la forma más rápida de **aprender** lo nuevo: mira qué te cambia.
 

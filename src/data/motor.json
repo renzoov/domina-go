@@ -1,25 +1,25 @@
 {
- "version": "1.27.3",
+ "version": "1.27.5",
  "piezas": {
   "compilador.bin": {
-   "bytes": 10414907,
-   "total": 52635709
+   "bytes": 10416844,
+   "total": 52647561
   },
   "enlazador.bin": {
-   "bytes": 3235098,
-   "total": 12283407
+   "bytes": 3238538,
+   "total": 12295030
   },
   "paquetes.bin": {
-   "bytes": 6682884,
-   "total": 29116851
+   "bytes": 6682484,
+   "total": 29117737
   },
   "paquetes-extra.bin": {
-   "bytes": 3944386,
-   "total": 17154576
+   "bytes": 3945668,
+   "total": 17162462
   },
   "paquetes-web.bin": {
-   "bytes": 12778770,
-   "total": 53998282
+   "bytes": 12809519,
+   "total": 54116441
   }
  },
  "comunes": [
