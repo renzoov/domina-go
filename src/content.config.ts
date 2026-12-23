@@ -26,7 +26,7 @@ const lecciones = defineCollection({
     resumen: z.string(),
     /** Solo en los retos: cuatro preguntas con la lección que conviene repasar */
     autoevaluacion: z.array(z.object({ repasa: z.string(), enunciado: z.string(), opciones: z.array(z.string()).min(3), correcta: z.number(), bien: z.string() })).length(4).optional(),
-    ejercicios: z.array(ejercicio).min(3).max(4),
+    ejercicios: z.array(ejercicio).min(3).max(4).refine((e) => new Set(e.map((x) => x.id)).size === e.length, 'Dos ejercicios con el mismo id'),
   }),
 });
 /** Guía de un proyecto. En los del PC, un paso sin funciones enseña el archivo entero. Su código está en proyectos/<slug>/ y lo comprueba herramientas/proyectos.mjs. */

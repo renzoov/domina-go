@@ -5,7 +5,7 @@ resumen: "Con un archivo .proto: dice qué funciones hay y qué mensajes van y v
 ejercicios:
   - {"tipo":"opciones","id":"numero","opciones":["El número con el que viaja ese campo","Su valor","Su tamaño"],"enunciado":"En `string nombre = 2;`, ¿qué es el 2?","correcta":0,"bien":"El nombre no viaja: solo el número.","mal":"No es una asignación."}
   - {"tipo":"opciones","id":"repetido","opciones":["`repeated string etiquetas = 4;`","`string[] etiquetas = 4;`","`list<string> etiquetas = 4;`"],"enunciado":"¿Cómo se escribe una lista de textos?","correcta":0,"bien":"En Go será `[]string`.","mal":"En inglés, «repetido»."}
-  - {"tipo":"detective","id":"numero","enunciado":"Este código imita un `.proto`: cada campo tiene su número. Hay uno mal. Toca la línea.","ejemplo":"grpc/el-contrato/numero","bien":"Dos campos con el mismo número: no se sabría cuál es cuál. buf y protoc no lo permiten.","mal":"¿Hay algún número repetido?","linea":12}
+  - {"tipo":"detective","id":"numero-2","enunciado":"Este código imita un `.proto`: cada campo tiene su número. Hay uno mal. Toca la línea.","ejemplo":"grpc/el-contrato/numero","bien":"Dos campos con el mismo número: no se sabría cuál es cuál. buf y protoc no lo permiten.","mal":"¿Hay algún número repetido?","linea":12}
 ---
 ## Míralo
 

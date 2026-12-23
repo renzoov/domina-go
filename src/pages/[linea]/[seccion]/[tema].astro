@@ -35,9 +35,9 @@ export async function getStaticPaths() {
 }
 const { entrada, i } = Astro.props, { linea, seccion, leccion } = todas[i], d = entrada.data;
 const { Content } = await render(entrada);
-const [antes, ...resto] = leccion.titulo.split(': '), plano = leccion.titulo.replace(/`/g, '');
+const [antes, ...resto] = leccion.titulo.split(': '), plano = leccion.titulo.replace(/`/g, ''), repetido = todas.filter((t) => t.leccion.titulo === leccion.titulo).length > 1;
 ---
-<Base titulo={`${plano} · domina.go`} descripcion={d.resumen} {linea} actual={entrada.id}>
+<Base titulo={`${plano}${repetido ? ` (${seccion.titulo})` : ''} · domina.go`} descripcion={d.resumen} {linea} actual={entrada.id}>
   <main id="contenido" class="leccion">
     <header>
       <p class="donde"><b>{leccion.reto ? 'Reto' : `${seccion.n}.${leccion.n}`}</b><span set:html={enLinea(seccion.titulo)} /><span>{d.minutos} minutos</span>{leccion.version && <b>Desde Go {leccion.version}</b>}</p>

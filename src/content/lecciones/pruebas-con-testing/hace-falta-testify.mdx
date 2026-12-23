@@ -5,7 +5,7 @@ resumen: "Testify acorta las comprobaciones. No hace falta, pero es muy común: 
 ejercicios:
   - {"tipo":"opciones","id":"diferencia","opciones":["`require` corta la prueba si falla; `assert` sigue","`assert` es más nuevo","Ninguna"],"enunciado":"¿Qué diferencia hay entre `assert` y `require`?","correcta":0,"bien":"Como `t.Fatal` y `t.Error`.","mal":"Una de las dos no deja continuar."}
   - {"tipo":"opciones","id":"orden","opciones":["El primero, `a`","El segundo, `b`","Da igual"],"enunciado":"En `assert.Equal(t, a, b)`, ¿cuál es lo esperado?","correcta":0,"bien":"Al revés, el mensaje de fallo te confunde.","mal":"La firma dice `expected, actual`."}
-  - {"tipo":"detective","id":"orden","enunciado":"Si esta prueba fallara, el mensaje diría lo contrario de la verdad. Toca la línea.","ejemplo":"pruebas-con-testing/hace-falta-testify/orden.prueba","bien":"Lo esperado va antes: `assert.Equal(t, 8, got)`.","mal":"Mira el orden de los argumentos.","linea":15}
+  - {"tipo":"detective","id":"orden-2","enunciado":"Si esta prueba fallara, el mensaje diría lo contrario de la verdad. Toca la línea.","ejemplo":"pruebas-con-testing/hace-falta-testify/orden.prueba","bien":"Lo esperado va antes: `assert.Equal(t, 8, got)`.","mal":"Mira el orden de los argumentos.","linea":15}
 ---
 ## Míralo
 

@@ -38,7 +38,7 @@ const camino = [['/novedades', 'Novedades de Go'], ['/glosario', 'Glosario'], ['
   // Antes de pintar: el menú sigue donde estaba al cambiar de lección. Si la actual no se ve, la centra.
   (() => {
     const m = document.querySelector('.lat'), a = m.querySelector('[aria-current]'), k = 'domina-go:menu'; if (innerWidth <= 860) return;
-    try { m.scrollTop = +sessionStorage.getItem(k) || 0; } catch { /* sin almacenamiento: empieza arriba */ }
+    try { m.scrollTop = location.pathname === '/' ? 0 : +sessionStorage.getItem(k) || 0; } catch { /* sin almacenamiento: empieza arriba */ }
     if (a) { const r = a.getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight - 40) m.scrollTop += r.top - innerHeight / 2; }
     addEventListener('pagehide', () => { try { sessionStorage.setItem(k, m.scrollTop); } catch { /* nada */ } });
   })();

@@ -8,7 +8,7 @@ document.querySelectorAll<HTMLElement>('[data-descarga]').forEach((caja) => {
     paneles.forEach((p, i) => { p.hidden = i !== n; q('.ta-p li', p).forEach((l) => l.classList.toggle('si', hecho[i])); q('[data-bien]', p)[0].hidden = !hecho[i]; const b = q('[data-hecho]', p)[0]; b.setAttribute('aria-pressed', String(hecho[i])); b.textContent = hecho[i] ? 'Hecho: quitar la marca' : 'Mis pruebas pasan'; });
     sig.disabled = !hecho[n]; sig.textContent = !hecho[n] ? 'Marca el paso para continuar' : n === hecho.length - 1 ? 'Ver todos los proyectos' : 'Siguiente paso';
   };
-  const ir = (i: number) => { n = i; pinta(); caja.scrollTop = 0; if (innerWidth > 1359) document.getElementById(`paso-${n + 1}`)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); };
+  const ir = (i: number) => { n = i; pinta(); caja.scrollTop = 0; if (innerWidth > 1239) document.getElementById(`paso-${n + 1}`)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); };
   pasos.forEach((b, i) => { b.onclick = () => ir(i); b.onkeydown = (e) => { const k = i + (e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0); if (k !== i && pasos[k]) { ir(k); pasos[k].focus(); } }; });
   paneles.forEach((p, i) => {
     q('[data-hecho]', p)[0].onclick = () => { hecho[i] = !hecho[i]; if (hecho[i]) marcarEjercicio(id(i)); else desmarcarEjercicio(id(i)); pinta(); if (hecho[i]) sig.scrollIntoView({ block: 'nearest' }); };
