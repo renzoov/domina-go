@@ -175,8 +175,8 @@ Los commits se hacen solo cuando el usuario los pide.
 
 ## Por comprobar
 
-- [ ] El motor en Firefox, Edge, Safari y móviles.
-- [ ] Límite de tamaño por archivo de Cloudflare Pages: el archivo mayor ya mide 12,8 MB comprimido (`paquetes-web.bin`); confirmar al publicar.
+- [x] El motor en Firefox 162 y WebKit 27 (2026-12-22). Falta en Edge, un iPhone, un Mac y un Android reales.
+- [x] Límite por archivo de Cloudflare Pages: 25 MiB; el mayor (`paquetes-web.bin`) mide 12,8 MB.
 - [ ] Nombre `domina-go` libre en Cloudflare Pages.
 - [ ] Los archivos sueltos de las lecciones (YAML, Dockerfile, SQL, trozos de Go marcados como `archivo`) no se compilan: solo se verifican los bloques `go`, `traza` y `carriles`.
 - [ ] Datos históricos de la portada y la sección 0, en fuentes originales.
