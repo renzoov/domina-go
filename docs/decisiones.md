@@ -154,7 +154,8 @@ Portada, temario, glosario, buscador, Mi progreso (con exportar e importar), Nov
 - [x] Proyecto 3, Calculadora de expresiones (2026-12-22): siete pasos. Falta que lo revise.
 - [x] Proyecto 4, Caché con límite (2026-12-22): seis pasos. Falta que lo revise.
 - [x] Proyecto 5, Cajas de un supermercado (2026-12-22): seis pasos, sin candados porque llegan en la sección 19. Falta que lo revise.
-- [ ] Construir los otros 13 proyectos.
+- [x] Proyecto 6, Tu propio lenguaje (2026-12-22): ocho pasos; en el último se escriben casos que descubren un intérprete estropeado. Falta que lo revise. Con él acaban los del navegador.
+- [ ] Construir los 12 proyectos que se hacen en el PC.
 - Un proyecto del navegador: código en `proyectos/<slug>/{inicio,solucion}` y `prueba.go`; guía en `src/content/proyectos/<slug>.mdx`; `slug` en `src/data/proyectos.ts`; y `npm run proyectos`, que comprueba que la solución pasa y que el inicio falla en cada paso.
 - [ ] Revisión final y publicación.
 

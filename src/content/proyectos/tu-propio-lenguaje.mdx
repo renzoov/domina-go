@@ -1,0 +1,153 @@
+---
+n: 6
+horas: "4 o 5 horas"
+pregunta: "Go lee tu código y lo ejecuta. ¿Y si el lenguaje lo inventas tú?"
+resumen: "Construye en tu navegador un intérprete con Go: tu propio lenguaje con variables, condiciones y bucles, en ocho pasos con pruebas."
+pasos:
+  - archivo: fichas.go
+    enunciado: "Escribe `Partir`: convierte el programa en fichas con su tipo y su línea. Acaba con una de tipo `Fin`."
+    funciones: [Partir]
+    importa: [fmt, strings, unicode]
+    pista: "Recorre un `[]rune` con un índice. Según la letra: junta cifras, junta letras, junta hasta las comillas o toma un signo de una o dos letras."
+    bien: "Tu lenguaje ya tiene palabras."
+  - archivo: arbol.go
+    enunciado: "Escribe `Evaluar` de `Variable` y de `Binaria`. Los errores dicen su línea."
+    funciones: [Variable.Evaluar, Binaria.Evaluar]
+    pista: "Una variable se busca con `valor, ok := e[v.Nombre]`. Una binaria evalúa sus dos lados y llama a `operar`; envuelve su error con `%w`."
+    bien: "Las expresiones ya valen algo."
+  - archivo: leer.go
+    enunciado: "Escribe `expresion`: lee un dato y sigue uniendo mientras el signo tenga más fuerza que `minimo`."
+    funciones: [lector.expresion]
+    pista: "En el bucle: si no es un signo o su fuerza no supera `minimo`, devuelve `izq`. Si la supera, toma el signo y lee el lado derecho con `l.expresion(fuerza[f.Texto])`."
+    bien: "Una sola función entiende diez signos."
+  - archivo: correr.go
+    enunciado: "Escribe `Ejecutar` de `Si` y de `Mientras`."
+    funciones: [Si.Ejecutar, Mientras.Ejecutar]
+    pista: "`p.cumple` te dice si entra y `p.todas` ejecuta una lista. En `Mientras`, vuelve a mirar la condición en cada vuelta."
+    bien: "Tu lenguaje decide y repite."
+  - archivo: leer.go
+    enunciado: "Escribe `bloque`: exige `{`, lee sentencias hasta `}` y tómala también."
+    funciones: [lector.bloque]
+    pista: "Repite `l.sentencia()` mientras no llegue `}`. Si antes llega `Fin`, devuelve `l.queja`."
+    bien: "Las llaves ya agrupan."
+  - archivo: leer.go
+    enunciado: "Escribe `sentencia`: lee un `si`, con su `sino` opcional, o un `mientras`. Para lo demás, llama a `l.simple()`."
+    funciones: [lector.sentencia]
+    pista: "Pregunta con `l.es(\"si\")`. Toma la palabra, lee la condición con `l.expresion(0)` y el cuerpo con `l.bloque()`."
+    bien: "Un bloque tiene sentencias y una sentencia tiene bloques: caben unas dentro de otras."
+  - archivo: correr.go
+    enunciado: "Escribe `Correr`: parte el código, lee todas las sentencias y ejecútalas."
+    funciones: [Correr]
+    pista: "Lee sentencias hasta la ficha `Fin`. Crea el `Programa` con `Entorno{}` y devuelve `p.Dicho` junto con el error de `p.todas`."
+    bien: "¡Tu lenguaje funciona! Pulsa «Ejecutar el programa» para verlo."
+  - archivo: casos.go
+    enunciado: "Escribe 4 casos o más en `Casos`. Deben descubrir un lenguaje estropeado, y uno debe acabar en error."
+    funciones: [Casos]
+    pista: "Un caso con una resta, uno con `<` justo en el límite, como `3 < 3`, uno con `sino` y uno que divida entre cero con `Falla: true`."
+    bien: "¡Proyecto terminado! Tienes un lenguaje y las pruebas que lo protegen."
+---
+## Míralo
+
+Este lenguaje no existe: lo vas a hacer tú. Ejecuta un ejemplo o escribe tu propio programa.
+
+<Interprete />
+
+## Cómo está hecho
+
+Un intérprete lee el texto por partes, cada vez con más sentido, y al final lo ejecuta.
+
+<Flujo etapas={[["Partir","De letras a fichas"],["lector","De fichas a sentencias"],["Ejecutar","Hace lo que dicen"]]} />
+
+Tiene cinco palabras: `sea` crea una variable, `di` escribe, y `si`, `sino` y `mientras` deciden.
+
+A la derecha tienes tu código. Escribe donde dice `// Paso 1: escribe aquí` y pulsa **Comprobar**.
+
+<Paso n={1} t="Las palabras" />
+
+La primera letra de cada ficha ya dice de qué tipo es:
+
+<Tarjetas datos={[["Una cifra","42","junta cifras"],["Una letra","mientras","junta letras"],["Unas comillas","\"hola\"","junta hasta las otras"],["Un signo","<=","mira también el siguiente"]]} />
+
+Los espacios se descartan. El salto de línea también, pero antes suma 1 a la línea.
+
+<Ojo>
+Mira primero los signos de dos letras. Si no, `x <= 10` se parte en `<` y `=`.
+</Ojo>
+
+<Paso n={2} t="Darles un valor" />
+
+Una expresión es cualquier cosa que sabe `Evaluar`. Las variables viven en un mapa, el **entorno**.
+
+<Compara lados={[{n:"n * 2, como árbol",c:"Binaria{\n    Signo: \"*\",\n    Izq:   Variable{\"n\", 1},\n    Der:   Literal{2},\n    Linea: 1,\n}",t:"Con `n` igual a 7 en el entorno, vale 14."}]} />
+
+`operar` ya sabe hacer las cuentas, pero no en qué línea está. Añádela tú: un error sin línea no ayuda a nadie.
+
+<Paso n={3} t="Qué va primero" />
+
+En la calculadora del proyecto 3 había una función por cada nivel. Aquí serían cuatro, así que cada signo lleva un número: su **fuerza**.
+
+<Tarjetas datos={[["== !=","1","los últimos"],["< > <= >=","2","después de las cuentas"],["+ -","3","antes de comparar"],["* /","4","los primeros"]]} />
+
+`expresion(minimo)` solo acepta signos con más fuerza que `minimo`. Mira cómo lee `2 + 3 * 4`:
+
+<Charla entre={["expresion(0)","expresion(3)"]} pasos={[
+  {t:"Lee el 2. Llega `+`, con fuerza 3, y 3 es más que 0: lo toma.",m:"0: 2 +"},
+  {t:"Pide el lado derecho, pero solo con signos de más de 3.",m:"0>1 sigue tú"},
+  {t:"Lee el 3. Llega `*`, con fuerza 4: también lo toma.",m:"1: 3 * 4"},
+  {t:"Se acabaron los signos. Devuelve la multiplicación hecha.",m:"1>0 (3 * 4)"},
+  {t:"La une con el 2.",m:"0: 2 + (3 * 4)"}
+]} />
+
+<Ojo>
+Con la **misma** fuerza hay que parar. Así `9 - 3 - 2` resta primero `9 - 3`.
+</Ojo>
+
+<Paso n={4} t="Decidir y repetir" />
+
+`Di` y `Asigna` ya están hechas: míralas antes de empezar. Una sentencia no da un valor, sino que **cambia** el programa.
+
+<Compara lados={[{n:"p.cumple(condicion)",c:"n < 3",t:"Da un `bool`, o un error si no es una comparación."},{n:"p.todas(lista)",c:"di n\nn = n + 1",t:"Ejecuta en orden y se para en el primer error."}]} />
+
+Tu `mientras` es un `for` de Go por dentro.
+
+<Paso n={5} t="Las llaves" />
+
+Un bloque es una lista de sentencias entre `{` y `}`. No sabes cuántas hay: lee hasta encontrar el final.
+
+<Ojo>
+Alguien olvidará cerrar una llave. Si no miras la ficha `Fin`, tu programa pedirá sentencias que no existen.
+</Ojo>
+
+<Paso n={6} t="Las sentencias" />
+
+La primera palabra decide. `si` y `mientras` empiezan igual: una condición y un bloque.
+
+<Flujo etapas={[["sentencia","lee si"],["bloque","lee sentencias"],["sentencia","puede ser otro si"]]} />
+
+Las dos funciones se llaman entre sí. Por eso puedes meter un `si` dentro de un `mientras` sin escribir nada más.
+
+<Paso n={7} t="Encenderlo" />
+
+Une las piezas. Hay dos clases de error, y se notan:
+
+<Compara lados={[{n:"Mal escrito",c:"di 1\nsi 1 {",t:"No se ejecuta nada, ni siquiera el `di 1`."},{n:"Falla al ejecutar",c:"di 1\ndi z",t:"Dice 1 y después da el error."}]} />
+
+Lee el programa **entero** antes de ejecutar la primera línea.
+
+<Paso n={8} t="Protegerlo" />
+
+Mañana cambiarás algo y quizá rompas otra cosa. Unos buenos casos te avisan.
+
+Aquí las pruebas se prueban a sí mismas: la web **estropea tu lenguaje a propósito** y mira si tus casos lo notan.
+
+<Compara lados={[{n:"No lo nota",c:"si 1 < 3 { di 1 }",t:"Con `<` cambiado por `<=` dice lo mismo."},{n:"Lo nota",c:"si 3 < 3 { di 1 }",t:"Justo en el límite, los dos signos dan distinto."}]} />
+
+En `Dice` va una línea por cada `di`, separadas por `\n`.
+
+## Y ahora, hazlo tuyo
+
+Cuando pases los ocho pasos, abre `main.go`, escribe un programa en tu lenguaje y pulsa **Ejecutar el programa**. Para seguir:
+
+- Cambia las palabras: ¿por qué no `imprime` o `repite`?
+- Añade comentarios: `Partir` puede saltarse lo que va detrás de `#`.
+- Añade funciones con `haz saludar { … }`. Es el paso que convierte un juguete en un lenguaje.

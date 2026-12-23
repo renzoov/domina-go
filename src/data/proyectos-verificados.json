@@ -82,41 +82,6 @@
   ],
   "salida": "2 + 3 * 4 = 14\n(2 + 3) * 4 = 20\n10 - 4 - 3 = 3\n7 / (5 - 5) → no se puede dividir entre cero\n2 + * 3 → esperaba un número y encontré «*»"
  },
- "contador-de-palabras": {
-  "huella": "fd3e9c8ecb64e577",
-  "pasos": [
-   [
-    "«Hola» queda en «hola»",
-    "«¡Árbol!» queda en «árbol»",
-    "«1984.» queda en «1984»",
-    "«físico-químico» no cambia"
-   ],
-   [
-    "«Sol, luna y SOL.» da 4 palabras",
-    "Da igual cuántos espacios o líneas haya",
-    "Un guion suelto no es una palabra"
-   ],
-   [
-    "«sol» sale 2 veces y «luna», 1",
-    "Hay una clave por palabra distinta",
-    "Sin palabras, un mapa vacío y no nil"
-   ],
-   [
-    "Borra las que sobran",
-    "Si alguna no está, no pasa nada"
-   ],
-   [
-    "De más a menos veces",
-    "Los empates, por orden alfabético"
-   ],
-   [
-    "Dibuja las 2 primeras, sin las comunes",
-    "Si pides 50 y hay 3, salen 3",
-    "Un texto vacío da un informe vacío"
-   ]
-  ],
-  "salida": "gato       ████ 4\nluna       ████ 4\nmira       ███ 3\nratón      ██ 2\ncorre      █ 1"
- },
  "inventario-de-una-tienda": {
   "huella": "9bc65f99338c8e90",
   "pasos": [
@@ -154,6 +119,41 @@
   ],
   "salida": "Cobrado: 15.40 €\nFallos: pedido 2, leche: ese producto no existe\npedido 4, pan: no quedan tantas unidades\nQuedan pocos: [té]\ncafé: 3 = 13.50 €\npan: 4 = 4.40 €\nté: 1 = 3.20 €\nTotal: 21.10 €"
  },
+ "contador-de-palabras": {
+  "huella": "fd3e9c8ecb64e577",
+  "pasos": [
+   [
+    "«Hola» queda en «hola»",
+    "«¡Árbol!» queda en «árbol»",
+    "«1984.» queda en «1984»",
+    "«físico-químico» no cambia"
+   ],
+   [
+    "«Sol, luna y SOL.» da 4 palabras",
+    "Da igual cuántos espacios o líneas haya",
+    "Un guion suelto no es una palabra"
+   ],
+   [
+    "«sol» sale 2 veces y «luna», 1",
+    "Hay una clave por palabra distinta",
+    "Sin palabras, un mapa vacío y no nil"
+   ],
+   [
+    "Borra las que sobran",
+    "Si alguna no está, no pasa nada"
+   ],
+   [
+    "De más a menos veces",
+    "Los empates, por orden alfabético"
+   ],
+   [
+    "Dibuja las 2 primeras, sin las comunes",
+    "Si pides 50 y hay 3, salen 3",
+    "Un texto vacío da un informe vacío"
+   ]
+  ],
+  "salida": "gato       ████ 4\nluna       ████ 4\nmira       ███ 3\nratón      ██ 2\ncorre      █ 1"
+ },
  "cajas-de-un-supermercado": {
   "huella": "1ecd0e8c3a78f823",
   "pasos": [
@@ -187,6 +187,61 @@
     "Si se cierra pronto, no atiende a los 200"
    ]
   ],
-  "salida": "Con 1: 12 clientes y 240 productos en 645 ms\nCon 2: 12 clientes y 240 productos en 361 ms\nCon 4: 12 clientes y 240 productos en 237 ms\nSi se cierra antes, algunos se quedan sin atender: true"
+  "salida": "Con 1: 12 clientes y 240 productos en 674 ms\nCon 2: 12 clientes y 240 productos en 369 ms\nCon 4: 12 clientes y 240 productos en 201 ms\nSi se cierra antes, algunos se quedan sin atender: true"
+ },
+ "tu-propio-lenguaje": {
+  "huella": "720ae6ffc19ba4ae",
+  "pasos": [
+   [
+    "«sea x = 6» da 4 fichas",
+    "«x<=10» y «a==b»: signos de dos letras",
+    "Un texto con espacios es una sola ficha",
+    "Cada ficha sabe su línea",
+    "Un signo raro y unas comillas sin cerrar dan error"
+   ],
+   [
+    "Una variable da su valor",
+    "Si no existe, el error dice la línea",
+    "n * 2 + 1 vale 15",
+    "Un fallo al operar también dice la línea"
+   ],
+   [
+    "«2 + 3 * 4» multiplica primero",
+    "«9 - 3 - 2» empieza por la izquierda",
+    "«a + 1 < b * 2» compara al final",
+    "«( 2 + 3 ) * 4» respeta los paréntesis",
+    "«2 +» da un error"
+   ],
+   [
+    "Si elige un camino u otro",
+    "Mientras repite 3 veces",
+    "Mientras puede no entrar nunca",
+    "Un error dentro lo para todo"
+   ],
+   [
+    "Lee las 3 sentencias del bloque",
+    "Se queda justo detrás de la llave",
+    "Si falta una llave, da un error"
+   ],
+   [
+    "Lee un «mientras»",
+    "Lee un «si» con su «sino»",
+    "El «sino» no es obligatorio",
+    "Uno dentro de otro"
+   ],
+   [
+    "Ejecuta el programa de la tarjeta: 42",
+    "Suma del 1 al 10: 55",
+    "Si falla, guarda lo ya dicho",
+    "Un programa mal escrito no dice nada"
+   ],
+   [
+    "Hay 5 casos o más, y todos pasan",
+    "Descubren una resta que suma",
+    "Descubren un «<» que hace de «<=»",
+    "Alguno comprueba un error"
+   ]
+  ],
+  "salida": "3\n2\n1\n¡Despegue!\naprobado con ganas\n45\nError: línea 16: no existe «nada»"
  }
 }

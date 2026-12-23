@@ -9,7 +9,7 @@ export const PROYECTOS: Proyecto[] = [
   P(3, 'Calculadora de expresiones', 'Entiende 2 + 3 × 4 y respeta el orden.', 'intermedio', true, 10, ['Interfaces', 'Switch de tipos'], 'calculadora-de-expresiones'),
   P(4, 'Caché con límite', 'Recuerda lo último que usaste y olvida lo más viejo.', 'intermedio', true, 12, ['Genéricos', 'Punteros'], 'cache-con-limite'),
   P(5, 'Cajas de un supermercado', 'Abre y cierra cajas, y mira cómo crecen las colas.', 'intermedio', true, 18, ['Goroutines', 'Canales'], 'cajas-de-un-supermercado'),
-  P(6, 'Tu propio lenguaje', 'Un intérprete pequeño: lee código que inventas tú y lo ejecuta.', 'avanzado', true, 25, ['Interfaces', 'Recursión', 'Pruebas']),
+  P(6, 'Tu propio lenguaje', 'Un intérprete pequeño: lee código que inventas tú y lo ejecuta.', 'avanzado', true, 25, ['Interfaces', 'Recursión', 'Pruebas'], 'tu-propio-lenguaje'),
   P(7, 'Tu propio grep', 'Busca un texto en miles de archivos a la vez.', 'intermedio', false, 18, ['Archivos', 'flag', 'Concurrencia']),
   P(8, 'Tareas en la terminal', 'Apunta, marca y borra sin tocar el ratón.', 'facil', false, 17, ['Cobra', 'Bubble Tea', 'JSON']),
   P(9, 'Verificador de enlaces', 'Recorre una web y te dice qué enlaces están rotos.', 'intermedio', false, 21, ['net/http', 'Trabajadores']),

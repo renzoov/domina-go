@@ -1,0 +1,78 @@
+---
+// El lenguaje terminado: se escribe un programa y se ve qué línea se ejecuta, cuánto vale cada variable y qué dice. Mismas reglas y mensajes que el programa en Go.
+const programas = {
+  'Cuenta atrás': 'sea n = 5\nmientras n > 0 {\n  di n\n  n = n - 1\n}\ndi "¡Despegue!"',
+  Fibonacci: 'sea a = 0\nsea b = 1\nmientras a < 50 {\n  di a\n  sea c = a + b\n  a = b\n  b = c\n}',
+  'Si y sino': 'sea nota = 7\nsi nota >= 5 {\n  di "aprobado"\n} sino {\n  di "a repasar"\n}',
+  'Con un fallo': 'sea x = 6\ndi x * 7\ndi x / 0\ndi "aquí no llega"',
+};
+---
+<div class="panel in" data-interprete>
+  <header>Tu lenguaje, funcionando<span data-linea></span></header>
+  <div class="in-e" role="group" aria-label="Programas de ejemplo">{Object.entries(programas).map(([n, c]) => <button type="button" class="bt d" data-c={c}>{n}</button>)}</div>
+  <div class="in-d">
+    <div class="in-c"><textarea rows="8" aria-label="Tu programa" spellcheck="false" autocapitalize="off">{programas['Cuenta atrás']}</textarea><ol data-ver hidden aria-hidden="true"></ol></div>
+    <div class="in-r"><b>Variables</b><div data-vars></div><b>Dice</b><pre data-dice role="status"></pre></div>
+  </div>
+  <div class="in-p"><button type="button" class="bt" data-ir>Ejecutar</button><button type="button" class="bt d" data-uno>Una línea</button><button type="button" class="bt d" data-editar disabled>Cambiar el programa</button></div>
+</div>
+<style>
+  .in header span{font:700 1rem var(--fm);color:var(--a2)}.in header span:global(.no){color:#ff9cc6}.in-e{display:flex;flex-wrap:wrap;gap:8px;padding:16px 18px 0}.in-e .bt{min-height:40px;padding:4px 13px;font-size:.95rem}
+  .in-d{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;padding:14px 18px}.in-c{min-width:0}.in-c textarea,.in-c ol{box-sizing:border-box;width:100%;height:286px;margin:0;padding:12px 14px;border:1px solid var(--a1);border-radius:12px;background:#05060f;color:#fff;font:500 1rem/1.6 var(--fm);white-space:pre;overflow:auto;resize:none;list-style:none}.in-c ol :global(li){margin:0 -14px;padding:0 14px;border-left:4px solid transparent}.in-c ol :global(li.on){background:#ffe14d26;border-color:var(--a2)}.in-c ol :global(li.no){background:#ff5fa833;border-color:var(--a3)}
+  .in-r{display:flex;flex-direction:column;min-width:0;height:286px}.in-r>b{font:700 1rem var(--fh);color:var(--a3)}.in-r>div{display:flex;flex-wrap:wrap;align-content:flex-start;gap:7px;min-height:42px;margin:6px 0 10px}.in-r div :global(span){padding:5px 10px;border:1px solid var(--a1);border-radius:8px;background:#7a8bff22;font:600 .98rem var(--fm);color:#fff}.in-r div :global(span.y){border-color:var(--a2);background:#ffe14d26}.in-r pre{flex:1;min-height:0;margin:6px 0 0;padding:10px 13px;border:1px solid var(--borde);border-radius:10px;background:#030409;color:#fff;font:500 1rem/1.5 var(--fm);overflow:auto;white-space:pre-wrap}.in-r pre :global(em){font-style:normal;color:#ff9cc6}
+  .in-p{display:flex;flex-wrap:wrap;gap:10px;padding:0 18px 18px}@media(max-width:620px){.in-d{grid-template-columns:minmax(0,1fr)}.in-c textarea,.in-c ol{height:240px}.in-r{height:220px}}
+</style>
+<script>
+  type V = number | string | boolean; type F = { t: string; x: string; l: number }; type E = (e: Map<string, V>) => V;
+  type S = { k: 'di'; q: E; l: number } | { k: 'pon'; n: string; q: E; nueva: boolean; l: number } | { k: 'si'; q: E; a: S[]; b: S[]; l: number } | { k: 'mientras'; q: E; a: S[]; l: number };
+  class Fallo extends Error { constructor(public linea: number, t: string) { super(`línea ${linea}: ${t}`); } }
+  const RES = ['sea', 'di', 'si', 'sino', 'mientras'], FUERZA: Record<string, number> = { '==': 1, '!=': 1, '<': 2, '>': 2, '<=': 2, '>=': 2, '+': 3, '-': 3, '*': 4, '/': 4 }, dice = (v: V) => typeof v === 'boolean' ? String(v) : String(v);
+  const partir = (c: string): F[] => {
+    const f: F[] = []; let l = 1; const re = /(\n)|([^\S\n]+)|(\p{Nd}+)|(\p{L}+)|"([^"\n]*)"|([=!<>]=|[-+*/=<>{}()])|([\s\S])/uy; let m: RegExpExecArray | null;
+    while ((m = re.exec(c))) { if (m[1]) l++; else if (m[2]) continue; else if (m[3]) f.push({ t: 'número', x: m[3], l }); else if (m[4]) f.push({ t: 'nombre', x: m[4], l }); else if (m[5] !== undefined) f.push({ t: 'texto', x: m[5], l }); else if (m[6]) f.push({ t: 'signo', x: m[6], l }); else throw new Fallo(l, m[7] === '"' ? 'faltan las comillas del final' : `no entiendo «${m[7]}»`); }
+    f.push({ t: 'fin', x: '', l }); return f;
+  };
+  const operar = (s: string, a: V, b: V, l: number): V => {
+    if (s === '==') return a === b; if (s === '!=') return a !== b; if (s === '+' && typeof a === 'string' && typeof b === 'string') return a + b;
+    if (typeof a !== 'number' || typeof b !== 'number') throw new Fallo(l, `no sé hacer ${dice(a)} ${s} ${dice(b)}`); if (s === '/' && b === 0) throw new Fallo(l, 'no se puede dividir entre cero');
+    return s === '+' ? a + b : s === '-' ? a - b : s === '*' ? a * b : s === '/' ? Math.trunc(a / b) : s === '<' ? a < b : s === '>' ? a > b : s === '<=' ? a <= b : a >= b;
+  };
+  const leer = (f: F[]): S[] => {
+    let i = 0; const mira = () => f[i], toma = () => f[i].t === 'fin' ? f[i] : f[i++], es = (x: string) => mira().x === x && (mira().t === 'nombre' || mira().t === 'signo');
+    const queja = (q: string) => new Fallo(mira().l, mira().t === 'fin' ? `esperaba ${q} y se acabó el programa` : `esperaba ${q} y encontré «${mira().x}»`), exige = (x: string) => { if (!es(x)) throw queja(`«${x}»`); toma(); };
+    const dato = (): E => { const d = mira(); if (d.t === 'número') { toma(); return () => +d.x; } if (d.t === 'texto') { toma(); return () => d.x; } if (d.t === 'nombre' && !RES.includes(d.x)) { toma(); return (e) => { if (!e.has(d.x)) throw new Fallo(d.l, `no existe «${d.x}»`); return e.get(d.x)!; }; } if (es('(')) { toma(); const x = expresion(0); exige(')'); return x; } throw queja('un valor'); };
+    const expresion = (min: number): E => { let a = dato(); for (;;) { const s = mira(), z = s.t === 'signo' ? FUERZA[s.x] ?? 0 : 0; if (z <= min) return a; toma(); const p = a, q = expresion(z); a = (e) => { const x = p(e); return operar(s.x, x, q(e), s.l); }; } };
+    const bloque = () => { exige('{'); const r: S[] = []; while (!es('}')) { if (mira().t === 'fin') throw queja('«}»'); r.push(sentencia()); } toma(); return r; };
+    const sentencia = (): S => {
+      const l = mira().l; if (es('di')) { toma(); return { k: 'di', q: expresion(0), l }; } if (es('mientras')) { toma(); const q = expresion(0); return { k: 'mientras', q, a: bloque(), l }; } if (es('si')) { toma(); const q = expresion(0), a = bloque(); let b: S[] = []; if (es('sino')) { toma(); b = bloque(); } return { k: 'si', q, a, b, l }; }
+      const nueva = es('sea'); if (nueva) toma(); const n = mira(); if (n.t !== 'nombre' || RES.includes(n.x)) throw queja('una sentencia'); toma(); exige('='); return { k: 'pon', n: n.x, q: expresion(0), nueva, l };
+    };
+    const r: S[] = []; while (mira().t !== 'fin') r.push(sentencia()); return r;
+  };
+  type P = { v: Map<string, V>; d: string[]; y: string };
+  // Se para antes de cada sentencia, para poder enseñar su línea
+  function* corre(ss: S[], p: P): Generator<number> {
+    const cumple = (q: E, l: number) => { const b = q(p.v); if (typeof b !== 'boolean') throw new Fallo(l, 'la condición debe ser una comparación'); return b; };
+    for (const s of ss) {
+      yield s.l; p.y = '';
+      if (s.k === 'di') p.d.push(dice(s.q(p.v))); else if (s.k === 'pon') { if (!s.nueva && !p.v.has(s.n)) throw new Fallo(s.l, `no existe «${s.n}». Créala con sea`); p.v.set(s.n, s.q(p.v)); p.y = s.n; } else if (s.k === 'si') yield* corre(cumple(s.q, s.l) ? s.a : s.b, p); else while (cumple(s.q, s.l)) { yield* corre(s.a, p); yield s.l; p.y = ''; }
+    }
+  }
+  document.querySelectorAll<HTMLElement>('[data-interprete]').forEach((c) => {
+    const q = <T extends HTMLElement>(s: string) => c.querySelector<T>(s)!, t = q<HTMLTextAreaElement>('textarea'), ver = q('[data-ver]'), vars = q('[data-vars]'), sal = q('[data-dice]'), lin = q('[data-linea]'), ir = q<HTMLButtonElement>('[data-ir]'), uno = q<HTMLButtonElement>('[data-uno]'), ed = q<HTMLButtonElement>('[data-editar]');
+    let g: Generator<number> | null = null, p: P = { v: new Map(), d: [], y: '' }, reloj = 0, pasos = 0, fin = false;
+    const pinta = (l: number, mal = '') => {
+      [...ver.children].forEach((x, i) => { x.className = i + 1 === l ? (mal ? 'no' : 'on') : ''; }); const on = ver.children[l - 1] as HTMLElement | undefined; if (on) ver.scrollTop = on.offsetTop - ver.offsetTop - 100;
+      vars.replaceChildren(...[...p.v].map(([n, v]) => { const s = document.createElement('span'); s.textContent = `${n} = ${dice(v)}`; if (n === p.y) s.className = 'y'; return s; })); sal.textContent = p.d.join('\n'); if (mal) { const e = document.createElement('em'); e.textContent = (p.d.length ? '\n' : '') + mal; sal.append(e); } sal.scrollTop = sal.scrollHeight;
+      lin.className = mal ? 'no' : ''; lin.textContent = mal ? 'Error' : fin ? 'Terminado' : `Línea ${l}`;
+    };
+    const para = () => { clearInterval(reloj); reloj = 0; ir.textContent = g && !fin ? 'Seguir' : 'Ejecutar'; };
+    const editar = () => { g = null; fin = false; para(); ver.hidden = true; t.hidden = false; ed.disabled = true; uno.disabled = false; lin.textContent = ''; vars.replaceChildren(); sal.textContent = ''; };
+    const acaba = (l: number, mal = '') => { fin = true; para(); uno.disabled = true; pinta(l, mal); };
+    const abre = () => { p = { v: new Map(), d: [], y: '' }; pasos = 0; fin = false; uno.disabled = false; ver.replaceChildren(...t.value.split('\n').map((x) => { const li = document.createElement('li'); li.textContent = x || ' '; return li; })); ver.hidden = false; t.hidden = true; ed.disabled = false; try { g = corre(leer(partir(t.value)), p); return true; } catch (e) { acaba((e as Fallo).linea, (e as Error).message); return false; } };
+    const paso = () => { try { const r = g!.next(); if (r.done) return acaba(0); if (++pasos > 600) return acaba(r.value, 'Lleva 600 pasos sin terminar. ¿Cambia algo dentro del bucle?'); pinta(r.value); } catch (e) { acaba((e as Fallo).linea, (e as Error).message); } };
+    ir.onclick = () => { if (reloj) return para(); if ((!g || fin) && !abre()) return; ir.textContent = 'Pausar'; paso(); if (!fin) reloj = window.setInterval(paso, 380); };
+    uno.onclick = () => { para(); if (!g && !abre()) return; paso(); if (!fin) ir.textContent = 'Seguir'; }; ed.onclick = () => { editar(); t.focus(); };
+    c.querySelectorAll<HTMLElement>('[data-c]').forEach((b) => { b.onclick = () => { editar(); t.value = b.dataset.c!; ir.click(); }; });
+  });
+</script>
